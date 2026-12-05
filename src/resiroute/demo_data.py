@@ -61,12 +61,18 @@ def demo_field_reports(network: RoadNetwork, now: datetime = EVENT_TIME) -> list
 def demo_wildfire_hotspots(network: RoadNetwork, now: datetime = EVENT_TIME) -> list[FireHotspot]:
     """Synthetic FIRMS-like hotspots over the demo area (stand-in for the 2025 İzmir fire)."""
     lat, lon = network.link_midpoint("L1005h")
+    front = [
+        # (d_lat, d_lon, FRP MW, minutes ago, source, confidence) — a NE-SW fire front
+        (0.000, 0.000, 140.0, 12, "FIRMS VIIRS (synthetic)", "high"),
+        (0.006, 0.009, 110.0, 12, "FIRMS VIIRS (synthetic)", "high"),
+        (0.011, 0.018, 85.0, 12, "FIRMS VIIRS (synthetic)", "nominal"),
+        (-0.005, -0.008, 95.0, 27, "LSA SAF FRP (synthetic)", "nominal"),
+        (-0.010, -0.017, 60.0, 27, "LSA SAF FRP (synthetic)", "nominal"),
+        (0.004, -0.004, 4.0, 27, "LSA SAF FRP (synthetic)", "low"),
+    ]
     return [
-        FireHotspot(lat, lon, 140.0, now - timedelta(minutes=12), "FIRMS (synthetic)", "high"),
-        FireHotspot(lat + 0.006, lon + 0.009, 85.0, now - timedelta(minutes=12),
-                    "FIRMS (synthetic)", "nominal"),
-        FireHotspot(lat - 0.004, lon + 0.02, 60.0, now - timedelta(minutes=27),
-                    "LSA SAF FRP (synthetic)", "nominal"),
+        FireHotspot(lat + dlat, lon + dlon, frp, now - timedelta(minutes=ago), src, conf)
+        for dlat, dlon, frp, ago, src, conf in front
     ]
 
 
