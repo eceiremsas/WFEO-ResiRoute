@@ -1,0 +1,97 @@
+import numpy as np
+import pytest
+
+from resiroute.core.vehicles import get_vehicle
+from resiroute.flood.hydrology import HydroLink
+from resiroute.flood.montecarlo import simulate_depths
+from resiroute.flood.scenarios import ScenarioLibrary, SpatialPattern
+from resiroute.flood.selection import OperatingMode, determine_mode, select_scenario
+
+NORTH = SpatialPattern("north", "Northern convective cell", {"A": 1.5, "B": 0.5})
+LIB = ScenarioLibrary(patterns=[SpatialPattern("uniform", "Uniform"), NORTH])
+
+
+def _links():
+    return [
+        HydroLink("u1", "A", "underpass", 20000, 92, 0.15, 1200, pumped=True,
+                  inventory_geometry=True),
+        HydroLink("s1", "A", "street", 5000, 85, 0.3, 20000),
+        HydroLink("t1", "B", "torrent", 40000, 80, 0.05, 3000, slope=0.06),
+    ]
+
+
+def test_library_is_full_factorial():
+    assert len(LIB) == 6 * 3 * 2 * 2 * 2
+    s = LIB.find(100, 60, "north", "pump_failure", "wet")
+    assert s.scenario_id in LIB
+    assert LIB.next_higher(LIB.find(50, 60, "north", "working", "wet")).return_period_years == 100
+    assert LIB.next_higher(s) is s
+
+
+def test_simulation_is_reproducible_and_shaped():
+    s = LIB.find(50, 60, "uniform", "working", "wet")
+    a = simulate_depths(_links(), s, n_samples=200, seed=1)
+    b = simulate_depths(_links(), s, n_samples=200, seed=1)
+    assert a.depth_m.shape == (3, 200)
+    np.testing.assert_array_equal(a.depth_m, b.depth_m)
+
+
+def test_pump_failure_raises_underpass_depth():
+    ok = simulate_depths(_links(), LIB.find(25, 60, "uniform", "working", "wet"), seed=3)
+    fail = simulate_depths(_links(), LIB.find(25, 60, "uniform", "pump_failure", "wet"), seed=3)
+    i = ok.index("u1")
+    assert fail.depth_m[i].mean() > ok.depth_m[i].mean()
+
+
+def test_exceedance_is_vehicle_specific():
+    sim = simulate_depths(_links(), LIB.find(25, 60, "uniform", "working", "wet"), seed=5)
+    i = sim.index("u1")
+    p_amb = sim.exceedance(get_vehicle("ambulance_2x4"))[i]
+    p_suv = sim.exceedance(get_vehicle("large_suv"))[i]
+    p_fire = sim.exceedance(get_vehicle("fire_high_water"))[i]
+    assert p_amb >= p_suv >= p_fire
+    assert p_amb > p_suv
+
+
+def test_torrent_links_carry_velocity():
+    sim = simulate_depths(_links(), LIB.find(100, 60, "uniform", "working", "wet"), seed=5)
+    assert sim.velocity_ms[sim.index("t1")].max() > 0
+    assert sim.velocity_ms[sim.index("u1")].max() == 0
+    # Any flowing water closes the 2x4 ambulance.
+    t = sim.index("t1")
+    wet = sim.depth_m[t] > 0
+    assert sim.exceedance(get_vehicle("ambulance_2x4"))[t] == pytest.approx(wet.mean())
+
+
+def test_rainfall_override_replays_observed_event():
+    s = LIB.find(2, 60, "uniform", "working", "wet")
+    dry = simulate_depths(_links(), s, rainfall_override_mm={"A": 0.0, "B": 0.0})
+    assert dry.depth_m.max() == 0.0
+
+
+def test_mode_determination_priority():
+    assert determine_mode().mode is OperatingMode.NORMAL
+    assert determine_mode(ensemble_exceedance_probability=0.4).mode is OperatingMode.PREPAREDNESS
+    assert determine_mode(warning_level="orange").mode is OperatingMode.PREPAREDNESS
+    watch = determine_mode(lightning_density={"A": 12, "B": 1}, lightning_baseline={"A": 2, "B": 1})
+    assert watch.mode is OperatingMode.WATCH and watch.flagged_districts == ["A"]
+    assert determine_mode(observed_rainfall_available=True).mode is OperatingMode.APPLY
+    assert determine_mode(post_event_imagery_available=True).mode is OperatingMode.RECOVERY
+
+
+def test_selection_matches_pattern_and_steps_up_when_uncertain():
+    target = LIB.find(25, 60, "north", "working", "wet")
+    observed = {d: target.depth_for_district_mm(d) for d in ("A", "B")}
+    exact = select_scenario(LIB, observed, duration_min=60)
+    assert exact.matched is target
+    assert exact.selected is target
+    assert not exact.stepped_up
+
+    unsure = select_scenario(LIB, observed, duration_min=60, uncertain=True)
+    assert unsure.selected.return_period_years == 50
+    assert unsure.stepped_up
+
+
+def test_selection_rejects_empty_observation():
+    with pytest.raises(ValueError):
+        select_scenario(LIB, {})

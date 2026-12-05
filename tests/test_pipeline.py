@@ -1,0 +1,63 @@
+import json
+from datetime import timedelta
+
+import pytest
+
+from resiroute.decision import DecisionRegister, DecisionStatus, RecommendationKind
+from resiroute.demo_data import (
+    EVENT_TIME,
+    OBSERVED_3H_MM_2026_10_14,
+    demo_field_reports,
+    demo_library,
+)
+from resiroute.flood.selection import select_scenario
+from resiroute.hazards import FieldReportPlugin, FloodPlugin
+from resiroute.network.demo import build_demo_network
+from resiroute.pipeline import register_recommendations, run_scenario
+
+
+@pytest.fixture(scope="module")
+def run():
+    net = build_demo_network()
+    lib = demo_library()
+    sel = select_scenario(lib, OBSERVED_3H_MM_2026_10_14, duration_min=180, uncertain=True)
+    plugins = [
+        FloodPlugin(sel.selected, EVENT_TIME - timedelta(minutes=15), n_samples=200),
+        FieldReportPlugin(demo_field_reports(net)),
+    ]
+    return run_scenario(net, plugins, EVENT_TIME, sel.selected.scenario_id,
+                        sel.selected.describe_tr(), with_sensitivity=True,
+                        scenario_meta=sel.selected.to_dict())
+
+
+def test_selection_picks_north_pattern():
+    sel = select_scenario(demo_library(), OBSERVED_3H_MM_2026_10_14, duration_min=180)
+    assert sel.matched.pattern.key == "north_convective"
+
+
+def test_run_brief_is_json_serialisable(run):
+    brief = run.brief()
+    text = json.dumps(brief, ensure_ascii=False)
+    assert "ambulance" in brief["coverage"]
+    assert brief["provenance"] == "synthetic"
+    assert len(text) > 1000
+
+
+def test_run_shows_distinctive_finding_and_access_loss(run):
+    brief = run.brief()
+    assert brief["differential"]["open_for_large_suv_closed_for_ambulance_2x4"]
+    amb = brief["coverage"]["ambulance"]
+    assert amb["impacted"]["coverage"] < amb["baseline"]["coverage"]
+    assert amb["after_relocation"] >= amb["impacted"]["coverage"]
+    assert "identical_share" in brief["relocation"]["ambulance"]["sensitivity"]
+
+
+def test_recommendations_wait_for_approval(run):
+    reg = DecisionRegister()
+    recs = register_recommendations(run, reg)
+    kinds = {r.kind for r in recs}
+    assert RecommendationKind.TEAM_MOVE in kinds
+    assert RecommendationKind.CIVIL_CLOSURE in kinds
+    assert RecommendationKind.PUBLIC_ALERT in kinds
+    assert all(r.status is DecisionStatus.PROPOSED for r in recs)
+    assert reg.audit.verify() is None

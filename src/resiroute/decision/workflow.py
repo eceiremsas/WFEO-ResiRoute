@@ -1,0 +1,135 @@
+"""Human-in-the-loop decision workflow (proposal, sections 6.3 and 12).
+
+The system recommends; it does not command. No recommendation takes effect automatically: each
+one enters force only through an explicit human approval, and every step is written to the
+audit log. Dissemination channels accept only approved decisions.
+"""
+
+from __future__ import annotations
+
+import itertools
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import StrEnum
+
+from resiroute.decision.audit import AuditLog
+
+SYSTEM_ACTOR = "resiroute-engine"
+
+
+class DecisionStatus(StrEnum):
+    PROPOSED = "proposed"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class RecommendationKind(StrEnum):
+    TEAM_MOVE = "team_move"
+    CIVIL_CLOSURE = "civil_closure"
+    EMERGENCY_CORRIDOR = "emergency_corridor"
+    REOPEN_CANDIDATE = "reopen_candidate"
+    PUBLIC_ALERT = "public_alert"
+
+
+@dataclass
+class Recommendation:
+    rec_id: str
+    kind: RecommendationKind
+    title_tr: str
+    title_en: str
+    rationale: str
+    payload: dict
+    scenario_id: str
+    priority: float = 0.0
+    status: DecisionStatus = DecisionStatus.PROPOSED
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    decided_by: str | None = None
+    decided_at: datetime | None = None
+    note: str = ""
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.rec_id,
+            "kind": self.kind.value,
+            "title_tr": self.title_tr,
+            "title_en": self.title_en,
+            "rationale": self.rationale,
+            "payload": self.payload,
+            "scenario_id": self.scenario_id,
+            "priority": round(self.priority, 4),
+            "status": self.status.value,
+            "created_at": self.created_at.isoformat(),
+            "decided_by": self.decided_by,
+            "decided_at": self.decided_at.isoformat() if self.decided_at else None,
+            "note": self.note,
+        }
+
+
+class DecisionError(RuntimeError):
+    pass
+
+
+class DecisionRegister:
+    """Registry of recommendations with an approval workflow backed by an audit log."""
+
+    def __init__(self, audit: AuditLog | None = None) -> None:
+        self.audit = audit or AuditLog()
+        self._recs: dict[str, Recommendation] = {}
+        self._counter = itertools.count(1)
+
+    def __len__(self) -> int:
+        return len(self._recs)
+
+    def get(self, rec_id: str) -> Recommendation:
+        try:
+            return self._recs[rec_id]
+        except KeyError as exc:
+            raise DecisionError(f"unknown recommendation '{rec_id}'") from exc
+
+    def all(self) -> list[Recommendation]:
+        return sorted(self._recs.values(), key=lambda r: (r.kind.value, -r.priority, r.rec_id))
+
+    def propose(self, kind: RecommendationKind, title_tr: str, title_en: str, rationale: str,
+                payload: dict, scenario_id: str, priority: float = 0.0) -> Recommendation:
+        rec_id = f"R{next(self._counter):04d}"
+        rec = Recommendation(rec_id, kind, title_tr, title_en, rationale, payload, scenario_id,
+                             priority)
+        self._recs[rec_id] = rec
+        self.audit.append(SYSTEM_ACTOR, "propose", rec_id,
+                          {"kind": kind.value, "title": title_en, "scenario": scenario_id})
+        return rec
+
+    def _decide(self, rec_id: str, operator: str, status: DecisionStatus, note: str
+                ) -> Recommendation:
+        if not operator or not operator.strip():
+            raise DecisionError("a named human operator is required")
+        if operator == SYSTEM_ACTOR:
+            raise DecisionError("the engine cannot approve its own recommendations")
+        rec = self.get(rec_id)
+        if rec.status is not DecisionStatus.PROPOSED:
+            raise DecisionError(f"{rec_id} is already {rec.status.value}")
+        rec.status = status
+        rec.decided_by = operator.strip()
+        rec.decided_at = datetime.now(UTC)
+        rec.note = note
+        action = "approve" if status is DecisionStatus.APPROVED else "reject"
+        self.audit.append(rec.decided_by, action, rec_id, {"note": note})
+        return rec
+
+    def approve(self, rec_id: str, operator: str, note: str = "") -> Recommendation:
+        return self._decide(rec_id, operator, DecisionStatus.APPROVED, note)
+
+    def reject(self, rec_id: str, operator: str, note: str = "") -> Recommendation:
+        return self._decide(rec_id, operator, DecisionStatus.REJECTED, note)
+
+    def approved(self, kind: RecommendationKind | None = None) -> list[Recommendation]:
+        return [r for r in self.all() if r.status is DecisionStatus.APPROVED
+                and (kind is None or r.kind is kind)]
+
+
+def require_approved(recs: list[Recommendation]) -> list[Recommendation]:
+    """Guard used by every dissemination channel."""
+    for r in recs:
+        if r.status is not DecisionStatus.APPROVED:
+            raise DecisionError(f"{r.rec_id} is not approved and cannot be disseminated")
+    return recs

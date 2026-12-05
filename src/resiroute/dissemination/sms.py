@@ -1,0 +1,73 @@
+"""160-character SMS for outage mode (proposal, section 7).
+
+Turkish letters such as ş, ğ, ı are not part of the GSM 03.38 default alphabet; a single such
+letter switches the message to UCS-2 and cuts the limit to 70 characters. Messages are therefore
+transliterated to the GSM-7 alphabet so that a full 160-character segment is available.
+"""
+
+from __future__ import annotations
+
+from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
+
+SMS_LIMIT = 160
+
+GSM7_BASIC = set(
+    "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
+    "¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+)
+GSM7_EXTENDED = set("^{}\\[~]|€")
+
+TRANSLITERATION = str.maketrans({
+    "ş": "s", "Ş": "S", "ğ": "g", "Ğ": "G", "ı": "i", "İ": "I", "ç": "c",
+    "â": "a", "î": "i", "û": "u", "→": ">", "–": "-", "—": "-", "’": "'", "“": '"', "”": '"',
+})
+
+
+def to_gsm7(text: str) -> str:
+    """Transliterate to the GSM-7 alphabet; unknown characters become '?'."""
+    out = text.translate(TRANSLITERATION)
+    return "".join(ch if ch in GSM7_BASIC or ch in GSM7_EXTENDED else "?" for ch in out)
+
+
+def gsm7_length(text: str) -> int:
+    """Septet count (extension characters count twice)."""
+    return sum(2 if ch in GSM7_EXTENDED else 1 for ch in text)
+
+
+def fit(text: str, limit: int = SMS_LIMIT) -> str:
+    text = to_gsm7(" ".join(text.split()))
+    if gsm7_length(text) <= limit:
+        return text
+    while gsm7_length(text) > limit - 2:
+        text = text[:-1]
+    return text.rstrip() + ".."
+
+
+def public_alert_sms(alert: Recommendation) -> str:
+    require_approved([alert])
+    if alert.kind is not RecommendationKind.PUBLIC_ALERT:
+        raise ValueError("public SMS requires a public-alert recommendation")
+    districts = ", ".join(alert.payload.get("districts", [])) or "ilceniz"
+    n = len(alert.payload.get("closed_links", []))
+    return fit(
+        f"AFAD UYARI: {districts} bolgesinde sel. {n} yol kapali. Yolculugu erteleyin, "
+        f"metro kullanin, alt gecide girmeyin. Acil: 112"
+    )
+
+
+def team_move_sms(move: Recommendation) -> str:
+    require_approved([move])
+    if move.kind is not RecommendationKind.TEAM_MOVE:
+        raise ValueError("team SMS requires a team-move recommendation")
+    p = move.payload
+    return fit(
+        f"EKIP {p['team_id']}: {p['from_node']} -> {p['to_node']} ({p['to_district']}) "
+        f"konuslanin. Sure ~{p['travel_time_min']} dk. Karar {move.rec_id}."
+    )
+
+
+def closure_sms(closures: list[Recommendation]) -> str:
+    require_approved(closures)
+    names = ", ".join(c.payload["link_id"] for c in closures[:8])
+    more = f" +{len(closures) - 8}" if len(closures) > 8 else ""
+    return fit(f"KAPATMA ({len(closures)}): {names}{more}. Bariyer ekipleri sevk edilsin.")
