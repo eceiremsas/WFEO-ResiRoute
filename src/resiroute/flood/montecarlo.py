@@ -15,12 +15,13 @@ import numpy as np
 
 from resiroute.core.vehicles import VehicleClass
 from resiroute.flood.hydrology import (
+    PEAK_TO_MEAN_RUNOFF,
     HydroLink,
     adjust_cn_for_moisture,
     effective_geometry,
-    manning_velocity_ms,
     ponding_depth_m,
     scs_cn_runoff_mm,
+    sheet_flow,
 )
 from resiroute.flood.scenarios import FloodScenario
 
@@ -135,12 +136,16 @@ def simulate_depths(
         drain_s = np.where(pumped[:, None], 0.0, drain_s)
     duration_s = scenario.duration_min * 60.0
 
-    v_in = q_mm / 1000.0 * catchment[:, None] - drain_s * duration_s
+    runoff_m3 = q_mm / 1000.0 * catchment[:, None]
+    v_in = runoff_m3 - drain_s * duration_s
     area_s = pond_area[:, None] * rng.uniform(*STORAGE_RANGE, shape)
-    depth = ponding_depth_m(np.maximum(v_in, 0.0), area_s, side_slope[:, None])
+    pond_depth = ponding_depth_m(np.maximum(v_in, 0.0), area_s, side_slope[:, None])
 
-    velocity = np.where(torrent[:, None], manning_velocity_ms(depth, slope[:, None]), 0.0)
-    velocity = np.where(depth > 0.0, velocity, 0.0)
+    peak_excess = np.maximum(runoff_m3 / duration_s * PEAK_TO_MEAN_RUNOFF - drain_s, 0.0)
+    flow_depth, flow_velocity = sheet_flow(peak_excess, slope[:, None])
+
+    depth = np.where(torrent[:, None], flow_depth, pond_depth)
+    velocity = np.where(torrent[:, None] & (flow_depth > 0.0), flow_velocity, 0.0)
     return FloodSimulation(
         scenario_id=scenario.scenario_id,
         link_ids=[link.link_id for link in links],

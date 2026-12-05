@@ -122,9 +122,14 @@ VEHICLE_CLASSES: dict[str, VehicleClass] = {
             label_en="Fire / high-water vehicle",
             still_depth_m=0.76,
             flow_depth_m=0.76,
-            flow_velocity_ms=1.3,
+            flow_dv_m2s=round(0.76 * 1.3, 2),
             emergency=True,
             source="High-water vehicle standards",
+            assumption=True,
+            notes=(
+                "Flowing-water limit '~1.3 m/s' is interpreted at full wading depth as "
+                "d*v <= 0.76 m x 1.3 m/s = 0.99 m2/s, consistent with the ARR d*v approach.",
+            ),
         ),
         VehicleClass(
             key="bus",
