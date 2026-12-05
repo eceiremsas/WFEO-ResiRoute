@@ -1,0 +1,79 @@
+# Architecture
+
+## 1. Layers
+
+ResiRoute consists of four layers (proposal, section 2):
+
+1. **Hazard plug-ins** (`resiroute.hazards`) — each plug-in reads the open source that observes
+   its hazard fastest and returns, per road link, either a water-depth sample or a direct
+   blockage probability.
+2. **Shared engine** (`resiroute.engine`, `resiroute.access`) — combines plug-in outputs into a
+   passability state per link and vehicle class, builds one routing graph per vehicle class and
+   measures access to critical facilities.
+3. **Decision and distribution** (`resiroute.decision`, `resiroute.dissemination`) — turns
+   findings into recommendations, enforces human approval with an audit trail and publishes
+   approved decisions in standard formats.
+4. **Demand management** (`resiroute.wallet`) — Green and Resilience credits in one transit
+   wallet.
+
+## 2. Data flow
+
+```
+HazardPlugin.assess(network, now) ──► HazardAssessment
+        (flood: FloodSimulation; others: block_probability)
+                     │
+                     ▼
+assess_passability(network, assessments, now) ──► PassabilityResult
+        states[vehicle][link] = LinkState(p_block, status, depth, drivers, data_current)
+                     │
+         ┌───────────┼───────────────────────────────────┐
+         ▼           ▼                                   ▼
+ vehicle_graph   service_coverage / plan_relocation   emergency_corridors,
+ (per class)     (GraphCache, multi-source Dijkstra)   safety & priority closures,
+                                                       reopening candidates
+                     │
+                     ▼
+run_scenario(...) ──► ScenarioRun.brief()  (JSON decision brief)
+                     │
+                     ▼
+register_recommendations(run, DecisionRegister) ──► proposed recommendations
+                     │   approve(rec_id, operator) / reject(...)  → AuditLog (SHA-256 chain)
+                     ▼
+dissemination: build_cap_alert, build_cifs_json/xml, links_layer, public_alert_sms,
+               build_decision_book            (each calls require_approved)
+```
+
+## 3. Key design decisions
+
+| Decision | Rationale |
+|---|---|
+| GIS-library-free core (`RoadNetwork`, NumPy, NetworkX) | Runs on any laptop, in CI and offline; OSM import is an optional adapter. |
+| Plug-in interface with two output kinds (depth sample, blockage probability) | New hazards are added without touching the engine (proposal, section 2). |
+| Independent-mechanism combination `1 - Π(1 - p_i)` | Transparent and conservative; documented in the methodology. |
+| Status classification in one function (`classify_status`) | A single place guarantees that missing/stale data never yields "no known obstruction". |
+| One routing graph per vehicle class | Mirrors proposal section 5; the same weights can be exported to OSRM/pgRouting. |
+| `GraphCache` of single-source Dijkstra trees | Greedy MCLP and closure ranking evaluate thousands of configurations in milliseconds. |
+| `require_approved` guard in every channel | Makes "recommends, never commands" a property of the code, not of the UI. |
+| Hash-chained JSON Lines audit log | Tamper evidence without external infrastructure. |
+| Wallet package does not import the engine (tested) | Enforces the ethics rule that credits never influence safe routing. |
+| Decision book rendered with ReportLab and a Unicode TTF | Works offline; Turkish characters print correctly; falls back to transliteration. |
+
+## 4. Scaling to city scale
+
+| Component | Demo | City deployment |
+|---|---|---|
+| Network | 168-node synthetic lattice | OSM via `load_osm_network`, stored in PostGIS |
+| Routing | NetworkX Dijkstra | OSRM or pgRouting profiles per vehicle class, weights from `vehicle_graph` |
+| Monte Carlo | 400 samples, vectorised NumPy | Same code; per-district batching; pre-computed per scenario before the event |
+| Raster hydrology | Inventoried attributes | rasterio + richdem/whitebox (sink filling, flow direction) to derive catchments |
+| Map | MapLibre with GeoJSON | MapLibre / deck.gl with vector tiles |
+
+The scenario library is computed before the event; during the event only scenario selection and
+relocation run (sub-second on the demo network).
+
+## 5. Interfaces
+
+* **CLI** — `resiroute demo | serve | validate | decision-book | export`.
+* **REST API** — FastAPI; OpenAPI documentation at `/docs`. Outputs return HTTP 409 until the
+  corresponding decision is approved.
+* **Dashboard** — static page at `/`, no build step.
