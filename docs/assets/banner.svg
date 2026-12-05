@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img"
+     aria-label="ResiRoute: the same 0.34 m of water closes the road to a 2x4 ambulance but not to a large SUV">
+  <defs>
+    <pattern id="waves" width="24" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 4 Q6 0 12 4 T24 4" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.4"/>
+    </pattern>
+    <style>
+      .t { font-family: "Fira Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+    </style>
+  </defs>
+  <rect width="1280" height="360" fill="#14324a"/>
+
+  <!-- identity -->
+  <g transform="translate(64 70)">
+    <circle cx="34" cy="34" r="28" fill="#fff" stroke="#c8102e" stroke-width="8"/>
+    <rect x="15" y="30" width="38" height="8" rx="2" fill="#1f6fa8"/>
+    <text x="88" y="50" class="t" font-size="50" font-weight="700" fill="#fff">ResiRoute</text>
+  </g>
+  <text x="64" y="178" class="t" font-size="27" font-weight="600" fill="#ffffff">Roads close by vehicle class.</text>
+  <text x="64" y="214" class="t" font-size="21" fill="#c9d8e4">Probabilistic passability for ambulances, fire crews,</text>
+  <text x="64" y="242" class="t" font-size="21" fill="#c9d8e4">buses and citizens, from open satellite data.</text>
+  <text x="64" y="304" class="t" font-size="16" fill="#e0a100" font-weight="600">WFEO Hackathon 2027 · Challenge 4</text>
+
+  <!-- depth ladder: the signature element -->
+  <g transform="translate(700 40)">
+    <rect x="0" y="0" width="520" height="280" rx="10" fill="#ffffff"/>
+    <text x="24" y="36" class="t" font-size="17" font-weight="700" fill="#14324a">Road sag, Beykoz · simulated median depth 0.34 m</text>
+    <!-- axis: 0 m at y=256, 0.6 m at y=76  (300 px per metre) -->
+    <line x1="70" y1="76" x2="70" y2="256" stroke="#14324a" stroke-width="2"/>
+    <g class="t" font-size="13" fill="#3d5568" text-anchor="end">
+      <text x="62" y="260">0.0 m</text><text x="62" y="200">0.2 m</text>
+      <text x="62" y="140">0.4 m</text><text x="62" y="80">0.6 m</text>
+    </g>
+    <!-- water to 0.34 m: y = 256 - 102 = 154 -->
+    <rect x="72" y="154" width="424" height="102" fill="#1f6fa8" fill-opacity="0.85"/>
+    <rect x="72" y="154" width="424" height="102" fill="url(#waves)"/>
+    <!-- thresholds -->
+    <g class="t" font-size="14">
+      <!-- SUV 0.50 m: y=106 -->
+      <line x1="72" y1="106" x2="496" y2="106" stroke="#2d6a3e" stroke-width="3"/>
+      <rect x="80" y="88" width="168" height="20" rx="3" fill="#fff"/>
+      <text x="84" y="103" fill="#14324a">Large SUV · 0.50 m</text>
+      <rect x="392" y="88" width="104" height="20" rx="3" fill="#2d6a3e"/>
+      <text x="444" y="103" fill="#fff" text-anchor="middle" font-weight="600">passable</text>
+      <!-- car 0.30 m: y=166 -->
+      <line x1="72" y1="166" x2="496" y2="166" stroke="#e0a100" stroke-width="3"/>
+      <rect x="80" y="148" width="186" height="20" rx="3" fill="#fff" fill-opacity="0.95"/>
+      <text x="84" y="163" fill="#14324a">Passenger car · 0.30 m</text>
+      <rect x="372" y="148" width="124" height="20" rx="3" fill="#e0a100"/>
+      <text x="434" y="163" fill="#14324a" text-anchor="middle" font-weight="600">likely closed</text>
+      <!-- ambulance 0.20 m: y=196 -->
+      <line x1="72" y1="196" x2="496" y2="196" stroke="#c8102e" stroke-width="3"/>
+      <rect x="80" y="178" width="262" height="20" rx="3" fill="#fff" fill-opacity="0.95"/>
+      <text x="84" y="193" fill="#14324a">2x4 panel-van ambulance · 0.20 m</text>
+      <rect x="412" y="178" width="84" height="20" rx="3" fill="#c8102e"/>
+      <text x="454" y="193" fill="#fff" text-anchor="middle" font-weight="600">closed</text>
+    </g>
+  </g>
+</svg>
