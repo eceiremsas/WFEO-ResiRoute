@@ -40,7 +40,7 @@ jobs:
           cp site-demo/snapshot.js site-demo/karar-kitabi.pdf _site/demo/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
