@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use ResiRoute, please cite it as below."
+title: "ResiRoute: vehicle-class-aware transport access decision support for disasters"
+abstract: >-
+  ResiRoute computes, for every road link and every vehicle class, the probability that the link
+  is passable during a disaster, measures the resulting loss of access to critical facilities and
+  proposes team relocations, closures and emergency corridors that take effect only after human
+  approval. Approved decisions are published as OASIS CAP 1.2, Waze CIFS, GeoJSON, SMS and a
+  printed decision book.
+type: software
+authors:
+  - name: "ResiRoute team"
+version: 1.1.0
+date-released: 2026-12-06
+license: MIT
+repository-code: "https://github.com/eceiremsas/WFEO-ResiRoute"
+url: "https://eceiremsas.github.io/WFEO-ResiRoute/"
+keywords:
+  - disaster risk reduction
+  - flood
+  - emergency medical services
+  - road passability
+  - accessibility
+  - OASIS CAP
+  - WFEO
