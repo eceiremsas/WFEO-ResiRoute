@@ -1,232 +1,374 @@
-# ResiRoute
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="ResiRoute: the same 0.34 m of water closes the road to a 2x4 ambulance but not to a large SUV" width="100%">
+</p>
 
-**Satellite- and open-data-based decision support for multi-vehicle transport access during disasters.**
-WFEO Hackathon 2027 — Challenge 4.
+<p align="center">
+  <a href="https://eceiremsas.github.io/WFEO-ResiRoute/"><img alt="Live demo" src="https://img.shields.io/badge/live_demo-open_dashboard-c8102e?style=for-the-badge"></a>
+  <a href="docs/JURY_GUIDE.md"><img alt="Jury guide" src="https://img.shields.io/badge/jury_guide-5_minutes-14324a?style=for-the-badge"></a>
+</p>
 
-[![CI](https://img.shields.io/badge/CI-GitHub_Actions-informational)](.github/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.11%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+<p align="center">
+  <a href="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/pages.yml"><img alt="Live demo deployment" src="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/pages.yml/badge.svg"></a>
+  <img alt="Python 3.11 | 3.12 | 3.13" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-1f6fa8">
+  <img alt="Tests: 146" src="https://img.shields.io/badge/tests-146-2d6a3e">
+  <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/badge/lint-ruff-261230"></a>
+  <img alt="OASIS CAP 1.2" src="https://img.shields.io/badge/OASIS-CAP_1.2-e0a100">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-3d5568"></a>
+</p>
 
-> During a disaster the road network does not close for everyone at once — it closes **by vehicle
-> class**. A 2x4 panel-van ambulance may wade 0.20 m of water (Ford Transit manual); a large SUV is
-> designed for 0.50 m (ARR Project 10). The same road can be open to civilians and closed to the
-> ambulance. Current navigation and disaster systems do not make this distinction. ResiRoute does.
-
-ResiRoute takes each hazard from the open data source that sees it fastest, computes the
-probability that every road link is passable **for every vehicle class**, derives the loss of
-access to critical facilities, and proposes team relocations, road closures and emergency
-corridors. Approved decisions are distributed in standard formats to institutions (decision book,
-GeoJSON), crews (vehicle-specific routes), drivers (Waze CIFS) and citizens (multilingual OASIS
-CAP 1.2). A single transit wallet manages the demand side. The system is software only, needs no
-sensors, and keeps working on a pre-computed printed decision book when power or internet fail.
-
-The full technical proposal (Turkish) is in [`docs/proposal/`](docs/proposal/).
+<p align="center">
+  <b>Satellite- and open-data-based decision support for multi-vehicle transport access during disasters.</b><br>
+  WFEO Hackathon 2027 · Challenge 4 · <a href="#türkçe-özet">Türkçe özet</a>
+</p>
 
 ---
+
+During a disaster the road network does not close for everyone at once: it closes **by vehicle
+class**. A 2x4 panel-van ambulance may wade 0.20 m of water (Ford Transit owner's manual); a large
+SUV is designed for 0.50 m (Australian Rainfall and Runoff, Project 10). The same road can be open
+to civilians and closed to the ambulance, and today's navigation and disaster systems do not make
+that distinction.
+
+**ResiRoute does.** It computes, for every road link and **every vehicle class**, the probability
+that the link is passable, measures the loss of access to dialysis centres, care homes, maternity
+units and schools, and proposes team relocations, closures and emergency corridors. Nothing takes
+effect until a named person approves it. Approved decisions go out as OASIS CAP 1.2 in four
+languages, Waze CIFS, GeoJSON, 160-character SMS and a printed decision book that works without
+power or internet.
+
+<p align="center">
+  <a href="https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=ambulance_2x4&link=L0707h">
+    <img src="docs/assets/dashboard.png" alt="Operator dashboard: road links coloured by status for a 2x4 ambulance, depth ladder for a flooded sag in Beykoz, coverage figures and approval queue" width="100%">
+  </a>
+  <br><sub>Operator dashboard, 2x4 ambulance view. The depth ladder compares the simulated water depth with each vehicle class's threshold. Click the image to open this exact view.</sub>
+</p>
 
 ## Contents
 
-1. [Demonstration result](#1-demonstration-result)
-2. [Quick start](#2-quick-start)
-3. [Architecture](#3-architecture)
-4. [What is implemented](#4-what-is-implemented)
-5. [Validation](#5-validation)
-6. [Data provenance and limitations](#6-data-provenance-and-limitations)
-7. [Repository layout](#7-repository-layout)
-8. [Development](#8-development)
-9. [Türkçe özet](#9-türkçe-özet)
+- [Key results](#key-results)
+- [Try it](#try-it)
+- [How it works](#how-it-works)
+- [What is implemented](#what-is-implemented)
+- [Validation](#validation)
+- [Design rules](#design-rules)
+- [Data provenance and limitations](#data-provenance-and-limitations)
+- [Repository layout](#repository-layout)
+- [Documentation](#documentation)
+- [Development](#development)
+- [Türkçe özet](#türkçe-özet)
 
----
+## Key results
 
-## 1. Demonstration result
+Replay of the 14 October 2026 Istanbul event on the synthetic Asian-side demonstration network.
+The observed rainfall matches the 25-year, 180-minute northern convective scenario; because
+infrared satellite rainfall can underestimate convective bursts, the system steps up one level to
+the 50-year scenario.
 
-Replay of the 14 October 2026 Istanbul event on the synthetic Asian-side demonstration network
-(`resiroute demo`). The observed rainfall field is matched to the nearest library scenario
-(25-year, 180 min, northern convective cell) and, because infrared rainfall may underestimate
-convective bursts, the system steps up one level to the 50-year scenario.
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Same water, different answers**
 
 | Vehicle class | Closed | Likely closed |
 |---|---:|---:|
 | Passenger car | 3 | 5 |
 | Large SUV | 3 | 2 |
-| **Ambulance (2x4 panel van)** | **15** | **4** |
-| Ambulance (4x4) | 3 | 1 |
+| **Ambulance, 2x4 panel van** | **15** | **4** |
+| Ambulance, 4x4 | 3 | 1 |
 | Fire / high-water vehicle | 3 | 1 |
 
-**14 links are open for a large SUV but closed or likely closed for a 2x4 ambulance.**
+**14 links** are open for a large SUV but closed or likely closed for a 2x4 ambulance.
 
-| Service | Before event | During event | After proposed relocation |
+</td>
+<td width="50%" valign="top">
+
+**Critical access (weighted coverage)**
+
+| Service | Before | During | After moves |
 |---|---:|---:|---:|
-| Ambulance (8 min) | 86.6 % | 76.2 % | 100.0 % |
-| Fire (10 min) | 82.5 % | 82.5 % | 88.8 % |
+| Ambulance, 8 min | 86.6 % | **76.2 %** | **100 %** |
+| Fire, 10 min | 82.5 % | 82.5 % | 88.8 % |
 
-Access loss is concentrated in Beykoz (Gini 0.75 across districts). Three ambulance moves are
-proposed; none takes effect until a named operator approves it. Full chain runtime: ~0.4 s.
+Loss is concentrated in Beykoz (Gini 0.75). Three ambulance moves and one fire-crew move restore
+access; the full chain runs in **0.2–0.4 s**.
 
-> All figures above come from **synthetic** inputs (network, team positions, rainfall replay) and
-> demonstrate the method, not a forecast for Istanbul. See [section 6](#6-data-provenance-and-limitations).
+</td>
+</tr>
+</table>
 
-## 2. Quick start
+> All figures come from **synthetic** inputs (network, team positions, rainfall replay) and
+> demonstrate the method, not a forecast for Istanbul.
 
-Requirements: Python 3.11 or newer.
+## Try it
+
+### In the browser (no installation)
+
+**[Open the live demo](https://eceiremsas.github.io/WFEO-ResiRoute/)**. The dashboard runs on a
+snapshot pre-computed by the real engine (12 runs). Approvals, rejections and the SHA-256 audit
+chain run in your browser. The [jury guide](docs/JURY_GUIDE.md) walks through it in five minutes.
+
+### Locally
+
+Requires Python 3.11 or newer.
 
 ```bash
+git clone https://github.com/eceiremsas/WFEO-ResiRoute.git
+cd WFEO-ResiRoute
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 
-resiroute demo                         # run the replay and print the decision summary
-resiroute serve                        # dashboard + API on http://127.0.0.1:8000
+resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 216 scenarios)
+resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
 resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # CAP / Waze / GeoJSON / SMS after explicit approval
+resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
 ```
 
-Or with Docker:
+Opening `src/resiroute/web/index.html` directly from disk also works: the dashboard switches to
+the bundled snapshot when no server answers.
+
+### With Docker
 
 ```bash
 docker build -t resiroute .
 docker run -p 8000:8000 resiroute
 ```
 
-The interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+API documentation: `http://127.0.0.1:8000/docs` · Endpoint reference: [docs/API.md](docs/API.md)
 
-### Dashboard
+<details>
+<summary><b>More screenshots</b></summary>
+<br>
 
-The operator dashboard (Turkish) shows link status per vehicle class on the map. Selecting a link
-opens the **depth ladder**: the simulated median and 90th-percentile water depth against the
-threshold of every vehicle class. The right-hand panel holds coverage figures, team moves,
-facilities that lose access, the approval queue, approved-only outputs, the audit trail, the
-validation report and the wallet summary.
+| Car view of the same event | Validation tab | Phone |
+|---|---|---|
+| <img src="docs/assets/dashboard-car.png" alt="Dashboard, passenger car view" width="420"> | <img src="docs/assets/dashboard-validation.png" alt="Validation tests A to E in the dashboard" width="420"> | <img src="docs/assets/dashboard-mobile.png" alt="Dashboard on a phone" width="160"> |
 
-## 3. Architecture
+</details>
 
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph P["1 · Hazard plug-ins"]
+        F["Flood<br/>H SAF H60B/H90 · MTG LI · ECMWF"]
+        W["Wildfire<br/>LSA SAF FRP · FIRMS"]
+        L["Landslide<br/>NASA LHASA"]
+        E["Earthquake<br/>AFAD · ShakeMap"]
+        R["Field reports<br/>112 · crews · drivers"]
+        O["Post-event<br/>Copernicus GFM · OPERA"]
+    end
+    subgraph X["2 · Shared engine"]
+        PB["Passability per vehicle class<br/>Monte Carlo P(blocked)"]
+        G["One routing graph<br/>per vehicle class"]
+        C["Weighted coverage · Gini"]
+        M["Constrained MCLP relocation<br/>+ sensitivity"]
+        K["Corridors · closures"]
+    end
+    subgraph D["3 · Human decision"]
+        A["Approval queue<br/>named operator"]
+        H[("SHA-256<br/>audit chain")]
+    end
+    subgraph Y["4 · Distribution"]
+        I["Institutions<br/>decision book · GeoJSON"]
+        T["Crews<br/>vehicle routes · SMS"]
+        V["Drivers<br/>Waze CIFS"]
+        Z["Citizens<br/>CAP 1.2 TR·EN·AR·FA"]
+    end
+    WL["Green + Resilience<br/>credit wallet"]
+    P --> PB --> G --> C --> M --> A
+    PB --> K --> A
+    A --> H
+    A --> I & T & V & Z
+    Z -.-> WL
 ```
- ┌──────────────────────┐   ┌─────────────────────────────┐   ┌──────────────────────────┐
- │ 1. Hazard plug-ins   │   │ 2. Shared engine            │   │ 3. Distribution          │
- │ flood  (H SAF, MTG-LI│──▶│ passability per vehicle     │──▶│ institution: decision    │
- │         ECMWF)       │   │ class (Monte Carlo)         │   │   book PDF, GeoJSON      │
- │ wildfire (FRP, FIRMS)│   │ vehicle-class Dijkstra      │   │ crews: routes, SMS       │
- │ landslide (LHASA)    │   │ weighted coverage, Gini     │   │ drivers: Waze CIFS       │
- │ earthquake (AFAD)    │   │ constrained MCLP relocation │   │ citizens: CAP 1.2        │
- │ field reports        │   │ corridors and closures      │   │   (TR, EN, AR, FA)       │
- │ post-event (GFM)     │   │ → recommendation            │   │ outage: SMS, print       │
- └──────────────────────┘   │   (human decides, audited)  │   └────────────┬─────────────┘
-                            └─────────────────────────────┘                │
-                                          ┌───────────────────────────────▼─────────────┐
-                                          │ 4. Single wallet: Green + Resilience credit │
-                                          │ daily green travel; during alerts: postpone,│
-                                          │ shift to safe rail, keep corridors clear    │
-                                          └─────────────────────────────────────────────┘
+
+Every plug-in answers through one interface (`HazardPlugin.assess`) with either a water-depth
+sample or a blockage probability, so a new hazard never changes the engine. Mechanisms combine as
+`P_block = 1 − (1 − P_exceed) · Π(1 − p_i)`.
+
+**From rainfall to a closed road.** The scenario library (6 return periods × 3 durations × 3
+spatial patterns × pumps working/failed × dry/wet soil = 216 scenarios) is computed before the
+event with SCS-CN runoff, drainage capacity and fill-and-spill ponding at underpasses and sags;
+torrent streets use Manning sheet flow. Each scenario is sampled 400 times (curve number,
+drainage, storage area), giving the probability that each vehicle class's envelope is exceeded.
+
+| Status | Condition |
+|---|---|
+| Closed | P ≥ 0.8 |
+| Likely closed | 0.3 ≤ P < 0.8, **or data missing or stale** |
+| No known obstruction | P < 0.3 and data current — the system never says "safe" |
+
+**From closures to decisions.** Each team travels on its own vehicle class's graph. Coverage is
+`C = Σ wᵢ·1[tᵢ ≤ T] / Σ wᵢ` with weights dialysis 5, care home 4, maternity 3, school 3; a greedy
+maximal-covering search moves teams under three constraints (every district keeps a team, a move
+limit, staging point reachable within 30 min) and is re-run with weights ±50 % and thresholds
+±20 % to report how stable the advice is.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Engine as ResiRoute engine
+    participant Op as Duty operator
+    participant Log as Audit chain
+    participant Out as CAP · Waze · SMS · GeoJSON
+    Engine->>Log: propose R0005 (close L0803h)
+    Engine-->>Op: recommendation with rationale and P(blocked)
+    Op->>Engine: approve R0005 (named)
+    Engine->>Log: approve R0005, hash links to previous entry
+    Engine->>Out: publish only approved items
+    Note over Engine,Out: Unapproved items are refused in code (HTTP 409)
 ```
 
-Plug-ins attach to the engine through one interface (`HazardPlugin.assess`), so adding a hazard
-type never changes the engine. Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
-Equations and parameters: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
+Full equations and parameters: [docs/METHODOLOGY.md](docs/METHODOLOGY.md) ·
+Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-## 4. What is implemented
+## What is implemented
 
 | Proposal section | Module | Status |
 |---|---|---|
-| 3 Hazard plug-ins (flood, wildfire, landslide, earthquake, field reports, post-event) | `resiroute.hazards` | Implemented; FIRMS CSV and AFAD JSON parsers |
-| 4.1 Scenario library (return period × duration × pattern × drainage × soil) | `resiroute.flood.scenarios` | 216 scenarios on the demo |
-| 4.2 SCS-CN runoff, drainage, underpass ponding, DEM correction | `resiroute.flood.hydrology` | Implemented |
-| 4.3 Monte Carlo exceedance and status classes | `resiroute.flood.montecarlo`, `resiroute.core.status` | Implemented |
-| 4.4 Operating modes and live scenario selection | `resiroute.flood.selection` | Implemented |
-| 5 Vehicle-class thresholds, Pregnolato speed function, per-class graphs | `resiroute.core`, `resiroute.engine` | Implemented |
-| 6.1 Weighted coverage, Gini | `resiroute.access` | Implemented |
-| 6.2 Constrained greedy MCLP, sensitivity analysis | `resiroute.access.relocation` | Implemented |
-| 6.3 Corridors, closures, human approval, audit log | `resiroute.decision` | Implemented; SHA-256 hash chain |
-| 7 CAP 1.2, Waze CIFS, GeoJSON, SMS, printed decision book | `resiroute.dissemination` | Implemented |
-| 8 Green + Resilience wallet | `resiroute.wallet` | Implemented with caps, k-anonymity |
-| 10 Validation tests A-E | `resiroute.validation` | Implemented |
-| Real OSM network import | `resiroute.network.osm` | Implemented (optional `osmnx`) |
+| 3 · Hazard plug-ins (flood, wildfire, landslide, earthquake, field reports, post-event) | `resiroute.hazards` | ✅ with FIRMS CSV and AFAD JSON parsers |
+| 4.1 · Scenario library | `resiroute.flood.scenarios` | ✅ 216 scenarios |
+| 4.2 · SCS-CN runoff, drainage, ponding, DEM correction | `resiroute.flood.hydrology` | ✅ |
+| 4.3 · Monte Carlo exceedance, status classes | `resiroute.flood.montecarlo`, `resiroute.core.status` | ✅ |
+| 4.4 · Operating modes, live scenario selection | `resiroute.flood.selection` | ✅ |
+| 5 · Vehicle thresholds, Pregnolato speed function, per-class graphs | `resiroute.core`, `resiroute.engine` | ✅ 8 classes |
+| 6.1 · Weighted coverage, Gini | `resiroute.access` | ✅ |
+| 6.2 · Constrained MCLP, sensitivity analysis | `resiroute.access.relocation` | ✅ |
+| 6.3 · Corridors, closures, approval, audit | `resiroute.decision` | ✅ SHA-256 hash chain |
+| 7 · CAP 1.2, Waze CIFS, GeoJSON, SMS, decision book | `resiroute.dissemination` | ✅ TR · EN · AR · FA |
+| 8 · Green + Resilience wallet | `resiroute.wallet` | ✅ caps, ethics rule, k-anonymity |
+| 10 · Validation tests A–E | `resiroute.validation` | ✅ |
+| OpenStreetMap network import | `resiroute.network.osm` | ✅ optional `osmnx` |
+| Operator dashboard, API, CLI, serverless demo | `resiroute.web`, `resiroute.api`, `resiroute.cli` | ✅ |
 
-## 5. Validation
+## Validation
 
-`resiroute validate` runs the validation design of the proposal (section 10):
+`resiroute validate` runs the validation design of the proposal (section 10).
 
-| Test | Metric | Demo result |
+| Test | Question | Demo result |
 |---|---|---|
-| A. Model | recall@20 of 16 flooded points | 50 % (8/16); every miss explained |
-| B. Decision | access protected by relocation chosen from the 13 Oct forecast only | +21.5 points |
-| C. DEM correction | recall with vs without OSM tunnel/bridge correction | 50 % vs 44 % |
-| D. Sensitivity | share of identical recommendations (weights ±50 %, thresholds ±20 %) | 88 %; first move stable in 100 % |
-| E. Transfer | wildfire through the same engine | 1 closed + 13 likely closed links, 0.02 s |
+| **A** · Model | Are the 16 flooded points among the 20 deepest links? | recall@20 = **50 %** (8/16), every miss explained |
+| **B** · Decision | Would a move chosen from the 13 October forecast alone have helped? | **+21.5 points** of critical access |
+| **C** · DEM correction | Does the OSM tunnel/bridge correction help? | 50 % vs 44 % recall |
+| **D** · Sensitivity | Same advice under weights ±50 %, thresholds ±20 %? | **88 %** identical; first move stable in 100 % |
+| **E** · Transfer | Does the same engine run a second hazard? | Wildfire: 1 + 13 closures, 2 moves, **0.02 s** |
 
-The misses are reported, not hidden: three are ordinary streets where ponding came from drain
-blockage that the model does not represent, and five low points received a simulated depth below
-the ranking cut-off. See [`docs/VALIDATION.md`](docs/VALIDATION.md).
+Misses are reported, not hidden: three are ordinary streets flooded by blocked drains, which a
+low-point model cannot represent, and five low points received less simulated water than the
+ranking cut-off. Details: [docs/VALIDATION.md](docs/VALIDATION.md).
 
-## 6. Data provenance and limitations
+## Design rules
 
-Every output carries a provenance label: `measured`, `simulated`, `synthetic` or `estimate`.
+These rules from section 12 of the proposal are enforced in code and covered by tests:
 
-* **Synthetic in this repository:** the demonstration road network, hydrological attributes,
-  facilities, stations, team positions, field reports, wildfire hotspots, landslide cells, the
-  short-duration rainfall replay of 14 October 2026, the flooded-point list and fare-card taps.
-* **From the proposal and its sources:** vehicle thresholds, status classes, equations, weights,
-  coverage thresholds and validation design.
-* **Illustrative coefficients to be calibrated:** IDF curve (MGM), earthquake fragility (national
-  bridge inventory), civil-congestion factor (traffic counts), emission factors (official national
-  factors).
+- **Recommends, never commands.** The engine cannot approve its own recommendations; every channel
+  calls `require_approved` and refuses anything else.
+- **Never "safe".** Under uncertainty a road counts as closed; missing or stale data becomes
+  "likely closed".
+- **Provenance everywhere.** Measured, simulated, synthetic and estimated values are labelled in
+  every output, including the printed book and the CAP message (`status: Exercise`).
+- **Tamper evidence.** Every proposal, approval and rejection is appended to a SHA-256 hash chain
+  that is verified on each read, in Python and in the browser.
+- **Credits never touch routing.** The wallet package does not import the engine; reports suppress
+  groups smaller than ten cards.
 
-Design principles and known limits (proposal, section 12) are enforced in code: the system
-recommends and never commands; it never calls a road "safe"; missing or stale data defaults to
-"likely closed"; the ambulance threshold rests on a single manufacturer manual; free satellites
-cannot see water in an individual underpass. Full list:
-[`docs/DATA_AND_LIMITATIONS.md`](docs/DATA_AND_LIMITATIONS.md).
+## Data provenance and limitations
 
-## 7. Repository layout
+| Synthetic in this repository | From the proposal and its sources | Illustrative, to be calibrated |
+|---|---|---|
+| Road network and hydrological attributes, facilities, stations, team positions, field reports, wildfire hotspots, landslide cells, rainfall replay, flooded-point list, fare-card taps | Vehicle thresholds, status classes, equations, weights, coverage thresholds, validation design | IDF curve (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic counts), emission factors |
+
+Known limits: the ambulance threshold rests on one manufacturer's manual; free satellites cannot
+see water inside an underpass; infrared rainfall can underestimate convective bursts, so it
+selects a scenario rather than supplying millimetres. Full list:
+[docs/DATA_AND_LIMITATIONS.md](docs/DATA_AND_LIMITATIONS.md).
+
+## Repository layout
 
 ```
 src/resiroute/
-  core/            vehicle classes, status classes, depth-speed function
-  flood/           rainfall, hydrology, scenario library, Monte Carlo, live selection
-  hazards/         plug-in interface and six plug-ins, open-data parsers
-  network/         network model, synthetic demo network, OSM import
-  engine/          passability per vehicle class, vehicle-class routing
-  access/          coverage, equity, relocation (MCLP), sensitivity
-  decision/        recommendations, approval workflow, audit log
-  dissemination/   CAP 1.2, Waze CIFS, GeoJSON, SMS, decision book PDF
-  wallet/          Green + Resilience credits
-  validation/      tests A-E
-  pipeline.py      end-to-end orchestration
-  service.py       application service used by API and CLI
-  api/             FastAPI application
-  web/             operator dashboard
-  cli.py           command-line interface
-tests/             pytest suite mirroring the package
-docs/              proposal, architecture, methodology, validation, limitations
+├── core/            vehicle classes, status classes, depth–speed function
+├── flood/           rainfall, hydrology, scenario library, Monte Carlo, live selection
+├── hazards/         plug-in interface, six plug-ins, open-data parsers
+├── network/         network model, synthetic demo network, OSM import
+├── engine/          passability per vehicle class, vehicle-class routing
+├── access/          coverage, equity, relocation (MCLP), sensitivity
+├── decision/        recommendations, approval workflow, audit chain
+├── dissemination/   CAP 1.2, Waze CIFS, GeoJSON, SMS, decision book
+├── wallet/          Green + Resilience credits
+├── validation/      tests A–E
+├── web/             operator dashboard, static backend, demo snapshot
+├── api/             FastAPI application
+├── pipeline.py      end-to-end orchestration
+├── service.py       application service shared by API and CLI
+├── static_demo.py   snapshot builder for the serverless dashboard
+└── cli.py           command-line interface
+tests/               146 tests mirroring the package (incl. Node parity test of the browser backend)
+docs/                jury guide, architecture, methodology, validation, API, roadmap, proposal
+scripts/             screenshot capture
 ```
 
-## 8. Development
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Jury guide](docs/JURY_GUIDE.md) | Five-minute walkthrough of the live demo and common questions |
+| [Architecture](docs/ARCHITECTURE.md) | Layers, data flow, design decisions, scaling to a city |
+| [Methodology](docs/METHODOLOGY.md) | Every equation and parameter with the module that implements it |
+| [Validation](docs/VALIDATION.md) | Tests A–E in detail |
+| [Data and limitations](docs/DATA_AND_LIMITATIONS.md) | Sources, what is synthetic, calibration needs |
+| [API](docs/API.md) | HTTP endpoints |
+| [Roadmap](docs/ROADMAP.md) | From demonstration to pilot |
+| [Technical proposal](docs/proposal/) | Original proposal (Turkish, PDF) |
+
+## Development
 
 ```bash
 pip install -e ".[dev]"
-pytest              # 140 tests
+pytest                  # 146 tests
 ruff check src tests
+pre-commit install      # optional: lint on every commit
 ```
 
-Branching model, commit conventions and quality gates: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-Release history: [`CHANGELOG.md`](CHANGELOG.md).
+Branching model (Git Flow), Conventional Commits and quality gates:
+[CONTRIBUTING.md](CONTRIBUTING.md). Release history: [CHANGELOG.md](CHANGELOG.md).
+Security: [SECURITY.md](SECURITY.md). Citation: [CITATION.cff](CITATION.cff).
 
-## 9. Türkçe özet
+## Türkçe özet
 
-ResiRoute, afet anında ulaşım ağının **araç sınıfına göre** kapandığı fikrine dayanır. Panelvan
-ambulansın su geçiş sınırı 0,20 m, büyük SUV'un 0,50 m'dir; aynı yol sivile açıkken ambulansa
-kapalı olabilir. Sistem her tehlikeyi en hızlı gören açık veri kaynağından alır, her yol parçası
-ve her araç sınıfı için geçilebilirliği Monte Carlo ile olasılık olarak hesaplar, kritik
-tesislere erişim kaybını ölçer ve ekip kaydırma, yol kapatma ve acil koridor önerileri üretir.
-Hiçbir öneri otomatik uygulanmaz: her karar adı belirtilen bir operatörün onayıyla yürürlüğe
-girer ve hash zincirli denetim kaydına yazılır. Onaylanan kararlar CAP 1.2 (TR/EN/AR/FA), Waze
-CIFS, GeoJSON, 160 karakterlik SMS ve basılı karar kitabı olarak dağıtılır. Yeşil + Dayanıklılık
-Kredisi cüzdanı GPS kullanmadan talep tarafını yönetir.
+**ResiRoute**, afet anında ulaşım ağının **araç sınıfına göre** kapandığı fikrine dayanır.
+Panelvan ambulansın su geçiş sınırı 0,20 m, büyük SUV'unki 0,50 m'dir; aynı yol sivile açıkken
+ambulansa kapalı olabilir. Bugünkü navigasyon ve afet sistemleri bu ayrımı yapmıyor.
 
-Bu depodaki demo ağı ve olay verileri **sentetiktir** ve her çıktıda öyle etiketlenir; yöntem,
-eşikler ve doğrulama tasarımı teknik belgeyle birebir uyumludur. Çalıştırmak için:
-`pip install -e ".[dev]"` ardından `resiroute serve` ve tarayıcıda `http://127.0.0.1:8000`.
+Sistem her tehlikeyi en hızlı gören açık veri kaynağından alır (EUMETSAT H SAF, MTG, ECMWF, FIRMS,
+LHASA, AFAD, saha raporları), her yol parçası ve her araç sınıfı için geçilebilirliği Monte Carlo
+ile olasılık olarak hesaplar, diyaliz merkezi, bakım evi, doğumevi ve okullara erişim kaybını
+ölçer, ekip kaydırma, yol kapatma ve acil koridor önerileri üretir.
 
-## License
+**Demo sonuçları (sentetik veri):** 2x4 ambulans için 15 kapalı + 4 muhtemelen kapalı bağlantı,
+büyük SUV için 3 + 2; 14 bağlantı SUV'a açık, ambulansa kapalı. Ambulans kapsaması %86,6'dan
+%76,2'ye düşüyor, önerilen üç ekip kaydırmasıyla %100'e çıkıyor. Tüm zincir 0,2–0,4 saniyede
+çalışıyor.
 
-MIT — see [`LICENSE`](LICENSE). OpenStreetMap data © OpenStreetMap contributors (ODbL).
+**Tasarım kuralları:** sistem öneri verir, karar vermez; her karar adı belirtilen bir operatörün
+onayıyla yürürlüğe girer ve SHA-256 hash zincirli denetim kaydına yazılır. Belirsizlikte yol kapalı
+sayılır, hiçbir yol "güvenli" ilan edilmez. Onaylanan kararlar CAP 1.2 (TR, EN, AR, FA), Waze CIFS,
+GeoJSON, 160 karakterlik SMS ve elektrik/internet kesintisinde kullanılacak basılı karar kitabı
+olarak dağıtılır. Yeşil + Dayanıklılık Kredisi cüzdanı GPS kullanmadan talep tarafını yönetir.
+
+**Denemek için:** [canlı demo](https://eceiremsas.github.io/WFEO-ResiRoute/) (kurulum gerekmez) ya
+da `pip install -e ".[dev]"` ardından `resiroute serve` ve `http://127.0.0.1:8000`.
+Hakemler için beş dakikalık tur: [docs/JURY_GUIDE.md](docs/JURY_GUIDE.md).
+
+Bu depodaki demo ağı ve olay verileri **sentetiktir** ve her ekranda ve çıktıda öyle etiketlenir;
+yöntem, eşikler ve doğrulama tasarımı teknik belgeyle birebir uyumludur.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). OpenStreetMap data © OpenStreetMap contributors (ODbL). Basemap tiles
+© Esri.
