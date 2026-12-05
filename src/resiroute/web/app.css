@@ -210,3 +210,10 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; }
   .controls, .panel { border: 0; }
   .ladder { width: calc(100% - 32px); }
 }
+
+/* Static demo notice ------------------------------------------------------ */
+.static-banner {
+  padding: 7px 20px; font-size: 13px; color: var(--ink);
+  background: #fff7df; border-bottom: 1px solid #ecd9a0;
+}
+.static-banner code { font-size: 12.5px; background: #fff; padding: 1px 5px; border-radius: 3px; border: 1px solid #ecd9a0; }

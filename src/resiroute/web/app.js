@@ -16,7 +16,7 @@ const MAP_VEHICLES = ["car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fir
 const LADDER_VEHICLES = ["ambulance_2x4", "car", "large_car", "large_suv", "ambulance_4x4", "fire_high_water"];
 
 const state = {
-  meta: null, runId: null, brief: null, vehicle: "ambulance_2x4",
+  backend: "api", meta: null, runId: null, brief: null, vehicle: "ambulance_2x4",
   linksByVehicle: {}, selectedLink: null, kindFilter: "all", map: null, mapReady: null,
 };
 
@@ -26,6 +26,7 @@ const num = (x, d = 2) => (x == null ? "—" : Number(x).toFixed(d).replace(".",
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function api(path, options = {}) {
+  if (state.backend === "static") return window.ResiStatic.request(path, options);
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
   if (!res.ok) {
     let detail = res.statusText;
@@ -54,13 +55,13 @@ function initMap() {
       sources: {
         osm: {
           type: "raster", tileSize: 256,
-          tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-          attribution: "© OpenStreetMap katkıcıları",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
+          attribution: "Altlık © Esri · Yol ağı: sentetik demo (OSM yapısı)", maxzoom: 16,
         },
       },
       layers: [
         { id: "bg", type: "background", paint: { "background-color": "#dfe6ea" } },
-        { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.9, "raster-opacity": 0.4 } },
+        { id: "osm", type: "raster", source: "osm", paint: { "raster-opacity": 0.75 } },
       ],
     },
     center: [29.11, 41.07], zoom: 11.6, attributionControl: { compact: true },
@@ -171,6 +172,7 @@ async function runScenario() {
   try {
     const hazards = [...document.querySelectorAll(".hazards input:checked")].map((i) => i.value);
     const res = await api("/api/runs", { method: "POST", body: JSON.stringify({ scenario_id: $("scenario").value, hazards }) });
+    if (res.static_note) toast(res.static_note);
     state.runId = res.run_id;
     state.brief = res.brief;
     state.linksByVehicle = {};
@@ -293,15 +295,16 @@ async function loadOutputs() {
   const base = `/api/runs/${encodeURIComponent(state.runId)}/outputs`;
   const recs = await api(`/api/recommendations?run_id=${encodeURIComponent(state.runId)}`);
   const approved = (kind) => recs.some((r) => r.kind === kind && r.status === "approved");
+  const href = (kind, path) => (state.backend === "static" ? window.ResiStatic.outputUrl(state.runId, kind, state.vehicle) : path);
   const items = [
-    ["Vatandaş uyarısı", "OASIS CAP 1.2 · TR, EN, AR, FA", `${base}/cap.xml`, approved("public_alert")],
-    ["Sürücüler (Waze / Google Maps)", "Waze CIFS JSON", `${base}/waze.json`, approved("civil_closure")],
-    ["Sürücüler (Waze, XML)", "Waze CIFS XML", `${base}/waze.xml`, approved("civil_closure")],
-    ["Kurum karar kitabı", "PDF · basılı kullanım", `${base}/decision-book.pdf`, true],
-    ["Acil ekipler için katman", `GeoJSON · ${state.vehicle}`, `/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${state.vehicle}`, true],
+    ["Vatandaş uyarısı", "OASIS CAP 1.2 · TR, EN, AR, FA", () => href("cap", `${base}/cap.xml`), approved("public_alert")],
+    ["Sürücüler (Waze / Google Maps)", "Waze CIFS JSON", () => href("waze_json", `${base}/waze.json`), approved("civil_closure")],
+    ["Sürücüler (Waze, XML)", "Waze CIFS XML", () => href("waze_xml", `${base}/waze.xml`), approved("civil_closure")],
+    ["Kurum karar kitabı", state.backend === "static" ? "PDF · 5 senaryo, önceden basılmış" : "PDF · basılı kullanım", () => href("book", `${base}/decision-book.pdf`), true],
+    ["Acil ekipler için katman", `GeoJSON · ${state.vehicle}`, () => href("links", `/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${state.vehicle}`), true],
   ];
-  $("outputs").innerHTML = items.map(([title, fmt, href, ok]) => ok
-    ? `<li><a href="${href}" target="_blank" rel="noopener"><span>${title}<br><small>${fmt}</small></span><small>İndir</small></a></li>`
+  $("outputs").innerHTML = items.map(([title, fmt, link, ok]) => ok
+    ? `<li><a href="${esc(link())}" target="_blank" rel="noopener"><span>${title}<br><small>${fmt}</small></span><small>İndir</small></a></li>`
     : `<li><div class="off"><span>${title}<br><small>${fmt}</small></span><small>Onay bekliyor</small></div></li>`).join("");
 
   const sms = await api(`${base}/sms`);
@@ -373,6 +376,18 @@ function initTabs() {
 }
 
 /* ---------------------------------------------------------------- boot */
+// Live API when served by `resiroute serve`; otherwise the pre-computed static snapshot.
+async function detectBackend() {
+  if (location.protocol === "file:" || !window.fetch) return "static";
+  try {
+    const res = await fetch("/api/health", { cache: "no-store" });
+    const type = res.headers.get("content-type") || "";
+    return res.ok && type.includes("json") ? "api" : "static";
+  } catch (_) {
+    return "static";
+  }
+}
+
 async function boot() {
   initTabs();
   if (window.maplibregl) initMap();
@@ -380,12 +395,28 @@ async function boot() {
     $("map").innerHTML = `<p style="padding:20px">Harita kütüphanesi yüklenemedi (internet yok). Karar paneli ve çıktılar kullanılabilir.</p>`;
     state.mapReady = Promise.resolve();
   }
+  state.backend = await detectBackend();
+  if (state.backend === "static") {
+    try {
+      await window.ResiStatic.load();
+    } catch (err) {
+      $("status-strip").textContent = err.message;
+      return;
+    }
+    const banner = $("static-banner");
+    banner.hidden = false;
+    banner.querySelector("[data-runs]").textContent = window.ResiStatic.runCount();
+  }
   try {
     const [meta, scenarios, live] = await Promise.all([api("/api/meta"), api("/api/scenarios"), api("/api/live-selection")]);
     state.meta = meta;
     state.scenarios = scenarios;
     const [minLon, minLat, maxLon, maxLat] = meta.bounds;
-    if (state.map) state.map.fitBounds([[minLon, minLat], [maxLon, maxLat]], { padding: 40, duration: 0 });
+    if (state.map) {
+      const fit = () => state.map.fitBounds([[minLon, minLat], [maxLon, maxLat]], { padding: 40, duration: 0 });
+      fit();
+      state.mapReady.then(fit);   // again once the style has loaded and the canvas has its size
+    }
     $("mode").innerHTML = `<dt>Mod</dt><dd>${live.mode === "apply" ? "Uygula" : esc(live.mode)}</dd>` +
       `<dt>Eşleşen</dt><dd>${esc(live.matched)}</dd><dt>Seçilen</dt><dd>${esc(live.selected)}</dd>` +
       `<dt>Gerekçe</dt><dd>${live.stepped_up ? "Belirsizlik: bir üst senaryo" : "En yakın senaryo"}</dd>`;

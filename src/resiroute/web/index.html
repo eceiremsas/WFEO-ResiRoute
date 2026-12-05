@@ -7,7 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Sans+Condensed:wght@500;600&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +22,12 @@
     <div class="status-strip" id="status-strip" aria-live="polite">Yükleniyor…</div>
     <div class="provenance" id="provenance" title="Veri kökeni etiketi"></div>
   </header>
+  <div class="static-banner" id="static-banner" role="note" hidden>
+    <strong>Statik demo.</strong>
+    Sunucu olmadan çalışıyor: <span data-runs></span> çalıştırma ResiRoute motoruyla önceden hesaplandı.
+    Onay, ret ve hash zincirli denetim kaydı tarayıcıda çalışır. Tüm senaryolar ve canlı hesap için
+    <code>resiroute serve</code>.
+  </div>
 
   <main class="layout">
     <aside class="controls" aria-label="Senaryo ve araç seçimi">
@@ -127,6 +134,7 @@
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="static-api.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

@@ -85,3 +85,12 @@ def test_wallet_endpoint(client):
     w = client.get("/api/wallet/demo", params={"n": 3}).json()
     assert w["provenance"] == "synthetic card taps"
     assert len(w["sample_statements"]) == 3
+
+
+def test_dashboard_served_with_relative_assets(client):
+    html = client.get("/")
+    assert html.status_code == 200
+    assert 'src="app.js"' in html.text and 'href="app.css"' in html.text
+    for path in ("/app.js", "/static-api.js", "/app.css", "/static/app.js", "/favicon.svg"):
+        assert client.get(path).status_code == 200, path
+    assert client.get("/api/health").json()["status"] == "ok"
