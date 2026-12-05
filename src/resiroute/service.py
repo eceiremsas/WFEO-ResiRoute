@@ -1,0 +1,194 @@
+"""Application service: holds network, scenario library, runs, decisions and audit log.
+
+The API and the CLI are thin adapters over this class.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from resiroute.core.vehicles import VEHICLE_CLASSES
+from resiroute.decision.audit import AuditLog
+from resiroute.decision.workflow import DecisionRegister, Recommendation, RecommendationKind
+from resiroute.demo_data import (
+    DEMO_SURGE,
+    EVENT_TIME,
+    OBSERVED_3H_MM_2026_10_14,
+    demo_field_reports,
+    demo_landslide_cells,
+    demo_library,
+    demo_wildfire_hotspots,
+)
+from resiroute.dissemination.cap import build_cap_alert
+from resiroute.dissemination.sms import closure_sms, public_alert_sms, team_move_sms
+from resiroute.dissemination.waze import build_cifs_json, build_cifs_xml
+from resiroute.flood.selection import determine_mode, select_scenario
+from resiroute.hazards import (
+    PLUGIN_REGISTRY,
+    FieldReportPlugin,
+    FloodPlugin,
+    LandslidePlugin,
+    WildfirePlugin,
+)
+from resiroute.hazards.base import HazardPlugin
+from resiroute.network.demo import build_demo_network
+from resiroute.network.model import RoadNetwork
+from resiroute.pipeline import ScenarioRun, register_recommendations, run_scenario
+
+AVAILABLE_HAZARDS = ("flood", "field_reports", "wildfire", "landslide")
+
+
+class ResiRouteService:
+    def __init__(
+        self,
+        network: RoadNetwork | None = None,
+        now: datetime = EVENT_TIME,
+        audit_path: str | Path | None = None,
+        n_samples: int = 400,
+    ) -> None:
+        self.network = network or build_demo_network()
+        self.library = demo_library()
+        self.now = now
+        self.n_samples = n_samples
+        self.register = DecisionRegister(AuditLog(audit_path))
+        self.runs: dict[str, ScenarioRun] = {}
+        self.run_recs: dict[str, list[str]] = {}
+        self._validation: dict | None = None
+
+    # ------------------------------------------------------------------ metadata
+    def meta(self) -> dict:
+        return {
+            "network": self.network.summary(),
+            "bounds": self.network.bounds(),
+            "now": self.now.isoformat(),
+            "vehicles": [
+                {"key": v.key, "label_tr": v.label_tr, "label_en": v.label_en,
+                 "still_depth_m": v.still_depth_m, "flow_depth_m": v.flow_depth_m,
+                 "flow_dv_m2s": v.flow_dv_m2s, "emergency": v.emergency, "source": v.source,
+                 "assumption": v.assumption, "notes": list(v.notes)}
+                for v in VEHICLE_CLASSES.values()
+            ],
+            "hazard_plugins": [cls.describe() for cls in PLUGIN_REGISTRY.values()],
+            "available_hazards": list(AVAILABLE_HAZARDS),
+            "patterns": {k: p.description for k, p in self.library.patterns.items()},
+            "return_periods": list(self.library.return_periods),
+            "durations": list(self.library.durations),
+        }
+
+    def scenarios(self) -> list[dict]:
+        return [s.to_dict() for s in self.library]
+
+    def live_selection(self, observed: dict[str, float] | None = None, uncertain: bool = True
+                       ) -> dict:
+        observed = observed or OBSERVED_3H_MM_2026_10_14
+        mode = determine_mode(observed_rainfall_available=True)
+        sel = select_scenario(self.library, observed, duration_min=180, uncertain=uncertain)
+        return {"mode": mode.mode.value, "mode_reasons": mode.reasons, "observed_mm": observed,
+                "observed_label": "synthetic replay of 14 Oct 2026", **sel.to_dict()}
+
+    # ------------------------------------------------------------------ runs
+    def _plugins(self, scenario_id: str, hazards: tuple[str, ...]) -> list[HazardPlugin]:
+        plugins: list[HazardPlugin] = []
+        observed_at = self.now - timedelta(minutes=15)
+        for h in hazards:
+            if h == "flood":
+                plugins.append(FloodPlugin(self.library.get(scenario_id), observed_at,
+                                           n_samples=self.n_samples))
+            elif h == "field_reports":
+                plugins.append(FieldReportPlugin(demo_field_reports(self.network, self.now)))
+            elif h == "wildfire":
+                plugins.append(WildfirePlugin(demo_wildfire_hotspots(self.network, self.now)))
+            elif h == "landslide":
+                plugins.append(LandslidePlugin(demo_landslide_cells(self.network), observed_at))
+            else:
+                raise ValueError(f"unknown hazard '{h}'; available: {AVAILABLE_HAZARDS}")
+        return plugins
+
+    @staticmethod
+    def run_id(scenario_id: str, hazards: tuple[str, ...]) -> str:
+        return scenario_id + "+" + "+".join(sorted(hazards))
+
+    def run(self, scenario_id: str, hazards: tuple[str, ...] = ("flood", "field_reports"),
+            max_moves: int = 3, with_sensitivity: bool = False) -> ScenarioRun:
+        hazards = tuple(sorted(set(hazards)))
+        rid = self.run_id(scenario_id, hazards)
+        if rid in self.runs:
+            return self.runs[rid]
+        scenario = self.library.get(scenario_id)
+        run = run_scenario(
+            self.network, self._plugins(scenario_id, hazards), self.now, scenario_id,
+            scenario.describe_tr(), max_moves=max_moves, surge=DEMO_SURGE,
+            with_sensitivity=with_sensitivity,
+            scenario_meta=scenario.to_dict() | {"hazards": list(hazards), "run_id": rid},
+        )
+        self.runs[rid] = run
+        self.run_recs[rid] = [r.rec_id for r in register_recommendations(run, self.register)]
+        return run
+
+    def get_run(self, run_id: str) -> ScenarioRun:
+        try:
+            return self.runs[run_id]
+        except KeyError as exc:
+            raise KeyError(f"unknown run '{run_id}'") from exc
+
+    def recommendations(self, run_id: str | None = None) -> list[Recommendation]:
+        if run_id is None:
+            return self.register.all()
+        ids = set(self.run_recs.get(run_id, []))
+        return [r for r in self.register.all() if r.rec_id in ids]
+
+    # ------------------------------------------------------------------ outputs
+    def _approved(self, run_id: str, kind: RecommendationKind) -> list[Recommendation]:
+        return [r for r in self.recommendations(run_id)
+                if r.kind is kind and r.status.value == "approved"]
+
+    def cap_xml(self, run_id: str) -> str:
+        alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
+        if not alerts:
+            raise LookupError("no approved public alert for this run")
+        return build_cap_alert(alerts[0], self.network, self.now)
+
+    def waze(self, run_id: str, fmt: str = "json") -> str:
+        closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
+        if not closures:
+            raise LookupError("no approved civil closures for this run")
+        builder = build_cifs_xml if fmt == "xml" else build_cifs_json
+        return builder(closures, self.network, self.now)
+
+    def sms(self, run_id: str) -> dict:
+        out: dict[str, object] = {}
+        alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
+        if alerts:
+            out["public"] = public_alert_sms(alerts[0])
+        closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
+        if closures:
+            out["closures"] = closure_sms(closures)
+        out["teams"] = [team_move_sms(m) for m in
+                        self._approved(run_id, RecommendationKind.TEAM_MOVE)]
+        return out
+
+    def validation(self) -> dict:
+        if self._validation is None:
+            from resiroute.validation import run_validation
+
+            report = run_validation(self.network, self.library, self.now)
+            self._validation = report.to_dict() | {"markdown": report.to_markdown()}
+        return self._validation
+
+    def wallet_demo(self) -> dict:
+        from resiroute.wallet import aggregate_report, compute_wallets
+        from resiroute.wallet.synthetic import demo_alert, synthetic_taps
+
+        alert = demo_alert(self.now.replace(hour=7, minute=0))
+        taps, districts = synthetic_taps(alert, n_cards=240)
+        wallets = compute_wallets(taps, [alert])
+        sample = sorted(wallets.values(), key=lambda w: -w.resilience_points)[:5]
+        return {
+            "provenance": "synthetic card taps",
+            "alert": {"id": alert.alert_id, "start": alert.start.isoformat(),
+                      "end": alert.end.isoformat()},
+            "taps": len(taps),
+            "aggregate": aggregate_report(wallets, districts),
+            "sample_statements": [w.to_dict() for w in sample],
+        }

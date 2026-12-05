@@ -1,0 +1,208 @@
+"""HTTP API (FastAPI) and static dashboard hosting."""
+
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from resiroute import __version__
+from resiroute.access.coverage import team_positions
+from resiroute.decision.workflow import DecisionError
+from resiroute.dissemination.decision_book import build_decision_book
+from resiroute.dissemination.geojson import (
+    facilities_layer,
+    links_layer,
+    route_feature,
+    stations_layer,
+)
+from resiroute.engine.routing import shortest_route
+from resiroute.service import ResiRouteService
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+
+
+class RunRequest(BaseModel):
+    scenario_id: str | None = Field(None, description="Library scenario; default: live selection")
+    hazards: list[str] = Field(default_factory=lambda: ["flood", "field_reports"])
+    max_moves: int = Field(3, ge=0, le=8)
+    with_sensitivity: bool = False
+
+
+class DecisionRequest(BaseModel):
+    operator: str = Field(..., min_length=2, description="Name of the approving human operator")
+    note: str = ""
+
+
+def create_app(service: ResiRouteService | None = None) -> FastAPI:
+    svc = service or ResiRouteService()
+    app = FastAPI(
+        title="ResiRoute API",
+        version=__version__,
+        description=(
+            "Vehicle-class-aware transport access decision support for disasters. "
+            "All recommendations require human approval before dissemination."
+        ),
+    )
+    app.state.service = svc
+
+    def run_or_404(run_id: str):
+        try:
+            return svc.get_run(run_id)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc)) from exc
+
+    @app.get("/api/health")
+    def health() -> dict:
+        return {"status": "ok", "version": __version__,
+                "audit_chain_intact": svc.register.audit.verify() is None}
+
+    @app.get("/api/meta")
+    def meta() -> dict:
+        return svc.meta()
+
+    @app.get("/api/scenarios")
+    def scenarios(pattern: str | None = None, drainage: str | None = None) -> list[dict]:
+        return [s for s in svc.scenarios()
+                if (pattern is None or s["pattern"] == pattern)
+                and (drainage is None or s["drainage"] == drainage)]
+
+    @app.get("/api/live-selection")
+    def live_selection(uncertain: bool = True) -> dict:
+        return svc.live_selection(uncertain=uncertain)
+
+    @app.post("/api/runs")
+    def create_run(req: RunRequest) -> dict:
+        scenario_id = req.scenario_id or svc.live_selection()["selected"]
+        try:
+            run = svc.run(scenario_id, tuple(req.hazards), req.max_moves, req.with_sensitivity)
+        except (KeyError, ValueError) as exc:
+            raise HTTPException(400, str(exc)) from exc
+        return {"run_id": run.scenario_meta["run_id"], "brief": run.brief()}
+
+    @app.get("/api/runs")
+    def list_runs() -> list[str]:
+        return list(svc.runs)
+
+    @app.get("/api/runs/{run_id}/brief")
+    def brief(run_id: str) -> dict:
+        return run_or_404(run_id).brief()
+
+    @app.get("/api/runs/{run_id}/links")
+    def links(run_id: str, vehicle: str = "ambulance_2x4") -> dict:
+        run = run_or_404(run_id)
+        if vehicle not in run.passability.states:
+            raise HTTPException(400, f"unknown vehicle '{vehicle}'")
+        return links_layer(svc.network, run.passability, vehicle)
+
+    @app.get("/api/runs/{run_id}/facilities")
+    def facilities(run_id: str, service: str = "ambulance") -> dict:
+        run = run_or_404(run_id)
+        cov = run.impacted.get(service)
+        if cov is None:
+            raise HTTPException(400, f"unknown service '{service}'")
+        return facilities_layer(svc.network, cov.covered, cov.times_s)
+
+    @app.get("/api/runs/{run_id}/teams")
+    def teams(run_id: str, after: bool = False) -> dict:
+        run = run_or_404(run_id)
+        positions: dict[str, str] = {}
+        for service in run.relocation:
+            positions |= (run.relocation[service].positions_after if after
+                          else team_positions(svc.network, service))
+        return stations_layer(svc.network, positions)
+
+    @app.get("/api/runs/{run_id}/route")
+    def route(run_id: str, origin: str, destination: str,
+              vehicle: str = "ambulance_2x4") -> dict:
+        from resiroute.engine.routing import vehicle_graph
+
+        run = run_or_404(run_id)
+        g = vehicle_graph(svc.network, vehicle, run.passability)
+        r = shortest_route(svc.network, g, origin, destination)
+        if r is None:
+            raise HTTPException(404, "no route for this vehicle class")
+        return route_feature(svc.network, r, vehicle)
+
+    @app.get("/api/recommendations")
+    def recommendations(run_id: str | None = None) -> list[dict]:
+        return [r.to_dict() for r in svc.recommendations(run_id)]
+
+    def decide(rec_id: str, req: DecisionRequest, approve: bool) -> dict:
+        try:
+            fn = svc.register.approve if approve else svc.register.reject
+            return fn(rec_id, req.operator, req.note).to_dict()
+        except DecisionError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.post("/api/recommendations/{rec_id}/approve")
+    def approve(rec_id: str, req: DecisionRequest) -> dict:
+        return decide(rec_id, req, True)
+
+    @app.post("/api/recommendations/{rec_id}/reject")
+    def reject(rec_id: str, req: DecisionRequest) -> dict:
+        return decide(rec_id, req, False)
+
+    @app.get("/api/audit")
+    def audit() -> dict:
+        return {"intact": svc.register.audit.verify() is None,
+                "entries": svc.register.audit.to_list()}
+
+    @app.get("/api/runs/{run_id}/outputs/cap.xml")
+    def cap(run_id: str) -> Response:
+        run_or_404(run_id)
+        try:
+            return Response(svc.cap_xml(run_id), media_type="application/xml")
+        except LookupError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/runs/{run_id}/outputs/waze.{fmt}")
+    def waze(run_id: str, fmt: str) -> Response:
+        run_or_404(run_id)
+        if fmt not in ("json", "xml"):
+            raise HTTPException(400, "format must be json or xml")
+        try:
+            return Response(svc.waze(run_id, fmt),
+                            media_type="application/json" if fmt == "json" else "application/xml")
+        except LookupError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @app.get("/api/runs/{run_id}/outputs/sms")
+    def sms(run_id: str) -> dict:
+        run_or_404(run_id)
+        return svc.sms(run_id)
+
+    @app.get("/api/runs/{run_id}/outputs/decision-book.pdf")
+    def decision_book(run_id: str) -> FileResponse:
+        run = run_or_404(run_id)
+        out = Path(tempfile.gettempdir()) / f"resiroute-{abs(hash(run_id))}.pdf"
+        build_decision_book([run.brief()], out)
+        return FileResponse(out, media_type="application/pdf",
+                            filename=f"karar-kitabi-{run.scenario_id}.pdf")
+
+    @app.get("/api/validation")
+    def validation() -> dict:
+        return svc.validation()
+
+    @app.get("/api/validation.md", response_class=PlainTextResponse)
+    def validation_md() -> str:
+        return svc.validation()["markdown"]
+
+    @app.get("/api/wallet/demo")
+    def wallet(n: int = Query(5, ge=1, le=20)) -> dict:
+        data = svc.wallet_demo()
+        data["sample_statements"] = data["sample_statements"][:n]
+        return data
+
+    if WEB_DIR.exists():
+        app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+
+        @app.get("/", response_class=HTMLResponse)
+        def index() -> str:
+            return (WEB_DIR / "index.html").read_text(encoding="utf-8")
+
+    return app

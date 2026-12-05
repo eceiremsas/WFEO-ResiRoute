@@ -1,0 +1,175 @@
+"""Command-line interface.
+
+    resiroute demo                 run the 14 Oct 2026 replay and print the decision summary
+    resiroute serve                start the API and dashboard (http://127.0.0.1:8000)
+    resiroute validate             run validation tests A-E and write a Markdown/JSON report
+    resiroute decision-book        pre-compute the printed decision book (PDF)
+    resiroute export               write CAP / Waze / GeoJSON / SMS after explicit approval
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from resiroute import __version__
+
+DEFAULT_OUT = Path("outputs")
+
+
+def _service(args):
+    from resiroute.service import ResiRouteService
+
+    return ResiRouteService(n_samples=args.samples)
+
+
+def cmd_demo(args) -> int:
+    svc = _service(args)
+    sel = svc.live_selection()
+    print(f"ResiRoute {__version__} — demo replay (synthetic data, labelled)")
+    print(f"Mode: {sel['mode']}  |  selected scenario: {sel['selected']}")
+    for reason in sel["reasons"]:
+        print(f"  - {reason}")
+    run = svc.run(sel["selected"], ("flood", "field_reports"), with_sensitivity=True)
+    b = run.brief()
+    print(f"\nRuntime: {b['runtime_s']:.2f} s   provenance: {b['provenance']}")
+    print("\nLinks closed / likely closed per vehicle class:")
+    for v, counts in b["link_status_counts"].items():
+        print(f"  {v:<16} {counts['closed']:>3} closed  {counts['likely_closed']:>3} likely")
+    diff = b["differential"]["open_for_large_suv_closed_for_ambulance_2x4"]
+    print(f"\nDistinctive finding: {len(diff)} links open for a large SUV but not for a 2x4 "
+          "ambulance.")
+    for service, cov in b["coverage"].items():
+        print(f"\n{service}: coverage {cov['baseline']['coverage']:.1%} -> "
+              f"{cov['impacted']['coverage']:.1%} (event) -> {cov['after_relocation']:.1%} "
+              f"(after relocation); Gini {b['equity'][service]['gini']}")
+        for m in b["relocation"][service]["moves"]:
+            print(f"   move {m['team_id']}: {m['from_node']} -> {m['to_node']} "
+                  f"({m['to_district']}), +{m['coverage_gain']:.1%}")
+    print(f"\nRecommendations awaiting approval: {len(svc.recommendations())}")
+    if args.json:
+        Path(args.json).write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Brief written to {args.json}")
+    return 0
+
+
+def cmd_serve(args) -> int:
+    import uvicorn
+
+    from resiroute.api import create_app
+
+    uvicorn.run(create_app(_service(args)), host=args.host, port=args.port)
+    return 0
+
+
+def cmd_validate(args) -> int:
+    from resiroute.network.demo import build_demo_network
+    from resiroute.validation import run_validation
+
+    report = run_validation(build_demo_network(), n_samples=args.samples)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "validation.md").write_text(report.to_markdown(), encoding="utf-8")
+    (out / "validation.json").write_text(json.dumps(report.to_dict(), ensure_ascii=False,
+                                                    indent=2), encoding="utf-8")
+    print(report.to_markdown())
+    print(f"Written to {out / 'validation.md'} and {out / 'validation.json'}")
+    return 0
+
+
+def cmd_decision_book(args) -> int:
+    from resiroute.dissemination.decision_book import build_decision_book
+
+    svc = _service(args)
+    lib = svc.library
+    ids = args.scenarios or [
+        s.scenario_id for s in lib
+        if s.duration_min == 180 and s.soil == "wet" and s.return_period_years in (10, 50, 100)
+    ]
+    briefs = []
+    for sid in ids:
+        run = svc.run(sid, ("flood",), max_moves=args.max_moves)
+        briefs.append(run.brief())
+        print(f"  computed {sid}")
+    path = build_decision_book(briefs, Path(args.out) / "karar-kitabi.pdf")
+    print(f"Decision book with {len(briefs)} scenario pages: {path}")
+    return 0
+
+
+def cmd_export(args) -> int:
+    from resiroute.dissemination.geojson import facilities_layer, links_layer
+
+    if not args.approve_as:
+        print("Refusing to export: dissemination requires a named approving operator "
+              "(--approve-as NAME).", file=sys.stderr)
+        return 2
+    svc = _service(args)
+    sel = svc.live_selection()
+    run = svc.run(args.scenario or sel["selected"], ("flood", "field_reports"))
+    rid = run.scenario_meta["run_id"]
+    for rec in svc.recommendations(rid):
+        svc.register.approve(rec.rec_id, args.approve_as, "approved via CLI export")
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "alert.cap.xml").write_text(svc.cap_xml(rid), encoding="utf-8")
+    (out / "waze-cifs.json").write_text(svc.waze(rid, "json"), encoding="utf-8")
+    (out / "waze-cifs.xml").write_text(svc.waze(rid, "xml"), encoding="utf-8")
+    (out / "sms.json").write_text(json.dumps(svc.sms(rid), ensure_ascii=False, indent=2),
+                                  encoding="utf-8")
+    for v in ("car", "ambulance_2x4", "fire_high_water"):
+        (out / f"links-{v}.geojson").write_text(
+            json.dumps(links_layer(svc.network, run.passability, v), ensure_ascii=False),
+            encoding="utf-8")
+    cov = run.impacted["ambulance"]
+    (out / "facilities.geojson").write_text(
+        json.dumps(facilities_layer(svc.network, cov.covered, cov.times_s), ensure_ascii=False),
+        encoding="utf-8")
+    (out / "audit.json").write_text(json.dumps(svc.register.audit.to_list(), ensure_ascii=False,
+                                               indent=2), encoding="utf-8")
+    print(f"Exported {rid} outputs approved by '{args.approve_as}' to {out}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="resiroute", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--version", action="version", version=f"resiroute {__version__}")
+    p.add_argument("--samples", type=int, default=400, help="Monte Carlo samples (default 400)")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    d = sub.add_parser("demo", help="run the demonstration replay")
+    d.add_argument("--json", help="write the decision brief to this file")
+    d.set_defaults(func=cmd_demo)
+
+    s = sub.add_parser("serve", help="start API and dashboard")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8000)
+    s.set_defaults(func=cmd_serve)
+
+    v = sub.add_parser("validate", help="run validation tests A-E")
+    v.add_argument("--out", default=str(DEFAULT_OUT))
+    v.set_defaults(func=cmd_validate)
+
+    b = sub.add_parser("decision-book", help="pre-compute the printed decision book")
+    b.add_argument("--out", default=str(DEFAULT_OUT))
+    b.add_argument("--max-moves", type=int, default=3)
+    b.add_argument("--scenarios", nargs="*", help="scenario ids (default: 18-page core set)")
+    b.set_defaults(func=cmd_decision_book)
+
+    e = sub.add_parser("export", help="export approved CAP/Waze/GeoJSON/SMS outputs")
+    e.add_argument("--approve-as", help="name of the approving human operator (required)")
+    e.add_argument("--scenario")
+    e.add_argument("--out", default=str(DEFAULT_OUT / "export"))
+    e.set_defaults(func=cmd_export)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
