@@ -1,0 +1,87 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from resiroute.api import create_app
+from resiroute.service import ResiRouteService
+
+
+@pytest.fixture(scope="module")
+def client():
+    return TestClient(create_app(ResiRouteService(n_samples=120)))
+
+
+@pytest.fixture(scope="module")
+def run_id(client):
+    r = client.post("/api/runs", json={"hazards": ["flood", "field_reports"]})
+    assert r.status_code == 200, r.text
+    return r.json()["run_id"]
+
+
+def test_health_and_meta(client):
+    assert client.get("/api/health").json()["status"] == "ok"
+    meta = client.get("/api/meta").json()
+    assert meta["network"]["provenance"] == "synthetic"
+    assert {v["key"] for v in meta["vehicles"]} >= {"car", "ambulance_2x4", "large_suv"}
+    assert len(meta["hazard_plugins"]) == 6
+
+
+def test_scenarios_and_live_selection(client):
+    assert len(client.get("/api/scenarios").json()) == 6 * 3 * 3 * 2 * 2
+    assert len(client.get("/api/scenarios", params={"pattern": "uniform"}).json()) == 72
+    sel = client.get("/api/live-selection").json()
+    assert sel["mode"] == "apply" and sel["selected"]
+
+
+def test_run_layers(client, run_id):
+    brief = client.get(f"/api/runs/{run_id}/brief").json()
+    assert "ambulance" in brief["coverage"]
+    links = client.get(f"/api/runs/{run_id}/links", params={"vehicle": "car"}).json()
+    assert links["type"] == "FeatureCollection"
+    assert client.get(f"/api/runs/{run_id}/links", params={"vehicle": "tank"}).status_code == 400
+    assert client.get(f"/api/runs/{run_id}/facilities").json()["features"]
+    teams = client.get(f"/api/runs/{run_id}/teams", params={"after": True}).json()
+    assert any(f["properties"]["kind"] == "team" for f in teams["features"])
+    route = client.get(f"/api/runs/{run_id}/route",
+                       params={"origin": "n0207", "destination": "n0202", "vehicle": "car"})
+    assert route.status_code == 200 and route.json()["geometry"]["type"] == "LineString"
+    assert client.get("/api/runs/nope/brief").status_code == 404
+
+
+def test_outputs_blocked_until_approved_then_available(client, run_id):
+    assert client.get(f"/api/runs/{run_id}/outputs/cap.xml").status_code == 409
+    assert client.get(f"/api/runs/{run_id}/outputs/waze.json").status_code == 409
+    recs = client.get("/api/recommendations", params={"run_id": run_id}).json()
+    alert = next(r for r in recs if r["kind"] == "public_alert")
+    closure = next(r for r in recs if r["kind"] == "civil_closure")
+    bad = client.post(f"/api/recommendations/{alert['id']}/approve", json={"operator": ""})
+    assert bad.status_code == 422
+    for rec in (alert, closure):
+        r = client.post(f"/api/recommendations/{rec['id']}/approve",
+                        json={"operator": "AFAD operatör", "note": "test"})
+        assert r.status_code == 200 and r.json()["status"] == "approved"
+    again = client.post(f"/api/recommendations/{alert['id']}/reject", json={"operator": "x2"})
+    assert again.status_code == 409
+    cap = client.get(f"/api/runs/{run_id}/outputs/cap.xml")
+    assert cap.status_code == 200 and "urn:oasis:names:tc:emergency:cap:1.2" in cap.text
+    waze = client.get(f"/api/runs/{run_id}/outputs/waze.json").json()
+    assert waze["incidents"][0]["type"] == "ROAD_CLOSED"
+    assert client.get(f"/api/runs/{run_id}/outputs/waze.xml").status_code == 200
+    assert "public" in client.get(f"/api/runs/{run_id}/outputs/sms").json()
+    audit = client.get("/api/audit").json()
+    assert audit["intact"] and any(e["action"] == "approve" for e in audit["entries"])
+
+
+def test_decision_book_download(client, run_id):
+    r = client.get(f"/api/runs/{run_id}/outputs/decision-book.pdf")
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+
+
+def test_unknown_hazard_rejected(client):
+    r = client.post("/api/runs", json={"hazards": ["meteor"]})
+    assert r.status_code == 400
+
+
+def test_wallet_endpoint(client):
+    w = client.get("/api/wallet/demo", params={"n": 3}).json()
+    assert w["provenance"] == "synthetic card taps"
+    assert len(w["sample_statements"]) == 3
