@@ -1,0 +1,170 @@
+"""Pre-computed snapshot that lets the dashboard run without a server.
+
+The dashboard normally talks to the FastAPI service. When it is opened straight from disk
+(``file://``) or hosted on a static site such as GitHub Pages, it loads the snapshot written by
+:func:`build_snapshot` instead and answers the same requests from it. Every number in the
+snapshot comes from the same service code that the API uses; only the set of runs is fixed in
+advance. Approvals, rejections and the hash-chained audit trail still happen in the browser.
+
+The snapshot is stored as a compact JavaScript file (``window.RESIROUTE_SNAPSHOT = {...}``)
+because browsers refuse ``fetch`` of local JSON files under ``file://``.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from itertools import combinations
+from pathlib import Path
+
+from resiroute import __version__
+from resiroute.decision.workflow import RecommendationKind
+from resiroute.dissemination.decision_book import build_decision_book
+from resiroute.dissemination.geojson import facilities_layer, links_layer, stations_layer
+from resiroute.dissemination.sms import public_alert_sms, team_move_sms
+from resiroute.dissemination.waze import build_cifs_incidents, build_cifs_xml
+from resiroute.service import ResiRouteService
+
+WEB_DEMO_DIR = Path(__file__).resolve().parent / "web" / "demo"
+
+STATUS_CODES = ("no_known_obstruction", "likely_closed", "closed")
+OPTIONAL_HAZARDS = ("field_reports", "landslide", "wildfire")
+DEFAULT_HAZARDS = ("field_reports", "flood")
+#: Further scenarios offered in the static dashboard besides the live selection.
+EXTRA_SCENARIOS = (
+    "T025-D180-north_convective-working-wet",
+    "T100-D180-north_convective-pump_failure-wet",
+    "T050-D180-south_frontal-working-wet",
+    "T010-D180-uniform-working-wet",
+)
+STATIC_PROPS = ("name", "road_class", "district", "structure", "hydro_kind")
+
+
+def _hazard_sets() -> list[tuple[str, ...]]:
+    sets = []
+    for k in range(len(OPTIONAL_HAZARDS) + 1):
+        for combo in combinations(OPTIONAL_HAZARDS, k):
+            sets.append(tuple(sorted(("flood", *combo))))
+    return sets
+
+
+def _compact_links(layer: dict) -> list[list]:
+    rows = []
+    for f in layer["features"]:
+        p = f["properties"]
+        rows.append([
+            STATUS_CODES.index(p["status"]),
+            round(p["p_block"], 3),
+            round(p["depth_p50_m"] or 0.0, 3),
+            round(p["depth_p90_m"] or 0.0, 3),
+            round(p["velocity_p50_ms"] or 0.0, 3),
+            1 if p["data_current"] else 0,
+            "|".join(p["drivers"] or []),
+        ])
+    return rows
+
+
+def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
+    """Compute every run offered by the static dashboard.
+
+    Returns the snapshot and the briefs of the default-hazard runs (for the decision book).
+    """
+    svc = ResiRouteService(n_samples=n_samples)
+    live = svc.live_selection()
+    vehicles = list(svc.meta()["vehicles"])
+    vehicle_keys = [v["key"] for v in vehicles]
+
+    plan: list[tuple[str, tuple[str, ...]]] = [(live["selected"], h) for h in _hazard_sets()]
+    plan += [(sid, DEFAULT_HAZARDS) for sid in EXTRA_SCENARIOS if sid != live["selected"]]
+
+    runs: dict[str, dict] = {}
+    run_objects = {}
+    for sid, hazards in plan:
+        run = svc.run(sid, hazards)
+        rid = run.scenario_meta["run_id"]
+        run_objects[rid] = run
+        positions_after: dict[str, str] = {}
+        for service in run.relocation:
+            positions_after |= run.relocation[service].positions_after
+        cov = run.impacted["ambulance"]
+        runs[rid] = {
+            "scenario_id": sid,
+            "hazards": list(hazards),
+            "brief": run.brief(),
+            "facilities": facilities_layer(svc.network, cov.covered, cov.times_s),
+            "teams": stations_layer(svc.network, positions_after),
+            "links": {v: _compact_links(links_layer(svc.network, run.passability, v))
+                      for v in vehicle_keys},
+            "recommendations": [r.to_dict() for r in svc.recommendations(rid)],
+        }
+
+    # Audit trail as the engine left it: proposals only, no decisions yet.
+    audit = copy.deepcopy(svc.register.audit.to_list())
+
+    # Outputs are prepared for the case "every recommendation approved"; the browser only
+    # reveals the parts whose recommendations the operator has actually approved.
+    for rid, data in runs.items():
+        recs = svc.recommendations(rid)
+        for r in recs:
+            svc.register.approve(r.rec_id, "static-demo-build", "pre-computed output")
+        by_kind = {k: [r for r in recs if r.kind is k] for k in RecommendationKind}
+        out: dict[str, object] = {"team_sms": {}}
+        if by_kind[RecommendationKind.PUBLIC_ALERT]:
+            out["cap_xml"] = svc.cap_xml(rid)
+            out["sms_public"] = public_alert_sms(by_kind[RecommendationKind.PUBLIC_ALERT][0])
+        # One Waze CIFS incident per closure, so the browser can publish exactly the approved set.
+        out["closures"] = {}
+        for c in by_kind[RecommendationKind.CIVIL_CLOSURE]:
+            incident = build_cifs_incidents([c], svc.network, svc.now)[0]
+            xml = build_cifs_xml([c], svc.network, svc.now)
+            block = xml.split("<incidents>\n", 1)[1].rsplit("</incidents>", 1)[0]
+            out["closures"][c.rec_id] = {"link_id": c.payload["link_id"], "cifs": incident,
+                                         "cifs_xml": block}
+        for m in by_kind[RecommendationKind.TEAM_MOVE]:
+            out["team_sms"][m.rec_id] = team_move_sms(m)
+        data["outputs"] = out
+
+    first_vehicle = links_layer(svc.network, run_objects[next(iter(runs))].passability,
+                                vehicle_keys[0])
+    geometry = [
+        {"id": f["properties"]["link_id"], "c": f["geometry"]["coordinates"],
+         **{k: f["properties"][k] for k in STATIC_PROPS}}
+        for f in first_vehicle["features"]
+    ]
+
+    offered = {sid for sid, _ in plan}
+    snapshot = {
+        "version": __version__,
+        "provenance": "synthetic demonstration inputs; computed with the ResiRoute engine",
+        "status_codes": list(STATUS_CODES),
+        "meta": svc.meta(),
+        "scenarios": [s for s in svc.scenarios() if s["id"] in offered],
+        "live": live,
+        "geometry": geometry,
+        "runs": runs,
+        "audit": audit,
+        "validation": svc.validation(),
+        "wallet": svc.wallet_demo(),
+    }
+    briefs = [runs[ResiRouteService.run_id(sid, DEFAULT_HAZARDS)]["brief"]
+              for sid in [live["selected"], *EXTRA_SCENARIOS]
+              if ResiRouteService.run_id(sid, DEFAULT_HAZARDS) in runs]
+    return snapshot, briefs
+
+
+def write_static_demo(out_dir: str | Path = WEB_DEMO_DIR, n_samples: int = 400) -> Path:
+    """Write ``snapshot.js`` and ``karar-kitabi.pdf`` into ``out_dir``."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    snapshot, briefs = build_snapshot(n_samples)
+    payload = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))
+    (out / "snapshot.js").write_text(
+        "/* Generated by `resiroute static-demo`. Do not edit by hand. */\n"
+        f"window.RESIROUTE_SNAPSHOT={payload};\n",
+        encoding="utf-8",
+    )
+    build_decision_book(briefs, out / "karar-kitabi.pdf")
+    return out / "snapshot.js"
+
+
+__all__ = ["build_snapshot", "write_static_demo"]

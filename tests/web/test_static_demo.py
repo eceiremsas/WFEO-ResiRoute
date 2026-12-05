@@ -1,0 +1,106 @@
+"""Serverless dashboard: snapshot contents and parity of the browser backend."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from resiroute.static_demo import STATUS_CODES, build_snapshot, write_static_demo
+
+WEB = Path(__file__).resolve().parents[2] / "src" / "resiroute" / "web"
+
+
+@pytest.fixture(scope="module")
+def snapshot():
+    snap, briefs = build_snapshot(n_samples=60)
+    return snap, briefs
+
+
+def test_snapshot_covers_live_selection_and_all_hazard_sets(snapshot):
+    snap, briefs = snapshot
+    selected = snap["live"]["selected"]
+    hazard_sets = {tuple(r["hazards"]) for r in snap["runs"].values()
+                   if r["scenario_id"] == selected}
+    assert len(hazard_sets) == 8                      # flood x {field reports, landslide, wildfire}
+    assert all("flood" in h for h in hazard_sets)
+    assert {s["id"] for s in snap["scenarios"]} == {r["scenario_id"] for r in snap["runs"].values()}
+    assert len(briefs) == 5
+
+
+def test_compact_links_align_with_geometry(snapshot):
+    snap, _ = snapshot
+    n = len(snap["geometry"])
+    vehicles = {v["key"] for v in snap["meta"]["vehicles"]}
+    for run in snap["runs"].values():
+        assert set(run["links"]) == vehicles
+        for rows in run["links"].values():
+            assert len(rows) == n
+            assert all(0 <= r[0] < len(STATUS_CODES) for r in rows)
+
+
+def test_outputs_are_split_per_recommendation(snapshot):
+    snap, _ = snapshot
+    for run in snap["runs"].values():
+        kinds = {r["kind"]: r for r in run["recommendations"]}
+        closures = [r["id"] for r in run["recommendations"] if r["kind"] == "civil_closure"]
+        assert set(run["outputs"]["closures"]) == set(closures)
+        if "public_alert" in kinds:
+            assert run["outputs"]["cap_xml"].startswith("<?xml")
+        # Nothing in the snapshot is pre-approved.
+        assert all(r["status"] == "proposed" for r in run["recommendations"])
+    assert {e["action"] for e in snap["audit"]} == {"propose"}
+
+
+def test_write_static_demo_creates_script_and_book(tmp_path):
+    path = write_static_demo(tmp_path, n_samples=40)
+    text = path.read_text(encoding="utf-8")
+    assert text.splitlines()[1].startswith("window.RESIROUTE_SNAPSHOT={")
+    assert (tmp_path / "karar-kitabi.pdf").read_bytes().startswith(b"%PDF")
+
+
+NODE_CHECK = r"""
+const fs = require("fs"), vm = require("vm");
+globalThis.window = globalThis;
+vm.runInThisContext(fs.readFileSync(process.argv[2], "utf8"));
+vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
+(async () => {
+  const S = window.RESIROUTE_SNAPSHOT;
+  const before = await ResiStatic.request("/api/audit");
+  const res = await ResiStatic.request("/api/runs", { method: "POST",
+    body: JSON.stringify({ scenario_id: S.live.selected, hazards: ["flood", "field_reports"] }) });
+  const recs = await ResiStatic.request(`/api/recommendations?run_id=${encodeURIComponent(res.run_id)}`);
+  const closure = recs.find((r) => r.kind === "civil_closure");
+  let refused = false;
+  try { await ResiStatic.request(`/api/recommendations/${closure.id}/approve`,
+          { method: "POST", body: JSON.stringify({ operator: "" }) }); } catch (_) { refused = true; }
+  await ResiStatic.request(`/api/recommendations/${closure.id}/approve`,
+    { method: "POST", body: JSON.stringify({ operator: "Test Operator" }) });
+  const sms = await ResiStatic.request(`/api/runs/${encodeURIComponent(res.run_id)}/outputs/sms`);
+  const after = await ResiStatic.request("/api/audit");
+  const tampered = after.entries.map((e) => ({ ...e }));
+  const links = await ResiStatic.request(`/api/runs/${encodeURIComponent(res.run_id)}/links?vehicle=car`);
+  console.log(JSON.stringify({ before: before.intact, after: after.intact, refused,
+    sms: sms.closures, features: links.features.length,
+    sha: ResiStatic._internals.sha256("abc") }));
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_browser_backend_matches_python_audit_chain(tmp_path):
+    write_static_demo(tmp_path, n_samples=40)
+    script = tmp_path / "check.js"
+    script.write_text(NODE_CHECK, encoding="utf-8")
+    out = subprocess.run(
+        ["node", str(script), str(tmp_path / "snapshot.js"), str(WEB / "static-api.js")],
+        capture_output=True, text=True, check=True, timeout=120,
+    )
+    result = json.loads(out.stdout)
+    assert result["before"] is True                  # Python-made chain verifies in JavaScript
+    assert result["after"] is True                   # browser-appended entry keeps it intact
+    assert result["refused"] is True                 # unnamed operator cannot approve
+    assert result["sms"].startswith("KAPATMA (1):")  # only the approved closure is published
+    assert result["features"] > 0
+    assert result["sha"] == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
