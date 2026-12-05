@@ -326,7 +326,7 @@ async function loadValidation() {
   $("validation").innerHTML = `<tr><td class="empty">Testler çalışıyor…</td></tr>`;
   const v = await api("/api/validation");
   validationLoaded = true;
-  $("validation-label").textContent = `Veri: ${v.labels.data}`;
+  $("validation-label").textContent = `Veri: ${v.labels.data_tr || v.labels.data}`;
   const a = v.A_model, b = v.B_decision, c = v.C_dem_correction, d = v.D_sensitivity, e = v.E_transfer;
   $("validation").innerHTML = `
     <tr><th>Test</th><th>Ölçüt</th><th>Sonuç</th></tr>
@@ -335,7 +335,7 @@ async function loadValidation() {
     <tr><td>C. DEM düzeltmesi</td><td>Düzeltmenin recall katkısı</td><td class="n">+${pct(c.contribution)}</td></tr>
     <tr><td>D. Duyarlılık</td><td>Ağırlık ±%50, eşik ±%20 altında aynı öneri</td><td class="n">${pct(d.identical_share)}</td></tr>
     <tr><td>E. Aktarım</td><td>Yangın: kapalı + muhtemelen kapalı, süre</td><td class="n">${e.closed_links.car} + ${e.likely_closed_links} · ${num(e.runtime_s, 2)} sn</td></tr>`;
-  $("missed").innerHTML = a.missed.map((m) => `<li><strong>${esc(m.link_id)}</strong> (${esc(m.kind)}): ${esc(m.reason)}</li>`).join("") || `<li class="empty">Kaçırılan nokta yok.</li>`;
+  $("missed").innerHTML = a.missed.map((m) => `<li><strong>${esc(m.link_id)}</strong> (${esc(m.kind)}): ${esc(m.reason_tr || m.reason)}</li>`).join("") || `<li class="empty">Kaçırılan nokta yok.</li>`;
 }
 
 let walletLoaded = false;

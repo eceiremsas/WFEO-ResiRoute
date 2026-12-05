@@ -69,15 +69,26 @@ def demo_flooded_links(network: RoadNetwork) -> list[str]:
     return chosen
 
 
+MISS_REASONS = {
+    "no_hydrology": ("no hydrological data", "hidrolojik veri yok"),
+    "not_inventoried": ("underpass missing from inventory (30 m DEM cannot resolve it)",
+                        "alt geçit envanterde yok (30 m DEM çözemez)"),
+    "not_low_point": ("not a modelled low point (local drain blockage not represented)",
+                      "modelde birikme noktası değil (yerel ızgara tıkanması temsil edilmiyor)"),
+    "below_cutoff": ("simulated depth below ranking cut-off",
+                     "simüle derinlik sıralama eşiğinin altında"),
+}
+
+
 def _miss_reason(network: RoadNetwork, link_id: str) -> str:
     h = network.links[link_id].hydro
     if h is None:
-        return "no hydrological data"
+        return "no_hydrology"
     if h.kind == "underpass" and not h.inventory_geometry:
-        return "underpass missing from inventory (30 m DEM cannot resolve it)"
+        return "not_inventoried"
     if h.kind == "street":
-        return "not a modelled low point (local drain blockage not represented)"
-    return "simulated depth below ranking cut-off"
+        return "not_low_point"
+    return "below_cutoff"
 
 
 @dataclass
@@ -98,8 +109,13 @@ def rank_and_score(network: RoadNetwork, scenario: FloodScenario, observed: list
     order = sorted(range(len(sim.link_ids)), key=lambda i: (-p[i], -d90[i], sim.link_ids[i]))
     top = [sim.link_ids[i] for i in order[:k]]
     hits = [lid for lid in observed if lid in top]
-    missed = [{"link_id": lid, "kind": network.links[lid].hydro.kind,
-               "reason": _miss_reason(network, lid)} for lid in observed if lid not in top]
+    missed = []
+    for lid in observed:
+        if lid in top:
+            continue
+        code = _miss_reason(network, lid)
+        missed.append({"link_id": lid, "kind": network.links[lid].hydro.kind, "reason_code": code,
+                       "reason": MISS_REASONS[code][0], "reason_tr": MISS_REASONS[code][1]})
     return RankingResult(len(hits) / len(observed) if observed else 0.0, hits, missed, top)
 
 
@@ -161,6 +177,8 @@ def run_validation(network: RoadNetwork, library: ScenarioLibrary | None = None,
     report = ValidationReport(labels={
         "data": "synthetic demonstration network, synthetic rainfall replay and flooded-point "
                 "list; thresholds and methods as in the proposal",
+        "data_tr": "sentetik demo ağı, sentetik yağış tekrarı ve su basan nokta listesi; eşikler "
+                   "ve yöntemler teknik belgedeki gibidir",
         "network": network.provenance.value,
     })
 
