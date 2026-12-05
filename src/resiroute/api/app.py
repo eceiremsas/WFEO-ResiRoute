@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -199,10 +199,9 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
         return data
 
     if WEB_DIR.exists():
+        # Registered last so that every API route above takes precedence. The dashboard uses
+        # relative asset paths, so the same files also work from disk and on static hosts.
         app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
-
-        @app.get("/", response_class=HTMLResponse)
-        def index() -> str:
-            return (WEB_DIR / "index.html").read_text(encoding="utf-8")
+        app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
     return app
