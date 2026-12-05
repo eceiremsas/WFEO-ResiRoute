@@ -12,6 +12,7 @@ const FACILITY_TR = {
   dialysis: "Diyaliz", care_home: "Bakım evi", maternity: "Doğumevi", school: "Okul",
   hospital: "Hastane", assembly_area: "Toplanma alanı", population: "Nüfus hücresi",
 };
+const HYDRO_TR = { underpass: "alt geçit", sag: "çukur nokta", street: "sokak", torrent: "dere yatağı yolu" };
 const MAP_VEHICLES = ["car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fire_high_water", "bus", "pedestrian"];
 const LADDER_VEHICLES = ["ambulance_2x4", "car", "large_car", "large_suv", "ambulance_4x4", "fire_high_water"];
 
@@ -215,7 +216,7 @@ async function selectLink(linkId) {
   }
   const ref = byVehicle.car;
   $("ladder-title").textContent = `${ref.name} (${linkId})`;
-  $("ladder-sub").textContent = `${ref.district} · ${ref.hydro_kind || "—"} · medyan ${num(ref.depth_p50_m)} m, P90 ${num(ref.depth_p90_m)} m`;
+  $("ladder-sub").textContent = `${ref.district} · ${HYDRO_TR[ref.hydro_kind] || ref.hydro_kind || "—"} · medyan ${num(ref.depth_p50_m)} m, P90 ${num(ref.depth_p90_m)} m`;
 
   const maxDepth = 0.9;
   const y = (d) => `${Math.min(d / maxDepth, 1) * 100}%`;
@@ -338,7 +339,7 @@ async function loadValidation() {
     <tr><td>C. DEM düzeltmesi</td><td>Düzeltmenin recall katkısı</td><td class="n">+${pct(c.contribution)}</td></tr>
     <tr><td>D. Duyarlılık</td><td>Ağırlık ±%50, eşik ±%20 altında aynı öneri</td><td class="n">${pct(d.identical_share)}</td></tr>
     <tr><td>E. Aktarım</td><td>Yangın: kapalı + muhtemelen kapalı, süre</td><td class="n">${e.closed_links.car} + ${e.likely_closed_links} · ${num(e.runtime_s, 2)} sn</td></tr>`;
-  $("missed").innerHTML = a.missed.map((m) => `<li><strong>${esc(m.link_id)}</strong> (${esc(m.kind)}): ${esc(m.reason_tr || m.reason)}</li>`).join("") || `<li class="empty">Kaçırılan nokta yok.</li>`;
+  $("missed").innerHTML = a.missed.map((m) => `<li><strong>${esc(m.link_id)}</strong> (${esc(HYDRO_TR[m.kind] || m.kind)}): ${esc(m.reason_tr || m.reason)}</li>`).join("") || `<li class="empty">Kaçırılan nokta yok.</li>`;
 }
 
 let walletLoaded = false;
@@ -373,6 +374,23 @@ function initTabs() {
     const b = e.target.closest("button[data-act]");
     if (b) decide(b.dataset.id, b.dataset.act);
   });
+}
+
+/* ----------------------------------------------------------- deep links */
+// #vehicle=car&link=L0803h&tab=outputs opens the dashboard in that state (shareable, scriptable).
+async function applyDeepLink() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const vehicle = p.get("vehicle");
+  if (vehicle && MAP_VEHICLES.includes(vehicle)) {
+    state.vehicle = vehicle;
+    renderVehicles();
+    await loadLinks();
+  }
+  const link = p.get("link");
+  if (link && /^L\d{4}[hv]$/.test(link)) await selectLink(link);
+  const tab = p.get("tab");
+  const btn = tab && document.querySelector(`.tabs button[data-tab="${CSS.escape(tab)}"]`);
+  if (btn) btn.click();
 }
 
 /* ---------------------------------------------------------------- boot */
@@ -425,6 +443,7 @@ async function boot() {
     $("scenario").addEventListener("change", describeScenario);
     $("run-btn").addEventListener("click", runScenario);
     await runScenario();
+    await applyDeepLink();
   } catch (err) {
     $("status-strip").textContent = `Sunucuya ulaşılamadı: ${err.message}`;
   }
