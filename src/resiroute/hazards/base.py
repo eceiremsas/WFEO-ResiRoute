@@ -85,13 +85,14 @@ class HazardPlugin(ABC):
     def assess(self, network: RoadNetwork, now: datetime) -> HazardAssessment:
         """Assess every link of ``network`` at time ``now``."""
 
-    def describe(self) -> dict:
+    @classmethod
+    def describe(cls) -> dict:
         return {
-            "key": self.key,
-            "hazard": self.hazard,
-            "data_source": self.data_source,
-            "resolution": self.resolution,
-            "max_age_minutes": int(self.max_age.total_seconds() // 60),
+            "key": cls.key,
+            "hazard": cls.hazard,
+            "data_source": cls.data_source,
+            "resolution": cls.resolution,
+            "max_age_minutes": int(cls.max_age.total_seconds() // 60),
         }
 
 
