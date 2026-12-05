@@ -34,6 +34,8 @@ from resiroute.hazards.base import HazardPlugin
 from resiroute.network.model import RoadNetwork
 
 SERVICES = ("ambulance", "fire")
+STATUS_TR = {"closed": "kapalı", "likely_closed": "muhtemelen kapalı",
+             "no_known_obstruction": "bilinen engel yok"}
 
 
 @dataclass
@@ -156,7 +158,7 @@ def register_recommendations(run: ScenarioRun, register: DecisionRegister) -> li
                 f"{m.team_id} ekibini {m.from_district} ({m.from_node}) → "
                 f"{m.to_district} ({m.to_node}) kaydır",
                 f"Move team {m.team_id} from {m.from_node} to {m.to_node}",
-                f"{service} weighted coverage +{m.gain:.1%} (greedy MCLP).",
+                f"{service} ağırlıklı kapsaması +%{m.gain * 100:.1f} (açgözlü MCLP).",
                 m.to_dict() | {"service": service},
                 sid,
                 m.gain,
@@ -166,7 +168,7 @@ def register_recommendations(run: ScenarioRun, register: DecisionRegister) -> li
             RecommendationKind.CIVIL_CLOSURE,
             f"{c['name']} ({c['link_id']}) sivil trafiğe kapatılsın",
             f"Close {c['link_id']} to civil traffic",
-            f"Passenger-car status {c['status']}, P_block={c['p_block']}.",
+            f"Binek araç durumu: {STATUS_TR[c['status']]}, P(engel)={c['p_block']}.",
             c | {"reason": "safety"},
             sid,
             c["p_block"] or 0.0,
@@ -176,7 +178,7 @@ def register_recommendations(run: ScenarioRun, register: DecisionRegister) -> li
             RecommendationKind.CIVIL_CLOSURE,
             f"{c['name']} ({c['link_id']}) acil ulaşım için sivil trafiğe kapatılsın",
             f"Close {c['link_id']} to civil traffic to free an emergency corridor",
-            f"Ambulance coverage +{c['coverage_gain']:.1%} without civil congestion.",
+            f"Sivil trafik çekilirse ambulans kapsaması +%{c['coverage_gain'] * 100:.1f}.",
             c | {"reason": "corridor_priority"},
             sid,
             c["coverage_gain"],
@@ -186,7 +188,7 @@ def register_recommendations(run: ScenarioRun, register: DecisionRegister) -> li
             RecommendationKind.EMERGENCY_CORRIDOR,
             f"{c['name']} ({c['link_id']}) acil koridor: yalnız {', '.join(c['open_for'])}",
             f"Emergency corridor {c['link_id']} for {', '.join(c['open_for'])}",
-            "Closed to civilian cars, passable for the listed emergency classes.",
+            "Binek araca kapalı; listelenen acil araç sınıfları için bilinen engel yok.",
             c,
             sid,
             0.5,
@@ -196,7 +198,7 @@ def register_recommendations(run: ScenarioRun, register: DecisionRegister) -> li
             RecommendationKind.REOPEN_CANDIDATE,
             f"{c['name']} ({c['link_id']}) yeniden açılabilir (saha teyidi gerekli)",
             f"Reopening candidate {c['link_id']} (field confirmation required)",
-            "Observed dry in post-event imagery.",
+            "Olay sonrası uydu görüntüsünde kuru gözlendi.",
             c,
             sid,
             0.3,
@@ -207,7 +209,7 @@ def register_recommendations(run: ScenarioRun, register: DecisionRegister) -> li
             RecommendationKind.PUBLIC_ALERT,
             f"Vatandaş uyarısı: {', '.join(districts) or 'etkilenen ilçeler'}",
             f"Public alert for {', '.join(districts) or 'affected districts'}",
-            "Flood-related road closures; advise postponing travel.",
+            "Sel kaynaklı yol kapanmaları; zorunlu olmayan yolculukların ertelenmesi önerilir.",
             {"districts": districts, "closed_links": [c["link_id"] for c in run.safety_closures]},
             sid,
             1.0,
