@@ -7,7 +7,7 @@ name = "resiroute"
 version = "1.0.0"
 description = "Vehicle-class-aware transport access decision support for disasters, built on satellite and open data."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "ResiRoute Team" }]
 keywords = ["disaster-resilience", "flood", "routing", "emergency-management", "CAP", "WFEO"]
@@ -43,7 +43,7 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]

@@ -21,7 +21,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 
 from resiroute.flood.scenarios import FloodScenario, ScenarioLibrary
 
@@ -30,7 +30,7 @@ ENSEMBLE_PREPAREDNESS_PROBABILITY = 0.2
 LIGHTNING_WATCH_RATIO = 2.0
 
 
-class OperatingMode(str, Enum):
+class OperatingMode(StrEnum):
     NORMAL = "normal"
     PREPAREDNESS = "preparedness"
     WATCH = "watch"

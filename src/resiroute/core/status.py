@@ -14,13 +14,13 @@ The system never declares a link "safe". When data is missing the default status
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 CLOSED_THRESHOLD = 0.8
 LIKELY_CLOSED_THRESHOLD = 0.3
 
 
-class LinkStatus(str, Enum):
+class LinkStatus(StrEnum):
     CLOSED = "closed"
     LIKELY_CLOSED = "likely_closed"
     NO_KNOWN_OBSTRUCTION = "no_known_obstruction"
