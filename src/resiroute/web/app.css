@@ -205,10 +205,20 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .maplibregl-popup-content { font-family: var(--font); font-size: 12.5px; color: var(--ink); }
 
 @media (max-width: 1100px) {
-  .layout { grid-template-columns: 1fr; grid-auto-rows: auto; }
-  .map-wrap { height: 70vh; }
-  .controls, .panel { border: 0; }
+  html, body { height: auto; }
+  .layout { display: flex; flex-direction: column; }
+  .map-wrap { order: -1; height: 70vh; min-height: 420px; }
+  .controls, .panel { border: 0; overflow: visible; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 28px; }
+  .tabs { position: static; }
   .ladder { width: calc(100% - 32px); }
+}
+@media (max-width: 760px) {
+  .topbar { grid-template-columns: 1fr auto; gap: 8px 12px; padding: 10px 14px; }
+  .status-strip { grid-column: 1 / -1; grid-row: 2; font-size: 12px; }
+  .brand p { display: none; }
+  .static-banner { padding: 7px 14px; font-size: 12px; }
+  .map-wrap { height: 62vh; }
 }
 
 /* Static demo notice ------------------------------------------------------ */
