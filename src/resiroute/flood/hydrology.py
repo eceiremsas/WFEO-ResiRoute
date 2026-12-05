@@ -131,6 +131,7 @@ def effective_geometry(link: HydroLink, dem_corrected: bool) -> tuple[float, flo
             slope = 0.0
         if link.dem_artifact == "bridge_dam":
             catchment *= BRIDGE_DAM_EXTRA_CATCHMENT
+            area = min(area, UNCORRECTED_POND_AREA_M2)
     return catchment, area, slope
 
 
