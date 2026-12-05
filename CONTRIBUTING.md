@@ -53,3 +53,20 @@ Both commands are executed by the continuous integration workflow in `.github/wo
 Every value produced by the system carries a provenance label: `measured`, `simulated` or
 `synthetic`. Synthetic data (team positions, card taps, demo network) must never be presented as
 observed data.
+
+## 5. Live demo and screenshots
+
+The dashboard on GitHub Pages runs on a snapshot of the engine's output. When a change alters
+results, regenerate it so that the repository copy and the live demo agree (the Pages workflow
+also rebuilds it on every push to `main`):
+
+```
+resiroute static-demo
+```
+
+README screenshots are captured, not drawn. With a static server on port 8010:
+
+```
+python -m http.server 8010 --directory src/resiroute/web
+node scripts/capture-screenshots.mjs "<path to chrome>"
+```

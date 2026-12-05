@@ -1,0 +1,21 @@
+name: Calibration data
+description: Offer data to replace an illustrative coefficient (IDF curve, fragility, drainage, fleet mix...).
+labels: [calibration]
+body:
+  - type: dropdown
+    id: parameter
+    attributes:
+      label: Parameter
+      options: [IDF curve (MGM), Ambulance fleet mix / wading depth, Drainage capacity and pumps, Underpass inventory, Bridge fragility, Civil congestion factor, Emission factors, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and licence
+    validations:
+      required: true
+  - type: textarea
+    id: values
+    attributes:
+      label: Values or link

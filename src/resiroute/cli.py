@@ -132,6 +132,14 @@ def cmd_export(args) -> int:
     return 0
 
 
+def cmd_static_demo(args) -> int:
+    from resiroute.static_demo import WEB_DEMO_DIR, write_static_demo
+
+    path = write_static_demo(args.out or WEB_DEMO_DIR, n_samples=args.samples)
+    print(f"Static dashboard snapshot written to {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="resiroute", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -163,6 +171,11 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--scenario")
     e.add_argument("--out", default=str(DEFAULT_OUT / "export"))
     e.set_defaults(func=cmd_export)
+
+    st = sub.add_parser("static-demo",
+                        help="pre-compute the snapshot for the serverless dashboard")
+    st.add_argument("--out", help="output directory (default: the package's web/demo)")
+    st.set_defaults(func=cmd_static_demo)
     return p
 
 

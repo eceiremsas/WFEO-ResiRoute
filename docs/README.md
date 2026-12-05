@@ -1,0 +1,12 @@
+# Documentation
+
+| Document | Contents |
+|---|---|
+| [JURY_GUIDE.md](JURY_GUIDE.md) | Five-minute walkthrough of the live demo and common questions |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, data flow, design decisions, scaling |
+| [METHODOLOGY.md](METHODOLOGY.md) | Every equation and parameter, with the module that implements it |
+| [VALIDATION.md](VALIDATION.md) | Validation tests A–E and their results |
+| [DATA_AND_LIMITATIONS.md](DATA_AND_LIMITATIONS.md) | Data sources, what is synthetic, known limits, calibration needs |
+| [API.md](API.md) | HTTP endpoints |
+| [ROADMAP.md](ROADMAP.md) | Path from demonstration to pilot |
+| [proposal/](proposal/) | Technical proposal (Turkish, PDF) |

@@ -1,0 +1,55 @@
+name: Live demo (GitHub Pages)
+
+# Publishes the operator dashboard as a static site. The snapshot is recomputed from the
+# current engine on every run, so the live demo always matches the code on main.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+      - name: Pre-compute snapshot and decision book
+        run: resiroute static-demo --out site-demo
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp src/resiroute/web/index.html src/resiroute/web/app.css src/resiroute/web/app.js \
+             src/resiroute/web/static-api.js src/resiroute/web/favicon.svg _site/
+          mkdir -p _site/demo
+          cp site-demo/snapshot.js site-demo/karar-kitabi.pdf _site/demo/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

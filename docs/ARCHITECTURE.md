@@ -77,3 +77,10 @@ relocation run (sub-second on the demo network).
 * **REST API** — FastAPI; OpenAPI documentation at `/docs`. Outputs return HTTP 409 until the
   corresponding decision is approved.
 * **Dashboard** — static page at `/`, no build step.
+* **Serverless dashboard** — the same page opened from disk or from GitHub Pages. `static-api.js`
+  detects that no API answers and serves the same endpoints from `demo/snapshot.js`, written by
+  `resiroute static-demo` with the real service (live selection under all eight hazard
+  combinations plus four further scenarios). Approval, rejection and the audit chain run in the
+  browser; the chain uses the Python serialisation, and a Node test checks that a chain written in
+  Python verifies in JavaScript and stays intact after a browser approval. Outputs (CAP, Waze,
+  SMS) contain only what was approved.

@@ -1,0 +1,22 @@
+name: Feature request
+description: Propose a capability or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Which operational need does this address, and for whom (operator, crew, driver, citizen)?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data sources
+      description: Open data the feature relies on, with licence and latency.
