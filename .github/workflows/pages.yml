@@ -39,7 +39,7 @@ jobs:
           mkdir -p _site/demo
           cp site-demo/snapshot.js site-demo/karar-kitabi.pdf _site/demo/
           touch _site/.nojekyll
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
