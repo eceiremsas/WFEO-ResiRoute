@@ -4,6 +4,33 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-06
+
+### Added
+
+- Serverless dashboard: when no API answers (opened from disk or hosted statically) the dashboard
+  serves the same endpoints from a snapshot pre-computed by the real engine, with in-browser
+  approval and a SHA-256 audit chain compatible with the Python implementation.
+- `resiroute static-demo` command that writes the snapshot and the printed decision book.
+- Live demo on GitHub Pages, rebuilt from the engine on every push to `main`.
+- Shareable deep links (`#vehicle=…&link=…&tab=…`).
+- Jury guide, API reference, roadmap and documentation index.
+- Banner, logo, social preview image and reproducible dashboard screenshots.
+- Code of conduct, security policy, citation metadata, issue forms, pull request checklist,
+  code owners, EditorConfig, pre-commit hooks and Dependabot.
+- CI: Node-based parity test of the browser backend, demo replay and container smoke test.
+
+### Changed
+
+- Dashboard assets use relative paths; the web directory is served at the site root.
+- Responsive layout for tablets and phones; structure types shown in Turkish.
+- Basemap switched to a keyless tile service.
+
+### Fixed
+
+- Dashboard rendered unstyled and without data when `index.html` was opened directly.
+- In the serverless dashboard, Waze and SMS outputs list only the closures actually approved.
+
 ## [1.0.0] — 2026-12-06
 
 First complete release for WFEO Hackathon 2027, Challenge 4.
@@ -30,3 +57,6 @@ First complete release for WFEO Hackathon 2027, Challenge 4.
 - Validation tests A–E with Markdown/JSON report.
 - FastAPI service, operator dashboard with depth ladder and command-line interface.
 - Documentation, CI workflow and container image.
+
+[1.1.0]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/eceiremsas/WFEO-ResiRoute/releases/tag/v1.0.0
