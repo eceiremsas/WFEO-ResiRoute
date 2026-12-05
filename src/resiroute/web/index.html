@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResiRoute — Afet ulaşım erişimi karar paneli</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Sans+Condensed:wght@500;600&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>ResiRoute</h1>
+        <p>Afet anında araç sınıfına göre ulaşım erişimi</p>
+      </div>
+    </div>
+    <div class="status-strip" id="status-strip" aria-live="polite">Yükleniyor…</div>
+    <div class="provenance" id="provenance" title="Veri kökeni etiketi"></div>
+  </header>
+
+  <main class="layout">
+    <aside class="controls" aria-label="Senaryo ve araç seçimi">
+      <section>
+        <h2>Olay durumu</h2>
+        <dl class="mode" id="mode"></dl>
+      </section>
+
+      <section>
+        <h2><label for="scenario">Senaryo</label></h2>
+        <select id="scenario"></select>
+        <p class="hint" id="scenario-desc"></p>
+        <fieldset class="hazards">
+          <legend>Tehlike eklentileri</legend>
+          <label><input type="checkbox" value="flood" checked disabled> Sel (uydu yağışı)</label>
+          <label><input type="checkbox" value="field_reports" checked> Saha raporları</label>
+          <label><input type="checkbox" value="landslide"> Heyelan (LHASA)</label>
+          <label><input type="checkbox" value="wildfire"> Orman yangını (FRP)</label>
+        </fieldset>
+        <button class="primary" id="run-btn" type="button">Senaryoyu hesapla</button>
+      </section>
+
+      <section>
+        <h2>Haritadaki araç sınıfı</h2>
+        <div class="vehicles" id="vehicles" role="radiogroup" aria-label="Araç sınıfı"></div>
+      </section>
+
+      <section class="legend" aria-label="Lejant">
+        <h2>Lejant</h2>
+        <ul>
+          <li><i class="sw closed"></i>Kapalı (P ≥ 0,8)</li>
+          <li><i class="sw likely"></i>Muhtemelen kapalı (0,3–0,8 ya da veri bayat)</li>
+          <li><i class="sw open"></i>Bilinen engel yok</li>
+          <li><i class="dot fac"></i>Kritik tesis (içi boş: 8 dk dışında)</li>
+          <li><i class="dot team"></i>Ekip (halkalı: kaydırma önerisi)</li>
+        </ul>
+        <p class="hint">Sistem hiçbir yolu “güvenli” ilan etmez.</p>
+      </section>
+    </aside>
+
+    <section class="map-wrap" aria-label="Harita">
+      <div id="map"></div>
+      <div class="ladder" id="ladder" aria-live="polite">
+        <div class="ladder-head">
+          <strong id="ladder-title">Bir yol parçası seçin</strong>
+          <span id="ladder-sub">Su derinliğini araç eşikleriyle karşılaştırır</span>
+        </div>
+        <div class="ladder-body" id="ladder-body"></div>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Karar paneli">
+      <nav class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="decision">Karar</button>
+        <button role="tab" aria-selected="false" data-tab="outputs">Dağıtım</button>
+        <button role="tab" aria-selected="false" data-tab="validation">Doğrulama</button>
+        <button role="tab" aria-selected="false" data-tab="wallet">Cüzdan</button>
+      </nav>
+
+      <div class="tab" id="tab-decision" role="tabpanel">
+        <div class="finding" id="finding"></div>
+        <table class="kpi" id="kpi" aria-label="Kapsama"></table>
+        <h3>Ekip kaydırma önerisi</h3>
+        <ol class="moves" id="moves"></ol>
+        <h3>Erişimi kopan tesisler</h3>
+        <ul class="plain" id="cutoff"></ul>
+        <h3>Onay kuyruğu</h3>
+        <div class="operator">
+          <label for="operator">Onaylayan operatör</label>
+          <input id="operator" type="text" autocomplete="name" placeholder="Ad Soyad, birim">
+        </div>
+        <div class="queue-filter" role="group" aria-label="Öneri türü">
+          <button type="button" data-kind="all" aria-pressed="true">Tümü</button>
+          <button type="button" data-kind="team_move" aria-pressed="false">Ekip</button>
+          <button type="button" data-kind="civil_closure" aria-pressed="false">Kapatma</button>
+          <button type="button" data-kind="emergency_corridor" aria-pressed="false">Koridor</button>
+          <button type="button" data-kind="public_alert" aria-pressed="false">Uyarı</button>
+        </div>
+        <ul class="queue" id="queue"></ul>
+      </div>
+
+      <div class="tab" id="tab-outputs" role="tabpanel" hidden>
+        <p class="hint">Her kanal yalnızca onaylanmış kararları yayımlar. Onay yoksa çıktı üretilmez.</p>
+        <ul class="outputs" id="outputs"></ul>
+        <h3>Kesinti modu SMS</h3>
+        <div id="sms" class="sms"></div>
+        <h3>Denetim kaydı</h3>
+        <p class="hint" id="audit-state"></p>
+        <ol class="audit" id="audit"></ol>
+      </div>
+
+      <div class="tab" id="tab-validation" role="tabpanel" hidden>
+        <p class="hint" id="validation-label"></p>
+        <table class="vtable" id="validation"></table>
+        <h3>Kaçırılan noktalar</h3>
+        <ul class="plain" id="missed"></ul>
+      </div>
+
+      <div class="tab" id="tab-wallet" role="tabpanel" hidden>
+        <p class="hint">Yeşil + Dayanıklılık Kredisi. GPS yok; yalnızca kart okutma ve kişinin kendi 4 haftalık alışkanlığı. Veriler sentetiktir.</p>
+        <table class="vtable" id="wallet"></table>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
