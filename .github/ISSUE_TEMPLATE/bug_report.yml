@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command, endpoint or dashboard action and the output you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `resiroute --version`
+      placeholder: resiroute 1.1.0
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Flood model, Other hazard plug-in, Engine / routing, Coverage / relocation, Decision and audit, Dissemination formats, Wallet, Dashboard, API / CLI, Documentation]
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety
+      options:
+        - label: This bug could make a closed road appear passable or bypass human approval.
