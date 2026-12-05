@@ -13,6 +13,10 @@ Ponding at underpasses and sags::
 where ``g`` is the volume-depth relationship of the low point. A prismatic basin with optional
 side slopes is used: ``V(h) = A h + s h^2 / 2``.
 
+Steep links next to waterways ("torrent" flag) convey water instead of storing it. Their depth
+and velocity follow from the peak excess discharge with Manning's equation for a wide street
+section (:func:`sheet_flow`).
+
 A 30 m DEM cannot resolve an underpass (GLO-30 absolute vertical error up to 4 m). Underpass
 geometry is therefore taken from OSM tags (``tunnel``, ``layer=-1``), municipal records and
 street imagery (``HydroLink.inventory_geometry``), and bridges are burned into the DEM to remove
@@ -27,6 +31,9 @@ import numpy as np
 
 LINK_KINDS = ("underpass", "sag", "street", "torrent")
 MANNING_N_ROAD = 0.02
+STREET_FLOW_WIDTH_M = 7.0
+PEAK_TO_MEAN_RUNOFF = 2.0
+"""Ratio of peak to mean runoff rate over the storm (alternating-block storms peak sharply)."""
 DEM_CELL_AREA_M2 = 30.0 * 30.0
 UNCORRECTED_POND_AREA_M2 = 4 * DEM_CELL_AREA_M2
 """Pond area of an underpass that the 30 m DEM smears into its neighbourhood."""
@@ -116,6 +123,23 @@ def manning_velocity_ms(depth_m: np.ndarray | float, slope: np.ndarray | float) 
     """Wide-channel Manning velocity ``v = h^(2/3) S^(1/2) / n``."""
     h = np.maximum(np.asarray(depth_m, dtype=float), 0.0)
     return h ** (2.0 / 3.0) * np.sqrt(np.maximum(np.asarray(slope, dtype=float), 0.0)) / MANNING_N_ROAD
+
+
+def sheet_flow(
+    discharge_m3s: np.ndarray | float,
+    slope: np.ndarray | float,
+    width_m: float = STREET_FLOW_WIDTH_M,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Normal depth and velocity of flow conveyed along a street (wide-channel Manning).
+
+    ``q = W h^(5/3) S^(1/2) / n``  ->  ``h = (q n / (W S^(1/2)))^(3/5)``, ``v = q / (W h)``.
+    """
+    q = np.maximum(np.asarray(discharge_m3s, dtype=float), 0.0)
+    s = np.maximum(np.asarray(slope, dtype=float), 1e-4)
+    h = (q * MANNING_N_ROAD / (width_m * np.sqrt(s))) ** 0.6
+    with np.errstate(divide="ignore", invalid="ignore"):
+        v = np.where(h > 0, q / (width_m * h), 0.0)
+    return h, np.nan_to_num(v)
 
 
 def effective_geometry(link: HydroLink, dem_corrected: bool) -> tuple[float, float, float]:
