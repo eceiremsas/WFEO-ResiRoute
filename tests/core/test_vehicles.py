@@ -39,10 +39,12 @@ def test_flowing_water_depth_velocity_product():
     assert car.exceeds(0.11, velocity_ms=0.1)  # flow depth > 0.10
 
 
-def test_fire_vehicle_velocity_limit():
+def test_fire_vehicle_flow_limit_interpreted_as_depth_velocity_product():
     fire = get_vehicle("fire_high_water")
-    assert not fire.exceeds(0.5, velocity_ms=1.2)
-    assert fire.exceeds(0.5, velocity_ms=1.4)
+    assert not fire.exceeds(0.76, velocity_ms=1.3)
+    assert fire.exceeds(0.76, velocity_ms=1.4)
+    assert not fire.exceeds(0.10, velocity_ms=2.0)  # shallow fast flow is passable
+    assert fire.assumption
 
 
 def test_dry_link_never_exceeds():
