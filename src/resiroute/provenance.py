@@ -6,10 +6,10 @@ separately in every output. Every object that leaves the system carries one of t
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class Provenance(str, Enum):
+class Provenance(StrEnum):
     """Origin of a value."""
 
     MEASURED = "measured"
