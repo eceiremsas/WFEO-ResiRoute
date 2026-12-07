@@ -1,2 +1,4 @@
 # Review is requested from the maintainers for every change.
-*   @eceiremsas
+# beyzanuryavuztr is the technical lead and quality owner: nothing reaches main or develop
+# without that review once "Require review from Code Owners" is enabled.
+*   @eceiremsas @beyzanuryavuztr

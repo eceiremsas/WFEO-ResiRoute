@@ -9,4 +9,5 @@
 | [DATA_AND_LIMITATIONS.md](DATA_AND_LIMITATIONS.md) | Data sources, what is synthetic, known limits, calibration needs |
 | [API.md](API.md) | HTTP endpoints |
 | [ROADMAP.md](ROADMAP.md) | Path from demonstration to pilot |
+| [CONTRACTS.md](CONTRACTS.md) | Frozen interfaces between work packages (data sets, loaders, reports, CLI) |
 | [proposal/](proposal/) | Technical proposal (Turkish, PDF) |
