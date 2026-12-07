@@ -485,7 +485,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             net_path = args.network
             network = _load_network(net_path)
         else:
-            from resiroute.data import load_dataset  # contract C2 (network package)
+            from resiroute.network.datasets import load_dataset  # contract C2
             network = load_dataset(args.dataset)
             net_path = None
         if net_path is not None and prereg["network_sha256"]:
