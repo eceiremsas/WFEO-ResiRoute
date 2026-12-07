@@ -42,7 +42,7 @@ newline); `main()` refuses a file that is not. `validate_preregistration` checks
 | `bootstrap` | 2,000 resamples, seed 2027, 95 % | Percentile interval of recall@20, resampling points. |
 | `sensitivity.drainage` | `pump_failure` | Secondary run. |
 | `sensitivity.soil` | `dry` | Secondary run. |
-| `sensitivity.fixed_peak_share` | 0.3, 0.5, 0.7 | Replaces the reanalysis peak share, which is simulated, not measured. |
+| `sensitivity.fixed_peak_share` | 0.3, 0.5, 0.7 | Replaces the reanalysis peak share, which is simulated, not measured. Reanalysis smooths the convective peak (event shares 0.16–0.23), so the runs probe the upward direction. |
 | `relocation` | `ambulance`, max 3 moves | Tests B and D; teams are synthetic. |
 | `dem_available` | `false` | Set to `true` only if the DEM-derived network arrives before freezing; otherwise test C is not run. |
 | `hypothesis` | see §7 | |

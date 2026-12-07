@@ -68,8 +68,59 @@ Filled by the respective package.
 
 ## Rain gauges
 
-Filled by the respective package.
+**Decision.** `rain_stations.csv` uses AKOM's 30-station release for one stated accumulation period,
+13 Oct 2026 00:00 to 15 Oct 2026 07:30 Turkey time (`2026-10-12T21:00Z` to `2026-10-15T04:30Z`),
+as quoted by Anadolu Ajansı: "AKOM da 30 istasyonda, 13 Ekim Salı saat 00.00'dan bugün 07.30'a kadar
+kente düşen toplam yağış miktarlarını açıkladı." Other published totals are kept for comparison
+only and never mixed into the file, because their periods differ or are not stated.
+
+| Role | Publisher, title | Published | URL | Archive |
+|---|---|---|---|---|
+| **Primary** (30 totals, window) | AA, "İstanbul'da şiddetli yağışın olumsuz etkileri sürüyor" | 15 Oct 2026 | https://www.aa.com.tr/tr/gundem/istanbulda-siddetli-yagisin-olumsuz-etkileri-suruyor/4089182 | http://web.archive.org/web/20261024065931/https://www.aa.com.tr/tr/gundem/istanbulda-siddetli-yagisin-olumsuz-etkileri-suruyor/4089182 |
+| Corroborates | BirGün (AA wire), "AKOM'dan İstanbul'un 3 ilçesi hakkında açıklama" | 15 Oct 2026 11:21 TRT | https://www.birgun.net/haber/akom-dan-istanbul-un-3-ilcesi-hakkinda-aciklama-ne-kadar-yagis-dustu-740496 | http://web.archive.org/web/20261015110811/http://www.birgun.net/haber/akom-dan-istanbul-un-3-ilcesi-hakkinda-aciklama-ne-kadar-yagis-dustu-740496 |
+| Corroborates | Politikam (AA wire) | 15 Oct 2026 11:21 TRT | https://www.politikam.com/istanbul-en-fazla-yagis-alan-ilceler-akom-15-ekim | http://web.archive.org/web/20261015122047/https://www.politikam.com/istanbul-en-fazla-yagis-alan-ilceler-akom-15-ekim |
+| Corroborates | Sondakika (AA wire) | 15 Oct 2026 12:16 TRT | https://www.sondakika.com/guncel/haber-akom-beykoz-da-metrekareye-269-5-kilogram-yagis-bi-20332188/ | http://web.archive.org/web/20261024105936/https://www.sondakika.com/guncel/haber-akom-beykoz-da-metrekareye-269-5-kilogram-yagis-bi-20332188/ |
+| Comparison (16 stations, no window; Beykoz 277.1) | İBB AKOM, "Aylık toplam yağışın 4 katı bir günde düştü" | 15 Oct 2026 16:00 TRT (page metadata) | https://akom.ibb.istanbul/haberler/aylik-toplam-yagisin-4-kati-bir-gunde-dustu/ | http://web.archive.org/web/20261017170842/https://akom.ibb.istanbul/haberler/aylik-toplam-yagisin-4-kati-bir-gunde-dustu/ |
+| Comparison (no window; Beykoz 273.1) | İBB AKOM, "AKOM'da gece boyu mesai" | 15 Oct 2026 09:30 TRT | https://akom.ibb.istanbul/haberler/akomda-gece-boyu-mesai/ | http://web.archive.org/web/20261017170904/https://akom.ibb.istanbul/haberler/akomda-gece-boyu-mesai/ |
+| Comparison (two inconsistent sets; Beykoz 255.8 / 242) | İBB AKOM, "İstanbul'da rekor yağış" | 15 Oct 2026 08:30 TRT | https://akom.ibb.istanbul/haberler/istanbulda-rekor-yagis/ | TODO: archive |
+| Comparison (277.1 set) | Foreks (İBB statement) | 15 Oct 2026 14:32 TRT | https://www.foreks.com/haber/detay/6ad0b9d0390e6a39236ff436/FRKS/tr/ibb-istanbul-da-son-84-yilin-en-yuksek-yagis-rekoruna-ulasildi-15-10-26/ | TODO: archive |
+| Comparison (277.1 set) | Evrensel (ANKA) | 15 Oct 2026 15:56 TRT | https://www.evrensel.net/haber/6005085/son-84-yilin-en-yuksek-seviyesi-istanbula-aylik-toplam-yagisin-4-kati-bir-gunde-dustu | http://web.archive.org/web/20261125031136/https://www.evrensel.net/haber/6005085/son-84-yilin-en-yuksek-seviyesi-istanbula-aylik-toplam-yagisin-4-kati-bir-gunde-dustu |
+| Comparison (Valilik; "Beykoz-Ömerli" 193.84, no window) | TGRT Haber (İstanbul Valiliği statement) | 14 Oct 2026 20:30 TRT | https://www.tgrthaber.com/gundem/istanbul-valiligi-kenti-vuran-saganagin-bilancosunu-acikladi-metrekareye-193-kilo-dus-3365306 | http://web.archive.org/web/20261014220357/https://www.tgrthaber.com/gundem/istanbul-valiligi-kenti-vuran-saganagin-bilancosunu-acikladi-metrekareye-193-kilo-dus-3365306 |
+| Comparison (MGM network, 48 h to 15 Oct 09:00; Beykoz 274.4) | AA, "İstanbul sonbaharın ilk iki ayında aldığı yağıştan fazlasını iki günde gördü" | 16 Oct 2026 | https://www.aa.com.tr/tr/gundem/istanbul-sonbaharin-ilk-iki-ayinda-aldigi-yagistan-fazlasini-iki-gunde-gordu/4090741 | http://web.archive.org/web/20261105080222/https://www.aa.com.tr/tr/gundem/istanbul-sonbaharin-ilk-iki-ayinda-aldigi-yagistan-fazlasini-iki-gunde-gordu/4090741/ |
+| Comparison ("son 24 saat", issuer not named) | CNBCE | 15 Oct 2026 10:54 TRT | https://www.cnbce.com/gundem/istanbula-24-saatlik-yagis-bombasi-iste-ilce-ilce-yagmur-bilancosu-h39518 | http://web.archive.org/web/20261019161906/https://www.cnbce.com/gundem/istanbula-24-saatlik-yagis-bombasi-iste-ilce-ilce-yagmur-bilancosu-h39518 |
+
+**Why the 30-station set and not the 277.1 set.** The 16-station AKOM post states no period; each of
+its values is equal to or higher than the 07:30 value of the same station (0 to 16.7 mm), so it
+most likely ends later on 15 Oct at an unknown time. A defined period is needed to compute the peak
+share over the same hours.
+
+**Valilik "Beykoz-Ömerli" 193.84.** Issued 14 Oct 20:30 TRT, before AKOM's cut-off, yet higher than
+every AKOM Ömerli total, while its İTÜ Maslak value (124.7) is far below AKOM's (186.7). The label is
+not an AKOM station name. Most likely a different (non-İBB) gauge; excluded.
+
+**Coordinates.** İBB Open Data, "İstanbul Meteoroloji Gözlem İstasyon Konumları"
+(https://data.ibb.gov.tr/dataset/meteoroloji-gozlem-istasyon-konumlari, archive
+http://web.archive.org/web/20240531021728/https://data.ibb.gov.tr/dataset/meteoroloji-gozlem-istasyon-konumlari): AWOS list
+(whole arc-minutes, about ±1 km) and BEUS road-icing list (matched by name only). Stations without
+an official position use OpenStreetMap (ODbL, via Nominatim, accessed 2026-12-07); each row's
+`location_note` gives the basis and OSM object id. Five are district label points and may be several
+kilometres off; two (Çatalca Radar Sahası, Kartal İstanbul Bölge) are district placeholders. With
+Thiessen zones this moves zone boundaries, not the measured totals.
 
 ## Hourly profile and forecast
 
-Filled by the respective package.
+Produced by `scripts/fetch_rain_timing.py --start 2026-10-12 --end 2026-10-15` on 2026-12-07 at the
+gauge coordinates; the exact request URL is stored on every row (`source_url`), provenance
+`simulated`.
+
+| File | Source | Use |
+|---|---|---|
+| `rain_profile_hourly.csv` | Open-Meteo Historical Weather API, `hourly=precipitation`, `models=era5` (ECMWF ERA5 reanalysis, about 25 km) | Temporal shape only: share of the gauge total falling in the wettest 3 hours |
+| `forecast_day1_hourly.csv` | Open-Meteo Previous Runs API, `hourly=precipitation_previous_day1`, `models=ecmwf_ifs025` | Test B: rainfall forecast by the run issued about one day before each valid hour |
+
+**Limits.** ERA5 sums over the accumulation period are 2 to 4 times smaller than the gauge totals
+and neighbouring gauges share grid cells, so the profile smooths the convective peak; the resulting
+peak shares are 0.16 to 0.23. The preregistered sensitivity runs with fixed shares 0.3, 0.5 and 0.7
+test this upward uncertainty. `previous_day1` is a model run about 24 to 48 hours before the valid
+hour, not an archived official bulletin; IFS 0.25° is 3-hourly at these lead times and Open-Meteo
+spreads each 3-hour total evenly.
