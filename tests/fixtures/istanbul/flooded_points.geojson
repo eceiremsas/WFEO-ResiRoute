@@ -1,0 +1,137 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.048178,
+          41.032467
+        ]
+      },
+      "properties": {
+        "id": "FX01",
+        "name": "Fixture point at L0201v",
+        "kind": "underpass",
+        "reported_at": "2026-10-14T06:30:00Z",
+        "source_url": "https://example.org/fixture",
+        "archive_url": "https://example.org/fixture/archive",
+        "publisher": "fixture",
+        "location_precision_m": 50,
+        "verified_by": "fixture",
+        "link_id": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.075061,
+          41.068499
+        ]
+      },
+      "properties": {
+        "id": "FX02",
+        "name": "Fixture point at L0603h",
+        "kind": "underpass",
+        "reported_at": "2026-10-14T06:30:00Z",
+        "source_url": "https://example.org/fixture",
+        "archive_url": "https://example.org/fixture/archive",
+        "publisher": "fixture",
+        "location_precision_m": 50,
+        "verified_by": "fixture",
+        "link_id": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.120596,
+          41.078528
+        ]
+      },
+      "properties": {
+        "id": "FX03",
+        "name": "Fixture point at L0707h",
+        "kind": "sag",
+        "reported_at": "2026-10-14T06:30:00Z",
+        "source_url": "https://example.org/fixture",
+        "archive_url": "https://example.org/fixture/archive",
+        "publisher": "fixture",
+        "location_precision_m": 50,
+        "verified_by": "fixture",
+        "link_id": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.059193,
+          41.031195
+        ]
+      },
+      "properties": {
+        "id": "FX04",
+        "name": "Fixture point at L0202v",
+        "kind": "underpass",
+        "reported_at": "2026-10-14T06:30:00Z",
+        "source_url": "https://example.org/fixture",
+        "archive_url": "https://example.org/fixture/archive",
+        "publisher": "fixture",
+        "location_precision_m": 50,
+        "verified_by": "fixture",
+        "link_id": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.6,
+          41.3
+        ]
+      },
+      "properties": {
+        "id": "FX05",
+        "name": "Fixture point off the network",
+        "kind": "unknown",
+        "reported_at": "2026-10-14T07:00:00Z",
+        "source_url": "https://example.org/fixture",
+        "archive_url": "https://example.org/fixture/archive",
+        "publisher": "fixture",
+        "location_precision_m": 50,
+        "verified_by": "fixture",
+        "link_id": ""
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          29.076564,
+          41.014648
+        ]
+      },
+      "properties": {
+        "id": "FX06",
+        "name": "Fixture point outside the window",
+        "kind": "street",
+        "reported_at": "2026-10-16T07:00:00Z",
+        "source_url": "https://example.org/fixture",
+        "archive_url": "https://example.org/fixture/archive",
+        "publisher": "fixture",
+        "location_precision_m": 50,
+        "verified_by": "fixture",
+        "link_id": ""
+      }
+    }
+  ]
+}
