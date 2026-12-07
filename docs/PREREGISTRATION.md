@@ -1,0 +1,154 @@
+# Preregistration: measured validation, Istanbul 13–15 October 2026
+
+**Status: DRAFT — not frozen. Frozen when committed with `network_sha256` filled; the commit hash
+is then recorded in [VALIDATION.md](VALIDATION.md).**
+
+Frozen file: [`src/resiroute/data/istanbul/preregistration.json`](../src/resiroute/data/istanbul/preregistration.json)
+(data set `istanbul-oct2026`). Code: `resiroute.validation.measured` (contract C8),
+`resiroute.validation.observed` (C4, C5), `resiroute.validation.metrics`.
+
+## 1. Purpose
+
+The synthetic validation in [VALIDATION.md](VALIDATION.md) shows that tests A–E run end to end; it
+is not a skill score. This document fixes, **before the reported flooded points are scored against
+the model**, every choice that could otherwise be tuned to the answer: the event window, the
+rainfall method, the scenario, the ranking rule, the metrics, the baselines and the hypothesis.
+Whatever the frozen run produces is published.
+
+## 2. Fixed parameters
+
+The file is stored in canonical form (`canonical_json`: sorted keys, indent 2, UTF-8, trailing
+newline); `main()` refuses a file that is not. `validate_preregistration` checks the required keys,
+`scenario.duration_min == peak_hours × 60` and `event_window.end > start`.
+
+| Key | Value | Why |
+|---|---|---|
+| `version` | 1 | Schema version of the preregistration file. |
+| `dataset` | `istanbul-oct2026` | Must equal `--dataset`; `main()` rejects a mismatch. |
+| `event_window` | 2026-10-13T20:00Z – 2026-10-15T10:00Z | Heavy-rain phase from the AKOM warning (13 Oct 23:00 TR) to AKOM's stated end (15 Oct 13:00 TR); floods were reported through the night (see data/istanbul/SOURCES.md). Gauge totals use their own accumulation period. Flooded points reported outside it are excluded and listed in the notes. |
+| `forecast_cutoff` | 2026-10-13T12:00Z | Test B may use only a forecast issued at or before this time (8 h before the window opens). |
+| `network_sha256` | `""` (draft) | SHA-256 of `network.json.gz`; filled when the network package delivers it. `main()` refuses a different network once filled. |
+| `snap_radius_m` | 150 | A point's candidate links are those within 150 m; covers the ≤ 250 m location precision near its centre without reaching across blocks. |
+| `peak_hours` | 3 | The ponding model is calibrated for short bursts; the wettest 3 h carry the flooding (see §4). |
+| `scenario.duration_min` | 180 | Must equal `peak_hours × 60` (enforced). Drainage removal is computed over this duration. |
+| `scenario.return_period_years` | 10 | Identifies the scenario; every hydrological link takes its gauge's measured peak depth through `rainfall_override_mm`, so T does not set the depth in test A. |
+| `scenario.drainage` | `working` | No pump failure is assumed a priori; `pump_failure` is a sensitivity run. |
+| `scenario.soil` | `wet` (AMC III) | Rain had fallen for hours before the peak, so antecedent moisture is high; `dry` is a sensitivity run. |
+| `monte_carlo` | N = 400, seed 2027 | Default N of `flood/montecarlo.py`; fixed seed makes the ranking reproducible. |
+| `ranking_vehicle` | `car` | Passenger car (< 1,250 kg) envelope, the civilian reference vehicle (`CIVILIAN_REFERENCE_VEHICLE`). |
+| `metrics.primary_k` | 20 | The primary score; about the number of links a control room can check by hand. |
+| `metrics.k` | 20, 50, 100 | Secondary cut-offs to show how recall grows with effort. |
+| `metrics.shares` | 0.01, 0.05 | Cut-offs relative to network size, so results compare across networks. |
+| `bootstrap` | 2,000 resamples, seed 2027, 95 % | Percentile interval of recall@20, resampling points. |
+| `sensitivity.drainage` | `pump_failure` | Secondary run. |
+| `sensitivity.soil` | `dry` | Secondary run. |
+| `sensitivity.fixed_peak_share` | 0.3, 0.5, 0.7 | Replaces the reanalysis peak share, which is simulated, not measured. |
+| `relocation` | `ambulance`, max 3 moves | Tests B and D; teams are synthetic. |
+| `dem_available` | `false` | Set to `true` only if the DEM-derived network arrives before freezing; otherwise test C is not run. |
+| `hypothesis` | see §7 | |
+
+## 3. Flooded points: inclusion and exclusion
+
+Points are compiled in `flooded_points.geojson` (contract C4) from official statements and news
+reports. `load_flooded_points` enforces the machine-checkable rules; the others are applied by the
+compiler and recorded in `verified_by`.
+
+| Included only if | Enforced by |
+|---|---|
+| The location is a road (underpass, sag, street; `kind` may be `unknown`) | compiler; `kind` checked against `POINT_KINDS` |
+| Reported within the event window | `run_validation_measured` (excluded points listed in notes) |
+| Location precision ≤ 250 m | `load_flooded_points` (`MAX_LOCATION_PRECISION_M`) |
+| At least one archived source (`archive_url`, web.archive.org) | `load_flooded_points` (required field) |
+
+| Excluded | Reason |
+|---|---|
+| Metro stations | Not road links; the model does not represent them. |
+| Buildings (basements, shops, homes) | Not road links. |
+| Landslides | Different hazard. |
+| Reports naming only a neighbourhood | Location cannot be placed within 250 m. |
+
+`link_id` is never filled by hand; snapping is done by code at run time. A point with no link
+within 150 m stays in the denominator as a miss (`not_on_network`).
+
+## 3a. Data decisions taken before freezing
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Window start | 2026-10-13T20:00Z (AKOM: rain intensifies from 23:00 TR) | Light rain fell earlier on 13 Oct, but an earlier start would precede the forecast cut-off (12:00Z) and let Test B use information from inside the event. |
+| Window end | 2026-10-15T10:00Z (AKOM stated end, 13:00 TR) | Flooding was reported through the night of 14–15 Oct; under the rule "take the wider window when sources conflict" the AKOM end is used. |
+| Gauge totals | One AKOM report with a single stated accumulation period for every gauge | Totals quoted in the press differ with the period (Beykoz 242–273 mm); mixing periods would make zones incomparable. The peak share is computed over the same accumulation period. |
+| Primary sources | Official statements as quoted by Anadolu Ajansı and national media | No readable statement survives on the AKOM, Valilik or MGM sites; every quote is archived (see `data/istanbul/SOURCES.md`) and the limitation is reported. |
+
+## 4. Rainfall
+
+Gauges (AKOM) report event totals only; feeding a ~20 h total into the 180 min ponding model would
+let the drains remove almost all water. Each total is therefore distributed in time with the hourly
+reanalysis profile at the gauge (`rain_profile_hourly.csv`, labelled simulated):
+
+```
+f_s       = max over 3 consecutive hours of profile_s / sum over the window of profile_s
+peak_mm_s = total_mm_s × f_s
+```
+
+A gauge whose profile sums to zero takes the median share of the others (recorded in the notes).
+Every hydrological link takes the gauge nearest to its midpoint (Thiessen zones); only
+`HydroLink.district` is replaced, administrative districts are unchanged.
+
+## 5. Ranking rule
+
+Monte Carlo depths per link under the scenario of §2 and the zone peak rainfall, with the OSM
+tunnel/bridge correction on. Links are ordered by `P_exceed` for the car (descending), then depth
+p90 (descending), then link identifier (ascending) — the same rule as the synthetic suite.
+
+## 6. Metrics and baselines
+
+| Metric | Role |
+|---|---|
+| recall@20 | **Primary.** Share of flooded points with at least one candidate link in the top 20. |
+| recall@50, recall@100 | Secondary. |
+| recall in top 1 % and top 5 % of links | Secondary; `k = ceil(share × n_links)`. |
+| 95 % bootstrap interval of recall@20 | 2,000 resamples of the points, seed 2027. |
+
+| Baseline | Rule | Why |
+|---|---|---|
+| B0 random | Expected recall of a uniformly random ranking, computed exactly | Floor: what chance alone gives with the same number of candidate links. |
+| B1 underpass + rain | Underpasses first, then sags, torrents, streets; within a kind by zone peak rainfall; ties by link id | What an engineer would do without a model: check the underpasses where it rained most. Uses OSM kinds only, never the flooded list. |
+
+## 7. Hypothesis
+
+> The model's recall in the top 5% of modelled links is higher than baseline B1 (underpasses
+> ordered by zone peak rainfall).
+
+Decided by the reported `recall_at_share["0.05"]` of the model versus B1. Equal values mean the
+hypothesis is not supported.
+
+## 8. Tests B–E
+
+| Test | Rule |
+|---|---|
+| B. Decision | Uses only the day-ahead forecast issued by `forecast_cutoff`. Per zone, the 3 h forecast peak is matched to the nearest IDF return period (log ratio of depths); the scenario takes the highest zone's period **stepped up one level** for uncertainty, and zone depths are scaled accordingly. The relocation plan (ambulance, ≤ 3 moves) is scored on the passability observed in the event. Without teams or forecast: `not_run_no_teams` / `not_run_no_forecast`. |
+| C. DEM correction | Test A with and without the OSM tunnel/bridge correction. Without a DEM-derived network (`dem_available: false`) it reports `not_run_no_dem`. |
+| D. Sensitivity | Stability of the relocation recommendation on observed passability (identical-plan share, mean Jaccard). |
+| E. Transfer | Not part of the measured event: `not_run_synthetic_only`; reported by the synthetic suite. |
+
+## 9. Not allowed after freezing
+
+* No change to any parameter, the code path of tests A–E, or the ranking rule to improve the score.
+* No recalibration of hydrological or IDF parameters against the flooded points.
+* No addition, removal, relocation or reclassification of flooded points after the model has been
+  scored against them.
+* The result is published whatever it is, including a failed hypothesis.
+
+A genuine error found after freezing is fixed in a new, separately dated preregistration version;
+both results are published.
+
+## 10. How to verify
+
+1. The report states `preregistration_sha256`. Check it against the file:
+   `sha256sum src/resiroute/data/istanbul/preregistration.json` (the file is stored canonically, so
+   the file hash equals the hash computed by the code).
+2. `git log --follow -- src/resiroute/data/istanbul/preregistration.json` shows the freezing commit;
+   it must precede the commits that add the flooded points' scoring results
+   (`docs/validation/istanbul-oct2026.*`). The freezing commit hash is recorded in VALIDATION.md.
+3. With `network_sha256` filled, `python -m resiroute.validation.measured --network network.json.gz`
+   refuses any other network.
