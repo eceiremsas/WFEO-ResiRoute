@@ -55,8 +55,16 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 resiroute = [
-    "data/istanbul/*.csv", "data/istanbul/*.geojson", "data/istanbul/*.json",
-    "data/istanbul/*.json.gz", "data/istanbul/*.md", "data/**/*", "web/*", "web/**/*",
+    "data/demo/*.json",
+    "data/demo/*.csv",
+    "data/istanbul/*.json",
+    "data/istanbul/*.json.gz",
+    "data/istanbul/*.csv",
+    "data/istanbul/*.geojson",
+    "data/istanbul/*.md",
+    "data/**/*",
+    "web/*",
+    "web/**/*",
 ]
 
 [tool.pytest.ini_options]

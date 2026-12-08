@@ -83,3 +83,29 @@ The network is documented with its loader, not here; this section only states ho
 IDF coefficients (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic
 counts), emission factors (official national factors), drainage capacities and pump inventory
 (municipality), staging points and team rosters (112 / AFAD).
+
+## 5. Istanbul network (istanbul-oct2026)
+
+`load_dataset("istanbul-oct2026")` loads the real road network shipped in
+`src/resiroute/data/istanbul/` (three gzip shards, `metadata.json`). It is rebuilt with
+`scripts/build_istanbul_network.py` (OSM via Overpass, Copernicus GLO-30 DEM); identical inputs
+give identical bytes. `metadata.json` records the shard hashes, the SHA-256 pinned by the
+preregistration and every default or simulated attribute.
+
+* **Area and roads (measured, OSM extract 2026-12-08):** lon 28.50–29.45, lat 40.80–41.32,
+  restricted to the 38 Istanbul districts in that box (Kocaeli parts dropped). Motorway to
+  tertiary plus `_link` roads, and every drivable way tagged as a tunnel, building passage,
+  covered or below ground (underpasses of any class). 37,995 nodes, 52,135 links; 97.5 % of the
+  nodes lie in the largest connected component (isolated underpasses of minor roads remain).
+* **Hydrology:** 1,050 underpasses from OSM tags (inventory geometry); 4,060 sags and 1,133
+  torrent links derived from the DEM (simulated); 730 street links next to waterway bridges carry
+  the bridge-dam DEM artefact. Catchment, curve number, drainage capacity, pond area and pumps
+  are class defaults (assumption), not municipal records; all underpasses count as pumped.
+* **DEM caveat:** GLO-30 is a surface model; a 3×3 minimum filter suppresses buildings, but sags
+  in dense blocks can still be artefacts and small underpasses are invisible to it.
+* **Facilities and teams:** 404 OSM hospitals and 105 OSM fire stations (locations measured;
+  facilities carry `source="osm:<type>/<id>"`). Ambulance stations (one per district, at a
+  hospital), all teams and staging points are synthetic. Hospitals are the only demand points;
+  Adalar has no modelled roads, so its hospitals snap to the mainland.
+* **Independence:** the network is derived from OSM and the DEM only; the flooded-point list was
+  not used.
