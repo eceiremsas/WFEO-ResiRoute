@@ -92,7 +92,11 @@ relocation run (sub-second on the demo network).
   SMS) contain only what was approved. When the snapshot carries `outputs.cap_template`, the CAP
   message is filled in the browser (`{{operator}}`, `{{n}}`, `{{districts}}`) from the approved
   closures the operator ticks, and only after the issuing operator is named; the issue is appended
-  to the audit chain.
+  to the audit chain. The public SMS is filled the same way from `outputs.sms_public_template`
+  (`{{districts}}`, `{{n}}`) with the districts and count of the approved safety closures only;
+  trailing districts give way to "vd." (and others) so that the text stays within 160 GSM-7
+  characters, the rule of `dissemination.sms.fill_public_sms`. With the alert approved but no
+  safety closure approved, no public SMS is produced.
 * **Export** — two steps. `resiroute export --approve-as NAME` lists the proposals and prints
   `Run fingerprint: <12 hex>` (a SHA-256 prefix of the recommendations' ids, kinds and payloads,
   `decision.workflow.run_fingerprint`); it approves nothing and writes nothing to the audit file.

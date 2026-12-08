@@ -160,7 +160,11 @@ cannot encode with `?`; files are always written as UTF-8.
 `window.RESIROUTE_SNAPSHOT` in `web/demo/snapshot.js` keeps its current schema. The measured case
 is written to `web/demo/istanbul.js` as `window.RESIROUTE_ISTANBUL` (≤ 2.4 MB). CAP messages are
 built in the browser from approved items only; the snapshot carries `outputs.cap_template` with the
-placeholders `{{operator}}`, `{{n}}` and `{{districts}}`. Generated files are committed only on the
+placeholders `{{operator}}`, `{{n}}` and `{{districts}}`. The public SMS is built the same way:
+`outputs.sms_public_template` holds `{{districts}}` and `{{n}}`, and `outputs.sms_districts` lists
+`[district, GSM-7 name]` pairs in the server's order; the browser names only the districts of
+approved safety closures. Both changes are additive: an older snapshot whose template has no
+`{{districts}}` still works (only `{{n}}` is filled). Generated files are committed only on the
 release branch.
 
 ## C11 — Interface language
