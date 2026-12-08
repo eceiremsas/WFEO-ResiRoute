@@ -44,14 +44,14 @@ the Copernicus GLO-30 DEM (sags, torrents; labelled simulated); catchment, curve
 and pumps are class defaults. It is a preregistered small-sample pilot: with 6 points one hit
 moves recall by about 17 percentage points.
 
-**Key results (frozen run, status `{{RESULT:labels.status}}`).** **Primary endpoint**, "the
+**Key results (frozen run, status frozen).** **Primary endpoint**, "the
 model's recall in the top 1 % of links is higher than that of a random ranking (B0)", exact
-one-sided test: `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B0
-`{{RESULT:A.hypothesis.baseline_value}}`, `{{RESULT:A.hypothesis.p_one_sided}}`). **Secondary
+one-sided test: not supported (model 17 %, B0
+21 %, p = 0.763). **Secondary
 endpoint**, the same comparison against baseline B1 (underpasses ordered by rain), one-sided
-McNemar test: `{{RESULT:A.secondary_hypotheses.0.supported}}` (model `{{RESULT:A.secondary_hypotheses.0.model}}`, B1
-`{{RESULT:A.secondary_hypotheses.0.baseline_value}}`, `{{RESULT:A.secondary_hypotheses.0.p_one_sided}}`). Descriptive
-operational metric: recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`);
+McNemar test: not supported (model 17 %, B1
+33 %, p = 1.000). Descriptive
+operational metric: recall@20 17 % (95 % interval 0–50 %);
 20 links are 0.04 % of the city network, so this figure cannot be compared with the synthetic
 recall@20 on 296 links. **We expected, before freezing, that the model would tie with
 B1.** OpenStreetMap gives no underpass depth or pump capacity, so every underpass carries the same
@@ -84,9 +84,9 @@ basis is given in the feasibility study.
 
 | Label | Indicator | Value | Where |
 |---|---|---|---|
-| Measured | Primary endpoint: model beats a random ranking (B0) in the top 1 % of links | `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B0 `{{RESULT:A.hypothesis.baseline_value}}`, `{{RESULT:A.hypothesis.p_one_sided}}`) | §8.2 |
-| Measured | Secondary endpoint: model beats baseline B1 (underpasses by rain) in the top 1 % | `{{RESULT:A.secondary_hypotheses.0.supported}}` (model `{{RESULT:A.secondary_hypotheses.0.model}}`, B1 `{{RESULT:A.secondary_hypotheses.0.baseline_value}}`) | §8.2 |
-| Measured | recall@20 on the citywide network, descriptive (95 % interval) | `{{RESULT:A.recall_at_k.20}}` (`{{RESULT:A.ci95}}`) | §8.2 |
+| Measured | Primary endpoint: model beats a random ranking (B0) in the top 1 % of links | not supported (model 17 %, B0 21 %, p = 0.763) | §8.2 |
+| Measured | Secondary endpoint: model beats baseline B1 (underpasses by rain) in the top 1 % | not supported (model 17 %, B1 33 %) | §8.2 |
+| Measured | recall@20 on the citywide network, descriptive (95 % interval) | 17 % (0–50 %) | §8.2 |
 | Measured (input) | Rainfall totals, 30 AKOM gauges, 13–15 Oct 2026; reported flooded points | up to 269.5 mm; 6 points, one hit ≈ 17 percentage points | §1, §8.2 |
 | Synthetic | Links open for a large SUV but closed or likely closed for a 2x4 ambulance (dashboard scenario) | 14 | §9; README "Key results" |
 | Synthetic | 8-minute ambulance coverage, before → during → after three proposed moves (dashboard scenario: 50-year step-up with field reports) | 86.6 % → 76.2 % → 100 % | §8.1 |
@@ -110,7 +110,7 @@ basis is given in the feasibility study.
 > **estimated**, following the convention used in the software itself (`resiroute.provenance`).
 > Numbers from the measured Istanbul validation are written into this document by
 > `scripts/fill_results.py` from `docs/validation/istanbul-oct2026.json`, the report of the frozen
-> run (preregistration SHA-256 `{{RESULT:preregistration_sha256}}`). No result is typed by hand.
+> run (preregistration SHA-256 9ebd5c43b7261d0393f79833e7e9d574a5f8bbd11e3ab77cf84dc402262a0e7b). No result is typed by hand.
 
 ---
 
@@ -473,7 +473,7 @@ Monte Carlo seed, ranking rule, metrics, baselines and hypothesis are fixed in a
 file, as preregistered. The report embeds that file's SHA-256. Until `network_sha256` (network
 fingerprint) and `inputs_sha256` (input files) are filled, the code runs only with `--draft` and
 labels the report DRAFT; once they are filled it refuses any other network or input file. Status
-of the scored run: `{{RESULT:labels.status}}`. Points are snapped by code, never by hand. Excluded
+of the scored run: frozen. Points are snapped by code, never by hand. Excluded
 categories (metro stations, buildings, landslides, neighbourhood-only reports) are listed in
 advance. After freezing, no parameter, point or ranking rule may change, and the result is
 published whatever it is (PREREGISTRATION §9).
@@ -488,23 +488,23 @@ network).
 
 | Quantity | Result |
 |---|---|
-| **Primary endpoint. Model top-1 % recall > B0 (random ranking); exact one-sided Poisson-binomial test, α = 0.05** | `{{RESULT:hypothesis_supported}}`: model `{{RESULT:A.hypothesis.model}}` vs B0 expected `{{RESULT:A.hypothesis.baseline_value}}`, `{{RESULT:A.hypothesis.p_one_sided}}` |
-| **Secondary endpoint. Model top-1 % recall > B1; one-sided exact McNemar test, α = 0.05** | `{{RESULT:A.secondary_hypotheses.0.supported}}`: model `{{RESULT:A.secondary_hypotheses.0.model}}` vs B1 `{{RESULT:A.secondary_hypotheses.0.baseline_value}}`, discordant points model only / B1 only `{{RESULT:A.secondary_hypotheses.0.discordant_counts.model_only}}` / `{{RESULT:A.secondary_hypotheses.0.discordant_counts.baseline_only}}`, `{{RESULT:A.secondary_hypotheses.0.p_one_sided}}` (paired 95 % interval of the difference `{{RESULT:A.secondary_hypotheses.0.difference_ci95}}`) |
-| Flooded points included / excluded | `{{RESULT:A.observed_points}}` included; `{{RESULT:A.excluded_count}}` excluded (listed in the report notes) |
-| Modelled links | `{{RESULT:A.modelled_links}}` |
-| recall in top 1 % / top 5 % of links (descriptive) | `{{RESULT:A.recall_at_share.0.01}}` / `{{RESULT:A.recall_at_share.0.05}}` |
-| recall@20 (descriptive operational metric) | `{{RESULT:A.recall_at_k.20}}` |
-| 95 % bootstrap interval of recall@20 | `{{RESULT:A.ci95}}` |
-| recall@50 / recall@100 | `{{RESULT:A.recall_at_k.50}}` / `{{RESULT:A.recall_at_k.100}}` |
-| B0 random ranking, expected recall@20 / top 1 % / top 5 % | `{{RESULT:A.baseline.B0_random.recall_at_k.20}}` / `{{RESULT:A.baseline.B0_random.recall_at_share.0.01}}` / `{{RESULT:A.baseline.B0_random.recall_at_share.0.05}}` |
-| B1 underpasses ordered by zone rain, recall@20 / top 1 % / top 5 % | `{{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.01}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.05}}` |
-| Missed points by reason code | `{{RESULT:A.missed_by_reason}}` |
-| Sensitivity runs (as preregistered) | `{{RESULT:A.sensitivity}}` |
-| **Test B:** forecast plan versus hindcast plan (model consistency; synthetic teams) | status `{{RESULT:B.status}}`; details in the measured report |
-| **Test C:** sensitivity to the OSM tunnel/bridge correction | status `{{RESULT:C.status}}`; runs because the network is DEM-derived (Copernicus GLO-30, `dem_available: true`) |
-| Test D (stability on observed passability) | `{{RESULT:D.identical_share}}`, mean Jaccard `{{RESULT:D.mean_jaccard}}` |
+| **Primary endpoint. Model top-1 % recall > B0 (random ranking); exact one-sided Poisson-binomial test, α = 0.05** | not supported: model 17 % vs B0 expected 21 %, p = 0.763 |
+| **Secondary endpoint. Model top-1 % recall > B1; one-sided exact McNemar test, α = 0.05** | not supported: model 17 % vs B1 33 %, discordant points model only / B1 only 0 / 1, p = 1.000 (paired 95 % interval of the difference -50 to +0 percentage points) |
+| Flooded points included / excluded | 6 included; 0 excluded (listed in the report notes) |
+| Modelled links | 51865 |
+| recall in top 1 % / top 5 % of links (descriptive) | 17 % / 33 % |
+| recall@20 (descriptive operational metric) | 17 % |
+| 95 % bootstrap interval of recall@20 | 0–50 % |
+| recall@50 / recall@100 | 17 % / 17 % |
+| B0 random ranking, expected recall@20 / top 1 % / top 5 % | 1 % / 21 % / 67 % |
+| B1 underpasses ordered by zone rain, recall@20 / top 1 % / top 5 % | 0 % / 33 % / 67 % |
+| Missed points by reason code | 5 not a modelled low point |
+| Sensitivity runs (as preregistered) | pump failure: 0 % (top share 33 %); peak rule profile: 0 % (top share 0 %); peak share 0.3: 17 % (top share 17 %); peak share 0.45: 0 % (top share 33 %); dry soil: 0 % (top share 17 %); zoning district mean: 17 % (top share 17 %) |
+| **Test B:** forecast plan versus hindcast plan (model consistency; synthetic teams) | status ok; details in the measured report |
+| **Test C:** sensitivity to the OSM tunnel/bridge correction | status ok; runs because the network is DEM-derived (Copernicus GLO-30, `dem_available: true`) |
+| Test D (stability on observed passability) | 50 %, mean Jaccard 0.60 |
 | Test E | `not_run_synthetic_only` (by design) |
-| Preregistration SHA-256 / freezing commit | `{{RESULT:preregistration_sha256}}` / `{{RESULT:freeze_commit}}` |
+| Preregistration SHA-256 / freezing commit | 9ebd5c43b7261d0393f79833e7e9d574a5f8bbd11e3ab77cf84dc402262a0e7b / 94a59df |
 
 **Why both baselines.** B0 is the primary endpoint because it is the one a six-point sample can
 decide: does the ranking find flooded roads better than chance? B1 is the comparison that matters

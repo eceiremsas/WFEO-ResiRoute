@@ -34,7 +34,7 @@ estimated costs, maintenance, and practical implementation"
 | Does it run on a real road network? | `network/osm.py` imports OSM via `osmnx`. The citywide Istanbul network ships with the package: 37,780 nodes, 51,865 links, 874 underpasses, 4,061 DEM sags, 1,129 torrent links, 38 districts (OSM as of 2026-10-12, the day before the event; Copernicus GLO-30) | Done; hydrological attributes are class defaults until inventories arrive |
 | Are the inputs available at no cost? | §3.2 | Yes, for all pilot inputs except municipal inventories (in kind from partners) |
 | Are live data feeds connected? | Rainfall, forecast and hazard inputs are read from files today; parsers exist for NASA FIRMS CSV, AFAD JSON and field reports | **Not yet:** live connectors are pilot phase 3 (§2.2) |
-| Does it beat a no-model baseline? | Preregistered measured test (TECHNICAL_DESIGN §8.2): `{{RESULT:hypothesis_supported}}` | **Open** until the frozen run |
+| Does it beat a no-model baseline? | Preregistered measured test (TECHNICAL_DESIGN §8.2): not supported | **Open** until the frozen run |
 | Can partners publish its outputs? | CAP 1.2 and Waze CIFS are open standards; Waze for Cities is "a free data-sharing partnership between waze and municipal governments or transit agencies" ([waze.com/ccp](https://www.waze.com/ccp)) | Standards met in code; no partnership yet |
 
 ### 1.1 Scaling from the demo to Istanbul
@@ -448,7 +448,7 @@ The break-even therefore lies between about 3 and 10 vehicles a year kept out of
 **What the measured validation changes.** The break-even concerns the whole system: vehicle-class
 closures, coverage-based team moves and the approval and dissemination chain. It does not depend on
 the flood model beating baseline B1. The frozen run's verdict on the preregistered comparison with
-B1 (secondary endpoint) is `{{RESULT:A.secondary_hypotheses.0.supported}}`. If it is not supported, the ranking of underpasses brings no gain
+B1 (secondary endpoint) is not supported. If it is not supported, the ranking of underpasses brings no gain
 over B1, and that part of the benefit cannot be credited to the hydrology (§5, first risk). The shadow-mode pilot (§2.2, phase 4)
 is where the assumptions above can first be checked: for each scored event, AKOM's real decisions
 are recorded next to ResiRoute's recommendations.

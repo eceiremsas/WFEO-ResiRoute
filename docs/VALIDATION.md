@@ -5,20 +5,20 @@ Validation follows section 10 of the proposal and has two parts:
 1. **[Measured: Istanbul, 13–15 October 2026](#measured-istanbul-1315-october-2026)** — tests A–D
    on the observed event (measured gauge totals, reported flooded points, OpenStreetMap network),
    under a preregistration that is frozen before the points are scored (status of the reported
-   run: {{RESULT:labels.status}}).
+   run: frozen).
 2. **[Synthetic replay](#synthetic-replay-demonstration-network)** — tests A–E on the synthetic
    demonstration network. It shows that the method and its tests run end to end; it is not a
    skill score.
 
 ## Measured: Istanbul, 13–15 October 2026
 
-> Data labels: {{RESULT:labels.data}}.
+> Data labels: gauge totals measured (AKOM); peak share fixed at 0.38 for every gauge (assumption); flooded points from official statements and news reports; road network measured; teams synthetic.
 > Preregistration: [PREREGISTRATION.md](PREREGISTRATION.md), SHA-256
-> `{{RESULT:preregistration_sha256}}`, freeze commit `{{RESULT:freeze_commit}}`; code commit of
-> the run `{{RESULT:labels.code_commit}}`, network fingerprint
-> `{{RESULT:labels.network_fingerprint}}`.
-> Event window {{RESULT:labels.event_window.start}} to {{RESULT:labels.event_window.end}};
-> forecast cut-off {{RESULT:labels.forecast_cutoff}}.
+> 9ebd5c43b7261d0393f79833e7e9d574a5f8bbd11e3ab77cf84dc402262a0e7b, freeze commit 94a59df; code commit of
+> the run 94a59df, network fingerprint
+> 75b0b8a405c4b54ddec421c7d701361e0e4bda567834801106b541f1eee837f1.
+> Event window 2026-10-13T20:00:00Z to 2026-10-15T10:00:00Z;
+> forecast cut-off 2026-10-13T12:00:00Z.
 
 Every number in this section is written by `scripts/fill_results.py` from the report of the
 frozen run, `docs/validation/istanbul-oct2026.json`; none is typed by hand. The result is
@@ -45,72 +45,72 @@ python scripts/fill_results.py
 
 ### A. Model: are the reported flooded points among the top-ranked links?
 
-{{RESULT:A.observed_points}} reported flooded points inside the event window
-({{RESULT:A.excluded_count}} excluded as outside it), {{RESULT:A.modelled_links}} modelled links,
-scenario `{{RESULT:A.scenario}}`. Links are ranked by the probability that a passenger car cannot
+6 reported flooded points inside the event window
+(0 excluded as outside it), 51865 modelled links,
+scenario T010-D180-uniform-working-wet. Links are ranked by the probability that a passenger car cannot
 pass under each gauge zone's measured peak rainfall.
 
 | Cut-off | Links checked | Model | B0 random (expected) | B1 underpasses by zone rain |
 |---|---|---|---|---|
-| top 20 | 20 | {{RESULT:A.recall_at_k.20}} | {{RESULT:A.baseline.B0_random.recall_at_k.20}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}} |
-| top 50 | 50 | {{RESULT:A.recall_at_k.50}} | {{RESULT:A.baseline.B0_random.recall_at_k.50}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.50}} |
-| top 100 | 100 | {{RESULT:A.recall_at_k.100}} | {{RESULT:A.baseline.B0_random.recall_at_k.100}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.100}} |
-| **top 1 % (hypotheses)** | {{RESULT:A.recall_at_share.0.01.k}} | **{{RESULT:A.recall_at_share.0.01}}** | {{RESULT:A.baseline.B0_random.recall_at_share.0.01}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.01}} |
-| top 5 % | {{RESULT:A.recall_at_share.0.05.k}} | {{RESULT:A.recall_at_share.0.05}} | {{RESULT:A.baseline.B0_random.recall_at_share.0.05}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.05}} |
+| top 20 | 20 | 17 % | 1 % | 0 % |
+| top 50 | 50 | 17 % | 2 % | 0 % |
+| top 100 | 100 | 17 % | 4 % | 17 % |
+| **top 1 % (hypotheses)** | 519 | **17 %** | 21 % | 33 % |
+| top 5 % | 2594 | 33 % | 67 % | 67 % |
 
 95 % bootstrap interval of the model's recall@20 (points resampled, seed 2027):
-**{{RESULT:A.ci95}}**. B0 is an exact expectation and B1 a fixed ranking, so neither has an
-interval. Points found in the top 20: {{RESULT:A.hits}}.
+**0–50 %**. B0 is an exact expectation and B1 a fixed ranking, so neither has an
+interval. Points found in the top 20: IST02.
 
 **Primary hypothesis** (preregistered, PREREGISTRATION §7): the model's recall in the top 1 % of
-links is higher than that of a random ranking (B0). Model {{RESULT:A.hypothesis.model}}, B0
-expected {{RESULT:A.hypothesis.baseline_value}} ({{RESULT:A.hypothesis.metric}}); exact one-sided
-Poisson-binomial test {{RESULT:A.hypothesis.p_one_sided}} at α = {{RESULT:A.hypothesis.alpha}}.
-Result: **{{RESULT:hypothesis_supported}}**.
+links is higher than that of a random ranking (B0). Model 17 %, B0
+expected 21 % (recall in the top 1% of modelled links (k = 519)); exact one-sided
+Poisson-binomial test p = 0.763 at α = 0.05.
+Result: **not supported**.
 
 **Secondary hypothesis**: the model's recall in the top 1 % is higher than B1's (underpasses
-ordered by zone rain). Model {{RESULT:A.secondary_hypotheses.0.model}}, B1
-{{RESULT:A.secondary_hypotheses.0.baseline_value}}; discordant points: model only
-{{RESULT:A.secondary_hypotheses.0.discordant_counts.model_only}}, B1 only
-{{RESULT:A.secondary_hypotheses.0.discordant_counts.baseline_only}}; one-sided exact McNemar test
-{{RESULT:A.secondary_hypotheses.0.p_one_sided}}; paired 95 % bootstrap interval of the difference
-{{RESULT:A.secondary_hypotheses.0.difference_ci95}}. Result:
-**{{RESULT:A.secondary_hypotheses.0.supported}}**. A tie was expected and recorded before the
+ordered by zone rain). Model 17 %, B1
+33 %; discordant points: model only
+0, B1 only
+1; one-sided exact McNemar test
+p = 1.000; paired 95 % bootstrap interval of the difference
+-50 to +0 percentage points. Result:
+**not supported**. A tie was expected and recorded before the
 freeze (PREREGISTRATION §3b): with OSM class defaults for every underpass, the model and B1 rank
 the same underpasses by the same rain.
 
-**Missed points.** {{RESULT:A.missed_by_reason}}. In detail: {{RESULT:A.missed_points}}.
+**Missed points.** 5 not a modelled low point. In detail: IST01 Zincirlikuyu alt geçidi (Nispetiye Cad.–Barbaros Bulvarı bağlantısı, Beşiktaş) (underpass): not a modelled low point (local drain blockage not represented); IST03 Mahmutbey Cad. alt geçidi, Eski Edirne Asfaltı altı (Selçuklu Bulvarı başı, Malkoçoğlu, Sultangazi) (underpass): not a modelled low point (local drain blockage not represented); IST04 Azerbaycan Caddesi, AVM önü (Ayazağa, Sarıyer) (street): not a modelled low point (local drain blockage not represented); IST05 Dereboyu Caddesi (Maslak/Ayazağa, Sarıyer) (street): not a modelled low point (local drain blockage not represented); IST07 Şile Otoyolu, Nevzat Demir Tesisleri önü (Ümraniye) (street): not a modelled low point (local drain blockage not represented).
 
-**Sensitivity (secondary; recall@20, and recall in the top 1 % in brackets).** {{RESULT:A.sensitivity}}.
+**Sensitivity (secondary; recall@20, and recall in the top 1 % in brackets).** pump failure: 0 % (top share 33 %); peak rule profile: 0 % (top share 0 %); peak share 0.3: 17 % (top share 17 %); peak share 0.45: 0 % (top share 33 %); dry soil: 0 % (top share 17 %); zoning district mean: 17 % (top share 17 %).
 
 ### B. Decision: does the forecast plan hold up on the event? (model consistency)
 
-Status: `{{RESULT:B.status}}`. The forecast is one ECMWF IFS 0.25° run issued
-{{RESULT:B.forecast_issued_at}}, before the cut-off (issue time verified on every row:
-{{RESULT:B.forecast_issue_verified}}). Using only that forecast, the scenario is
-`{{RESULT:B.forecast_scenario}}` ({{RESULT:B.rule}}); the ambulance moves are
-{{RESULT:B.moves}}. Scored on the passability the model computes from the measured gauge rain
-(hindcast), ambulance coverage goes from {{RESULT:B.coverage_without_moves}} to
-{{RESULT:B.coverage_with_moves}} ({{RESULT:B.protected_coverage}}). This checks that a plan made
+Status: ok. The forecast is one ECMWF IFS 0.25° run issued
+2026-10-13T00:00:00+00:00, before the cut-off (issue time verified on every row:
+yes). Using only that forecast, the scenario is
+T005-D180-uniform-working-wet (nearest IDF return period, stepped up one level under uncertainty); the ambulance moves are
+T-H-n10612631170-1→n350187760, T-H-n1226555941-1→n457310283, T-H-n13006734570-1→n611256231. Scored on the passability the model computes from the measured gauge rain
+(hindcast), ambulance coverage goes from 97 % to
+98 % (+2 percentage points). This checks that a plan made
 from the forecast still helps once the real rain is known; it is not a test against observed road
 closures, which are not available. Teams are synthetic.
 
 ### C. Sensitivity to the OSM tunnel/bridge correction
 
-Status: `{{RESULT:C.status}}`. recall@20 with the OSM tunnel/bridge correction
-{{RESULT:C.recall_with_correction}}, without {{RESULT:C.recall_without_correction}}
-({{RESULT:C.contribution}}). The network is built with Copernicus GLO-30, so the preregistration
+Status: ok. recall@20 with the OSM tunnel/bridge correction
+17 %, without 0 %
+(+17 percentage points). The network is built with Copernicus GLO-30, so the preregistration
 sets `dem_available: true` and the test runs.
 
 ### D. Sensitivity of the recommendation
 
-On observed passability, {{RESULT:D.runs}} perturbed runs: identical recommendation in
-{{RESULT:D.identical_share}}, first move stable in {{RESULT:D.first_move_stable_share}}, mean
-Jaccard {{RESULT:D.mean_jaccard}}. Unstable cases: {{RESULT:D.unstable_cases}}.
+On observed passability, 4 perturbed runs: identical recommendation in
+50 %, first move stable in 75 %, mean
+Jaccard 0.60. Unstable cases: threshold x0.8, threshold x1.2.
 
 ### E. Transfer
 
-`{{RESULT:E.status}}`: the wildfire transfer is part of the synthetic replay below.
+not_run_synthetic_only: the wildfire transfer is part of the synthetic replay below.
 
 ### Limits of the measured test
 

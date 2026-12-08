@@ -214,12 +214,12 @@ checked against an archived source.
 44
 00:04:02,000 --> 00:04:09,000
 Preregistered test, top 1 % of links vs. chance:
-{{RESULT:hypothesis_supported}} ({{RESULT:A.hypothesis.p_one_sided}}).
+not supported (p = 0.763).
 
 45
 00:04:09,000 --> 00:04:15,000
-Vs. the underpass rule: {{RESULT:A.secondary_hypotheses.0.supported}}.
-Top 20: model {{RESULT:A.recall_at_k.20}}, rule {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}}.
+Vs. the underpass rule: not supported.
+Top 20: model 17 %, rule 0 %.
 
 46
 00:04:15,000 --> 00:04:21,000
