@@ -71,9 +71,14 @@ def test_outputs_blocked_until_approved_then_available(client, run_id):
     assert audit["intact"] and any(e["action"] == "approve" for e in audit["entries"])
 
 
-def test_decision_book_download(client, run_id):
+def test_decision_book_download(client, run_id, monkeypatch, tmp_path):
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     r = client.get(f"/api/runs/{run_id}/outputs/decision-book.pdf")
     assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert "karar-kitabi-" in r.headers["content-disposition"]
+    assert not any(tmp_path.iterdir())                  # no shared, predictable file is left
 
 
 def test_unknown_hazard_rejected(client):

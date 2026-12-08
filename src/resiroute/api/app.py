@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi.responses import PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -203,12 +203,16 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         return svc.sms(run_id)
 
     @app.get("/api/runs/{run_id}/outputs/decision-book.pdf")
-    def decision_book(run_id: str) -> FileResponse:
+    def decision_book(run_id: str) -> Response:
         run = run_or_404(run_id)
-        out = Path(tempfile.gettempdir()) / f"resiroute-{abs(hash(run_id))}.pdf"
-        build_decision_book([run.brief()], out)
-        return FileResponse(out, media_type="application/pdf",
-                            filename=f"karar-kitabi-{run.scenario_id}.pdf")
+        # A private directory per request: a shared, predictable temp file name would let
+        # concurrent requests (or other local users) overwrite or read each other's PDF.
+        with tempfile.TemporaryDirectory(prefix="resiroute-") as tmp:
+            pdf = build_decision_book([run.brief()], Path(tmp) / "karar-kitabi.pdf")
+            content = pdf.read_bytes()
+        name = f"karar-kitabi-{run.scenario_id}.pdf"
+        return Response(content, media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.get("/api/validation")
     def validation() -> dict:
