@@ -420,5 +420,8 @@ yöntem, eşikler ve doğrulama tasarımı teknik belgeyle birebir uyumludur.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). OpenStreetMap data © OpenStreetMap contributors (ODbL). Basemap tiles
-© Esri.
+MIT, see [LICENSE](LICENSE). OpenStreetMap data © OpenStreetMap contributors (ODbL). Elevation:
+Copernicus GLO-30 DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
+under COPERNICUS by the European Union and ESA. Basemap tiles (measured Istanbul view only):
+Powered by Esri | Esri, HERE, Garmin, © OpenStreetMap contributors. The synthetic demonstration
+map has no basemap.
