@@ -293,6 +293,9 @@ window.ResiStatic = (() => {
   return {
     load, request, outputUrl, capTemplate, renderCap, logCap, blobUrl, capClosedLinks,
     runCount: () => (S ? Object.keys(S.runs).length : 0),
+    // Hazards that appear in at least one pre-computed run of this scenario.
+    hazardsFor: (scenarioId) => (S ? [...new Set(Object.values(S.runs)
+      .filter((r) => r.scenario_id === scenarioId).flatMap((r) => r.hazards))] : null),
     _internals: { sha256, pyJson, verifyAudit },
   };
 })();

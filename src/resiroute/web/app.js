@@ -213,6 +213,20 @@ function renderScenarioSelect(selectedId) {
 function describeScenario() {
   const s = state.scenarios.find((x) => x.id === $("scenario").value);
   $("scenario-desc").textContent = s ? scenarioDesc(s) : "";
+  syncHazards();
+}
+
+// Static demo: hazards without a pre-computed run for this scenario are unticked and disabled.
+function syncHazards(ranWith) {
+  const avail = state.backend === "static" ? window.ResiStatic.hazardsFor($("scenario").value) : null;
+  for (const box of document.querySelectorAll(".hazards input")) {
+    if (box.value === "flood") continue;
+    const ok = !avail || avail.includes(box.value);
+    box.disabled = !ok;
+    box.closest("label").title = ok ? "" : t("controls.hazard_unavailable");
+    if (!ok) box.checked = false;
+    if (ranWith) box.checked = ranWith.includes(box.value);
+  }
 }
 
 function renderMode() {
@@ -256,6 +270,8 @@ async function runScenario() {
     const res = await api("/api/runs", { method: "POST", body: JSON.stringify({ scenario_id: $("scenario").value, hazards }) });
     if (res.static_note) toast(res.static_note);
     state.runId = res.run_id;
+    // Tick exactly the hazards of the run that is shown (after a static fallback, fewer).
+    syncHazards(String(res.run_id).split("+").slice(1));
     state.brief = res.brief;
     state.linksByVehicle = {};
     state.capTicks = new Set();
