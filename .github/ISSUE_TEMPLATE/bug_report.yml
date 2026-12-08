@@ -20,7 +20,7 @@ body:
     attributes:
       label: Version
       description: Output of `resiroute --version`
-      placeholder: resiroute 1.1.0
+      placeholder: resiroute 1.2.0
   - type: dropdown
     id: area
     attributes:
