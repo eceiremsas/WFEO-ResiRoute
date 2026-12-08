@@ -1,0 +1,247 @@
+1
+00:00:00,000 --> 00:00:04,500
+On 13–15 October 2026, gauges measured
+up to 270 mm of rain in Istanbul.
+
+2
+00:00:04,500 --> 00:00:08,500
+Underpasses flooded.
+Cars were swept away on Şile Road.
+
+3
+00:00:08,500 --> 00:00:13,000
+We asked one engineering question:
+which roads could an ambulance still use?
+
+4
+00:00:13,000 --> 00:00:17,000
+We are the ResiRoute team,
+and this is our answer for Challenge 4.
+
+5
+00:00:17,000 --> 00:00:22,000
+A road network does not close
+for everyone at once.
+
+6
+00:00:22,000 --> 00:00:25,000
+It closes by vehicle class.
+
+7
+00:00:25,000 --> 00:00:31,000
+A panel-van ambulance may wade 20 cm,
+according to the Ford Transit manual.
+
+8
+00:00:31,000 --> 00:00:37,000
+Australian design guidance gives
+30 cm for a car and 50 cm for a large SUV.
+
+9
+00:00:37,000 --> 00:00:43,000
+So the same road can be open to an SUV
+and closed to the ambulance.
+
+10
+00:00:43,000 --> 00:00:49,000
+Navigation apps and the tools we reviewed
+do not make this distinction.
+
+11
+00:00:49,000 --> 00:00:54,000
+This is our working prototype.
+It runs in any browser.
+
+12
+00:00:54,000 --> 00:01:00,000
+Everything you see here is synthetic
+and labelled as such on screen.
+
+13
+00:01:00,000 --> 00:01:06,000
+This sag in Beykoz holds 0.34 m of water
+in the simulated event.
+
+14
+00:01:06,000 --> 00:01:12,000
+The depth ladder compares that depth
+with each vehicle's limit.
+
+15
+00:01:12,000 --> 00:01:18,000
+Closed for the 2x4 ambulance.
+Likely closed for a car.
+
+16
+00:01:18,000 --> 00:01:23,000
+Still no known obstruction
+for a large SUV.
+
+17
+00:01:23,000 --> 00:01:30,000
+Notice: the system never says "safe".
+Under doubt, a road counts as closed.
+
+18
+00:01:30,000 --> 00:01:36,000
+Now the same event, seen as a car.
+Most of these roads are open.
+
+19
+00:01:36,000 --> 00:01:43,000
+In this scenario 14 links are open
+for an SUV but closed for the ambulance.
+
+20
+00:01:43,000 --> 00:01:50,000
+A navigation app built for cars
+would send the ambulance into them.
+
+21
+00:01:50,000 --> 00:01:56,000
+How does it work?
+Four layers, all in open-source Python.
+
+22
+00:01:56,000 --> 00:02:03,000
+Hazard plug-ins read free data:
+EUMETSAT satellite rain, ECMWF forecasts.
+
+23
+00:02:03,000 --> 00:02:10,000
+Before the event we compute 216
+flood scenarios with SCS curve numbers
+
+24
+00:02:10,000 --> 00:02:16,000
+and fill-and-spill ponding
+at underpasses and sags.
+
+25
+00:02:16,000 --> 00:02:23,000
+Monte Carlo sampling turns them
+into the probability a road is blocked,
+
+26
+00:02:23,000 --> 00:02:27,000
+for each of eight vehicle classes.
+
+27
+00:02:27,000 --> 00:02:34,000
+During the event, satellite rain
+only selects the nearest scenario.
+
+28
+00:02:34,000 --> 00:02:40,000
+If the observation is uncertain,
+we step up one return period.
+
+29
+00:02:40,000 --> 00:02:46,000
+Who loses access? Each team drives
+on its own vehicle class's graph.
+
+30
+00:02:46,000 --> 00:02:53,000
+Dialysis centres, care homes, maternity
+units and schools carry higher weights.
+
+31
+00:02:53,000 --> 00:03:00,000
+Here, 8-minute ambulance coverage
+drops from 86.6 to 76.2 percent.
+
+32
+00:03:00,000 --> 00:03:07,000
+A constrained relocation search
+proposes three ambulance moves.
+
+33
+00:03:07,000 --> 00:03:12,000
+They restore 100 percent coverage
+in this synthetic scenario.
+
+34
+00:03:12,000 --> 00:03:18,000
+But nothing happens yet.
+The system recommends; it never commands.
+
+35
+00:03:18,000 --> 00:03:24,000
+The duty operator types a name
+and approves the alert and one closure.
+
+36
+00:03:24,000 --> 00:03:31,000
+Only then do CAP 1.2 alerts in four
+languages, a Waze feed and SMS appear.
+
+37
+00:03:31,000 --> 00:03:37,000
+Unapproved items are refused in code.
+The API returns HTTP 409.
+
+38
+00:03:37,000 --> 00:03:43,000
+Each decision is added to a SHA-256
+hash chain, so edits are detectable.
+
+39
+00:03:43,000 --> 00:03:49,000
+Without power or internet, the printed
+decision book holds 18 scenarios.
+
+40
+00:03:49,000 --> 00:03:55,000
+Does the model work? Our synthetic tests
+show the method runs end to end.
+
+41
+00:03:55,000 --> 00:04:01,000
+They are not proof. So we froze
+a measured test on the October event
+
+42
+00:04:01,000 --> 00:04:07,000
+before scoring it: 30 AKOM gauges,
+the real OpenStreetMap network,
+
+43
+00:04:07,000 --> 00:04:12,000
+and road flooding reports,
+each one archived.
+
+44
+00:04:12,000 --> 00:04:19,000
+Recall at 20 was {{RESULT:A.recall_at_k.20}},
+interval {{RESULT:A.ci95}}.
+
+45
+00:04:19,000 --> 00:04:25,000
+Against the underpass-and-rain baseline:
+{{RESULT:hypothesis_supported}}.
+
+46
+00:04:25,000 --> 00:04:31,000
+Is it affordable? All hazard data
+is free: EUMETSAT, ECMWF, OSM, Copernicus.
+
+47
+00:04:31,000 --> 00:04:38,000
+Hosting and SMS at published prices
+cost under 2,200 euros a year.
+
+48
+00:04:38,000 --> 00:04:44,000
+We estimate a five-year cost
+of about 126,000 euros, mostly staff time.
+
+49
+00:04:44,000 --> 00:04:50,000
+Our next step is to propose a 12-month
+shadow pilot to Istanbul's AKOM.
+
+50
+00:04:50,000 --> 00:05:00,000
+ResiRoute: the right road
+for the right vehicle. Thank you.
