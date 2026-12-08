@@ -51,7 +51,7 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 | C3 | If the measured run is not ready: apply every row of §3.1, including the video fallback cues 44–45 (VIDEO_SCRIPT §3) in both narration and SRT | Video lead, Submission lead | ☐ |
 | C4 | Every number in the video matches the documents (VIDEO_SCRIPT traceability table) | Reviewer | ☐ |
 | C5 | Synthetic / simulated / measured / estimated labels present wherever numbers appear | Reviewer | ☐ |
-| C6 | AI rule: nothing "unrealistic" or misleading; no AI-generated footage presented as the product | Reviewer | ☐ |
+| C6 | AI rule: nothing "unrealistic" or misleading; no AI-generated imagery, footage or voices in the video; the "Use of AI tools" statement (TECHNICAL_DESIGN §11) is in the PDF and still true | Reviewer | ☐ |
 | C7 | Third-party material: music copyright-free (track: [TO BE FILLED BY THE VIDEO LEAD]; licence and URL: [TO BE FILLED]); news material shown only as cited text cards or with permission | Video lead | ☐ |
 | C8 | No personal data of third parties in the video or PDF (no phone numbers, no faces of bystanders) | Reviewer | ☐ |
 | C9 | Live demo opens on a clean browser profile; the deep links in JURY_GUIDE.md work | Technical lead | ☐ |

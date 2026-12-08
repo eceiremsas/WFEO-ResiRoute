@@ -627,6 +627,15 @@ map. We will report that result as it is.
 * The demonstration network, team positions and rainfall replay are synthetic. Every screen and
   output says so.
 
+## 11. Use of AI tools
+
+The hackathon allows AI tools as long as they do not "mislead or misrepresent the potential or
+feasibility of a solution" (information kit). An AI coding assistant was used to write and review
+code and to draft and edit text, including this document. All data, sources, numbers and claims
+were checked by the team against the cited sources and the code; result numbers are written only
+by `scripts/fill_results.py` from the frozen run. The video contains no AI-generated imagery,
+footage or voices: every screen recording comes from the working prototype.
+
 ## References (accessed 2026-12-08 unless stated)
 
 * WFEO Hackathon 2027, Challenge 4: <https://worldengineeringday.net/hackathon/2027-challenge-4/>
