@@ -43,10 +43,12 @@ Each commit must leave the test suite green.
 
 ```
 python -m pytest
-python -m ruff check src tests
+python -m ruff check src tests scripts
 ```
 
 Both commands are executed by the continuous integration workflow in `.github/workflows/ci.yml`.
+Ruff is pinned in the `dev` extra (`ruff==0.17.6` in `pyproject.toml`), so a local run and CI
+apply the same rules; raise the pin in its own commit.
 
 ## 4. Data labelling policy
 
@@ -59,8 +61,10 @@ card taps, demo network) must never be presented as observed data.
 ## 5. Live demo and screenshots
 
 The dashboard on GitHub Pages runs on a snapshot of the engine's output. When a change alters
-results, regenerate it so that the repository copy and the live demo agree (the Pages workflow
-also rebuilds it on every push to `main`):
+results, regenerate it so that the repository copy and the live demo agree. The Pages workflow
+(`.github/workflows/pages.yml`) rebuilds it, but deploys only after the CI workflow has passed on
+a push to `main`; a manual run (*workflow_dispatch*) lints and tests first, because CI did not run
+for it:
 
 ```
 resiroute static-demo

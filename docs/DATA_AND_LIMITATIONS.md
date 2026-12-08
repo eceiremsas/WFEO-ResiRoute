@@ -38,7 +38,12 @@ The Beykoz gauge total of 269.5 mm (AKOM 30-station release of 15 Oct 2026, accu
 13 Oct 00:00 – 15 Oct 07:30 TRT, about 55.5 h) is cited as context only; the 277.1 mm that İBB
 published later on 15 Oct states no period (see
 [`SOURCES.md`](../src/resiroute/data/istanbul/SOURCES.md#rain-gauges)). District
-names are used for orientation; the lattice does not reproduce real streets.
+names are used for orientation; the lattice does not reproduce real streets. The dashboard
+therefore draws it on a plain background without a basemap, credited "Road network: synthetic
+lattice (not real streets)"; over real map tiles its straight streets would cross the Bosphorus
+and read as a wrong map of Istanbul. Basemap tiles appear only in the measured Istanbul view,
+which credits Esri's required line, OpenStreetMap contributors (ODbL) for the road network and
+the Copernicus GLO-30 DEM for the hydrology.
 
 The synthetic team positions are not optimised (two teams share a station), so part of the
 relocation gain reflects the initial layout, not only the hazard.
@@ -116,6 +121,10 @@ preregistration and every default or simulated attribute.
   a single building's power status.
 * Infrared satellite rainfall can underestimate short convective bursts; it selects a scenario
   instead of providing millimetres.
+* On networks with more than 2,000 links the corridor-priority ranking evaluates at most 200
+  screened candidates exactly, so it is an approximation there (METHODOLOGY §9).
+* A public alert reaches CAP and SMS only together with at least one approved road closure. An
+  event that only cuts off areas, with no road to close, produces no public text.
 * The flooded-point list compiled from news may be biased toward prominent and central places;
   the underpass inventory is prepared independently of it. The measured list has only 6 points
   (3 underpasses, 3 streets), so one hit moves recall by about 17 percentage points and the

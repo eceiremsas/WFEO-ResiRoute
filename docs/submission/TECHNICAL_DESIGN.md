@@ -340,9 +340,13 @@ scale (§6).
 
 * **Emergency corridor:** closed or likely closed for cars, but with no known obstruction for at
   least one emergency class. These links can be reserved for emergency vehicles.
-* **Safety closure:** car status closed or likely closed, ranked by `P_block`.
+* **Safety closure:** car status closed or likely closed; closed links first, then by `P_block`,
+  links without flood data last.
 * **Corridor-priority closure:** links ranked by the emergency coverage gained if civilian traffic
   were removed. The congestion factor 1.8 is an assumption to be calibrated with traffic counts.
+  A travel-time lower bound screens out links that cannot add coverage before the exact
+  evaluation; on networks with more than 2,000 links at most 200 screened candidates are
+  evaluated, so the citywide ranking is an approximation (METHODOLOGY §9).
 
 ### 4.6 Other hazards (transfer)
 
@@ -363,17 +367,18 @@ card taps and is outside the scope of the pilot in the feasibility study.**
 
 | Output | Standard | Implementation | Constraint |
 |---|---|---|---|
-| Public alert | OASIS CAP 1.2, one `info` block per language (tr, en, ar, fa) | `dissemination/cap.py` | Only from an approved public-alert recommendation; default `status = Exercise` |
+| Public alert | OASIS CAP 1.2, one `info` block per language (tr, en, ar, fa) | `dissemination/cap.py` | Only from an approved public-alert recommendation and its approved closures; default `status = Exercise`, sender `resiroute-demo@example.org`, `senderName` a generic directorate marked "exercise, example", `note` "Exercise material from a demonstrator; not issued by any authority" |
 | Road closures for drivers | Waze CIFS (JSON and XML) | `dissemination/waze.py` | Approved closures only |
 | Layers for institutions | GeoJSON with status, P(block), depth P50/P90, drivers | `dissemination/geojson.py` | Provenance label on every feature collection |
-| Outage mode | SMS ≤ 160 GSM-7 characters | `dissemination/sms.py` | Approved items only |
-| Decision book | PDF, one page per scenario (18 scenarios by default) | `dissemination/decision_book.py` | Unicode font; works offline once printed |
+| Outage mode | SMS ≤ 160 GSM-7 characters | `dissemination/sms.py` | Approved items only. Public text starts with "TATBIKAT - ResiRoute:" (exercise marker, no agency name), needs an approved closure, and drops trailing districts ("vd.") before it would lose the count or the safety advice. Team text names the vehicle class and both districts: `EKIP T-UMR-2 - Ambulans (4x4): Ümraniye > Çekmeköy, kavsak n0909 konuslanin. Sure ~14.1 dk. Karar R0001.` (synthetic demo) |
+| Decision book | PDF, one page per scenario (18 scenarios by default) | `dissemination/decision_book.py` | Unicode font; works offline once printed; its SMS draft is worded exactly as the public SMS sent after approval (same function, `public_alert_text`) |
 
 **Audit chain** (`decision/audit.py`). Every proposal, approval and rejection is appended to a
 JSON Lines log. Each entry stores the SHA-256 of the previous entry, so editing or deleting any
 entry breaks the chain. `AuditLog.verify()` returns the first broken index. The chain is checked on
 every read, both in Python and in the browser version; a Node test checks that a chain written in
-Python verifies in JavaScript.
+Python verifies in JavaScript. The server keeps the log in memory unless it is started with
+`--audit-path FILE`; a persisted log is verified when it is loaded and a broken one is refused.
 
 *Limit.* A hash chain shows tampering. It does not stop someone who controls the whole file from
 rewriting all of it. For operations, the head hash will be anchored outside the system, for
@@ -426,7 +431,9 @@ source, and leaves public warnings to AKOM and the alert authority.
 2. **Never "safe".** Under doubt a road counts as closed or likely closed (§4.2).
 3. **Provenance on every output.** Measured, simulated, synthetic and estimated values are labelled
    in the dashboard, the GeoJSON, the decision book and the CAP message (default
-   `status = Exercise`, so a demonstration alert cannot be mistaken for a real one).
+   `status = Exercise`, an example sender address and a sender name marked as an exercise example;
+   the public SMS starts with "TATBIKAT - ResiRoute:"), so a demonstration alert cannot be mistaken
+   for a real one or for a message from a real authority.
 4. **ResiRoute does not broadcast to the public itself.** It produces CAP and CIFS files. The
    competent authority sends them through its own official channels (FEASIBILITY §6).
 5. **Fails conservatively.** Stale feeds turn links into "likely closed". The printed decision book

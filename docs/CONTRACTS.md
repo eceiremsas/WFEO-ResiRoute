@@ -144,16 +144,27 @@ cannot run (for example C without a DEM) reports `{"status": "not_run_<reason>"}
 ## C9 — Command line
 
 ```
-resiroute export --approve-as NAME --approve R0001 R0004 ...   # no bulk approval
+resiroute export --approve-as NAME                             # list; prints "Run fingerprint: <12 hex>"
+resiroute export --approve-as NAME --run-fingerprint HEX --approve R0001 R0004 ...   # no bulk approval
 resiroute validate --dataset istanbul-oct2026                  # calls measured.main
+resiroute serve --audit-path FILE                              # also export: persist the audit log
 ```
+
+Errors that the user can fix (unknown scenario id, missing operator, missing or mismatching run
+fingerprint, unknown recommendation id, broken audit chain) are one line on stderr and exit
+status 2; nothing is approved or written then. Console output replaces characters the console
+cannot encode with `?`; files are always written as UTF-8.
 
 ## C10 — Static demo
 
 `window.RESIROUTE_SNAPSHOT` in `web/demo/snapshot.js` keeps its current schema. The measured case
 is written to `web/demo/istanbul.js` as `window.RESIROUTE_ISTANBUL` (≤ 2.4 MB). CAP messages are
 built in the browser from approved items only; the snapshot carries `outputs.cap_template` with the
-placeholders `{{operator}}`, `{{n}}` and `{{districts}}`. Generated files are committed only on the
+placeholders `{{operator}}`, `{{n}}` and `{{districts}}`. The public SMS is built the same way:
+`outputs.sms_public_template` holds `{{districts}}` and `{{n}}`, and `outputs.sms_districts` lists
+`[district, GSM-7 name]` pairs in the server's order; the browser names only the districts of
+approved safety closures. Both changes are additive: an older snapshot whose template has no
+`{{districts}}` still works (only `{{n}}` is filled). Generated files are committed only on the
 release branch.
 
 ## C11 — Interface language

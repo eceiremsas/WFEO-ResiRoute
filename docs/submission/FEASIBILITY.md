@@ -242,7 +242,7 @@ time.
 | Audit log rewritten wholesale | Low | High | Anchor the head hash outside the system each shift |
 | Feed or server outage during an event | Medium | High | Stale data → likely closed; printed decision book; second server in a different location |
 | Key-person dependency in a student team | High | Medium | Open-source code (MIT), documentation, CI; İBB IT co-maintains from phase 2 |
-| Alert fatigue or confusion with official alerts | Medium | High | ResiRoute never publishes to the public; the authority decides; default CAP `status = Exercise` |
+| Alert fatigue or confusion with official alerts | Medium | High | ResiRoute never publishes to the public; the authority decides; default CAP `status = Exercise`, an example sender address (`resiroute-demo@example.org`) and a sender name marked as an exercise example; the public SMS starts with "TATBIKAT - ResiRoute:" and names no real authority |
 
 ## 6. Legal and ethical
 

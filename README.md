@@ -108,7 +108,9 @@ the full chain runs in **about one second or less** on a laptop (hardware-depend
 
 **[Open the live demo](https://eceiremsas.github.io/WFEO-ResiRoute/)**. The dashboard runs on a
 snapshot pre-computed by the real engine (12 runs). Approvals, rejections and the SHA-256 audit
-chain run in your browser. The [jury guide](docs/JURY_GUIDE.md) walks through it in six minutes.
+chain run in your browser and are kept only until the page is reloaded (the banner says so).
+Keyboard and screen-reader users open a link's depth ladder from the list of closed links on the
+*Decision* tab. The [jury guide](docs/JURY_GUIDE.md) walks through it in six minutes.
 
 ### Locally
 
@@ -127,11 +129,26 @@ resiroute validate                     # validation tests A-E -> outputs/validat
 resiroute validate --dataset istanbul-oct2026   # measured validation; runs once the preregistration is frozen
 resiroute validate --dataset istanbul-oct2026 --draft   # until then: a report labelled DRAFT
 resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
-resiroute export --approve-as "Name"   # list proposals; nothing is approved
-resiroute export --approve-as "Name" --approve R0001 R0004   # publish only these (CAP/Waze/SMS)
+resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
+resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
 python -m resiroute.static_istanbul    # measured Istanbul tab (release branch only, see ARCHITECTURE)
 ```
+
+`export` works in two steps. The first call lists the proposed recommendations and prints
+`Run fingerprint: <12 hex>`; it approves nothing and writes nothing to an audit file. Recommendation
+ids are positional and change with the inputs and options (`--samples`, `--scenario`), so the
+second call must repeat the fingerprint: if it is missing or the recomputed recommendations no
+longer match it, nothing is approved and the command exits with status 2.
+
+`serve` and `export` keep the SHA-256 audit log in memory unless `--audit-path FILE` is given
+(for example `resiroute serve --audit-path audit.jsonl`): the file is verified when it is loaded,
+extended with every decision, and refused if its chain is broken; recommendation ids continue
+after the highest id in it. Set `RESIROUTE_API_TOKEN` before `resiroute serve` to require
+`Authorization: Bearer <token>` on approve and reject; without it the server runs in demo mode
+and says so ([docs/API.md](docs/API.md), [SECURITY.md](SECURITY.md)). Command-line errors (an
+unknown scenario, a refused approval, a broken audit chain) print one line on stderr and exit
+with status 2; characters the console cannot encode are printed as `?`, files are always UTF-8.
 
 Opening `src/resiroute/web/index.html` directly from disk also works: the dashboard switches to
 the bundled snapshot when no server answers. The interface is in Turkish and English: add
@@ -292,6 +309,10 @@ These rules from section 12 of the proposal are enforced in code and covered by 
   "likely closed".
 - **Provenance everywhere.** Every value is labelled `measured`, `simulated`, `synthetic` or
   `estimate` in every output, including the printed book and the CAP message (`status: Exercise`).
+- **Exercise material, no agency's name.** Public texts are marked as exercise material from a
+  demonstrator: the public SMS starts with `TATBIKAT - ResiRoute:`, the CAP sender is
+  `resiroute-demo@example.org` and its `senderName` is a generic directorate marked "exercise,
+  example". The real alert authority decides whether and how anything is ever sent.
 - **Tamper evidence.** Every proposal, approval and rejection is appended to a SHA-256 hash chain
   that is verified on each read, in Python and in the browser.
 - **Credits never touch routing.** The wallet package does not import the engine; reports suppress
@@ -360,7 +381,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 ```bash
 pip install -e ".[dev]"
 pytest                  # about 250 tests
-ruff check src tests
+ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```
 
@@ -401,5 +422,8 @@ yöntem, eşikler ve doğrulama tasarımı teknik belgeyle birebir uyumludur.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). OpenStreetMap data © OpenStreetMap contributors (ODbL). Basemap tiles
-© Esri.
+MIT, see [LICENSE](LICENSE). OpenStreetMap data © OpenStreetMap contributors (ODbL). Elevation:
+Copernicus GLO-30 DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
+under COPERNICUS by the European Union and ESA. Basemap tiles (measured Istanbul view only):
+Powered by Esri | Esri, HERE, Garmin, © OpenStreetMap contributors. The synthetic demonstration
+map has no basemap.

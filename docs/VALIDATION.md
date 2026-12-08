@@ -43,6 +43,10 @@ python scripts/fill_results.py --dry-run   # shows every replacement
 python scripts/fill_results.py
 ```
 
+A preregistered input file that is missing stops the run with an error naming its frozen
+SHA-256, also with `--draft`: a run that silently lost an input (for example test B without its
+forecast) would no longer be the preregistered one.
+
 ### A. Model: are the reported flooded points among the top-ranked links?
 
 6 reported flooded points inside the event window
