@@ -6,7 +6,8 @@
                                    (--dataset NAME: measured validation on observed event data)
     resiroute decision-book        pre-compute the printed decision book (PDF)
     resiroute export               write CAP / Waze / GeoJSON / SMS for explicitly approved
-                                   recommendations (--approve-as NAME --approve R0001 ...)
+                                   recommendations: list them first, then
+                                   --approve-as NAME --run-fingerprint HEX --approve R0001 ...
 """
 
 from __future__ import annotations
@@ -19,12 +20,27 @@ from pathlib import Path
 from resiroute import __version__
 
 DEFAULT_OUT = Path("outputs")
+AUDIT_PATH_HELP = ("persist the SHA-256 audit log as JSON Lines in this file; an existing file "
+                   "is verified and extended, a broken chain is refused (default: in memory)")
 
 
-def _service(args):
+def _service(args, write_audit: bool = True):
+    """The service; ``--audit-path`` (serve, export) loads, verifies and extends that log."""
+    from resiroute.decision.audit import AuditLog
     from resiroute.service import ResiRouteService
 
-    return ResiRouteService(n_samples=args.samples)
+    audit = AuditLog(getattr(args, "audit_path", None), write=write_audit)
+    return ResiRouteService(n_samples=args.samples, audit=audit)
+
+
+def _unknown_scenarios(svc, ids) -> bool:
+    """Report scenario ids missing from the library on stderr; True if any is missing."""
+    known = {s.scenario_id for s in svc.library}
+    missing = [sid for sid in ids if sid not in known]
+    if missing:
+        print(f"error: unknown scenario id(s) {', '.join(missing)}; list them with "
+              "GET /api/scenarios or see the decision book.", file=sys.stderr)
+    return bool(missing)
 
 
 def cmd_demo(args) -> int:
@@ -62,7 +78,18 @@ def cmd_serve(args) -> int:
 
     from resiroute.api import create_app
 
-    uvicorn.run(create_app(_service(args)), host=args.host, port=args.port)
+    svc = _service(args)
+    if args.audit_path:
+        print(f"Audit log: {args.audit_path} ({len(svc.register.audit)} entries, chain intact)")
+    else:
+        print("Audit log kept in memory only; pass --audit-path FILE to persist it.")
+    app = create_app(svc)
+    if app.state.auth_required:
+        print("Approve/reject require 'Authorization: Bearer $RESIROUTE_API_TOKEN'.")
+    else:
+        print("Demo mode: RESIROUTE_API_TOKEN is not set, so anyone who can reach the API "
+              "can approve or reject.")
+    uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
 
@@ -104,6 +131,8 @@ def cmd_decision_book(args) -> int:
         s.scenario_id for s in lib
         if s.duration_min == 180 and s.soil == "wet" and s.return_period_years in (10, 50, 100)
     ]
+    if _unknown_scenarios(svc, ids):
+        return 2
     briefs = []
     for sid in ids:
         run = svc.run(sid, ("flood",), max_moves=args.max_moves)
@@ -121,21 +150,49 @@ def cmd_export(args) -> int:
         print("Refusing to export: dissemination requires a named approving operator "
               "(--approve-as NAME).", file=sys.stderr)
         return 2
-    svc = _service(args)
+    from resiroute.decision.workflow import SYSTEM_ACTOR, DecisionError
+
+    if args.approve_as.strip() == SYSTEM_ACTOR:
+        print(f"Refusing to export: '{SYSTEM_ACTOR}' is the engine; a human operator must "
+              "approve (--approve-as NAME).", file=sys.stderr)
+        return 2
+    requested = list(dict.fromkeys(args.approve or []))
+    if requested and not args.run_fingerprint:
+        print("Refusing to approve: recommendation ids are positional and change with the "
+              "inputs and options. Run export without --approve, check the listing, and pass "
+              "the printed fingerprint with --run-fingerprint HEX.", file=sys.stderr)
+        return 2
+    # The audit file (--audit-path) is extended only once the approvals below have passed
+    # every check, so a refused or listing-only call leaves it, and the ids, unchanged.
+    svc = _service(args, write_audit=False)
+    if args.scenario and _unknown_scenarios(svc, [args.scenario]):
+        return 2
     sel = svc.live_selection()
     run = svc.run(args.scenario or sel["selected"], ("flood", "field_reports"))
     rid = run.scenario_meta["run_id"]
     recs = svc.recommendations(rid)
     known = {r.rec_id for r in recs}
-    requested = list(dict.fromkeys(args.approve or []))
+    fingerprint = svc.fingerprint(rid)
     unknown = [r for r in requested if r not in known]
     if unknown:
         print(f"Refusing to export: unknown recommendation id(s) {', '.join(unknown)} for run "
               f"{rid}. Run without --approve to list the proposals.", file=sys.stderr)
         return 2
+    if requested and args.run_fingerprint.strip().lower() != fingerprint:
+        print(f"Refusing to approve: run fingerprint is {fingerprint}, not "
+              f"{args.run_fingerprint.strip()}. The recommendations differ from the listing "
+              "(other inputs, --samples or --scenario); list them again and re-check the ids.",
+              file=sys.stderr)
+        return 2
     # No bulk approval: only the listed recommendations are approved, one audit entry each.
-    for rec_id in requested:
-        svc.register.approve(rec_id, args.approve_as, "approved via CLI export")
+    try:
+        for rec_id in requested:
+            svc.register.approve(rec_id, args.approve_as, "approved via CLI export")
+    except DecisionError as exc:
+        print(f"Refusing to export: {exc}. Nothing was written.", file=sys.stderr)
+        return 2
+    if requested:
+        svc.register.audit.save()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -171,8 +228,11 @@ def cmd_export(args) -> int:
         print(f"Proposed recommendations for {rid}:")
         for r in recs:
             print(f"  {r.rec_id}  {r.kind.value:<18} {r.title_en}")
+        print(f"Run fingerprint: {fingerprint}  (approve with --run-fingerprint {fingerprint} "
+              "--approve REC_ID ...)")
     else:
-        print(f"Approved by '{args.approve_as.strip()}': {', '.join(requested)}")
+        print(f"Approved by '{args.approve_as.strip()}': {', '.join(requested)} "
+              f"(run fingerprint {fingerprint})")
     channels = ", ".join(written) or "no CAP/Waze output"
     print(f"Exported {rid} to {out} ({channels}; audit.json, sms.json, layers)")
     return 0
@@ -200,6 +260,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("serve", help="start API and dashboard")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
+    s.add_argument("--audit-path", help=AUDIT_PATH_HELP)
     s.set_defaults(func=cmd_serve)
 
     v = sub.add_parser("validate", help="run validation tests A-E (synthetic or --dataset)")
@@ -224,7 +285,12 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--approve", nargs="+", metavar="REC_ID", default=[],
                    help="recommendation ids to approve (e.g. R0001 R0004); nothing is approved "
                         "without this option")
+    e.add_argument("--run-fingerprint", metavar="HEX",
+                   help="fingerprint printed by the listing; required with --approve, and the "
+                        "export is refused if the recomputed recommendations differ")
     e.add_argument("--scenario")
+    e.add_argument("--audit-path", help=AUDIT_PATH_HELP + " (written only when approvals "
+                                                          "succeed)")
     e.add_argument("--out", default=str(DEFAULT_OUT / "export"))
     e.set_defaults(func=cmd_export)
 
@@ -235,9 +301,32 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _tolerant_console() -> None:
+    """Never crash on a character the console cannot encode.
+
+    A Turkish-locale Windows console or a pipe uses cp1254, which has no "→" or "≥"; Python
+    would raise UnicodeEncodeError mid-report. Unencodable characters print as "?" instead;
+    files are always written as UTF-8 and are not affected.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except (ValueError, OSError):  # pragma: no cover - detached or closed stream
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    from resiroute.decision.audit import AuditChainError
+
+    _tolerant_console()
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except AuditChainError as exc:
+        print(f"error: {exc}; refusing to extend it.", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":  # pragma: no cover

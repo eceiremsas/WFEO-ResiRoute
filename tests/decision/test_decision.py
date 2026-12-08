@@ -112,3 +112,36 @@ def test_reopening_candidates(net, flood, heavy):
     result = assess_passability(net, [flood, obs], NOW, vehicles=["car"])
     cands = reopening_candidates(net, result)
     assert {c["link_id"] for c in cands} == set(closed)
+
+
+def test_run_fingerprint_tracks_ids_kinds_and_payloads():
+    from resiroute.decision import run_fingerprint
+
+    def recs(payload_b):
+        reg = DecisionRegister()
+        a = reg.propose(RecommendationKind.PUBLIC_ALERT, "a", "a", "", {"x": 1}, "S")
+        b = reg.propose(RecommendationKind.CIVIL_CLOSURE, "b", "b", "", payload_b, "S")
+        return [a, b]
+
+    fp = run_fingerprint(recs({"link_id": "L1"}))
+    assert len(fp) == 12 and int(fp, 16) >= 0
+    assert run_fingerprint(recs({"link_id": "L1"})) == fp          # deterministic
+    assert run_fingerprint(list(reversed(recs({"link_id": "L1"})))) == fp  # order-free input
+    assert run_fingerprint(recs({"link_id": "L2"})) != fp
+    swapped = recs({"link_id": "L1"})
+    swapped[0].kind = RecommendationKind.EMERGENCY_CORRIDOR
+    assert run_fingerprint(swapped) != fp
+
+
+@pytest.mark.parametrize("value", [1.0, 1e-7, True, None, {"a": "b"}, [1], 2**53])
+def test_audit_details_reject_values_the_browser_cannot_reserialise(value):
+    log = AuditLog()
+    with pytest.raises(TypeError):
+        log.append("op", "approve", "R1", {"v": value})
+    assert len(log) == 0
+
+
+def test_audit_details_accept_str_list_and_int():
+    log = AuditLog()
+    log.append("op", "approve", "R1", {"note": "ş", "ids": ["a", "b"], "n": -3, "e": ""})
+    assert log.verify() is None

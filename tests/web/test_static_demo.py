@@ -144,3 +144,19 @@ def test_browser_backend_matches_python_audit_chain(tmp_path):
     assert result["sms"].startswith("KAPATMA (1):")  # only the approved closure is published
     assert result["features"] > 0
     assert result["sha"] == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+
+WEB = Path(__file__).resolve().parents[2] / "src" / "resiroute" / "web"
+
+
+def test_committed_snapshot_has_no_prebuilt_public_outputs():
+    """The shipped snapshot must not carry a CAP or public SMS built before any approval."""
+    text = (WEB / "demo" / "snapshot.js").read_text(encoding="utf-8")
+    assert '"cap_xml"' not in text and '"sms_public"' not in text
+    assert '"cap_template"' in text and '"sms_public_template"' in text
+
+
+def test_browser_never_serves_a_prebuilt_cap_or_sms():
+    js = (WEB / "static-api.js").read_text(encoding="utf-8")
+    assert "out.cap_xml" not in js and "out.sms_public " not in js
+    assert "out.sms_public;" not in js

@@ -71,9 +71,14 @@ def test_outputs_blocked_until_approved_then_available(client, run_id):
     assert audit["intact"] and any(e["action"] == "approve" for e in audit["entries"])
 
 
-def test_decision_book_download(client, run_id):
+def test_decision_book_download(client, run_id, monkeypatch, tmp_path):
+    import tempfile
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     r = client.get(f"/api/runs/{run_id}/outputs/decision-book.pdf")
     assert r.status_code == 200 and r.content.startswith(b"%PDF")
+    assert "karar-kitabi-" in r.headers["content-disposition"]
+    assert not any(tmp_path.iterdir())                  # no shared, predictable file is left
 
 
 def test_unknown_hazard_rejected(client):
@@ -94,3 +99,48 @@ def test_dashboard_served_with_relative_assets(client):
     for path in ("/app.js", "/static-api.js", "/app.css", "/static/app.js", "/favicon.svg"):
         assert client.get(path).status_code == 200, path
     assert client.get("/api/health").json()["status"] == "ok"
+
+
+def test_alert_alone_is_not_disseminated_without_an_approved_closure():
+    # Approving only the public alert must not publish districts and "0 roads closed".
+    c = TestClient(create_app(ResiRouteService(n_samples=120)))
+    rid = c.post("/api/runs", json={"hazards": ["flood", "field_reports"]}).json()["run_id"]
+    recs = c.get("/api/recommendations", params={"run_id": rid}).json()
+    alert = next(r for r in recs if r["kind"] == "public_alert")
+    ok = c.post(f"/api/recommendations/{alert['id']}/approve", json={"operator": "AFAD op"})
+    assert ok.status_code == 200
+    cap = c.get(f"/api/runs/{rid}/outputs/cap.xml")
+    assert cap.status_code == 409 and "closure" in cap.json()["detail"]
+    assert "public" not in c.get(f"/api/runs/{rid}/outputs/sms").json()
+    closure = next(r for r in recs if r["kind"] == "civil_closure"
+                   and r["payload"]["link_id"] in alert["payload"]["closed_links"])
+    c.post(f"/api/recommendations/{closure['id']}/approve", json={"operator": "AFAD op"})
+    assert c.get(f"/api/runs/{rid}/outputs/cap.xml").status_code == 200
+    assert " 1 yol kapali" in c.get(f"/api/runs/{rid}/outputs/sms").json()["public"]
+
+
+def test_decision_fields_are_bounded(client, run_id):
+    rec = client.get("/api/recommendations", params={"run_id": run_id}).json()[-1]
+    url = f"/api/recommendations/{rec['id']}/reject"
+    assert client.post(url, json={"operator": "x" * 81}).status_code == 422
+    assert client.post(url, json={"operator": "op", "note": "n" * 1001}).status_code == 422
+    assert client.get("/api/health").json()["decisions_require_token"] is False
+
+
+def test_decisions_require_bearer_token_when_configured(monkeypatch):
+    monkeypatch.setenv("RESIROUTE_API_TOKEN", "s3cret-token")
+    c = TestClient(create_app(ResiRouteService(n_samples=40)))
+    rid = c.post("/api/runs", json={"hazards": ["flood"]}).json()["run_id"]   # reads stay open
+    rec = c.get("/api/recommendations", params={"run_id": rid}).json()[0]
+    url = f"/api/recommendations/{rec['id']}/approve"
+    body = {"operator": "AFAD op"}
+    missing = c.post(url, json=body)
+    assert missing.status_code == 401 and missing.headers["www-authenticate"] == "Bearer"
+    wrong = c.post(url, json=body, headers={"Authorization": "Bearer nope"})
+    assert wrong.status_code == 401
+    assert c.post(url, json=body, headers={"Authorization": "Basic s3cret-token"}
+                  ).status_code == 401
+    assert not any(e["action"] == "approve" for e in c.get("/api/audit").json()["entries"])
+    ok = c.post(url, json=body, headers={"Authorization": "Bearer s3cret-token"})
+    assert ok.status_code == 200 and ok.json()["status"] == "approved"
+    assert c.get("/api/health").json()["decisions_require_token"] is True
