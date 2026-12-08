@@ -55,8 +55,11 @@ operational metric: recall@20 17 % (95 % interval 0–50 %);
 20 links are 0.04 % of the city network, so this figure cannot be compared with the synthetic
 recall@20 on 296 links. **We expected, before freezing, that the model would tie with
 B1.** OpenStreetMap gives no underpass depth or pump capacity, so every underpass carries the same
-defaults and the model ranks them mostly by rainfall, as B1 does (§8.2; PREREGISTRATION §3b). The
-result is published whatever it is.
+defaults and the model ranks them mostly by rainfall, as B1 does (§8.2; PREREGISTRATION §3b). B1
+found one point more (Zincirlikuyu, an underpass the model leaves dry); the model found İncirli at
+rank 9, where B1 needs 160 links; no street point was found by either. The result does not show
+that the hydraulic ranking beats chance or B1, and it is published as it is (VALIDATION.md,
+"Interpretation").
 
 **Cost.** Pilot year €55,205, then about €17,601 a year; 5-year total cost of ownership about
 €125,600, of which staff time is 88–94 % (estimate). Data licences cost nothing; infrastructure and
@@ -502,7 +505,7 @@ network).
 | Sensitivity runs (as preregistered) | pump failure: 0 % (top share 33 %); peak rule profile: 0 % (top share 0 %); peak share 0.3: 17 % (top share 17 %); peak share 0.45: 0 % (top share 33 %); dry soil: 0 % (top share 17 %); zoning district mean: 17 % (top share 17 %) |
 | **Test B:** forecast plan versus hindcast plan (model consistency; synthetic teams) | status ok; details in the measured report |
 | **Test C:** sensitivity to the OSM tunnel/bridge correction | status ok; runs because the network is DEM-derived (Copernicus GLO-30, `dem_available: true`) |
-| Test D (stability on observed passability) | 50 %, mean Jaccard 0.60 |
+| Test D (stability on the hindcast-model passability) | 50 %, mean Jaccard 0.60 |
 | Test E | `not_run_synthetic_only` (by design) |
 | Preregistration SHA-256 / freezing commit | 9ebd5c43b7261d0393f79833e7e9d574a5f8bbd11e3ab77cf84dc402262a0e7b / 94a59df |
 

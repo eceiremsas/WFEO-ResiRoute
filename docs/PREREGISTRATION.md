@@ -256,3 +256,10 @@ both results are published.
 3. `python -m resiroute.validation.measured` refuses any network, input file or code whose hash
    differs from the preregistration, and records the code commit, code fingerprint and network
    fingerprint in the report.
+
+## Erratum (2026-12-09, after the frozen run; wording only)
+
+§8 says tests B and D score the plan "on the passability observed in the event". The frozen code
+has no observed road closures: in both tests the reference passability is the model driven by the
+measured gauge peaks (hindcast), and the report says so (`reference_passability`, test B framing).
+No parameter, code or data was changed; only this description was wrong.

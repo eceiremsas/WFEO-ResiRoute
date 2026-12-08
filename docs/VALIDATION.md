@@ -79,6 +79,37 @@ p = 1.000; paired 95 % bootstrap interval of the difference
 freeze (PREREGISTRATION §3b): with OSM class defaults for every underpass, the model and B1 rank
 the same underpasses by the same rain.
 
+**Interpretation (written after the run; nothing above was changed).** Neither hypothesis is
+supported, and the evidence does not show that the hydraulic ranking beats chance or the
+engineer's rule on this event. What the six points show:
+
+* **The one point the model finds, it finds early.** IST02 (İncirli, Bahçelievler) is the model's
+  9th link out of 51,865; B1 reaches it only at rank 160. This is why the model leads at 20 and 50
+  links (1 of 6 against none) and why B1 leads at 519.
+* **B1's extra hit is an underpass the model leaves dry.** IST01 (Zincirlikuyu) is the only
+  discordant point. B1 reaches its underpass at rank 283; the model gives it no exceedance under the
+  zone rain, so it falls back to the depth tie-breaker (rank 8,597). Every underpass has the same
+  default depth and pump capacity, and the reports blame a blocked drain there, which the model
+  cannot know.
+* **The three street points cannot be found by this model.** As recorded before the freeze, no
+  street link exceeds the car threshold under any preregistered rain, so recall on streets is 0 for
+  the model and for B1 alike. Finding them needs kerb, inlet and drain-capacity data.
+* **One underpass point is not an underpass in the network.** IST03 (Mahmutbey) has no
+  underpass-tagged link within its 150 m radius in OSM as it was on 12 October, only one sag and
+  street links; neither ranking can place it among the underpasses.
+* **The random baseline is not low here.** Each point has 9 to 33 candidate links, so a random top
+  1 % hits about one point in five (B0 21 %). One hit out of six is below that.
+* **The OSM tunnel/bridge correction matters (test C).** Without it IST02 drops out of the top 20.
+* **Sensitivity runs move the top-1 % recall between 0 % and 33 %**, the upper value being B1's
+  (pump failure, peak share 0.45). They are secondary and were not used to choose anything.
+
+The measured result therefore supports the parts of ResiRoute that do not depend on the ranking
+(vehicle classes, coverage, approval and dissemination) no more and no less than before, and it
+says that underpass ranking needs İSKİ's inventory (depths, pumps, drain records) before it can
+claim more than B1. The markdown report `docs/validation/istanbul-oct2026.md` prints `None` under
+test C because of a display bug in `to_markdown`; the JSON holds the values shown here. The code is
+frozen, so the bug is left in place and recorded here instead.
+
 **Missed points.** 5 not a modelled low point. In detail: IST01 Zincirlikuyu alt geçidi (Nispetiye Cad.–Barbaros Bulvarı bağlantısı, Beşiktaş) (underpass): not a modelled low point (local drain blockage not represented); IST03 Mahmutbey Cad. alt geçidi, Eski Edirne Asfaltı altı (Selçuklu Bulvarı başı, Malkoçoğlu, Sultangazi) (underpass): not a modelled low point (local drain blockage not represented); IST04 Azerbaycan Caddesi, AVM önü (Ayazağa, Sarıyer) (street): not a modelled low point (local drain blockage not represented); IST05 Dereboyu Caddesi (Maslak/Ayazağa, Sarıyer) (street): not a modelled low point (local drain blockage not represented); IST07 Şile Otoyolu, Nevzat Demir Tesisleri önü (Ümraniye) (street): not a modelled low point (local drain blockage not represented).
 
 **Sensitivity (secondary; recall@20, and recall in the top 1 % in brackets).** pump failure: 0 % (top share 33 %); peak rule profile: 0 % (top share 0 %); peak share 0.3: 17 % (top share 17 %); peak share 0.45: 0 % (top share 33 %); dry soil: 0 % (top share 17 %); zoning district mean: 17 % (top share 17 %).
@@ -104,7 +135,7 @@ sets `dem_available: true` and the test runs.
 
 ### D. Sensitivity of the recommendation
 
-On observed passability, 4 perturbed runs: identical recommendation in
+On the hindcast-model passability, 4 perturbed runs: identical recommendation in
 50 %, first move stable in 75 %, mean
 Jaccard 0.60. Unstable cases: threshold x0.8, threshold x1.2.
 
