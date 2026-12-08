@@ -120,3 +120,27 @@ def test_main_reports_missing_variable(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(frt.time, "sleep", lambda s: None)
     assert frt.main(["--stations", str(stations), "--out-dir", str(tmp_path / "o")]) == 1
     assert "missing" in capsys.readouterr().err
+
+
+def test_single_run_rows_carry_issue_time(tmp_path):
+    stations_csv = tmp_path / "rain_stations.csv"
+    stations_csv.write_text(STATIONS_CSV, encoding="utf-8", newline="")
+    from resiroute.validation.observed import load_rain_stations
+
+    urls = []
+
+    def fake_get(url):
+        urls.append(url)
+        return canned("precipitation", [None, 1.0, 2.0])  # step 0 has no accumulation
+
+    rows = frt.fetch_run(load_rain_stations(stations_csv), "2026-10-14T00:00", "ecmwf_ifs025",
+                         "2026-10-14", "2026-10-14", get=fake_get, delay_s=0)
+    assert len(rows) == 4 and {r["issued_at"] for r in rows} == {"2026-10-14T00:00:00Z"}
+    q = parse_qs(urlparse(urls[0]).query)
+    assert q["run"] == ["2026-10-14T00:00"] and q["models"] == ["ecmwf_ifs025"]
+    assert set(q) == {"latitude", "longitude", "hourly", "models", "run", "forecast_days",
+                      "timezone"}
+    out = tmp_path / "f.csv"
+    frt.write_rows(out, rows)
+    loaded = load_hourly(out)
+    assert loaded[0].issued_at == datetime(2026, 10, 14, 0, tzinfo=UTC)
