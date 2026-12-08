@@ -626,10 +626,14 @@ def _scores(ranked: Sequence[str], candidates: Mapping[str, Sequence[str]], prer
     return at_k, at_share
 
 
-def _scenario(prereg: Mapping, **overrides) -> FloodScenario:
+def scenario_for(prereg: Mapping, **overrides) -> FloodScenario:
+    """The preregistered flood scenario (``overrides`` replace ``scenario`` fields)."""
     s = {**prereg["scenario"], **overrides}
     return FloodScenario(int(s["return_period_years"]), int(s["duration_min"]), UNIFORM,
                          s["drainage"], s["soil"])
+
+
+_scenario = scenario_for
 
 
 def _forecast_return_period(depth_mm: float, duration_min: int) -> int:
