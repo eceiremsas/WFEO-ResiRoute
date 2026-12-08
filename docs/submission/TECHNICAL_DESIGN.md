@@ -44,13 +44,16 @@ the Copernicus GLO-30 DEM (sags, torrents; labelled simulated); catchment, curve
 and pumps are class defaults. It is a preregistered small-sample pilot: with 6 points one hit
 moves recall by about 17 percentage points.
 
-**Key results (frozen run, status `{{RESULT:labels.status}}`).** **Primary endpoint, the
-preregistered hypothesis** "the model's recall in the top 1 % of links is higher than that of
-baseline B1 (underpasses ordered by rain)": `{{RESULT:hypothesis_supported}}` (model
-`{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`). Descriptive
+**Key results (frozen run, status `{{RESULT:labels.status}}`).** **Primary endpoint**, "the
+model's recall in the top 1 % of links is higher than that of a random ranking (B0)", exact
+one-sided test: `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B0
+`{{RESULT:A.hypothesis.baseline_value}}`, `{{RESULT:A.hypothesis.p_one_sided}}`). **Secondary
+endpoint**, the same comparison against baseline B1 (underpasses ordered by rain), one-sided
+McNemar test: `{{RESULT:A.secondary_hypotheses.0.supported}}` (model `{{RESULT:A.secondary_hypotheses.0.model}}`, B1
+`{{RESULT:A.secondary_hypotheses.0.baseline_value}}`, `{{RESULT:A.secondary_hypotheses.0.p_one_sided}}`). Descriptive
 operational metric: recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`);
 20 links are 0.04 % of the city network, so this figure cannot be compared with the synthetic
-recall@20 on 296 links. **We expected, before freezing, that the model may not beat
+recall@20 on 296 links. **We expected, before freezing, that the model would tie with
 B1.** OpenStreetMap gives no underpass depth or pump capacity, so every underpass carries the same
 defaults and the model ranks them mostly by rainfall, as B1 does (§8.2; PREREGISTRATION §3b). The
 result is published whatever it is.
@@ -81,7 +84,8 @@ basis is given in the feasibility study.
 
 | Label | Indicator | Value | Where |
 |---|---|---|---|
-| Measured | Primary endpoint: model beats baseline B1 in the top 1 % of links | `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`) | §8.2 |
+| Measured | Primary endpoint: model beats a random ranking (B0) in the top 1 % of links | `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B0 `{{RESULT:A.hypothesis.baseline_value}}`, `{{RESULT:A.hypothesis.p_one_sided}}`) | §8.2 |
+| Measured | Secondary endpoint: model beats baseline B1 (underpasses by rain) in the top 1 % | `{{RESULT:A.secondary_hypotheses.0.supported}}` (model `{{RESULT:A.secondary_hypotheses.0.model}}`, B1 `{{RESULT:A.secondary_hypotheses.0.baseline_value}}`) | §8.2 |
 | Measured | recall@20 on the citywide network, descriptive (95 % interval) | `{{RESULT:A.recall_at_k.20}}` (`{{RESULT:A.ci95}}`) | §8.2 |
 | Measured (input) | Rainfall totals, 30 AKOM gauges, 13–15 Oct 2026; reported flooded points | up to 269.5 mm; 6 points, one hit ≈ 17 percentage points | §1, §8.2 |
 | Synthetic | Links open for a large SUV but closed or likely closed for a 2x4 ambulance (dashboard scenario) | 14 | §9; README "Key results" |
@@ -477,14 +481,15 @@ published whatever it is (PREREGISTRATION §9).
 **Ranking.** Links are sorted by car `P_exceed` (descending), with deterministic tie-breaks, using
 each gauge's measured total in its Thiessen zone as preregistered.
 
-**Metrics and baselines.** The primary endpoint is the preregistered hypothesis. recall@k values
+**Metrics and baselines.** The endpoints are the two preregistered hypotheses. recall@k values
 are descriptive operational metrics: on 51,865 links, the top 20 are 0.04 % of the network, so
 recall@20 here cannot be compared with the synthetic recall@20 on 296 links (6.8 % of that
 network).
 
 | Quantity | Result |
 |---|---|
-| **Primary endpoint. Hypothesis: model top-1 % recall > B1 top-1 % recall** | `{{RESULT:hypothesis_supported}}`: model `{{RESULT:A.hypothesis.model}}` vs B1 `{{RESULT:A.hypothesis.baseline_value}}`, difference `{{RESULT:A.hypothesis.difference}}` (paired 95 % interval `{{RESULT:A.hypothesis.difference_ci95}}`); equal values count as not supported |
+| **Primary endpoint. Model top-1 % recall > B0 (random ranking); exact one-sided Poisson-binomial test, α = 0.05** | `{{RESULT:hypothesis_supported}}`: model `{{RESULT:A.hypothesis.model}}` vs B0 expected `{{RESULT:A.hypothesis.baseline_value}}`, `{{RESULT:A.hypothesis.p_one_sided}}` |
+| **Secondary endpoint. Model top-1 % recall > B1; one-sided exact McNemar test, α = 0.05** | `{{RESULT:A.secondary_hypotheses.0.supported}}`: model `{{RESULT:A.secondary_hypotheses.0.model}}` vs B1 `{{RESULT:A.secondary_hypotheses.0.baseline_value}}`, discordant points model only / B1 only `{{RESULT:A.secondary_hypotheses.0.discordant_counts.model_only}}` / `{{RESULT:A.secondary_hypotheses.0.discordant_counts.baseline_only}}`, `{{RESULT:A.secondary_hypotheses.0.p_one_sided}}` (paired 95 % interval of the difference `{{RESULT:A.secondary_hypotheses.0.difference_ci95}}`) |
 | Flooded points included / excluded | `{{RESULT:A.observed_points}}` included; `{{RESULT:A.excluded_count}}` excluded (listed in the report notes) |
 | Modelled links | `{{RESULT:A.modelled_links}}` |
 | recall in top 1 % / top 5 % of links (descriptive) | `{{RESULT:A.recall_at_share.0.01}}` / `{{RESULT:A.recall_at_share.0.05}}` |
@@ -501,10 +506,13 @@ network).
 | Test E | `not_run_synthetic_only` (by design) |
 | Preregistration SHA-256 / freezing commit | `{{RESULT:preregistration_sha256}}` / `{{RESULT:freeze_commit}}` |
 
-**Why B1 is the baseline that matters.** B0 only shows the model beats chance. B1 is what an
-experienced engineer would do with no model: check the underpasses where the most rain fell. If
-ResiRoute does not beat B1, its hydrology adds nothing to ranking over an inventory plus a rain
-map. We will report that result as it is.
+**Why both baselines.** B0 is the primary endpoint because it is the one a six-point sample can
+decide: does the ranking find flooded roads better than chance? B1 is the comparison that matters
+for the hydrology: what an experienced engineer would do with no model, checking the underpasses
+where the most rain fell. With six points, the McNemar test can only be supported by five or more
+discordant points all in the model's favour, and with class defaults for every underpass we
+expected a tie before freezing (PREREGISTRATION §3b). If ResiRoute does not beat B1, its hydrology
+adds nothing to ranking over an inventory plus a rain map; we report that result as it is.
 
 **Known threats to validity (stated before the result).**
 

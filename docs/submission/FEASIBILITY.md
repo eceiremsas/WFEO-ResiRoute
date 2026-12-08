@@ -447,8 +447,8 @@ The break-even therefore lies between about 3 and 10 vehicles a year kept out of
 
 **What the measured validation changes.** The break-even concerns the whole system: vehicle-class
 closures, coverage-based team moves and the approval and dissemination chain. It does not depend on
-the flood model beating baseline B1. The frozen run's verdict on the preregistered hypothesis is
-`{{RESULT:hypothesis_supported}}`. If it is not supported, the ranking of underpasses brings no gain
+the flood model beating baseline B1. The frozen run's verdict on the preregistered comparison with
+B1 (secondary endpoint) is `{{RESULT:A.secondary_hypotheses.0.supported}}`. If it is not supported, the ranking of underpasses brings no gain
 over B1, and that part of the benefit cannot be credited to the hydrology (§5, first risk). The shadow-mode pilot (§2.2, phase 4)
 is where the assumptions above can first be checked: for each scored event, AKOM's real decisions
 are recorded next to ResiRoute's recommendations.

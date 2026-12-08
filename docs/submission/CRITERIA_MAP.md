@@ -48,7 +48,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 |---|---|
 | Runs on a laptop and offline; core needs only NumPy, NetworkX, pydantic, FastAPI, uvicorn and ReportLab | `pyproject.toml` |
 | OSM import for real cities; the citywide Istanbul network (51,865 links) ships with the package | `network/osm.py`; TECHNICAL_DESIGN §8.2 |
-| Real-event measurement with measured gauges and a frozen protocol | `validation/measured.py`, `data/istanbul/`; primary endpoint, hypothesis against B1 in the top 1 % of links: `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`); descriptive recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`) |
+| Real-event measurement with measured gauges and a frozen protocol | `validation/measured.py`, `data/istanbul/`; primary endpoint, model against a random ranking (B0) in the top 1 % of links: `{{RESULT:hypothesis_supported}}` (`{{RESULT:A.hypothesis.p_one_sided}}`); secondary endpoint, against B1: `{{RESULT:A.secondary_hypotheses.0.supported}}` (model `{{RESULT:A.secondary_hypotheses.0.model}}`, B1 `{{RESULT:A.secondary_hypotheses.0.baseline_value}}`); descriptive recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`) |
 | Phased 12-month pilot with roles, exit criteria and acceptance tests | FEASIBILITY §2 |
 | Maintenance plan with frequencies and owners | FEASIBILITY §4 |
 | Risks and mitigations | FEASIBILITY §5 |
@@ -93,9 +93,10 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
    reported flooded points (3 underpasses, 3 streets), each checked against an archived source,
    under a preregistration to be frozen before scoring (status of the scored run:
    `{{RESULT:labels.status}}`). We publish the result whatever it
-   is (TECHNICAL_DESIGN §8.2). We claim skill only if the preregistered hypothesis (top 1 % of
-   links, against B1; the primary endpoint) is supported; the frozen run's verdict:
-   `{{RESULT:hypothesis_supported}}`. With six points, one hit moves recall by about 17 percentage
+   is (TECHNICAL_DESIGN §8.2). We claim the ranking beats chance only if the primary hypothesis
+   (top 1 % of links, against a random ranking B0) is supported: `{{RESULT:hypothesis_supported}}`.
+   We claim the hydrology adds value only if the secondary hypothesis (against B1) is supported:
+   `{{RESULT:A.secondary_hypotheses.0.supported}}`. With six points, one hit moves recall by about 17 percentage
    points, so the result is a small-sample pilot, not a skill score.
 2. **"Your hydrology may be no better than checking underpasses where it rained most."** This is
    the right question. *Response:* B1 is exactly that baseline, and the hypothesis is stated

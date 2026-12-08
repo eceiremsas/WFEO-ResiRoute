@@ -67,14 +67,14 @@ replaces it. Keep the placeholders in the repository: they are filled later by
 
 | Location | Replace the sentence (or cell) with |
 |---|---|
-| TECHNICAL_DESIGN, Executive summary, "Key results" paragraph (up to "…may not beat B1.") | "**Key results: pending.** The preregistered scoring run (primary endpoint: the model's top-1 % recall against baseline B1) was not complete at submission. Its result will be published in the repository whatever it is. **We expected, before freezing, that the model may not beat B1.**" |
-| TECHNICAL_DESIGN, "Measurable impact at a glance", the two *Measured* rows with placeholders | "pending (frozen run not complete at submission)" in the *Value* column |
+| TECHNICAL_DESIGN, Executive summary, "Key results" paragraph (up to "…would tie with B1.") | "**Key results: pending.** The preregistered scoring run (primary endpoint: the model's top-1 % recall against a random ranking B0; secondary: against baseline B1) was not complete at submission. Its result will be published in the repository whatever it is. **We expected, before freezing, that the model would tie with B1.**" |
+| TECHNICAL_DESIGN, "Measurable impact at a glance", the *Measured* rows with placeholders | "pending (frozen run not complete at submission)" in the *Value* column |
 | TECHNICAL_DESIGN, "How to read this document" box, "(preregistration SHA-256 …)" | "(preregistration SHA-256: pending the freeze)" |
 | TECHNICAL_DESIGN §8.2, "Status of the scored run: …" | "Status of the scored run: pending." |
 | TECHNICAL_DESIGN §8.2, metrics table, every *Result* cell that holds a placeholder | "pending (frozen run not complete at submission)"; keep the rows and the Test E row |
 | FEASIBILITY §1, row "Does it beat a no-model baseline?" | "Preregistered measured test (TECHNICAL_DESIGN §8.2): pending" |
 | FEASIBILITY §10.4, "The frozen run's verdict on the preregistered hypothesis is …" | "The frozen run's verdict on the preregistered hypothesis is pending." |
-| CRITERIA_MAP §1, Feasibility row "Real-event measurement …" | "…; primary endpoint (hypothesis against B1 in the top 1 % of links): pending" |
+| CRITERIA_MAP §1, Feasibility row "Real-event measurement …" | "…; primary endpoint (against B0) and secondary endpoint (against B1): pending" |
 | CRITERIA_MAP §2, item 1, "(status of the scored run: …)" and "the frozen run's verdict: …" | "(status of the scored run: pending)" and "the frozen run's verdict: pending." |
 | VIDEO_SCRIPT §2 and video_subtitles_en.srt, cues 44–45 | The fallback lines of VIDEO_SCRIPT §3, same timing |
 
