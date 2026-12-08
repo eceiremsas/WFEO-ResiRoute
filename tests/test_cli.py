@@ -216,3 +216,26 @@ def test_cli_errors_are_clean_messages(capsys, tmp_path):
                  "R0001", "--run-fingerprint", "0" * 12, "--out", str(tmp_path / "e")]) == 2
     assert "human operator" in capsys.readouterr().err
     assert not any(tmp_path.iterdir())
+
+
+def test_cli_output_survives_a_cp1254_console(monkeypatch, tmp_path):
+    import io
+    import sys
+
+    import resiroute.validation as validation
+
+    class Report:
+        def to_markdown(self):
+            return "coverage 80% → 90%, ≥ 1 move, Ümraniye"
+
+        def to_dict(self):
+            return {}
+
+    monkeypatch.setattr(validation, "run_validation", lambda net, n_samples: Report())
+    raw = io.BytesIO()
+    console = io.TextIOWrapper(raw, encoding="cp1254", errors="strict")
+    monkeypatch.setattr(sys, "stdout", console)
+    assert main(["--samples", "20", "validate", "--out", str(tmp_path)]) == 0
+    console.flush()
+    assert "80% ? 90%, ? 1 move, Ümraniye" in raw.getvalue().decode("cp1254")
+    assert "→" in (tmp_path / "validation.md").read_text(encoding="utf-8")

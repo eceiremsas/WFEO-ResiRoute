@@ -301,9 +301,26 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _tolerant_console() -> None:
+    """Never crash on a character the console cannot encode.
+
+    A Turkish-locale Windows console or a pipe uses cp1254, which has no "→" or "≥"; Python
+    would raise UnicodeEncodeError mid-report. Unencodable characters print as "?" instead;
+    files are always written as UTF-8 and are not affected.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except (ValueError, OSError):  # pragma: no cover - detached or closed stream
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
     from resiroute.decision.audit import AuditChainError
 
+    _tolerant_console()
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
