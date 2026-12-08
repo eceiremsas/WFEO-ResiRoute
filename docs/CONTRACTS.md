@@ -144,7 +144,8 @@ cannot run (for example C without a DEM) reports `{"status": "not_run_<reason>"}
 ## C9 — Command line
 
 ```
-resiroute export --approve-as NAME --approve R0001 R0004 ...   # no bulk approval
+resiroute export --approve-as NAME                             # list; prints "Run fingerprint: <12 hex>"
+resiroute export --approve-as NAME --run-fingerprint HEX --approve R0001 R0004 ...   # no bulk approval
 resiroute validate --dataset istanbul-oct2026                  # calls measured.main
 ```
 

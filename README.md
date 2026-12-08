@@ -127,11 +127,17 @@ resiroute validate                     # validation tests A-E -> outputs/validat
 resiroute validate --dataset istanbul-oct2026   # measured validation; runs once the preregistration is frozen
 resiroute validate --dataset istanbul-oct2026 --draft   # until then: a report labelled DRAFT
 resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
-resiroute export --approve-as "Name"   # list proposals; nothing is approved
-resiroute export --approve-as "Name" --approve R0001 R0004   # publish only these (CAP/Waze/SMS)
+resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
+resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
 python -m resiroute.static_istanbul    # measured Istanbul tab (release branch only, see ARCHITECTURE)
 ```
+
+`export` works in two steps. The first call lists the proposed recommendations and prints
+`Run fingerprint: <12 hex>`; it approves nothing and writes nothing to an audit file. Recommendation
+ids are positional and change with the inputs and options (`--samples`, `--scenario`), so the
+second call must repeat the fingerprint: if it is missing or the recomputed recommendations no
+longer match it, nothing is approved and the command exits with status 2.
 
 Opening `src/resiroute/web/index.html` directly from disk also works: the dashboard switches to
 the bundled snapshot when no server answers. The interface is in Turkish and English: add

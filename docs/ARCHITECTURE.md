@@ -92,8 +92,13 @@ relocation run (sub-second on the demo network).
   message is filled in the browser (`{{operator}}`, `{{n}}`, `{{districts}}`) from the approved
   closures the operator ticks, and only after the issuing operator is named; the issue is appended
   to the audit chain.
-* **Export** — `resiroute export --approve-as NAME --approve R0001 R0004 ...` approves exactly the
-  listed recommendations (one audit entry each); without `--approve` nothing is approved or
+* **Export** — two steps. `resiroute export --approve-as NAME` lists the proposals and prints
+  `Run fingerprint: <12 hex>` (a SHA-256 prefix of the recommendations' ids, kinds and payloads,
+  `decision.workflow.run_fingerprint`); it approves nothing and writes nothing to the audit file.
+  `resiroute export --approve-as NAME --run-fingerprint HEX --approve R0001 R0004 ...` then
+  approves exactly the listed recommendations (one audit entry each). Ids are positional, so a
+  missing fingerprint, or one that no longer matches the recomputed recommendations (other inputs,
+  `--samples` or `--scenario`), is refused with exit status 2 and nothing is approved or
   published.
 * **Interface language** — `web/i18n.js` holds `{tr: {...}, en: {...}}` with identical keys (a
   Python test checks parity and that every key used by the page exists). `#lang=en` or `#lang=tr`
