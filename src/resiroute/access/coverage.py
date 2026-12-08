@@ -11,10 +11,13 @@ During an event the call surge of a district multiplies its demand weights.
 
 from __future__ import annotations
 
+import heapq
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from itertools import count
 
 import networkx as nx
+import numpy as np
 
 from resiroute.engine.passability import PassabilityResult
 from resiroute.engine.routing import travel_times_from, vehicle_graph
@@ -118,6 +121,10 @@ class GraphCache:
         self.congestion = dict(congestion or {})
         self._graphs: dict[str, nx.Graph] = {}
         self._times: dict[tuple[str, str], dict[str, float]] = {}
+        self._bounded: dict[tuple[str, str], tuple[float, dict[str, float]]] = {}
+        self._target_sets: dict[tuple[str, ...], int] = {}
+        self._arrays: dict[tuple[str, str, int], tuple[float, np.ndarray]] = {}
+        self._adjacency: dict[str, dict[str, list[tuple[str, float]]]] = {}
 
     def graph(self, vehicle: str) -> nx.Graph:
         if vehicle not in self._graphs:
@@ -131,6 +138,76 @@ class GraphCache:
         if key not in self._times:
             self._times[key] = travel_times_from(self.graph(vehicle), [node])
         return self._times[key]
+
+    def times_within(self, vehicle: str, node: str, cutoff_s: float) -> dict[str, float]:
+        """Travel times from ``node`` that are exact for every node reached within ``cutoff_s``.
+
+        Nodes farther than ``cutoff_s`` may be missing (a bounded Dijkstra stops there) or
+        present with their true time. Callers must only compare the result against thresholds
+        ``<= cutoff_s``; distances within the cutoff equal those of :meth:`times_from`.
+        """
+        key = (vehicle, node)
+        full = self._times.get(key)
+        if full is not None:
+            return full
+        hit = self._bounded.get(key)
+        if hit is not None and hit[0] >= cutoff_s:
+            return hit[1]
+        if vehicle not in self._adjacency:
+            self._adjacency[vehicle] = {
+                v: [(u, e.get("weight", 1)) for u, e in nbrs.items()]
+                for v, nbrs in self.graph(vehicle).adj.items()
+            }
+        adjacency = self._adjacency[vehicle]
+        times = _bounded_dijkstra(adjacency, node, cutoff_s) if node in adjacency else {}
+        self._bounded[key] = (cutoff_s, times)
+        return times
+
+    def target_set(self, nodes: tuple[str, ...]) -> int:
+        """Register an ordered tuple of target nodes; returns a key for :meth:`arrivals`."""
+        return self._target_sets.setdefault(nodes, len(self._target_sets))
+
+    def arrivals(self, vehicle: str, node: str, targets: int, cutoff_s: float) -> np.ndarray:
+        """Travel times from ``node`` to the registered targets (``inf`` beyond ``cutoff_s``)."""
+        key = (vehicle, node, targets)
+        hit = self._arrays.get(key)
+        if hit is not None and hit[0] >= cutoff_s:
+            return hit[1]
+        nodes = next(t for t, i in self._target_sets.items() if i == targets)
+        times = self.times_within(vehicle, node, cutoff_s)
+        arr = np.fromiter((times.get(n, UNREACHABLE) for n in nodes), dtype=float,
+                          count=len(nodes))
+        arr[arr > cutoff_s] = UNREACHABLE
+        arr.setflags(write=False)
+        self._arrays[key] = (cutoff_s, arr)
+        return arr
+
+
+def _bounded_dijkstra(adjacency: dict[str, list[tuple[str, float]]], source: str,
+                      cutoff: float) -> dict[str, float]:
+    """Single-source Dijkstra with a cutoff on plain adjacency lists.
+
+    Mirrors ``networkx.single_source_dijkstra_path_length`` step for step (same relaxation
+    arithmetic and comparisons), without its per-edge call overhead, so the distances are equal.
+    """
+    dist: dict[str, float] = {}
+    seen: dict[str, float] = {source: 0}
+    tie = count()
+    fringe: list[tuple[float, int, str]] = [(0, next(tie), source)]
+    pop, push = heapq.heappop, heapq.heappush
+    while fringe:
+        d, _, v = pop(fringe)
+        if v in dist:
+            continue
+        dist[v] = d
+        for u, cost in adjacency[v]:
+            vu = d + cost
+            if vu > cutoff or u in dist:
+                continue
+            if u not in seen or vu < seen[u]:
+                seen[u] = vu
+                push(fringe, (vu, next(tie), u))
+    return dist
 
 
 def team_positions(network: RoadNetwork, service: str) -> dict[str, str]:
