@@ -303,8 +303,8 @@ Early Run "provides the lowest latency available (4 hours)"; the Late Run follow
 after observation. Access is free after registration
 ([NASA GPM, IMERG](https://gpm.nasa.gov/data/imerg), accessed 2026-12-08). A 4-hour latency is too
 slow to follow a convective burst as it happens, but it suits ResiRoute's design: rainfall only
-**selects** a pre-computed scenario, and the step-up rule covers an uncertain observation (TECHNICAL
-DESIGN §4.1). Before the event, the ECMWF forecast (global) selects the scenario, as in test B;
+**selects** a pre-computed scenario, and the step-up rule covers an uncertain observation
+(TECHNICAL_DESIGN §4.1). Before the event, the ECMWF forecast (global) selects the scenario;
 local gauges, where they exist, enter as a measured feed.
 
 **What changes in the code.** Nothing in the engine. A rainfall source is an input to scenario
