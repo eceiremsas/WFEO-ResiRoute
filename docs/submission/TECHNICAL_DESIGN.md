@@ -107,6 +107,36 @@ the link is impassable? Which critical facilities lose emergency access as a res
 human-approved actions restore that access? And how do we get the approved actions to crews,
 drivers and citizens through channels they already use?
 
+### 1.1 Scope: why emergency access during pluvial flash floods
+
+The challenge lists several shocks ("a flood, a heat wave, a power outage, a sudden surge in
+demand") and several modes ("metro, bus, tram and active travel"). We chose one of them deliberately
+and built the rest as extensions of the same engine.
+
+**Why this is the leverage point for Istanbul.** A flash flood after convective rain is the shock
+in which a wrong routing decision is immediately dangerous and in which the demand for emergency
+services peaks at the same time as the road network fails. On 14 October 2026 alone, AFAD and 112
+received 2,518 calls between 06:00 and 20:00, and the Valilik's register for the same hours lists
+1,277 water inundations, 47 people trapped and 76 vehicle-related reports (FEASIBILITY §10.1). Every
+ambulance, fire crew and bus in the city uses the same road links, but each can wade a different
+depth (table above). Getting that one decision right, which roads each emergency vehicle can still
+use and who loses access, protects the people who cannot wait for the water to drain: dialysis
+patients, care-home residents, women in labour, older people (§2). It needs only data a city
+already holds or can get free (FEASIBILITY §3.2).
+
+**How the other parts of the challenge are covered.**
+
+| Challenge element | In ResiRoute today | Status |
+|---|---|---|
+| Bus | A bus vehicle class (`core/vehicles.py`, key `bus`; link limit equal to a passenger car, marked as an assumption) and a line-level status: a bus line is *suspended* if any of its links is closed for buses and *disrupted* if one is likely closed (`engine/routing.py`, `transit_line_status`). In Istanbul the lines would be İETT's; the demonstration uses synthetic lines | Implemented; synthetic lines only |
+| Metro, ferry | Lines flagged as not flood-exposed (underground metro, ferry) keep running and are offered as alternatives (`transit_line_status`) | Implemented as a flag; no station-flooding model |
+| Active travel | A pedestrian class (0.50 m still water, `d·v` ≤ 0.22 m²/s, conservative child value after Cox et al. 2010; `core/vehicles.py`) | Implemented; thresholds marked as assumptions |
+| Power outage | Pump failure is a scenario axis (pumps working / failed, `flood/scenarios.py`), so the library already contains the effect of a power cut on pumped underpasses. The printed decision book and 160-character SMS keep decisions available without power or internet (§5) | Implemented; the grid state itself is not an input |
+| Surge in demand | During an event the call surge of a district multiplies its demand weights in the coverage metric (`access/coverage.py`) | Implemented |
+| Other hazards | Wildfire, landslide, earthquake and field-report plug-ins behind the same `HazardPlugin.assess` interface (`hazards/`; §4.6) | Implemented on synthetic inputs only |
+| Heat wave | No heat plug-in | Not covered |
+| Demand management (Green + Resilience credits wallet) | Separate package that never touches safety routing (§4.7) | Future work; outside the pilot |
+
 ## 2. Users and what each one receives
 
 | User | Decision they make | What ResiRoute gives them | Channel (module) |
