@@ -6,24 +6,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-### Changed
+## [1.2.0] — 2026-12-09
 
-- The server's SMS output returns `public_blocked: true` and `public_blocked_reason` when the
-  public alert is approved but none of its safety closures is, instead of silently omitting the
-  public text.
-- The offline dashboard's public SMS names only the districts of approved safety closures
-  (snapshot key `outputs.sms_districts`, template placeholders `{{districts}}` and `{{n}}`),
-  shortened with "vd." to stay within 160 GSM-7 characters; older snapshots still work.
-
-### Fixed
-
-- The printed decision book no longer prints a public SMS draft ("0 yol kapali") for a scenario
-  without safety closures; it states that no public SMS is produced.
-
-## [1.2.0] — 2026-12-10
-
-Draft. Measured validation on the Istanbul flood of 13–15 October 2026 (protocol ready, scoring
-run pending the preregistration freeze), bilingual dashboard and WFEO submission documents.
+Measured validation on the Istanbul flood of 13–15 October 2026 (preregistration frozen, one
+measured run: neither the primary nor the secondary hypothesis is supported, see
+`docs/validation/istanbul-oct2026.md`), bilingual dashboard and WFEO submission documents.
 
 ### Added
 
@@ -110,6 +97,12 @@ run pending the preregistration freeze), bilingual dashboard and WFEO submission
 - Audit entry details are restricted to `str`, `list[str]` and integers within ±(2^53 − 1).
 - The decision book is served as a named download (`Content-Disposition`).
 - Ruff is pinned to 0.17.6 in the `dev` extra.
+- The server's SMS output returns `public_blocked: true` and `public_blocked_reason` when the
+  public alert is approved but none of its safety closures is, instead of silently omitting the
+  public text.
+- The offline dashboard's public SMS names only the districts of approved safety closures
+  (snapshot key `outputs.sms_districts`, template placeholders `{{districts}}` and `{{n}}`),
+  shortened with "vd." to stay within 160 GSM-7 characters; older snapshots still work.
 
 ### Fixed
 
@@ -132,6 +125,8 @@ run pending the preregistration freeze), bilingual dashboard and WFEO submission
 - CLI errors exit with status 2 on one line; unencodable console characters print as `?`.
 - The static-demo banner says that decisions are lost when the page is reloaded.
 - Depth-ladder thresholds are drawn at their depth, with the P90 label right of the gauge.
+- The printed decision book no longer prints a public SMS draft ("0 yol kapali") for a scenario
+  without safety closures; it states that no public SMS is produced.
 
 ## [1.1.0] — 2026-12-06
 
