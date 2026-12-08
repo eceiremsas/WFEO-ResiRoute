@@ -174,6 +174,20 @@ const scenarioDesc = (s) => t("scenario.label", {
   drainage: opt("drainage.long", s.drainage), soil: opt("soil.long", s.soil),
 });
 
+// Human description of a scenario id such as T050-D180-north_convective-working-wet.
+const SCENARIO_ID = /^T(\d+)-D(\d+)-([a-z_]+)-(working|pump_failure)-(wet|dry)$/;
+function scenarioName(id) {
+  const s = (state.scenarios || []).find((x) => x.id === id);
+  if (s) return scenarioDesc(s);
+  const m = SCENARIO_ID.exec(id || "");
+  if (!m) return id || "—";
+  return t("scenario.label_short", {
+    t: Number(m[1]), d: Number(m[2]), pattern: opt("pattern", m[3]),
+    drainage: opt("drainage.long", m[4]), soil: opt("soil.long", m[5]),
+  });
+}
+const vehicleName = (key) => { const v = vehicleByKey(key); return v ? vehicleLabel(v) : key; };
+
 function renderScenarioSelect(selectedId) {
   const sel = $("scenario");
   sel.innerHTML = "";
@@ -205,7 +219,8 @@ function renderMode() {
   const live = state.live;
   if (!live) return;
   $("mode").innerHTML = `<dt>${esc(t("mode.mode"))}</dt><dd>${live.mode === "apply" ? esc(t("mode.apply")) : esc(live.mode)}</dd>` +
-    `<dt>${esc(t("mode.matched"))}</dt><dd>${esc(live.matched)}</dd><dt>${esc(t("mode.selected"))}</dt><dd>${esc(live.selected)}</dd>` +
+    `<dt>${esc(t("mode.matched"))}</dt><dd title="${esc(live.matched)}">${esc(scenarioName(live.matched))}</dd>` +
+    `<dt>${esc(t("mode.selected"))}</dt><dd title="${esc(live.selected)}">${esc(scenarioName(live.selected))}</dd>` +
     `<dt>${esc(t("mode.reason"))}</dt><dd>${esc(live.stepped_up ? t("mode.stepped_up") : t("mode.nearest"))}</dd>`;
 }
 
@@ -246,7 +261,9 @@ async function runScenario() {
     state.capTicks = new Set();
     renderStatus();
     renderDecision();
-    await Promise.all([loadLinks(), loadFacilities(), loadTeams(), loadQueue(), loadOutputs()]);
+    // Facilities and team positions first: move titles name the nearest facility.
+    await Promise.all([loadLinks(), loadFacilities(), loadTeams()]);
+    await Promise.all([loadQueue(), loadOutputs()]);
   } catch (err) {
     toast(t("error.run_failed", { msg: err.message }), true);
   } finally {
@@ -263,10 +280,12 @@ async function loadLinks() {
   if (state.selectedLink) selectLink(state.selectedLink);
 }
 async function loadFacilities() {
-  await setSource("facilities", await api(`/api/runs/${encodeURIComponent(state.runId)}/facilities?service=ambulance`));
+  state.facilitiesGeo = await api(`/api/runs/${encodeURIComponent(state.runId)}/facilities?service=ambulance`);
+  await setSource("facilities", state.facilitiesGeo);
 }
 async function loadTeams() {
-  await setSource("teams", await api(`/api/runs/${encodeURIComponent(state.runId)}/teams?after=true`));
+  state.teamsGeo = await api(`/api/runs/${encodeURIComponent(state.runId)}/teams?after=true`);
+  await setSource("teams", state.teamsGeo);
 }
 
 /* ------------------------------------------------------ depth ladder */
@@ -325,7 +344,7 @@ function renderDecision() {
 
   const moves = Object.values(b.relocation).flatMap((p) => p.moves);
   $("moves").innerHTML = moves.length
-    ? moves.map((m) => `<li><strong>${esc(m.team_id)}</strong> ${esc(m.from_district)} → ${esc(m.to_district)} <span>${esc(t("unit.min_value", { v: num(m.travel_time_min, 1) }))} · +${pct(m.coverage_gain)}</span></li>`).join("")
+    ? moves.map((m) => `<li><strong>${esc(m.team_id)}</strong> <small>(${esc(vehicleName(m.vehicle_class))})</small> ${esc(m.from_district)} → ${esc(m.to_district)} <span>${esc(t("unit.min_value", { v: num(m.travel_time_min, 1) }))} · +${pct(m.coverage_gain)}</span></li>`).join("")
     : `<li class="empty">${esc(t("decision.no_moves"))}</li>`;
 
   const cut = Object.entries(b.cut_off_facilities).flatMap(([svc, items]) => items.map((c) => ({ ...c, svc })));
@@ -334,7 +353,45 @@ function renderDecision() {
     : `<li class="empty">${esc(t("decision.no_cutoff"))}</li>`;
 }
 
-function recTitle(r) { return I.lang === "tr" ? r.title_tr : r.title_en || r.title_tr; }
+/* Operator-facing titles are built from the payload so that they show names, not ids. */
+const NEAR_M = 400;
+function distM([lon1, lat1], [lon2, lat2]) {
+  const k = Math.PI / 180;
+  const x = (lon2 - lon1) * k * Math.cos(((lat1 + lat2) / 2) * k);
+  return Math.hypot(x, (lat2 - lat1) * k) * 6371000;
+}
+// Where a moved team goes: the nearest named facility or station within NEAR_M, else the junction id.
+function movePlace(p) {
+  const team = state.teamsGeo && state.teamsGeo.features.find((f) => f.properties.team_id === p.team_id);
+  const named = [...((state.facilitiesGeo && state.facilitiesGeo.features) || []), ...((state.teamsGeo && state.teamsGeo.features) || [])]
+    .filter((f) => f.properties.name && f.properties.kind !== "population" && f.properties.kind !== "team");
+  if (team && named.length) {
+    let best = null;
+    for (const f of named) {
+      const d = distM(team.geometry.coordinates, f.geometry.coordinates);
+      if (!best || d < best.d) best = { d, name: f.properties.name };
+    }
+    if (best.d <= NEAR_M) return t("rec.near", { name: best.name });
+  }
+  return t("rec.junction", { id: p.to_node });
+}
+function recTitle(r) {
+  const p = r.payload || {};
+  const fallback = I.lang === "tr" ? r.title_tr : r.title_en || r.title_tr;
+  if (r.kind === "team_move" && p.team_id) {
+    return t("rec.team_move", { team: p.team_id, vehicle: vehicleName(p.vehicle_class), from: p.from_district || "—", to: p.to_district || "—", place: movePlace(p) });
+  }
+  if (r.kind === "civil_closure" && p.link_id) {
+    return t("rec.civil_closure", { name: p.name || p.link_id, id: p.link_id, district: p.district || "—" });
+  }
+  if (r.kind === "emergency_corridor" && p.link_id) {
+    return t("rec.emergency_corridor", { name: p.name || p.link_id, id: p.link_id, district: p.district || "—", vehicles: (p.open_for || []).map(vehicleName).join(", ") });
+  }
+  if (r.kind === "public_alert" && Array.isArray(p.districts)) {
+    return t("rec.public_alert", { districts: p.districts.join(", ") || "—" });
+  }
+  return fallback;
+}
 function recRationale(r) {
   const p = r.payload || {};
   if (r.kind === "team_move" && p.coverage_gain != null) {
@@ -397,7 +454,7 @@ async function loadOutputs() {
     ["outputs.layer", "outputs.layer_fmt", () => href("links", `/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${state.vehicle}`), true],
   ];
   $("outputs").innerHTML = items.map(([title, fmt, link, ok, inPage]) => {
-    const label = `<span>${esc(t(title))}<br><small>${esc(t(fmt, { vehicle: state.vehicle }))}</small></span>`;
+    const label = `<span>${esc(t(title))}<br><small>${esc(t(fmt, { vehicle: vehicleName(state.vehicle) }))}</small></span>`;
     if (!ok) return `<li><div class="off">${label}<small>${esc(t("outputs.awaiting"))}</small></div></li>`;
     if (inPage) return `<li><a href="#cap-compose" data-inpage="cap">${label}<small>${esc(t("outputs.compose"))}</small></a></li>`;
     return `<li><a href="${esc(link())}" target="_blank" rel="noopener">${label}<small>${esc(t("outputs.download"))}</small></a></li>`;
@@ -690,7 +747,7 @@ function renderIstanbul() {
   $("ist-banner").innerHTML = `<p><strong>${esc(t("ist.banner.title"))}</strong> ${esc(I.lang === "tr" ? ist.data_label.tr || ist.data_label.en : ist.data_label.en)}</p><ul class="layer-labels">${layers}</ul>`;
   $("ist-sha").textContent = ist.preregistration_sha256 || "—";
   $("ist-summary").textContent = t("ist.summary", {
-    points: s.observed_points, links: ist.links.total_modelled, scenario: s.scenario || "—",
+    points: s.observed_points, links: ist.links.total_modelled, scenario: s.scenario ? scenarioName(s.scenario) : "—",
     shown: ist.links.shown, top: ist.links.top_n,
   }) + (ist.links.probabilities === "computed" ? "" : ` ${t("ist.no_probabilities")}`);
 
@@ -706,7 +763,8 @@ function renderIstanbul() {
   const st = (x) => (x && x.status && x.status !== "ok" ? opt("ist.status_code", x.status, x.status) : null);
   const B = ist.tests.B || {}, C = ist.tests.C || {}, D = ist.tests.D || {}, E = ist.tests.E || {};
   const bText = st(B) || t("ist.tests.b_ok", {
-    moves: (B.moves || []).join(", ") || t("common.none"), scenario: B.forecast_scenario || "—",
+    moves: (B.moves || []).map((x) => String(x).replace(/→(\S+)$/, (_, n) => ` → ${t("rec.junction", { id: n })}`)).join(", ") || t("common.none"),
+    scenario: B.forecast_scenario ? scenarioName(B.forecast_scenario) : "—",
     before: pct(B.coverage_without_moves), after: pct(B.coverage_with_moves),
     delta: `${B.protected_coverage >= 0 ? "+" : ""}${pct(B.protected_coverage)}`,
   });

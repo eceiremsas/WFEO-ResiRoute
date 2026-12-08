@@ -196,3 +196,16 @@ def test_public_texts_are_marked_as_an_exercise_and_name_no_agency(ctx):
     assert names[0] == "İl Afet ve Acil Durum Müdürlüğü (tatbikat, örnek)"
     assert names[1] == "Provincial Disaster and Emergency Directorate (exercise, example)"
     assert all(n.endswith(")") for n in names)
+
+
+def test_team_sms_names_vehicle_and_districts(ctx):
+    from resiroute.dissemination.sms import team_move_text
+
+    _, _, reg = ctx
+    move = _first(reg, RecommendationKind.TEAM_MOVE)
+    p = move.payload
+    text = team_move_text(move)
+    assert gsm7_length(text) <= 160 and text == to_gsm7(text)
+    assert "_" not in text.split(":")[0]                     # no raw vehicle key
+    assert to_gsm7(p["from_district"]) in text and to_gsm7(p["to_district"]) in text
+    assert f"kavsak {p['to_node']}" in text and move.rec_id in text

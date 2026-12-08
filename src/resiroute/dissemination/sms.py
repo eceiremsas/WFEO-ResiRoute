@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
 
 SMS_LIMIT = 160
@@ -99,8 +100,11 @@ def team_move_text(move: Recommendation) -> str:
     if move.kind is not RecommendationKind.TEAM_MOVE:
         raise ValueError("team SMS requires a team-move recommendation")
     p = move.payload
+    vehicle = VEHICLE_CLASSES.get(p.get("vehicle_class", ""))
+    label = f" - {vehicle.label_tr}" if vehicle else ""
+    origin = p.get("from_district") or "-"
     return fit(
-        f"EKIP {p['team_id']}: {p['from_node']} -> {p['to_node']} ({p['to_district']}) "
+        f"EKIP {p['team_id']}{label}: {origin} > {p['to_district']}, kavsak {p['to_node']} "
         f"konuslanin. Sure ~{p['travel_time_min']} dk. Karar {move.rec_id}."
     )
 
