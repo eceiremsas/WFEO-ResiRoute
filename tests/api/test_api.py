@@ -111,12 +111,15 @@ def test_alert_alone_is_not_disseminated_without_an_approved_closure():
     assert ok.status_code == 200
     cap = c.get(f"/api/runs/{rid}/outputs/cap.xml")
     assert cap.status_code == 409 and "closure" in cap.json()["detail"]
-    assert "public" not in c.get(f"/api/runs/{rid}/outputs/sms").json()
+    blocked = c.get(f"/api/runs/{rid}/outputs/sms").json()
+    assert "public" not in blocked
+    assert blocked["public_blocked"] is True and "closure" in blocked["public_blocked_reason"]
     closure = next(r for r in recs if r["kind"] == "civil_closure"
                    and r["payload"]["link_id"] in alert["payload"]["closed_links"])
     c.post(f"/api/recommendations/{closure['id']}/approve", json={"operator": "AFAD op"})
     assert c.get(f"/api/runs/{rid}/outputs/cap.xml").status_code == 200
-    assert " 1 yol kapali" in c.get(f"/api/runs/{rid}/outputs/sms").json()["public"]
+    published = c.get(f"/api/runs/{rid}/outputs/sms").json()
+    assert " 1 yol kapali" in published["public"] and "public_blocked" not in published
 
 
 def test_decision_fields_are_bounded(client, run_id):

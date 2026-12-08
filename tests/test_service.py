@@ -108,3 +108,30 @@ def test_empty_audit_log_with_a_path_is_not_replaced(tmp_path):
     assert reg.audit is log
     reg.propose(RecommendationKind.TEAM_MOVE, "a", "a", "", {}, "S")
     assert len(AuditLog(tmp_path / "a.jsonl")) == 1
+
+
+def test_public_sms_is_blocked_with_a_reason_until_a_safety_closure_is_approved(sid):
+    """Same as the offline dashboard: no "0 yol kapali" text, but a flag that says why."""
+    from resiroute.decision import RecommendationKind
+
+    svc = ResiRouteService(n_samples=20)
+    rid = svc.run(sid).scenario_meta["run_id"]
+    recs = svc.recommendations(rid)
+    assert "public_blocked" not in svc.sms(rid)          # nothing approved: nothing to block
+    alert = next(r for r in recs if r.kind is RecommendationKind.PUBLIC_ALERT)
+    svc.register.approve(alert.rec_id, "op")
+    safety = set(alert.payload["closed_links"])
+    other = [r for r in recs if r.kind is RecommendationKind.CIVIL_CLOSURE
+             and r.payload["link_id"] not in safety]
+    for r in other:                                      # closures the alert does not announce
+        svc.register.approve(r.rec_id, "op")
+    out = svc.sms(rid)
+    assert "public" not in out and out["public_blocked"] is True
+    assert "closure" in out["public_blocked_reason"]
+    with pytest.raises(LookupError):
+        svc.cap_xml(rid)
+    first = next(r for r in recs if r.kind is RecommendationKind.CIVIL_CLOSURE
+                 and r.payload["link_id"] in safety)
+    svc.register.approve(first.rec_id, "op")
+    out = svc.sms(rid)
+    assert " 1 yol kapali" in out["public"] and "public_blocked" not in out
