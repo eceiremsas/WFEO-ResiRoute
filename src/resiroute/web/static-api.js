@@ -154,9 +154,12 @@ window.ResiStatic = (() => {
   function sms(rid) {
     const out = runOr404(rid).outputs;
     const res = { teams: [] };
-    // Public text counts approved safety closures only (template from the snapshot).
+    // Public text counts approved safety closures only (template from the snapshot); with none
+    // approved there is nothing to announce, so no public text is produced.
     if (approvedOf(rid, "public_alert").length && out.sms_public_template) {
-      res.public = out.sms_public_template.replace("{{n}}", String(safetyClosures(rid).length));
+      const n = safetyClosures(rid).length;
+      if (n) res.public = out.sms_public_template.replace("{{n}}", String(n));
+      else res.public_blocked = true;
     } else if (approvedOf(rid, "public_alert").length && out.sms_public) {
       res.public = out.sms_public;
     }

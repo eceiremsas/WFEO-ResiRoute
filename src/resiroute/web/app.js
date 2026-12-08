@@ -527,6 +527,7 @@ async function loadOutputs() {
   const sms = await api(`${base}/sms`);
   const parts = [];
   if (sms.public) parts.push(`<p><small>${esc(t("sms.public"))}</small>${esc(sms.public)}</p>`);
+  else if (sms.public_blocked) parts.push(`<p class="empty"><small>${esc(t("sms.public"))}</small>${esc(t("sms.public_blocked"))}</p>`);
   if (sms.closures) parts.push(`<p><small>${esc(t("sms.closures"))}</small>${esc(sms.closures)}</p>`);
   for (const x of sms.teams || []) parts.push(`<p><small>${esc(t("sms.team"))}</small>${esc(x)}</p>`);
   $("sms").innerHTML = parts.join("") || `<p class="empty">${esc(t("sms.none"))}</p>`;
