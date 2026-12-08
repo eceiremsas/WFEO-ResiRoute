@@ -43,6 +43,9 @@ AVAILABLE_HAZARDS = ("flood", "field_reports", "wildfire", "landslide")
 DEMO_INPUT_PROVENANCE = Provenance.SYNTHETIC
 """Label of every demonstration input (rainfall replay, field reports, hotspots, nowcast)."""
 
+DEFAULT_MAX_MOVES = 3
+"""Team moves proposed per service when a caller does not ask for a different number."""
+
 
 class ResiRouteService:
     def __init__(
@@ -117,13 +120,24 @@ class ResiRouteService:
         return plugins
 
     @staticmethod
-    def run_id(scenario_id: str, hazards: tuple[str, ...]) -> str:
-        return scenario_id + "+" + "+".join(sorted(hazards))
+    def run_id(scenario_id: str, hazards: tuple[str, ...], max_moves: int = DEFAULT_MAX_MOVES,
+               with_sensitivity: bool = False) -> str:
+        """Identifier and cache key of a run.
+
+        Every option that changes the result is part of the key. The default options add
+        nothing, so ``T050-...+field_reports+flood`` keeps its established form.
+        """
+        rid = scenario_id + "+" + "+".join(sorted(hazards))
+        if max_moves != DEFAULT_MAX_MOVES:
+            rid += f"~moves={max_moves}"
+        if with_sensitivity:
+            rid += "~sensitivity"
+        return rid
 
     def run(self, scenario_id: str, hazards: tuple[str, ...] = ("flood", "field_reports"),
-            max_moves: int = 3, with_sensitivity: bool = False) -> ScenarioRun:
+            max_moves: int = DEFAULT_MAX_MOVES, with_sensitivity: bool = False) -> ScenarioRun:
         hazards = tuple(sorted(set(hazards)))
-        rid = self.run_id(scenario_id, hazards)
+        rid = self.run_id(scenario_id, hazards, max_moves, with_sensitivity)
         if rid in self.runs:
             return self.runs[rid]
         scenario = self.library.get(scenario_id)
