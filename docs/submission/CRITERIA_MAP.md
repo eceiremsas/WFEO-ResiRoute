@@ -60,6 +60,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Zero licence cost for every hazard input (ECMWF CC-BY-4.0, H SAF free, Copernicus DEM free licence, OSM ODbL) | FEASIBILITY §3.2 with URLs |
 | Infrastructure and SMS < €2,200 per year at published prices | FEASIBILITY §3.1, §3.5 |
 | 5-year TCO ≈ €126k (estimate; staff 88–94 %), with sensitivity | FEASIBILITY §3.6 |
+| Break-even: the system pays for itself within five years if approved closures keep about 4 vehicles a year out of flood water from year 2 (range 3–10), or save about 34,300 person-hours of delay a year (estimate; every unit value an assumption) | FEASIBILITY §10 |
 | No field hardware to install or maintain | TECHNICAL_DESIGN §6 |
 | Compared with sensor networks (NYC FloodNet programme rate, Ankara underpass system) | FEASIBILITY §8 |
 

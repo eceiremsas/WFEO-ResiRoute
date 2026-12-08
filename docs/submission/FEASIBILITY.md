@@ -242,7 +242,7 @@ without a control room or a reliable network.
 published prices, because all hazard inputs are free and open. The real cost is engineering time,
 about 24 person-months in the pilot year and 7 per year after that, and partner time for
 calibration data. No hardware is installed, so there is nothing in the field to maintain or
-replace.
+replace. §10 sets these costs against the benefits and gives the break-even.
 
 ## 9. Sustainability
 
@@ -251,3 +251,83 @@ replace.
   locked in. It fits next to existing systems and does not replace them (proposal §7).
 * **Financial:** the running cost is within a municipal maintenance line. The pilot-year cost could
   be covered by a research or resilience grant, which we have not yet applied for.
+
+## 10. Benefits and break-even
+
+This section sets the costs of §3 against the benefits ResiRoute could bring. **No benefit has been
+measured.** Each benefit below rests on an **assumption** about what an approved output changes,
+and each assumption is labelled as one. ResiRoute only recommends. A benefit arises only when a
+named official approves a recommendation and the competent authority acts on it (TECHNICAL_DESIGN
+§7). During the pilot year (shadow mode, §2.2) nothing leaves the system, so **the pilot year
+brings no benefit by design**.
+
+### 10.1 Scale of the problem (reported, cited)
+
+* **One day of the October 2026 event.** On 14 October 2026, 06:00–20:00 Turkey time, AFAD and 112
+  received 2,518 calls (`src/resiroute/data/istanbul/SOURCES.md`, row 6, AA quoting İstanbul
+  Valiliği). For the same period the Valilik's incident register lists 1,277 water inundations,
+  47 people trapped ("mahsur kalma") and 76 vehicle-related reports
+  ([Euronews, 14 Oct 2026](https://tr.euronews.com/2026/10/14/istanbulda-yagisin-bilancosu-aciklandi-1277-su-baskini-15-heyelan)).
+  Two people died during the event (SOURCES.md, rows 11 and 14). The sources do not say how many
+  of these cases involved vehicles driven into flooded underpasses or roads, and we claim none.
+* **Vehicle damage.** For the October 2026 floods in Istanbul, Kocaeli, Antalya, Yalova, Bursa and
+  Sakarya, insurers set aside 345,751,026 TRY in outstanding-claim reserves for 741 motor
+  insurance (kasko) files; Istanbul alone accounts for 311,801,281 TRY. No payments had been made
+  yet ([Gazete Oksijen, quoting AA, 19 Oct 2026](https://gazeteoksijen.com/ekonomi/istanbul-ve-5-ildeki-sel-ve-su-baskinlarinin-sigorta-maliyeti-2-milyar-liraya-yaklasti-293150)).
+
+### 10.2 Unit values
+
+| ID | Benefit unit | Value | Arithmetic and source | Label |
+|---|---|---|---|---|
+| V1 | One vehicle kept out of flood water | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided when one vehicle is kept out of the water |
+| V2 | One person-hour of delay avoided | 50.82 TRY ≈ **€0.917** | 30 % of hourly household income for non-work time, the World Bank default of Gwilliam (1997), as reported by [Whittington and Cook (2019), *J. Benefit-Cost Analysis* 10(S1), 51–72](https://doi.org/10.1017/bca.2018.21). Hourly income: 2026 gross minimum wage 33,030 TRY per month (§3.1) ÷ 195 h (45 h a week, [Labour Law No. 4857, Art. 63](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf), × 52 ÷ 12) = 169.38 TRY; × 0.30 = 50.82 TRY | **Assumption:** one gross minimum wage stands in for household income |
+| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Test B of the measured validation scores ambulance coverage without and with forecast-only team moves: `{{RESULT:B.coverage_without_moves}}` → `{{RESULT:B.coverage_with_moves}}` (synthetic teams; `{{RESULT:B.status}}` if not run) | Not counted below |
+
+**Why the values are probably low.** Most households earn more than one minimum wage. V1 leaves
+out uninsured vehicles, towing, rescue-crew time and the loss of the vehicle's use. Lives,
+injuries and ambulance access are not counted at all.
+
+**Why they may be high.** Reserves are early estimates and may fall when claims are settled. Some
+kasko files will concern parked vehicles, which no road closure could have saved (the source does
+not say how many); only vehicles *driven* into water can be kept out by a closure. The low case in
+§10.4 halves both unit values to cover this.
+
+### 10.3 Break-even
+
+**Assumption:** benefits start in year 2, after the decision gate (§2.2), and the 5-year total cost
+of ownership (§3.6) must be recovered in years 2–5. No discounting and no inflation, as in §3.6.
+
+```
+Cost to recover per year (years 2–5)  = 125,600 / 4      = €31,400
+Vehicles kept out of water per year   = 31,400 / 8,417   = 3.7
+Person-hours of delay saved per year  = 31,400 / 0.917   = 34,254  (≈ 34,300)
+One mix                               = 2 vehicles (€16,834) + 14,566 / 0.917 ≈ 15,900 person-hours
+```
+
+> **ResiRoute pays for itself within five years if, in each of years 2–5, the closures and routes
+> it recommends, once approved, keep about 4 vehicles a year out of flood water, or save about
+> 34,300 person-hours of delay a year, or any equivalent mix (estimate).**
+
+For scale only, not as a claim: 34,300 person-hours is 10 minutes for each of about 205,500
+person-trips in a year. On a single day of the October 2026 event the Valilik recorded 47 people
+trapped and 76 vehicle-related reports (§10.1); we do not know how many of them an approved
+closure could have prevented. Once the pilot year is paid for, the steady-state cost of €17,601 a
+year (§3.5) breaks even at 2.1 vehicles or about 19,200 person-hours a year.
+
+### 10.4 Sensitivity
+
+| Case | Staff cost (§3.3) | Unit values | Cost per year, years 2–5 | Vehicles per year | Person-hours per year |
+|---|---|---|---:|---:|---:|
+| Low (pessimistic) | 4 × minimum-wage employer cost | V1, V2 halved (€4,209; €0.458) | 164,000 / 4 = €41,000 | 9.7 | ≈ 89,500 |
+| Central | 3 × | as in §10.2 | €31,400 | 3.7 | ≈ 34,300 |
+| High (optimistic) | 2 × | as in §10.2 | 87,300 / 4 = €21,825 | 2.6 | ≈ 23,800 |
+
+The break-even therefore lies between about 3 and 10 vehicles a year kept out of flood water.
+
+**What the measured validation changes.** The break-even concerns the whole system: vehicle-class
+closures, coverage-based team moves and the approval and dissemination chain. It does not depend on
+the flood model beating baseline B1. The frozen run's verdict on the preregistered hypothesis is
+`{{RESULT:hypothesis_supported}}`. If it is not supported, the ranking of underpasses brings no gain
+over B1, and that part of the benefit cannot be credited to the hydrology (§5, first risk). The shadow-mode pilot (§2.2, phase 4)
+is where the assumptions above can first be checked: for each scored event, AKOM's real decisions
+are recorded next to ResiRoute's recommendations.
