@@ -66,8 +66,9 @@ Only approved recommendations are ever published. CAP and Waze return **HTTP 409
 nothing that they would carry has been approved; SMS returns only the approved items (an empty
 set of messages if there are none). A public alert is published only together with its approved
 safety closures: its district list and closure count are rebuilt from the closures that were
-approved. If the alert is approved but none of its closures is, CAP also returns 409 and the SMS
-response has no `public` key. The decision book is a planning product, not a decision, and
+approved. If the alert is approved but none of its safety closures is, CAP also returns 409 and
+the SMS response has no `public` key; it carries `public_blocked: true` and
+`public_blocked_reason` (the reason as text) instead, so the missing text is explained. The decision book is a planning product, not a decision, and
 has no approval guard: every page states that its content takes effect only after human approval.
 
 | Method | Path | Format |
@@ -75,7 +76,7 @@ has no approval guard: every page states that its content takes effect only afte
 | GET | `/api/runs/{run_id}/outputs/cap.xml` | OASIS CAP 1.2, `info` blocks in tr, en, ar, fa, `status` Exercise; 409 without an approved alert or without an approved closure of that alert |
 | GET | `/api/runs/{run_id}/outputs/waze.json` | Waze CIFS (JSON); 409 without an approved closure |
 | GET | `/api/runs/{run_id}/outputs/waze.xml` | Waze CIFS (XML); 409 without an approved closure |
-| GET | `/api/runs/{run_id}/outputs/sms` | GSM-7 messages of at most 160 characters, approved items only: `public` (only with an approved alert and at least one approved closure of it), `closures`, `teams` |
+| GET | `/api/runs/{run_id}/outputs/sms` | GSM-7 messages of at most 160 characters, approved items only: `public` (only with an approved alert and at least one approved safety closure of it), `closures`, `teams`. With an approved alert but none of its safety closures approved: `public_blocked` (bool, `true`) and `public_blocked_reason` (string) instead of `public` |
 | GET | `/api/runs/{run_id}/outputs/decision-book.pdf` | Printed decision book page for the run (no approval guard, see above). Built in a private temporary directory per request and sent as a download (`Content-Disposition: attachment; filename="karar-kitabi-<scenario>.pdf"`) |
 
 Known limitation: a public alert reaches CAP and SMS only through approved road closures. An
