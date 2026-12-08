@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from resiroute.cli import build_parser, main
 from resiroute.decision.audit import AuditLog
@@ -90,3 +91,47 @@ def test_decision_book_command(tmp_path):
     assert main(["--samples", "40", "decision-book", "--out", str(tmp_path), "--scenarios",
                  "T050-D180-north_convective-working-wet"]) == 0
     assert (tmp_path / "karar-kitabi.pdf").read_bytes().startswith(b"%PDF")
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "istanbul"
+
+
+def test_validate_dataset_delegates_to_measured_validation(tmp_path, monkeypatch):
+    from resiroute.network.demo import build_demo_network
+    from resiroute.validation import measured
+
+    net_path = tmp_path / "network.json"
+    net_path.write_text(json.dumps(build_demo_network().to_dict()), encoding="utf-8")
+    seen = []
+    real_main = measured.main
+    monkeypatch.setattr(measured, "main", lambda argv=None: seen.append(argv) or real_main(argv))
+    out = tmp_path / "out"
+    assert main(["validate", "--dataset", "istanbul-oct2026-fixture", "--data-dir",
+                 str(FIXTURES), "--network", str(net_path), "--out", str(out)]) == 0
+    assert seen and seen[0][:2] == ["--dataset", "istanbul-oct2026-fixture"]
+    report = json.loads((out / "istanbul-oct2026-fixture.json").read_text(encoding="utf-8"))
+    assert "preregistration_sha256" in report
+    assert not (out / "validation.md").exists()        # the synthetic suite did not run
+
+
+def test_validate_rejects_dataset_options_without_dataset(capsys, tmp_path):
+    assert main(["validate", "--network", "x.json", "--out", str(tmp_path)]) == 2
+    assert "--dataset" in capsys.readouterr().err
+
+
+def test_validate_without_dataset_runs_synthetic_suite(monkeypatch, tmp_path):
+    import resiroute.validation as validation
+
+    class Report:
+        def to_markdown(self):
+            return "# synthetic"
+
+        def to_dict(self):
+            return {"labels": {}}
+
+    calls = []
+    monkeypatch.setattr(validation, "run_validation",
+                        lambda net, n_samples: calls.append(n_samples) or Report())
+    assert main(["--samples", "30", "validate", "--out", str(tmp_path)]) == 0
+    assert calls == [30]
+    assert (tmp_path / "validation.md").read_text(encoding="utf-8") == "# synthetic"

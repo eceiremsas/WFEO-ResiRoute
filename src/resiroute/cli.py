@@ -3,6 +3,7 @@
     resiroute demo                 run the 14 Oct 2026 replay and print the decision summary
     resiroute serve                start the API and dashboard (http://127.0.0.1:8000)
     resiroute validate             run validation tests A-E and write a Markdown/JSON report
+                                   (--dataset NAME: measured validation on observed event data)
     resiroute decision-book        pre-compute the printed decision book (PDF)
     resiroute export               write CAP / Waze / GeoJSON / SMS for explicitly approved
                                    recommendations (--approve-as NAME --approve R0001 ...)
@@ -66,6 +67,18 @@ def cmd_serve(args) -> int:
 
 
 def cmd_validate(args) -> int:
+    if args.dataset:
+        from resiroute.validation.measured import main as measured_main
+
+        argv = ["--dataset", args.dataset, "--out", args.out]
+        if args.data_dir:
+            argv += ["--data-dir", args.data_dir]
+        if args.network:
+            argv += ["--network", args.network]
+        return measured_main(argv)
+    if args.data_dir or args.network:
+        print("error: --data-dir and --network require --dataset NAME", file=sys.stderr)
+        return 2
     from resiroute.network.demo import build_demo_network
     from resiroute.validation import run_validation
 
@@ -187,8 +200,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--port", type=int, default=8000)
     s.set_defaults(func=cmd_serve)
 
-    v = sub.add_parser("validate", help="run validation tests A-E")
+    v = sub.add_parser("validate", help="run validation tests A-E (synthetic or --dataset)")
     v.add_argument("--out", default=str(DEFAULT_OUT))
+    v.add_argument("--dataset", help="measured validation on this data set, e.g. "
+                                     "istanbul-oct2026 (default: synthetic suite)")
+    v.add_argument("--data-dir", help="directory with the event files and preregistration "
+                                      "(default: the package data of the data set)")
+    v.add_argument("--network", help="network JSON (optionally .gz); default: the data set's")
     v.set_defaults(func=cmd_validate)
 
     b = sub.add_parser("decision-book", help="pre-compute the printed decision book")

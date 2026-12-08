@@ -123,6 +123,7 @@ pip install -e ".[dev]"
 resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 216 scenarios)
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
+resiroute validate --dataset istanbul-oct2026   # measured validation on the observed event
 resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals; nothing is approved
 resiroute export --approve-as "Name" --approve R0001 R0004   # publish only these (CAP/Waze/SMS)
