@@ -57,7 +57,16 @@ run pending the preregistration freeze), bilingual dashboard and WFEO submission
   (placeholders `{{operator}}`, `{{n}}`, `{{districts}}`), `outputs.cap_alert_id`,
   `outputs.cap_closed_links` and `outputs.sms_public_template`; the operator ticks approved
   closures and names the issuer, and the issue is written to the audit chain.
-- `resiroute export --approve R0001 R0004 ...` approves exactly the listed recommendations.
+- `resiroute export --approve R0001 R0004 ...` approves exactly the listed recommendations, and
+  only with `--run-fingerprint HEX`: the listing call prints `Run fingerprint: <12 hex>` and
+  approves nothing; a missing or mismatching fingerprint is refused with exit status 2.
+- `--audit-path FILE` for `serve` and `export`: the SHA-256 audit log is persisted as JSON Lines,
+  verified when it is loaded (a broken chain is refused with exit status 2) and recommendation ids
+  continue after the highest id in it. Without it the log stays in memory and `serve` says so.
+- `RESIROUTE_API_TOKEN`: when set, approve and reject require `Authorization: Bearer <token>`
+  (401 otherwise); `/api/health` reports `decisions_require_token`. Unset means demo mode.
+- Decision tab: a list of the closed and likely-closed links for keyboard and screen-reader users,
+  each opening the link's depth ladder.
 - Long-duration scenario libraries (`ScenarioLibrary(durations=(180, 360, 720, 1440))`).
 - `max_candidates` option for `plan_relocation`, `sensitivity_analysis` and `run_scenario`.
 - WFEO Challenge 4 submission: technical design, feasibility study with sourced costs and 5-year
@@ -80,7 +89,27 @@ run pending the preregistration freeze), bilingual dashboard and WFEO submission
   verified; the hypothesis moved from the top 5 % to the top 1 % of links.
 - Flooded points need a web-archive snapshot and a hand verification (`verified_by`).
 - `docs/VALIDATION.md` separates the measured Istanbul section from the synthetic replay.
-- The GitHub Pages build copies `i18n.js` and, when present, `demo/istanbul.js`.
+- The GitHub Pages build copies `i18n.js` and, when present, `demo/istanbul.js`. Pages deploys
+  only after CI passed on `main`; a manual run lints and tests first.
+- Public texts are marked as exercise material and name no agency: the public SMS starts with
+  "TATBIKAT - ResiRoute:" instead of "AFAD UYARI", the CAP sender is `resiroute-demo@example.org`
+  and every `senderName` is a generic directorate marked as an exercise example.
+- The team SMS names the vehicle class and both districts; queue titles, corridor lists and the
+  event panel show names instead of engine ids.
+- The decision book's SMS draft uses the public SMS wording (`public_alert_text`).
+- The synthetic map has no basemap and is credited "Road network: synthetic lattice (not real
+  streets)"; the Istanbul view credits Esri, OpenStreetMap (ODbL) and the Copernicus DEM. The
+  flood hazard is labelled "Flood (rainfall scenario)".
+- The dashboard loads `demo/istanbul.js` on first use of its tab and skips the `/api/health`
+  probe on known static hosts; MapLibre is loaded with Subresource Integrity hashes.
+- Corridor-priority closures screen candidates with an exact travel-time lower bound and evaluate
+  at most 200 on networks with more than 2,000 links (`max_candidates="auto"`); on the Istanbul
+  network the screen leaves 49 of 25,433 links (1.4 s, one measurement).
+- Run ids carry `~moves=N` when `max_moves` is not 3 and `~sensitivity` when sensitivity is on.
+- Approve/reject bodies are validated: operator 2–80 characters, note at most 1,000 (422).
+- Audit entry details are restricted to `str`, `list[str]` and integers within ±(2^53 − 1).
+- The decision book is served as a named download (`Content-Disposition`).
+- Ruff is pinned to 0.17.6 in the `dev` extra.
 
 ### Fixed
 
@@ -93,6 +122,16 @@ run pending the preregistration freeze), bilingual dashboard and WFEO submission
 - The synthetic validation text described the ranking as "median depth"; it is car `P_exceed`,
   then depth P90, then link id.
 - Event window times without a UTC offset are rejected.
+- CAP answers 409 and the SMS has no public text when the approved alert has no approved safety
+  closure; the static demo produces no public SMS then either (it offered "0 yol kapali").
+- A link without flood data that other hazards' evidence (e.g. a verified field report) already
+  closes is now closed, not likely closed; safety closures list closed links first and unknown
+  P(block) last.
+- Coverage sums use `math.fsum`, so results agree across Python 3.11–3.13.
+- A missing preregistered input file is an error in the measured validation, also with `--draft`.
+- CLI errors exit with status 2 on one line; unencodable console characters print as `?`.
+- The static-demo banner says that decisions are lost when the page is reloaded.
+- Depth-ladder thresholds are drawn at their depth, with the P90 label right of the gauge.
 
 ## [1.1.0] — 2026-12-06
 
