@@ -1,12 +1,16 @@
 import json
+import shutil
 from pathlib import Path
 
 import pytest
 
 from resiroute.network.demo import build_demo_network
 from resiroute.validation.measured import (
+    INPUT_FILES,
     canonical_json,
+    file_sha256,
     main,
+    network_fingerprint,
     preregistration_sha256,
     run_validation_measured,
     validate_preregistration,
@@ -23,7 +27,7 @@ CONTRACT_KEYS = {"labels", "A_model", "B_decision", "C_dem_correction", "D_sensi
                  "E_transfer", "baseline", "ci95", "recall_at_k", "recall_at_share",
                  "preregistration_sha256"}
 # Changing any fixture preregistration parameter must be a deliberate, visible change.
-FIXTURE_PREREG_SHA256 = "2d6e4a6dcd7f1fadc85a3a9e470148ee772b6ed62e1a8049a1877589432e4cdc"
+FIXTURE_PREREG_SHA256 = "49a59b8e41fced2122b036568fd76016ece2711cf8ac8869c9c11050f15d30fe"
 
 
 @pytest.fixture(scope="module")
@@ -118,13 +122,73 @@ def test_markdown(report):
     assert "B1 underpass + rain" in md and FIXTURE_PREREG_SHA256 in md
 
 
-def test_cli_runs_on_fixtures(tmp_path, capsys):
+def _net_file(tmp_path):
     net_path = tmp_path / "network.json"
     net_path.write_text(json.dumps(build_demo_network().to_dict()), encoding="utf-8")
+    return net_path
+
+
+def test_cli_draft_run_on_fixtures(tmp_path, capsys):
     argv = ["--dataset", "istanbul-oct2026-fixture", "--data-dir", str(FIX),
-            "--network", str(net_path), "--out", str(tmp_path)]
-    assert main(argv) == 0
+            "--network", str(_net_file(tmp_path)), "--out", str(tmp_path)]
+    # An unfrozen preregistration (empty hashes) is refused unless --draft is given.
+    assert main(argv) == 2
+    assert "not frozen" in capsys.readouterr().err
+    assert main([*argv, "--draft"]) == 0
     out = json.loads((tmp_path / "istanbul-oct2026-fixture.json").read_text(encoding="utf-8"))
     assert out["preregistration_sha256"] == FIXTURE_PREREG_SHA256
-    assert main([*argv[:1], "wrong-name", *argv[2:]]) == 2
-    assert "error:" in capsys.readouterr().err
+    assert out["labels"]["status"].startswith("DRAFT")
+    assert any(n.startswith("DRAFT:") for n in out["A_model"]["notes"])
+    assert main([*argv[:1], "wrong-name", *argv[2:], "--draft"]) == 2
+
+
+def _frozen_copy(tmp_path):
+    data = tmp_path / "data"
+    shutil.copytree(FIX, data)
+    prereg = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
+    prereg["network_sha256"] = network_fingerprint(build_demo_network())
+    prereg["inputs_sha256"] = {n: file_sha256(data / n) for n in INPUT_FILES}
+    (data / "preregistration.json").write_bytes(canonical_json(prereg))
+    return data
+
+
+def test_cli_frozen_run_and_tamper_detection(tmp_path, capsys):
+    data = _frozen_copy(tmp_path)
+    argv = ["--dataset", "istanbul-oct2026-fixture", "--data-dir", str(data),
+            "--network", str(_net_file(tmp_path)), "--out", str(tmp_path)]
+    assert main(argv) == 0
+    out = json.loads((tmp_path / "istanbul-oct2026-fixture.json").read_text(encoding="utf-8"))
+    assert out["labels"]["status"] == "frozen"
+    # Changing an input file after freezing is detected.
+    stations = data / "rain_stations.csv"
+    stations.write_text(stations.read_text(encoding="utf-8").replace("120.0", "121.0"),
+                        encoding="utf-8")
+    assert main(argv) == 2
+    assert "differs from the preregistered" in capsys.readouterr().err
+
+
+def test_network_fingerprint_detects_changes():
+    net = build_demo_network()
+    other = build_demo_network()
+    assert network_fingerprint(net) == network_fingerprint(other)
+    lid = next(iter(other.links))
+    other.links[lid].length_m += 1
+    assert network_fingerprint(net) != network_fingerprint(other)
+
+
+def test_hypothesis_and_extra_keys(report):
+    a = report.test_a
+    h = a["hypothesis"]
+    assert set(h) >= {"model", "baseline_value", "difference", "difference_ci95", "supported"}
+    assert h["supported"] == (h["model"] > h["baseline_value"])
+    lo, hi = h["difference_ci95"]
+    assert -1.0 <= lo <= hi <= 1.0
+    assert a["excluded_count"] == 1
+    assert sum(a["missed_by_reason"].values()) == len(a["missed"])
+
+
+def test_forecast_issued_after_cutoff_is_dropped(report):
+    b = report.test_b
+    assert b["forecast_issue_verified"] is True
+    assert b["forecast_issued_at"] == ["2026-10-13T00:00:00+00:00"]
+    assert any("issued after the cut-off" in n for n in report.test_a["notes"])

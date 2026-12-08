@@ -97,3 +97,22 @@ def baseline_underpass_rain_ranking(
         return (KIND_ORDER.get(h.kind, len(KIND_ORDER)), -zone_rain_mm.get(h.district, 0.0), lid)
 
     return sorted(ids, key=key)
+
+
+def paired_bootstrap_diff(
+    hit_a: Sequence[bool], hit_b: Sequence[bool], n_boot: int = 2000, seed: int = 2027,
+    level: float = 0.95,
+) -> tuple[float, float]:
+    """Percentile interval of recall(A) - recall(B), resampling the same points for both."""
+    a = np.asarray(hit_a, dtype=float)
+    b = np.asarray(hit_b, dtype=float)
+    if a.shape != b.shape:
+        raise ValueError("paired samples must have the same length")
+    if a.size == 0:
+        return (0.0, 0.0)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, a.size, size=(n_boot, a.size))
+    diffs = a[idx].mean(axis=1) - b[idx].mean(axis=1)
+    alpha = (1.0 - level) / 2.0
+    lo, hi = np.quantile(diffs, [alpha, 1.0 - alpha])
+    return (round(float(lo), 4), round(float(hi), 4))
