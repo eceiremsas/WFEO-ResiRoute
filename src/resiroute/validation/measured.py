@@ -95,8 +95,8 @@ DATASET = "istanbul-oct2026"
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = PACKAGE_DIR / "data" / "istanbul"
 # Source files whose behaviour determines the measured result; pinned by ``code_sha256``.
-CODE_FILES = ("validation/*.py", "flood/*.py", "engine/passability.py", "core/vehicles.py",
-              "core/status.py", "hazards/flood.py", "network/model.py")
+CODE_FILES = ("validation/*.py", "flood/*.py", "engine/*.py", "access/*.py", "core/vehicles.py",
+              "core/status.py", "hazards/base.py", "hazards/flood.py", "network/model.py")
 
 PREREG_REQUIRED = (
     "version", "dataset", "event_window", "forecast_cutoff", "network_sha256", "snap_radius_m",

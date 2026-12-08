@@ -30,7 +30,7 @@ newline); `main()` refuses a file that is not. `validate_preregistration` checks
 | `forecast_cutoff` | 2026-10-13T12:00Z | Test B may use only a forecast issued at or before this time (8 h before the window opens). |
 | `network_sha256` | `""` (draft) | SHA-256 of the loaded network's canonical JSON (`network_fingerprint`), independent of gzip or sharding. `main()` refuses a different network. |
 | `inputs_sha256` | `{}` (draft) | SHA-256 of `flooded_points.geojson`, `rain_stations.csv`, `rain_profile_hourly.csv`, `forecast_day1_hourly.csv` (and `rain_peak_measured.csv` if present). `main()` refuses a changed input file, and a hashed input that is missing, also with `--draft`. |
-| `code_sha256` | `""` (draft) | SHA-256 of the model and validation code (`code_fingerprint`: `validation/`, `flood/`, passability, vehicles, status, flood hazard and network model files, line endings normalised). `main()` refuses other code, so the frozen parameters cannot be paired with changed code. |
+| `code_sha256` | `""` (draft) | SHA-256 of the model and validation code (`code_fingerprint`: `validation/`, `flood/`, `engine/` and `access/` (coverage and relocation for tests B and D), vehicles, status, the hazard base and flood plug-in and the network model, line endings normalised). `main()` refuses other code, so the frozen parameters cannot be paired with changed code. |
 | `hypothesis_test` | B0, top 1 %, exact one-sided, α = 0.05 | Primary endpoint, machine-readable form of §7. |
 | `secondary_hypotheses` | B1, top 1 %, one-sided McNemar, α = 0.05 | Secondary endpoint (§7). |
 | `rainfall` | `fixed_share`, `peak_share` 0.38 | Peak 3 h depth = 0.38 × gauge total (§4). |
