@@ -424,6 +424,7 @@ function updateCapPreview(possible = true) {
   dl.hidden = !xml;
   pre.textContent = xml || "";
   if (xml) dl.href = window.ResiStatic.blobUrl(`${state.runId}|cap-composed`, xml, "application/xml");
+  else dl.removeAttribute("href");
 }
 
 function initCapCompose() {
@@ -434,9 +435,20 @@ function initCapCompose() {
     updateCapPreview();
   });
   $("cap-operator").addEventListener("input", (e) => { state.capOperator = e.target.value; updateCapPreview(); });
-  $("cap-download").addEventListener("click", () => {
-    window.ResiStatic.logCap(state.runId, [...state.capTicks], state.capOperator.trim());
-    loadAudit();
+  $("cap-download").removeAttribute("href");   // never navigate to "#" before a CAP exists
+  $("cap-download").addEventListener("click", (e) => {
+    const dl = e.currentTarget;
+    if (dl.hidden || !dl.getAttribute("href")) { e.preventDefault(); return; }
+    // The download is the issue: it is logged first, and refused if it cannot be logged.
+    try {
+      window.ResiStatic.logCap(state.runId, [...state.capTicks], state.capOperator.trim());
+    } catch (err) {
+      e.preventDefault();
+      toast(err.message, true);
+      updateCapPreview();
+      return;
+    }
+    loadAudit().catch((err) => toast(err.message, true));
   });
   $("outputs").addEventListener("click", (e) => {
     if (!e.target.closest("a[data-inpage]")) return;

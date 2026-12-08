@@ -14,6 +14,8 @@
 }
 
 * { box-sizing: border-box; }
+/* `hidden` always wins over component display rules (.button, grid, flex). */
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
   font-family: var(--font);
@@ -252,7 +254,6 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; }
 
 /* Tabs: five fit on two lines at most -------------------------------------- */
 .tabs button { min-height: 44px; line-height: 1.2; }
-.tabs button[hidden] { display: none; }
 .tab-title { font-size: 16px; margin: 0 0 10px; }
 
 /* CAP from approved items ------------------------------------------------- */
