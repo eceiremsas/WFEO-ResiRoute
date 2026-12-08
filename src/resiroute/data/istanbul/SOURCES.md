@@ -64,7 +64,28 @@ Gazete Oksijen's AKOM piece (row 3) was updated at 15:11 TRT = 12:11Z, after the
 
 ## Flooded points
 
-Filled by the respective package.
+**Inclusion rule** (preregistered): a drivable road location; flooding reported inside the event
+window; location determinable to 250 m or better; at least one source with a publication time.
+Excluded: metro stations, buildings and basements, squares, landslides, road collapses,
+neighbourhood-only reports and long streets whose flooded section is unknown. `reported_at` is the
+publication time of the earliest timestamped report (an upper bound on when flooding began).
+Coordinates are placed on the OSM object named in the note. Every row is checked by hand against its
+source by the technical lead before freezing (`verified_by`).
+
+| id | Source note |
+|---|---|
+| IST01 | Net Haber, 14 Oct 17:24 TRT: "Beşiktaş Zincirlikuyu'daki alt geçit suyla doldu", road closed both ways; AA 14 Oct reports a flooded underpass on Nispetiye Caddesi. OSM way 122154356 (Barbaros Kavşağı tunnel link). Zincirlikuyu also flooded on 27–28 Sep and 4 Nov; only 14 Oct reports are used. |
+| IST02 | AA: "Bahçelievler'de İncirli Köprüsü'nün altındaki yol suyla doldu" (time from the AA wire on Foreks, 14 Oct 20:47 TRT). OSM way 875501178 under D-100. |
+| IST03 | İHA via Net Haber, 14 Oct 12:15 TRT: underpass "Selçuklu Bulvarı üzerinde" filled with water; AA/Evrensel: Cebeci Mahallesi underpass. Only road underpass on Selçuklu Bulvarı in OSM: Mahmutbey Cad. under Eski Edirne Asfaltı (ways 397789954/5). |
+| IST04 | AA (Foreks copy 20:47 TRT): on Azerbaycan Caddesi, in front of a flooded shopping mall, vehicles were trapped in water. OSM way 1194307731, Ayazağa. |
+| IST05 | Gazete Oksijen timeline, 15 Oct 01:52 TRT: a person fell into floodwater on Dereboyu Caddesi, Ayazağa, and died; also AA and Evrensel. Between OSM ways 537275456 and 231050511. Weaker evidence of road flooding (pedestrian). |
+| IST06 | Evrensel live report, 14 Oct 21:11 TRT: "Selanik Bulvarı'nda sel sularında kalan midibüsün sürücüsü araçta mahsur kaldı"; Aydınlık places it in Mithatpaşa, Eyüpsultan (Kemerburgaz). Centroid of OSM ways 984938634, 1569117968, 1569117967. |
+| IST07 | DHA via Posta, 14 Oct 22:09 TRT: water on Şile Yolu, vehicles trapped "Nevzat Demir Tesisleri'nin önü". Nearest point on Şile Otoyolu (OSM ways 692815667/692815671). |
+
+Notable exclusions: Kağıthane–Piyalepaşa tunnel (closed after Kağıthane Deresi overflowed, but the
+flooded section of the 1.6 km tunnel is not reported); unnamed underpasses (Yenikapı, Samatya,
+Şirinevler, Sultanbeyli, Esenyurt, Başakşehir, Yakuplu, Haramidere); Göktürk/Kemerburgaz roads
+without a named section; M7 Alibeyköy and other metro stations.
 
 ## Rain gauges
 
