@@ -45,26 +45,33 @@ function toast(msg, isError = false) {
 }
 
 /* ---------------------------------------------------------------- map */
+// The synthetic lattice is drawn on a plain background: over a real basemap its straight
+// streets would cross the Bosphorus and read as a (wrong) map of Istanbul. Basemap tiles are
+// shown only in the measured Istanbul view, which runs on a real network.
+const BG_SYNTHETIC = "#e9edf0";
+const BG_BASEMAP = "#dfe6ea";
+
 function initMap() {
   state.map = new maplibregl.Map({
     container: "map",
     style: {
       version: 8,
       sources: {
-        osm: {
+        basemap: {
           type: "raster", tileSize: 256,
           tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
-          attribution: t("map.attribution"), maxzoom: 16,
+          maxzoom: 16,
         },
       },
       layers: [
-        { id: "bg", type: "background", paint: { "background-color": "#dfe6ea" } },
-        { id: "osm", type: "raster", source: "osm", paint: { "raster-opacity": 0.75 } },
+        { id: "bg", type: "background", paint: { "background-color": BG_SYNTHETIC } },
+        { id: "basemap", type: "raster", source: "basemap", layout: { visibility: "none" }, paint: { "raster-opacity": 0.75 } },
       ],
     },
-    center: [29.11, 41.07], zoom: 11.6, attributionControl: { compact: true },
+    center: [29.11, 41.07], zoom: 11.6, attributionControl: false,
   });
   state.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  applyAttribution();
   state.mapReady = new Promise((resolve) => state.map.on("load", resolve));
   state.mapReady.then(() => {
     const m = state.map;
@@ -118,6 +125,19 @@ function initMap() {
   });
 }
 const empty = () => ({ type: "FeatureCollection", features: [] });
+
+/* Attribution for what the current view shows, rebuilt on every view or language change. */
+function attributionFor(view) {
+  if (view !== "istanbul") return [esc(t("map.attribution.synthetic"))];
+  return ["Basemap © Esri"];
+}
+function applyAttribution() {
+  const m = state.map;
+  if (!m) return;
+  if (state.attribution) m.removeControl(state.attribution);
+  state.attribution = new maplibregl.AttributionControl({ compact: true, customAttribution: attributionFor(state.view) });
+  m.addControl(state.attribution, "bottom-right");
+}
 
 async function setSource(id, data) {
   await state.mapReady;
@@ -607,9 +627,12 @@ function setView(view) {
   if (state.view === view) return;
   state.view = view;
   document.body.dataset.view = view;
+  applyAttribution();
   const m = state.map;
   if (!m || !m.getLayer("links")) return;
   const ist = view === "istanbul";
+  m.setLayoutProperty("basemap", "visibility", ist ? "visible" : "none");
+  m.setPaintProperty("bg", "background-color", ist ? BG_BASEMAP : BG_SYNTHETIC);
   for (const id of DEMO_LAYERS) m.setLayoutProperty(id, "visibility", ist ? "none" : "visible");
   for (const id of IST_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", ist ? "visible" : "none");
   if (istPopupRef && !ist) istPopupRef.remove();
@@ -751,6 +774,7 @@ function initLanguage() {
     if (validationData || current === "validation") jobs.push(loadValidation());
     if (walletData || current === "wallet") jobs.push(loadWallet());
     if (state.istanbul) renderIstanbul();
+    applyAttribution();
     Promise.all(jobs).catch((e) => toast(e.message, true));
     if (state.backend === "static") $("static-banner").querySelector("[data-runs]").textContent = window.ResiStatic.runCount();
   });
