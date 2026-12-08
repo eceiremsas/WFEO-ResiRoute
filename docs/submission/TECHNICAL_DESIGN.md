@@ -111,7 +111,7 @@ floods, including a flooded underpass, as an acute shock
 **A road network does not close for everyone at once. It closes by vehicle class.** The same depth
 of standing water is passable for one vehicle and not for another:
 
-| Vehicle class | Still-water limit | Source (as cited in the proposal, §5) |
+| Vehicle class | Still-water limit | Source (as recorded in `core/vehicles.py`) |
 |---|---|---|
 | Ambulance, 2x4 panel van | 0.20 m, at most 10 km/h | Ford Transit owner's manual |
 | Passenger car (< 1,250 kg) | 0.30 m | Australian Rainfall and Runoff (ARR), Project 10 |
@@ -120,7 +120,7 @@ of standing water is passable for one vehicle and not for another:
 | Fire / high-water vehicle | 0.76 m | High-water vehicle standards |
 
 So a road can be open to a civilian SUV and closed to an ambulance. Consumer navigation and the
-disaster tools we reviewed (proposal §9) apply one threshold per road or none. When an emergency
+disaster tools we reviewed (§6.1) apply one threshold per road or none. When an emergency
 service plans with a one-threshold map, it will either send a panel-van ambulance into water it
 cannot wade, or it will give up roads that its 4x4 and fire vehicles could still use.
 
@@ -179,13 +179,14 @@ already holds or can get free (FEASIBILITY §3.2).
 
 **Inclusion in the design.** The access metric weights facilities by the vulnerability of the
 people who depend on them: dialysis 5, care home 4, maternity 3, school 3, population cell
-`1 + share aged 65+` (`access/coverage.py`; proposal §6.1). Public alerts are produced in four
+`1 + share aged 65+` (`network/model.py`, `FACILITY_WEIGHTS`; `access/coverage.py`). Public alerts are produced in four
 languages (`dissemination/i18n.py`). The SMS module transliterates Turkish letters so that a full
 160-character GSM-7 segment works on basic phones (`dissemination/sms.py`).
 
 ## 3. Architecture
 
-Four layers (proposal §2; [ARCHITECTURE.md](../ARCHITECTURE.md)). Figure 1 shows the event-time
+Four layers: hazard plug-ins, a shared engine, human decision and distribution
+([ARCHITECTURE.md](../ARCHITECTURE.md)). Figure 1 shows the event-time
 pipeline with the module that implements each step; the text diagram below it is the same
 architecture for readers of the PDF, where the figure may not render.
 
@@ -330,7 +331,7 @@ This section gives the engineering content and the reasons behind each choice.
 
 **Why scenarios instead of a live rainfall-runoff model?** Free satellite rainfall (EUMETSAT H SAF
 H60B/H90, about 4–5 km, 15–30 min) can underestimate short convective bursts, and no free satellite
-sees water inside an underpass (proposal §3; DATA_AND_LIMITATIONS §5). We therefore use satellite
+sees water inside an underpass (DATA_AND_LIMITATIONS, "Known limits"). We therefore use satellite
 rainfall to **select** a pre-computed scenario, not to supply millimetres. Uncertainty is carried
 as probability.
 
@@ -346,7 +347,8 @@ as probability.
 * **Torrent streets** (steep, next to watercourses): Manning sheet flow, `n = 0.02`, `W = 7 m`,
   giving depth and velocity so that the flowing-water criteria `d·v` apply.
 * **DEM correction:** a 30 m DEM cannot resolve an underpass (Copernicus GLO-30 absolute vertical
-  error up to 4 m, proposal §4.2). Underpass geometry comes from OSM tags (`tunnel=*`, `layer<0`);
+  error "< 4m (90% linear error)",
+  [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)). Underpass geometry comes from OSM tags (`tunnel=*`, `layer<0`);
   bridges are burned in so that they do not act as false dams (`network/osm.py`).
 * **Uncertainty** (`flood/montecarlo.py`): per link and draw, `CN × U(0.92, 1.08)`, drainage
   `× U(0.5, 1.2)` (0 for pumped links under pump failure), storage area `× U(0.8, 1.2)`; N = 400.
@@ -426,7 +428,7 @@ ShakeMap with indicative fragility curves), time-decaying field reports and post
 (METHODOLOGY §6). Parsers exist for NASA FIRMS CSV and AFAD event JSON. These plug-ins run on
 **synthetic** inputs only; their parameters are indicative.
 
-### 4.7 Demand side: Green + Resilience credits (proposal §8)
+### 4.7 Demand side: Green + Resilience credits (future work)
 
 A transit-wallet module (`wallet/`) rewards public transport every day and staying off the road
 during an approved alert, based on paid fare-card taps compared with the card holder's own 4-week
@@ -620,7 +622,7 @@ map. We will report that result as it is.
 * Thresholds: the 2x4 ambulance threshold rests on one manufacturer's manual. Turkey's ambulance
   fleet mix was not found, so the conservative value is used.
 * IDF coefficients, drainage capacities, pump inventory, fragility curves and the congestion factor
-  are illustrative until calibrated (DATA_AND_LIMITATIONS §6).
+  are illustrative until calibrated (DATA_AND_LIMITATIONS, "Parameters requiring calibration").
 * The fill-and-spill model has no published accuracy for underpasses. Measuring it is the purpose
   of test A.
 * Free radar satellites cannot see water in dense urban areas or inside underpasses.
@@ -639,9 +641,10 @@ footage or voices: every screen recording comes from the working prototype.
 ## References (accessed 2026-12-08 unless stated)
 
 * WFEO Hackathon 2027, Challenge 4: <https://worldengineeringday.net/hackathon/2027-challenge-4/>
-* ARR Project 10, Stage 2 report: <https://arr.ga.gov.au/__data/assets/pdf_file/0018/40572/ARR_Project_10_Stage2_Report_Final.pdf> (as cited in the proposal)
-* Ford Transit 2015 owner's manual, water wading: <https://www.manualsdir.com/manuals/601992/ford-2015-transit-v1.html?page=177> (as cited in the proposal)
-* Pregnolato M. et al. (2017), depth-disruption function: <https://research-information.bris.ac.uk/ws/files/191868409/Full_text_PDF_final_published_version_.pdf> (as cited in the proposal)
+* ARR Project 10, Stage 2 report: <https://arr.ga.gov.au/__data/assets/pdf_file/0018/40572/ARR_Project_10_Stage2_Report_Final.pdf>
+* Ford Transit 2015 owner's manual, water wading: <https://www.manualsdir.com/manuals/601992/ford-2015-transit-v1.html?page=177>
+* Ambulance 4x4 (Mercedes Sprinter 4x4 documentation) and fire / high-water vehicle values: as recorded in `core/vehicles.py`; no public URL recorded, to be confirmed with 112 and İBB İtfaiye in pilot phase 1
+* Pregnolato M. et al. (2017), depth-disruption function: <https://research-information.bris.ac.uk/ws/files/191868409/Full_text_PDF_final_published_version_.pdf>
 * Nemhauser G. L., Wolsey L. A., Fisher M. L. (1978), "An analysis of approximations for maximizing submodular set functions—I", *Mathematical Programming* 14, 265–294.
 * OASIS CAP 1.2: <https://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2.html>
 * Waze CIFS: <https://developers.google.com/waze/data-feed/road-closure-information>
