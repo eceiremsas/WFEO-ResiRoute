@@ -6,6 +6,20 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- The server's SMS output returns `public_blocked: true` and `public_blocked_reason` when the
+  public alert is approved but none of its safety closures is, instead of silently omitting the
+  public text.
+- The offline dashboard's public SMS names only the districts of approved safety closures
+  (snapshot key `outputs.sms_districts`, template placeholders `{{districts}}` and `{{n}}`),
+  shortened with "vd." to stay within 160 GSM-7 characters; older snapshots still work.
+
+### Fixed
+
+- The printed decision book no longer prints a public SMS draft ("0 yol kapali") for a scenario
+  without safety closures; it states that no public SMS is produced.
+
 ## [1.2.0] — 2026-12-10
 
 Draft. Measured validation on the Istanbul flood of 13–15 October 2026 (protocol ready, scoring
