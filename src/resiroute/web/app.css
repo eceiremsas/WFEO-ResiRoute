@@ -238,6 +238,8 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; }
   html, body { height: auto; }
   .layout { display: flex; flex-direction: column; }
   .map-wrap { order: -1; height: 70vh; min-height: 420px; }
+  .panel { order: 0; }       /* the decisions come before the scenario controls */
+  .controls { order: 1; }
   .controls, .panel { border: 0; overflow: visible; }
   .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 28px; }
   .tabs { position: static; }
