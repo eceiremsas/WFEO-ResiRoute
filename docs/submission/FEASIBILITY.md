@@ -74,6 +74,53 @@ pgRouting profiles per vehicle class, which take their weights from `vehicle_gra
 | P4 | No unapproved output can leave the system (security test by İBB IT) |
 | P5 | Operators rate the recommendations useful in a structured debrief after each event |
 
+### 2.4 Stakeholders and users
+
+**Status of contacts: no partner has been contacted yet.** Nothing below reports a conversation,
+an endorsement or a quote. The roles follow from public mandates and from what each output needs.
+
+| Group | Who | Role in ResiRoute |
+|---|---|---|
+| Decides | İBB / AKOM management | Whether to run the pilot and, at month 12, whether to continue (§2.2, phase 5) |
+| Decides | AFAD İstanbul / İstanbul Valiliği | Whether CAP output is ever used, and through which official channel |
+| Decides | İSKİ, İBB Transport Department, MGM | Whether to share inventories and IDF values |
+| Operates | AKOM duty operators | Read recommendations, approve or reject them with their name |
+| Operates | ResiRoute team, İBB IT | Calibration, hosting, maintenance (§2.1, §4) |
+| Uses outputs | 112 dispatch (İl Sağlık Müdürlüğü), İBB İtfaiye, field crews | Vehicle-class routes, team moves, SMS |
+| Uses outputs | Drivers (through Waze for Cities), bus operator İETT | Approved closures; bus-line status (suspended / disrupted) |
+| Affected | Residents who depend on critical facilities | Weighted in the coverage metric (`network/model.py`, `access/coverage.py`): dialysis centres 5, care homes 4, maternity units 3, schools 3, population cells 1 + share aged 65+ |
+| Affected | Arabic and Persian speakers; people with basic phones | Public alert templates in four languages; GSM-7 SMS |
+
+**User journey (illustrative, shadow mode).** The persona is a composite, not a real person, and the
+times are an example of how the system would be used, not a record of what happened.
+
+1. **13 October, afternoon.** The day-ahead forecast selects a high scenario. The duty operator
+   prints the decision-book pages for that scenario and its neighbours, in case power or the
+   network fails overnight.
+2. **14 October, evening.** Rain intensifies over the Asian side. The observation is flagged as
+   uncertain, so ResiRoute steps up one return period. The *Decision* tab shows that 2x4 panel-van
+   ambulances lose 8-minute access to two dialysis centres and a care home, while 4x4 ambulances
+   and fire vehicles still reach them.
+3. **Night of 14–15 October.** The operator reads three proposed ambulance moves, each with the
+   coverage it adds, approves two with her name and rejects one with a note ("staging point
+   occupied by the fire brigade"). The approval queue proposes closing two underpasses to civil
+   traffic; she approves them. Each decision enters the audit chain.
+4. **In a live deployment** (after the pilot decision, not during it) the approved closures would
+   reach Waze for Cities as CIFS, crews would receive SMS, and the CAP draft would go to the alert
+   authority, which decides whether to send it. **In the shadow pilot nothing leaves the system**:
+   the recommendations are stored next to AKOM's actual decisions for the debrief (P5).
+5. **After the event.** The event is preregistered and scored against AKOM's incident log (P3);
+   recalibration happens only between events (§4).
+
+**Planned outreach (not yet started).**
+
+| Organisation | What we will ask | Why |
+|---|---|---|
+| İBB AKOM | A 30-minute walkthrough of the online demo with a duty-shift lead; whether the approval workflow matches their shift practice; interest in a shadow pilot | They are the intended operators and the pilot host |
+| İSKİ | Which underpass, drain and pump attributes exist and could be shared under a protocol | Replaces the class defaults that limit the measured test (§5, first risk) |
+| İstanbul İl Sağlık Müdürlüğü / 112 | Ambulance fleet mix, wading guidance, station and staging points | Replaces the conservative 2x4 threshold and the synthetic teams |
+| A university hydrology group in Istanbul | Review of the scenario library, IDF calibration with MGM data, co-supervision of the recalibration | Independent technical review; the team's academic adviser role in §2.1 |
+
 ## 3. Costs
 
 ### 3.1 Unit prices used
