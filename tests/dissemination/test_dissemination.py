@@ -167,3 +167,32 @@ def test_public_sms_keeps_count_and_advice_with_many_districts(ctx):
     template = public_sms_template(big)
     assert "{{n}} yol kapali" in template
     assert gsm7_length(template.replace("{{n}}", "100")) <= 160
+
+
+def test_public_texts_are_marked_as_an_exercise_and_name_no_agency(ctx):
+    """A demonstrator must not impersonate an authority (e.g. AFAD) in public texts."""
+    import dataclasses
+
+    from resiroute.dissemination.sms import public_alert_text, public_sms_template
+
+    net, _, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    if alert.status.value == "proposed":
+        reg.approve(alert.rec_id, "operator-1")
+    for text in (public_alert_text(alert), public_sms_template(alert)):
+        assert text.startswith("TATBIKAT - ResiRoute: ")
+        assert "AFAD" not in text and text == to_gsm7(text)
+    long = dataclasses.replace(alert, payload={**alert.payload, "closed_links": ["x"] * 999,
+                                               "districts": [f"Ilce{i:02d}" for i in range(30)]})
+    assert gsm7_length(public_alert_text(long)) <= 160
+
+    xml = build_cap_alert(alert, net, EVENT_TIME)
+    assert "AFAD" not in xml and "afad" not in xml
+    root = ET.fromstring(xml.split("?>", 1)[1])
+    ns = {"cap": CAP_NS}
+    assert root.findtext("cap:sender", namespaces=ns) == "resiroute-demo@example.org"
+    assert root.findtext("cap:status", namespaces=ns) == "Exercise"
+    names = [i.findtext("cap:senderName", namespaces=ns) for i in root.findall("cap:info", ns)]
+    assert names[0] == "İl Afet ve Acil Durum Müdürlüğü (tatbikat, örnek)"
+    assert names[1] == "Provincial Disaster and Emergency Directorate (exercise, example)"
+    assert all(n.endswith(")") for n in names)

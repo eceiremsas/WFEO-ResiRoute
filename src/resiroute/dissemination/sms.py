@@ -12,6 +12,9 @@ import dataclasses
 from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
 
 SMS_LIMIT = 160
+#: Public texts are exercise material from a demonstrator, never an agency's alert: they
+#: carry an exercise marker and the tool's own name, not the name of a real authority.
+PUBLIC_PREFIX = "TATBIKAT - ResiRoute:"
 
 GSM7_BASIC = set(
     "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
@@ -60,7 +63,7 @@ def public_alert_text(alert: Recommendation) -> str:
     def render(shown: list[str], more: bool) -> str:
         districts = ", ".join(shown) + (" vd." if more else "") if shown else "ilceniz"
         return to_gsm7(" ".join((
-            f"AFAD UYARI: {districts} bolgesinde sel. {n} yol kapali. Yolculugu erteleyin, "
+            f"{PUBLIC_PREFIX} {districts} bolgesinde sel. {n} yol kapali. Yolculugu erteleyin, "
             f"metro kullanin, alt gecide girmeyin. Acil: 112").split()))
 
     # Drop trailing districts ("vd." = and others) rather than cutting the closure count or
