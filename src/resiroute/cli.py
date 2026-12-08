@@ -6,7 +6,8 @@
                                    (--dataset NAME: measured validation on observed event data)
     resiroute decision-book        pre-compute the printed decision book (PDF)
     resiroute export               write CAP / Waze / GeoJSON / SMS for explicitly approved
-                                   recommendations (--approve-as NAME --approve R0001 ...)
+                                   recommendations: list them first, then
+                                   --approve-as NAME --run-fingerprint HEX --approve R0001 ...
 """
 
 from __future__ import annotations
@@ -132,22 +133,36 @@ def cmd_export(args) -> int:
               "(--approve-as NAME).", file=sys.stderr)
         return 2
     requested = list(dict.fromkeys(args.approve or []))
-    # A listing that approves nothing reads --audit-path but does not extend it, so the
-    # ids it prints are the ids the approving call will see.
-    svc = _service(args, write_audit=bool(requested))
+    if requested and not args.run_fingerprint:
+        print("Refusing to approve: recommendation ids are positional and change with the "
+              "inputs and options. Run export without --approve, check the listing, and pass "
+              "the printed fingerprint with --run-fingerprint HEX.", file=sys.stderr)
+        return 2
+    # The audit file (--audit-path) is extended only once the approvals below have passed
+    # every check, so a refused or listing-only call leaves it, and the ids, unchanged.
+    svc = _service(args, write_audit=False)
     sel = svc.live_selection()
     run = svc.run(args.scenario or sel["selected"], ("flood", "field_reports"))
     rid = run.scenario_meta["run_id"]
     recs = svc.recommendations(rid)
     known = {r.rec_id for r in recs}
+    fingerprint = svc.fingerprint(rid)
     unknown = [r for r in requested if r not in known]
     if unknown:
         print(f"Refusing to export: unknown recommendation id(s) {', '.join(unknown)} for run "
               f"{rid}. Run without --approve to list the proposals.", file=sys.stderr)
         return 2
+    if requested and args.run_fingerprint.strip().lower() != fingerprint:
+        print(f"Refusing to approve: run fingerprint is {fingerprint}, not "
+              f"{args.run_fingerprint.strip()}. The recommendations differ from the listing "
+              "(other inputs, --samples or --scenario); list them again and re-check the ids.",
+              file=sys.stderr)
+        return 2
     # No bulk approval: only the listed recommendations are approved, one audit entry each.
     for rec_id in requested:
         svc.register.approve(rec_id, args.approve_as, "approved via CLI export")
+    if requested:
+        svc.register.audit.save()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -183,8 +198,11 @@ def cmd_export(args) -> int:
         print(f"Proposed recommendations for {rid}:")
         for r in recs:
             print(f"  {r.rec_id}  {r.kind.value:<18} {r.title_en}")
+        print(f"Run fingerprint: {fingerprint}  (approve with --run-fingerprint {fingerprint} "
+              "--approve REC_ID ...)")
     else:
-        print(f"Approved by '{args.approve_as.strip()}': {', '.join(requested)}")
+        print(f"Approved by '{args.approve_as.strip()}': {', '.join(requested)} "
+              f"(run fingerprint {fingerprint})")
     channels = ", ".join(written) or "no CAP/Waze output"
     print(f"Exported {rid} to {out} ({channels}; audit.json, sms.json, layers)")
     return 0
@@ -237,9 +255,12 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--approve", nargs="+", metavar="REC_ID", default=[],
                    help="recommendation ids to approve (e.g. R0001 R0004); nothing is approved "
                         "without this option")
+    e.add_argument("--run-fingerprint", metavar="HEX",
+                   help="fingerprint printed by the listing; required with --approve, and the "
+                        "export is refused if the recomputed recommendations differ")
     e.add_argument("--scenario")
-    e.add_argument("--audit-path", help=AUDIT_PATH_HELP + " (a listing without --approve "
-                                                          "reads it but does not write it)")
+    e.add_argument("--audit-path", help=AUDIT_PATH_HELP + " (written only when approvals "
+                                                          "succeed)")
     e.add_argument("--out", default=str(DEFAULT_OUT / "export"))
     e.set_defaults(func=cmd_export)
 

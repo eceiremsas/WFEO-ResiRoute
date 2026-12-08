@@ -112,3 +112,22 @@ def test_reopening_candidates(net, flood, heavy):
     result = assess_passability(net, [flood, obs], NOW, vehicles=["car"])
     cands = reopening_candidates(net, result)
     assert {c["link_id"] for c in cands} == set(closed)
+
+
+def test_run_fingerprint_tracks_ids_kinds_and_payloads():
+    from resiroute.decision import run_fingerprint
+
+    def recs(payload_b):
+        reg = DecisionRegister()
+        a = reg.propose(RecommendationKind.PUBLIC_ALERT, "a", "a", "", {"x": 1}, "S")
+        b = reg.propose(RecommendationKind.CIVIL_CLOSURE, "b", "b", "", payload_b, "S")
+        return [a, b]
+
+    fp = run_fingerprint(recs({"link_id": "L1"}))
+    assert len(fp) == 12 and int(fp, 16) >= 0
+    assert run_fingerprint(recs({"link_id": "L1"})) == fp          # deterministic
+    assert run_fingerprint(list(reversed(recs({"link_id": "L1"})))) == fp  # order-free input
+    assert run_fingerprint(recs({"link_id": "L2"})) != fp
+    swapped = recs({"link_id": "L1"})
+    swapped[0].kind = RecommendationKind.EMERGENCY_CORRIDOR
+    assert run_fingerprint(swapped) != fp

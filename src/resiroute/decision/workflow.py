@@ -7,7 +7,9 @@ audit log. Dissemination channels accept only approved decisions.
 
 from __future__ import annotations
 
+import hashlib
 import itertools
+import json
 import re
 import threading
 from dataclasses import dataclass, field
@@ -144,6 +146,21 @@ class DecisionRegister:
     def approved(self, kind: RecommendationKind | None = None) -> list[Recommendation]:
         return [r for r in self.all() if r.status is DecisionStatus.APPROVED
                 and (kind is None or r.kind is kind)]
+
+
+def run_fingerprint(recs: list[Recommendation]) -> str:
+    """Short SHA-256 fingerprint of a set of recommendations (12 hex characters).
+
+    Hashes the canonical JSON of ``[id, kind, payload]`` in id order. Recommendation ids are
+    positional, so the same id can name a different recommendation when the inputs or the
+    options change (e.g. ``--samples``); a decision taken on a listing is applied only when
+    the fingerprint of the recomputed set still matches the one the operator saw.
+    """
+    ordered = sorted(recs, key=lambda r: (len(r.rec_id), r.rec_id))
+    canonical = json.dumps([[r.rec_id, r.kind.value, r.payload] for r in ordered],
+                           sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+                           default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:12]
 
 
 def require_approved(recs: list[Recommendation]) -> list[Recommendation]:

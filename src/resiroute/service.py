@@ -12,7 +12,12 @@ from pathlib import Path
 
 from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.audit import AuditLog
-from resiroute.decision.workflow import DecisionRegister, Recommendation, RecommendationKind
+from resiroute.decision.workflow import (
+    DecisionRegister,
+    Recommendation,
+    RecommendationKind,
+    run_fingerprint,
+)
 from resiroute.demo_data import (
     DEMO_SURGE,
     EVENT_TIME,
@@ -177,6 +182,10 @@ class ResiRouteService:
             return self.register.all()
         ids = set(self.run_recs.get(run_id, []))
         return [r for r in self.register.all() if r.rec_id in ids]
+
+    def fingerprint(self, run_id: str) -> str:
+        """Fingerprint of the run's recommendations (see :func:`run_fingerprint`)."""
+        return run_fingerprint(self.recommendations(run_id))
 
     # ------------------------------------------------------------------ outputs
     def _approved(self, run_id: str, kind: RecommendationKind) -> list[Recommendation]:

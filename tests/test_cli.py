@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from resiroute.cli import build_parser, main
@@ -25,6 +26,10 @@ def test_export_requires_operator(capsys, tmp_path):
     assert not any(tmp_path.iterdir())
 
 
+def _fingerprint(out: str) -> str:
+    return re.search(r"Run fingerprint: ([0-9a-f]{12})", out).group(1)
+
+
 def _recs(path):
     return {r["id"]: r for r in json.loads((path / "recommendations.json").read_text("utf-8"))}
 
@@ -35,6 +40,7 @@ def test_export_without_approve_approves_nothing(capsys, tmp_path):
     captured = capsys.readouterr()
     assert "Nothing approved" in captured.err
     assert "R0001" in captured.out                      # proposals are listed for the operator
+    assert _fingerprint(captured.out)
     assert all(r["status"] == "proposed" for r in _recs(tmp_path).values())
     for name in ("alert.cap.xml", "waze-cifs.json", "waze-cifs.xml"):
         assert not (tmp_path / name).exists()
@@ -46,13 +52,37 @@ def test_export_without_approve_approves_nothing(capsys, tmp_path):
 
 def test_export_rejects_unknown_ids(capsys, tmp_path):
     assert main(["--samples", "40", "export", "--approve-as", "Op", "--approve", "R9999",
-                 "--out", str(tmp_path)]) == 2
+                 "--run-fingerprint", "0" * 12, "--out", str(tmp_path)]) == 2
     assert "R9999" in capsys.readouterr().err
 
 
-def test_export_publishes_only_explicitly_approved_items(tmp_path):
+def test_export_approval_requires_the_listed_fingerprint(capsys, tmp_path):
+    assert main(["--samples", "40", "export", "--approve-as", "Op", "--approve", "R0001",
+                 "--out", str(tmp_path / "x")]) == 2
+    assert "--run-fingerprint" in capsys.readouterr().err
+    assert not (tmp_path / "x").exists()
+
+    # Ids are positional: listed at 40 samples, the same id can name another item at 60.
+    assert main(["--samples", "40", "export", "--approve-as", "Op",
+                 "--out", str(tmp_path / "list")]) == 0
+    fp = _fingerprint(capsys.readouterr().out)
+    listed = _recs(tmp_path / "list")
+    alert = next(r for r in listed.values() if r["kind"] == "public_alert")
+    assert main(["--samples", "60", "export", "--approve-as", "Op", "--approve", alert["id"],
+                 "--run-fingerprint", fp, "--out", str(tmp_path / "other")]) == 2
+    err = capsys.readouterr().err
+    assert "fingerprint" in err and fp in err
+    assert not (tmp_path / "other").exists()
+
+    assert main(["--samples", "40", "export", "--approve-as", "Op", "--approve", alert["id"],
+                 "--run-fingerprint", fp.upper(), "--out", str(tmp_path / "same")]) == 0
+    assert _recs(tmp_path / "same")[alert["id"]]["status"] == "approved"
+
+
+def test_export_publishes_only_explicitly_approved_items(capsys, tmp_path):
     probe = tmp_path / "probe"
     assert main(["--samples", "40", "export", "--approve-as", "Op", "--out", str(probe)]) == 0
+    fp = _fingerprint(capsys.readouterr().out)
     recs = _recs(probe)
     alert = next(r for r in recs.values() if r["kind"] == "public_alert")
     closures = [r for r in recs.values() if r["kind"] == "civil_closure"
@@ -62,7 +92,7 @@ def test_export_publishes_only_explicitly_approved_items(tmp_path):
 
     out = tmp_path / "out"
     assert main(["--samples", "40", "export", "--approve-as", "Test Operatör", "--approve",
-                 *chosen, "--out", str(out)]) == 0
+                 *chosen, "--run-fingerprint", fp, "--out", str(out)]) == 0
     statuses = {k: r["status"] for k, r in _recs(out).items()}
     assert {k for k, v in statuses.items() if v == "approved"} == set(chosen)
     for name in ("alert.cap.xml", "waze-cifs.json", "sms.json", "facilities.geojson",
@@ -146,8 +176,9 @@ def test_export_audit_path_persists_and_listing_keeps_ids(capsys, tmp_path):
     assert not log.exists()                             # a listing does not write the log
     listed = _recs(tmp_path / "a")
     alert = next(r for r in listed.values() if r["kind"] == "public_alert")
-    capsys.readouterr()
-    assert main([*base, "--approve", alert["id"], "--out", str(tmp_path / "b")]) == 0
+    fp = _fingerprint(capsys.readouterr().out)
+    assert main([*base, "--approve", alert["id"], "--run-fingerprint", fp,
+                 "--out", str(tmp_path / "b")]) == 0
     assert _recs(tmp_path / "b")[alert["id"]]["kind"] == "public_alert"
     entries = AuditLog(log).entries
     assert entries[-1].action == "approve" and entries[-1].subject == alert["id"]

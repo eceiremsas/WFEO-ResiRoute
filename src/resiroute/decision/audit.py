@@ -49,8 +49,8 @@ class AuditLog:
     def __init__(self, path: str | Path | None = None, write: bool = True) -> None:
         """Open the log, loading and verifying ``path`` if it exists.
 
-        With ``write=False`` an existing file is read but new entries stay in memory (used
-        for previews that approve nothing). Raises :class:`AuditChainError` when the file
+        With ``write=False`` an existing file is read but new entries stay in memory until
+        :meth:`save` (the CLI export writes nothing unless its approvals pass). Raises :class:`AuditChainError` when the file
         cannot be parsed or its chain does not verify, so a tampered log is never extended.
         """
         self.path = Path(path) if path else None
@@ -69,6 +69,7 @@ class AuditLog:
             if broken is not None:
                 raise AuditChainError(
                     f"audit log {self.path}: hash chain broken at entry {broken}")
+        self._saved = len(self._entries)
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -92,11 +93,23 @@ class AuditLog:
             h = AuditEntry.compute_hash(seq, ts, actor, action, subject, details, prev)
             entry = AuditEntry(seq, ts, actor, action, subject, details, prev, h)
             self._entries.append(entry)
-            if self.path and self.write:
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                with self.path.open("a", encoding="utf-8") as fh:
-                    fh.write(json.dumps(asdict(entry), ensure_ascii=False, default=str) + "\n")
+            if self.write:
+                self._flush()
         return entry
+
+    def save(self) -> None:
+        """Append every entry not yet in the file (for a log opened with ``write=False``)."""
+        with self._lock:
+            self._flush()
+
+    def _flush(self) -> None:
+        if not self.path or self._saved == len(self._entries):
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a", encoding="utf-8") as fh:
+            for entry in self._entries[self._saved:]:
+                fh.write(json.dumps(asdict(entry), ensure_ascii=False, default=str) + "\n")
+        self._saved = len(self._entries)
 
     def verify(self) -> int | None:
         """Return ``None`` if the chain is intact, else the sequence of the first broken entry."""

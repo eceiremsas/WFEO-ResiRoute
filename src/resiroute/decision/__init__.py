@@ -14,6 +14,7 @@ from resiroute.decision.workflow import (
     Recommendation,
     RecommendationKind,
     require_approved,
+    run_fingerprint,
 )
 
 __all__ = [
@@ -29,5 +30,6 @@ __all__ = [
     "emergency_corridors",
     "reopening_candidates",
     "require_approved",
+    "run_fingerprint",
     "safety_closures",
 ]
