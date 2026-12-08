@@ -54,12 +54,22 @@ def public_alert_text(alert: Recommendation) -> str:
     """Public SMS text without the approval check (draft for a client that applies it)."""
     if alert.kind is not RecommendationKind.PUBLIC_ALERT:
         raise ValueError("public SMS requires a public-alert recommendation")
-    districts = ", ".join(alert.payload.get("districts", [])) or "ilceniz"
+    names = list(alert.payload.get("districts", []))
     n = len(alert.payload.get("closed_links", []))
-    return fit(
-        f"AFAD UYARI: {districts} bolgesinde sel. {n} yol kapali. Yolculugu erteleyin, "
-        f"metro kullanin, alt gecide girmeyin. Acil: 112"
-    )
+
+    def render(shown: list[str], more: bool) -> str:
+        districts = ", ".join(shown) + (" vd." if more else "") if shown else "ilceniz"
+        return to_gsm7(" ".join((
+            f"AFAD UYARI: {districts} bolgesinde sel. {n} yol kapali. Yolculugu erteleyin, "
+            f"metro kullanin, alt gecide girmeyin. Acil: 112").split()))
+
+    # Drop trailing districts ("vd." = and others) rather than cutting the closure count or
+    # the safety advice off the end of the message.
+    for k in range(len(names), 0, -1):
+        text = render(names[:k], k < len(names))
+        if gsm7_length(text) <= SMS_LIMIT:
+            return text
+    return fit(render([], False))
 
 
 def public_sms_template(alert: Recommendation) -> str:
@@ -70,7 +80,10 @@ def public_sms_template(alert: Recommendation) -> str:
     """
     # Rendered with a three-digit count so that any filled-in count still fits the SMS limit.
     draft = dataclasses.replace(alert, payload={**alert.payload, "closed_links": [""] * 100})
-    return public_alert_text(draft).replace(" 100 yol kapali", " {{n}} yol kapali", 1)
+    template = public_alert_text(draft).replace(" 100 yol kapali", " {{n}} yol kapali", 1)
+    if "{{n}}" not in template:
+        raise ValueError("public SMS template lost its {{n}} placeholder")
+    return template
 
 
 def team_move_sms(move: Recommendation) -> str:
