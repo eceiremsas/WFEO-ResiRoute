@@ -74,7 +74,10 @@ def safety_closures(network: RoadNetwork, passability: PassabilityResult) -> lis
             "depth_p50_m": round(st.depth_p50_m, 3),
             "drivers": st.drivers,
         })
-    return sorted(out, key=lambda x: (-(x["p_block"] or 0.0), x["link_id"]))
+    # Closed before likely closed; within a status by P(block), unknown P (no flood data) last.
+    return sorted(out, key=lambda x: (x["status"] != LinkStatus.CLOSED.value,
+                                      x["p_block"] is None, -(x["p_block"] or 0.0),
+                                      x["link_id"]))
 
 
 def civil_congestion(network: RoadNetwork, passability: PassabilityResult) -> dict[str, float]:
