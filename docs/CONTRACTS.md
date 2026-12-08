@@ -147,7 +147,13 @@ cannot run (for example C without a DEM) reports `{"status": "not_run_<reason>"}
 resiroute export --approve-as NAME                             # list; prints "Run fingerprint: <12 hex>"
 resiroute export --approve-as NAME --run-fingerprint HEX --approve R0001 R0004 ...   # no bulk approval
 resiroute validate --dataset istanbul-oct2026                  # calls measured.main
+resiroute serve --audit-path FILE                              # also export: persist the audit log
 ```
+
+Errors that the user can fix (unknown scenario id, missing operator, missing or mismatching run
+fingerprint, unknown recommendation id, broken audit chain) are one line on stderr and exit
+status 2; nothing is approved or written then. Console output replaces characters the console
+cannot encode with `?`; files are always written as UTF-8.
 
 ## C10 — Static demo
 

@@ -373,7 +373,8 @@ card taps and is outside the scope of the pilot in the feasibility study.**
 JSON Lines log. Each entry stores the SHA-256 of the previous entry, so editing or deleting any
 entry breaks the chain. `AuditLog.verify()` returns the first broken index. The chain is checked on
 every read, both in Python and in the browser version; a Node test checks that a chain written in
-Python verifies in JavaScript.
+Python verifies in JavaScript. The server keeps the log in memory unless it is started with
+`--audit-path FILE`; a persisted log is verified when it is loaded and a broken one is refused.
 
 *Limit.* A hash chain shows tampering. It does not stop someone who controls the whole file from
 rewriting all of it. For operations, the head hash will be anchored outside the system, for

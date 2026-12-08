@@ -139,6 +139,15 @@ ids are positional and change with the inputs and options (`--samples`, `--scena
 second call must repeat the fingerprint: if it is missing or the recomputed recommendations no
 longer match it, nothing is approved and the command exits with status 2.
 
+`serve` and `export` keep the SHA-256 audit log in memory unless `--audit-path FILE` is given
+(for example `resiroute serve --audit-path audit.jsonl`): the file is verified when it is loaded,
+extended with every decision, and refused if its chain is broken; recommendation ids continue
+after the highest id in it. Set `RESIROUTE_API_TOKEN` before `resiroute serve` to require
+`Authorization: Bearer <token>` on approve and reject; without it the server runs in demo mode
+and says so ([docs/API.md](docs/API.md), [SECURITY.md](SECURITY.md)). Command-line errors (an
+unknown scenario, a refused approval, a broken audit chain) print one line on stderr and exit
+with status 2; characters the console cannot encode are printed as `?`, files are always UTF-8.
+
 Opening `src/resiroute/web/index.html` directly from disk also works: the dashboard switches to
 the bundled snapshot when no server answers. The interface is in Turkish and English: add
 `#lang=en` or `#lang=tr` to the address, or use the TR/EN switch in the top bar.
