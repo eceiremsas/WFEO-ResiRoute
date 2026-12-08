@@ -283,6 +283,7 @@ body[data-view="istanbul"] .ladder { display: none; }
 .label-measured { background: #14324a; color: #fff; }
 .label-simulated { background: #1f6fa8; color: #fff; }
 .label-synthetic, .label-estimate { background: #e0a100; color: #14324a; }
+.label-reported { background: #5b3f8c; color: #fff; }
 .vtable th[scope="row"] { font-weight: 500; }
 .ist-points button, .linkish {
   display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; padding: 6px 4px;

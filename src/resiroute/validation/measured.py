@@ -233,9 +233,14 @@ class MeasuredValidationReport:
 
 
 # --------------------------------------------------------------------------------- ranking
-def _rank(network: RoadNetwork, scenario: FloodScenario, rain: Mapping[str, float],
-          dem_corrected: bool, prereg: Mapping) -> list[str]:
-    """Same rule as ``suite.rank_and_score``: P(exceed) desc, depth p90 desc, link id."""
+def ranked_probabilities(network: RoadNetwork, scenario: FloodScenario,
+                         rain: Mapping[str, float], dem_corrected: bool, prereg: Mapping
+                         ) -> list[tuple[str, float]]:
+    """Modelled links in rank order with P(ranking vehicle cannot pass).
+
+    Rule as ``suite.rank_and_score``: P(exceed) desc, depth p90 desc, link id. The dashboard uses
+    this same function, so the map and the report cannot disagree.
+    """
     mc = prereg["monte_carlo"]
     sim = simulate_depths(network.hydro_links(), scenario, n_samples=mc["n_samples"],
                           seed=mc["seed"], dem_corrected=dem_corrected,
@@ -243,7 +248,21 @@ def _rank(network: RoadNetwork, scenario: FloodScenario, rain: Mapping[str, floa
     p = sim.exceedance(get_vehicle(prereg["ranking_vehicle"]))
     d90 = np.quantile(sim.depth_m, 0.9, axis=1) if sim.link_ids else np.zeros(0)
     order = sorted(range(len(sim.link_ids)), key=lambda i: (-p[i], -d90[i], sim.link_ids[i]))
-    return [sim.link_ids[i] for i in order]
+    return [(sim.link_ids[i], float(p[i])) for i in order]
+
+
+def _rank(network: RoadNetwork, scenario: FloodScenario, rain: Mapping[str, float],
+          dem_corrected: bool, prereg: Mapping) -> list[str]:
+    return [lid for lid, _ in ranked_probabilities(network, scenario, rain, dem_corrected, prereg)]
+
+
+def model_inputs(network: RoadNetwork, rain: Sequence[RainStation],
+                  profile: Sequence[HourlyRain], prereg: Mapping
+                  ) -> tuple[RoadNetwork, FloodScenario, dict[str, float]]:
+    """Zoned network, scenario and zone peak rainfall exactly as test A uses them."""
+    zoned = thiessen_zones(network, rain)
+    peak = peak_rainfall_by_zone(rain, profile, int(prereg["peak_hours"]))
+    return zoned, _scenario(prereg), dict(peak.peak_mm)
 
 
 def _scores(ranked: Sequence[str], candidates: Mapping[str, Sequence[str]], prereg: Mapping

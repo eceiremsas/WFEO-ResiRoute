@@ -163,10 +163,14 @@ def test_cli_writes_istanbul_js_from_fixture_data(tmp_path, prereg):
     net = tmp_path / "network.json"
     net.write_text(json.dumps(build_demo_network().to_dict()), encoding="utf-8")
     out = tmp_path / "web"
-    assert main(["--dataset", prereg["dataset"], "--data-dir", str(data), "--network", str(net),
-                 "--out", str(out), "--top-n", "30"]) == 0
+    argv = ["--dataset", prereg["dataset"], "--data-dir", str(data), "--network", str(net),
+            "--out", str(out), "--top-n", "30"]
+    assert main(argv) == 2  # unfrozen preregistration is refused without --draft
+    assert main([*argv, "--draft"]) == 0
     d = _payload_of((out / "istanbul.js").read_text(encoding="utf-8"))
     assert d["dataset"] == prereg["dataset"]
     assert main(["--dataset", "other", "--data-dir", str(data), "--network", str(net),
-                 "--out", str(out)]) == 2
+                 "--out", str(out), "--draft"]) == 2
+    flooded_layer = d["layers"]["flooded_points"]
+    assert flooded_layer == "reported"
 
