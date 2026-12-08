@@ -13,7 +13,9 @@ where available, the Copernicus GLO-30 digital surface model. Outputs, written t
 Study area: lon 28.50-29.45, lat 40.80-41.32, restricted to the districts of Istanbul province.
 Roads: OSM ``highway`` motorway, trunk, primary, secondary, tertiary and their ``_link`` roads, plus
 every drivable way of any class tagged ``tunnel=yes|building_passage``, ``covered=yes`` or with a
-negative ``layer`` (underpasses), so that every inventoried underpass is present.
+negative ``layer`` (underpasses), so that every inventoried underpass is present. Building passages
+and links of road tunnels longer than 300 m keep their geometry but are ordinary (street) links, not
+the pumped-underpass hydrology class.
 
 Independence rule: the network is derived from OSM and the DEM only. This script never reads the
 flooded-point list or any flood report.
@@ -115,6 +117,8 @@ TORRENT = {"catchment_m2": 45000.0, "cn": 80.0, "drain_capacity_m3s": 0.05,
 STREET = dict(DEFAULT_STREET, pumped=False)
 BRIDGE_DAM_DRAIN_M3S = 0.08
 DEFAULT_SLOPE = 0.01
+# Long road tunnels (ventilated, with their own drainage) are not pumped urban underpasses.
+LONG_TUNNEL_M = 300.0
 SAG_DIP_M = 1.5
 SAG_MIN_LENGTH_M = 60.0
 TORRENT_MIN_SLOPE = 0.04
@@ -466,6 +470,45 @@ def is_underpass(tags: dict) -> bool:
             or layer_of(tags) < 0)
 
 
+def long_tunnel_ways(ways: dict, nodes: dict, min_length_m: float = LONG_TUNNEL_M) -> set[int]:
+    """Ids of kept ``tunnel=yes`` ways in a tunnel longer than ``min_length_m``.
+
+    A tunnel is a chain of ``tunnel=yes`` ways joined at shared nodes (OSM splits tunnels at
+    lane or tag changes); its length is the sum of the way lengths (nodes outside the data
+    ignored). Separate carriageways share no node and are measured separately.
+    """
+    tunnel = sorted(w for w, way in ways.items()
+                    if way["tags"].get("tunnel") == "yes" and keep_way(way["tags"]))
+    parent = {w: w for w in tunnel}
+
+    def find(w: int) -> int:
+        while parent[w] != w:
+            parent[w] = parent[parent[w]]
+            w = parent[w]
+        return w
+
+    first_way: dict[int, int] = {}
+    for w in tunnel:
+        for nid in ways[w]["nodes"]:
+            if nid in first_way:
+                a, b = find(first_way[nid]), find(w)
+                if a != b:
+                    parent[max(a, b)] = min(a, b)
+            else:
+                first_way[nid] = w
+    length: dict[int, float] = defaultdict(float)
+    for w in tunnel:
+        pts = [nodes[n] for n in ways[w]["nodes"] if n in nodes]
+        length[find(w)] += polyline_length(pts)
+    return {w for w in tunnel if length[find(w)] > min_length_m}
+
+
+def is_hydro_underpass(tags: dict, way_id: int, long_tunnels: set[int]) -> bool:
+    """Underpass hydrology class: an underpass tag, but no building passage or long tunnel."""
+    return (is_underpass(tags) and tags.get("tunnel") != "building_passage"
+            and way_id not in long_tunnels)
+
+
 def keep_way(tags: dict) -> bool:
     hw = tags.get("highway", "")
     if tags.get("area") == "yes":
@@ -563,6 +606,8 @@ def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool) -> tuple[R
                 or is_underpass(v["tags"])}
     segments = split_ways(ways, nodes_xy)
     log(f"{len(segments)} raw segments from {len(ways)} ways")
+    long_tunnels = long_tunnel_ways(ways, nodes_xy)
+    log(f"{len(long_tunnels)} ways in tunnels longer than {LONG_TUNNEL_M:.0f} m")
 
     districts = Districts(osm["admin"], osm["istanbul_ids"])
     centroid_grid = PointGrid(districts.centroids(), cell=0.05)
@@ -695,7 +740,11 @@ def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool) -> tuple[R
         district = seg["district"]
         slope = round(lk["slope"], 4)
         structure = lk["structure"]
-        if is_underpass(tags):
+        if is_underpass(tags) and not is_hydro_underpass(tags, seg["way"], long_tunnels):
+            reason = ("building_passage" if tags.get("tunnel") == "building_passage"
+                      else "long_tunnel")
+            stats[f"underpass_tag_excluded_{reason}_links"] += 1
+        if is_hydro_underpass(tags, seg["way"], long_tunnels):
             hydro = HydroLink(lid, district, "underpass", slope=slope, inventory_geometry=True,
                               **UNDERPASS)
         elif structure == "road" and dem is not None and (
@@ -876,8 +925,15 @@ def assumptions(dem: bool) -> list[dict]:
                   "the node); outside every district polygon: nearest district centroid "
                   "(counted in fallback_counts); links inside non-Istanbul districts dropped"},
         {"attribute": "hydro kind underpass", "provenance": "measured",
-         "value": "OSM tags tunnel=yes|building_passage, covered=yes or layer<0; "
-                  "inventory_geometry=True"},
+         "value": "OSM tags tunnel=yes, covered=yes or layer<0; inventory_geometry=True; "
+                  "excluding tunnel=building_passage and links of road tunnels longer than "
+                  f"{LONG_TUNNEL_M:.0f} m (chains of tunnel=yes ways joined at shared nodes)"},
+        {"attribute": "long tunnels and building passages", "provenance": "assumption",
+         "value": f"road tunnels longer than {LONG_TUNNEL_M:.0f} m and tunnel=building_passage "
+                  "are not pumped underpasses (long tunnels have their own ventilation and "
+                  "drainage; building passages are covered street sections): kept as ordinary "
+                  "links (structure tunnel, hydro kind street, no sag/torrent); rule fixed "
+                  "before any validation run; counts in fallback_counts"},
         {"attribute": "underpass attributes", "provenance": "assumption",
          "value": json.dumps(UNDERPASS, sort_keys=True) + " (osm.py DEFAULT_UNDERPASS; "
                   "all underpasses pumped)"},
