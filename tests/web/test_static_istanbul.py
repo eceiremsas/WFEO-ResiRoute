@@ -86,6 +86,10 @@ def test_payload_schema(case):
             assert p["reason"] and p["reason_tr"] and p["reason_code"]
     assert {g["id"] for g in d["gauges"]} == {"FX-USK", "FX-BYK", "FX-CKM"}
     assert all(g["peak_mm"] is not None and g["total_mm"] > 0 for g in d["gauges"])
+    # Every gauge says which peak rule produced its peak; the layer label follows the rules.
+    assert {g["peak_rule"] for g in d["gauges"]} == {"profile", "profile_median"}
+    assert d["layers"]["peak_share"] == "simulated"
+    assert {g["zone"] for g in d["gauges"]} == {"FX-USK", "FX-BYK", "FX-CKM"}
     cuts = {(r["cut"], r["value"]) for r in d["recall"]["rows"]}
     assert cuts == {("k", "20"), ("k", "50"), ("k", "100"), ("share", "0.01"), ("share", "0.05")}
     assert all(r["b0"] is not None and r["b1"] is not None for r in d["recall"]["rows"])
