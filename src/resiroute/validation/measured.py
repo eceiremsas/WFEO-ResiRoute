@@ -510,8 +510,13 @@ class MeasuredValidationReport:
                       + ", ".join(f"top {float(key):.0%} {v['recall']:.0%} (B1 "
                                   f"{nl['B1_underpass_rain']['recall_at_share'][key]['recall']:.0%})"
                                   for key, v in nl["recall_at_share"].items()) + "."]
-        lines += ["", "### Sensitivity (secondary)", "", "| Run | recall@k0 |", "|---|---|"]
-        lines += [f"| {name} | {r['recall_at_k0']:.0%} |" for name, r in a["sensitivity"].items()]
+        share_h = a.get("recall_by_kind", {}).get("cutoffs", {}).get("share")
+        head = f"recall in top {share_h:.0%}" if share_h is not None else "recall at share"
+        lines += ["", "### Sensitivity (secondary)", "", f"| Run | recall@k0 | {head} |",
+                  "|---|---|---|"]
+        lines += [f"| {name} | {r['recall_at_k0']:.0%} | "
+                  f"{r['recall_at_share']:.0%} |" if "recall_at_share" in r else
+                  f"| {name} | {r['recall_at_k0']:.0%} | - |" for name, r in a["sensitivity"].items()]
         lines += ["", "## B. Decision: forecast plan vs hindcast-model plan (model consistency)", "",
                   f"> {TEST_B_FRAMING[0]}.", ""]
         if b.get("status") == "ok":
@@ -880,31 +885,37 @@ def run_validation_measured(
     recall_by_kind = {"cutoffs": {"k0": k0, "share": ht["share"], "k_share": k_h},
                       "kinds": by_kind}
 
+    def sens_row(ranked: Sequence[str]) -> dict:
+        # With few points recall@k0 is mostly 0; the hypothesis share is the informative cut.
+        return {"recall_at_k0": recall_at_k(ranked, candidates, k0),
+                "recall_at_share": recall_at_k(ranked, candidates, k_h)}
+
     sensitivity = {}
     sens = prereg["sensitivity"]
     for drainage in sens.get("drainage", []):
         r = _rank(zoned, _scenario(prereg, drainage=drainage), zone_rain, True, prereg)
-        sensitivity[f"drainage={drainage}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
+        sensitivity[f"drainage={drainage}"] = sens_row(r)
     for soil in sens.get("soil", []):
         r = _rank(zoned, _scenario(prereg, soil=soil), zone_rain, True, prereg)
-        sensitivity[f"soil={soil}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
+        sensitivity[f"soil={soil}"] = sens_row(r)
     for share in sens.get("fixed_peak_share", []):
         fixed = peak_rainfall_by_zone(rain, profile, hours, fixed_share=share)
         r = _rank(zoned, scenario, zone_rainfall(fixed.peak_mm, zones), True, prereg)
-        sensitivity[f"peak_share={share}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
+        sensitivity[f"peak_share={share}"] = sens_row(r)
     # The peak rules not chosen as primary stay in the sensitivity list.
     other_rules = [r for r in ("profile", "measured") if r != rain_cfg["peak_rule"]
                    and (r != "measured" or peak_measured)]
     for rule in other_rules:
         alt = zone_peaks(prereg, rain, profile, peak_measured, rule=rule)
         r = _rank(zoned, scenario, zone_rainfall(alt.peak_mm, zones), True, prereg)
-        sensitivity[f"peak_rule={rule}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
+        sensitivity[f"peak_rule={rule}"] = sens_row(r)
     for zoning in sens.get("zoning", []):  # validated: "district_mean"
         r = _rank(district_mean_zones(network, rain), scenario,
                   district_rainfall(peak.peak_mm, rain), True, prereg)
-        sensitivity[f"zoning={zoning}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
+        sensitivity[f"zoning={zoning}"] = sens_row(r)
     for run in sensitivity.values():
-        run["recall_at_k0"] = round(run["recall_at_k0"], 4)
+        for key in run:
+            run[key] = round(run[key], 4)
 
     zone_of = {m: zid for zid, members in zones.items() for m in members}
     report.test_a = {

@@ -572,3 +572,12 @@ def test_exact_test_against_b0_and_secondary_hypothesis(prereg, inputs):
 def test_secondary_and_exact_rules_are_validated(prereg, extra, message):
     with pytest.raises(SchemaError, match=message):
         validate_preregistration({**prereg, **extra})
+
+
+def test_sensitivity_reports_the_hypothesis_share(report):
+    a = report.test_a
+    assert a["sensitivity"]
+    for run in a["sensitivity"].values():
+        assert set(run) == {"recall_at_k0", "recall_at_share"}
+        assert 0.0 <= run["recall_at_share"] <= 1.0
+    assert "recall in top 1%" in report.to_markdown()
