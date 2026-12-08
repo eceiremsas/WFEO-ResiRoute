@@ -3,19 +3,25 @@ import json
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+from resiroute.core.vehicles import get_vehicle
+from resiroute.flood.montecarlo import FloodSimulation
 from resiroute.network.demo import build_demo_network
 from resiroute.validation.measured import (
     INPUT_FILES,
+    apply_flow_floor,
     canonical_json,
     check_frozen,
     code_files,
     code_fingerprint,
     file_sha256,
     main,
+    model_inputs,
     network_fingerprint,
     preregistration_sha256,
+    ranked_probabilities,
     run_validation_measured,
     snap_radii,
     validate_preregistration,
@@ -414,3 +420,51 @@ def test_preregistered_input_files_must_exist(tmp_path):
 
 def test_report_records_the_code_fingerprint(report):
     assert report.labels["code_sha256"] == code_fingerprint()
+
+
+def test_test_b_is_framed_as_model_consistency(report):
+    b = report.test_b
+    assert b["framing"].startswith("forecast plan vs hindcast-model plan (model consistency)")
+    assert "not observed road closures" in b["framing"] and b["framing_tr"]
+    assert report.labels["test_b"] == b["framing"]
+    md = report.to_markdown()
+    assert "hindcast-model plan" in md and "observed passability" not in md
+
+
+@pytest.mark.parametrize("passability, message", [
+    ({"flow_hazard_floor_m": -0.1}, "non-negative"),
+    ({"flow_hazard_floor_m": "0.1"}, "non-negative"),
+    ({"floor": 0.1}, "unknown passability field"),
+])
+def test_passability_block_is_validated(prereg, passability, message):
+    with pytest.raises(SchemaError, match=message):
+        validate_preregistration({**prereg, "passability": passability})
+    validate_preregistration({**prereg, "passability": {"flow_hazard_floor_m": None}})
+
+
+def test_flow_floor_treats_thin_flowing_water_as_still():
+    depth = np.array([[0.05, 0.05, 0.2]])
+    velocity = np.array([[7.0, 0.0, 2.0]])
+    sim = FloodSimulation("s", ["t"], depth, velocity)
+    car = get_vehicle("car")
+    # 0.05 m x 7 m/s exceeds the car's 0.30 m2/s; 0.2 m flowing exceeds 0.10 m.
+    assert sim.exceedance(car)[0] == pytest.approx(2 / 3)
+    assert apply_flow_floor(sim, None) is sim
+    floored = apply_flow_floor(sim, 0.1)
+    assert floored.exceedance(car)[0] == pytest.approx(1 / 3)
+    assert floored.depth_m is sim.depth_m and sim.velocity_ms[0, 0] == 7.0
+
+
+def test_flow_floor_only_lowers_the_ranking_probabilities(prereg, inputs):
+    flooded, rain, profile, forecast = inputs
+    # The whole event total in three hours: enough runoff for flowing water on the torrents.
+    base = _fast(prereg, rainfall={"peak_rule": "fixed_share", "peak_share": 1.0})
+    floored = {**base, "passability": {"flow_hazard_floor_m": 0.25}}
+    net = build_demo_network()
+    p0 = dict(ranked_probabilities(*model_inputs(net, rain, profile, base), True, base))
+    p1 = dict(ranked_probabilities(*model_inputs(net, rain, profile, floored), True, floored))
+    assert all(p1[lid] <= p0[lid] + 1e-12 for lid in p0)
+    lowered = [lid for lid in p0 if p1[lid] < p0[lid]]
+    assert lowered and all(net.links[lid].hydro.kind == "torrent" for lid in lowered)
+    r = run_validation_measured(net, flooded, rain, profile, forecast, floored)
+    assert r.labels["flow_hazard_floor_m"] == 0.25 and r.test_b["status"] == "ok"

@@ -5,8 +5,9 @@ Runs validation tests A-E of the proposal with observed data instead of the synt
 * **A. Model** — rank modelled links by the probability that a car cannot pass, under the measured
   peak rainfall of each gauge zone; score the ranking against the reported flooded points with
   recall@k, recall in the top share of links, a bootstrap interval and two baselines.
-* **B. Decision** — plan team relocation using only the day-ahead forecast; evaluate the plan on the
-  passability observed during the event.
+* **B. Decision** (forecast plan vs hindcast-model plan, a model-consistency check) — plan team
+  relocation using only the day-ahead forecast; evaluate the plan on the passability the model
+  computes from the gauge peaks (not on observed road closures).
 * **C. DEM correction** — test A without the OSM tunnel/bridge correction (needs a DEM-derived
   network; otherwise ``not_run_no_dem``).
 * **D. Sensitivity** — stability of the relocation recommendation on observed passability.
@@ -23,6 +24,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import gzip
 import hashlib
 import json
@@ -46,9 +48,10 @@ from resiroute.access.coverage import (
 from resiroute.access.relocation import plan_relocation, sensitivity_analysis
 from resiroute.core.vehicles import get_vehicle
 from resiroute.engine.passability import assess_passability
-from resiroute.flood.montecarlo import simulate_depths
+from resiroute.flood.montecarlo import FloodSimulation, simulate_depths
 from resiroute.flood.rainfall import RETURN_PERIODS_YEARS, design_depth_mm
 from resiroute.flood.scenarios import UNIFORM, FloodScenario
+from resiroute.hazards.base import HazardAssessment
 from resiroute.hazards.flood import FloodPlugin
 from resiroute.network.model import RoadNetwork
 from resiroute.validation.metrics import (
@@ -102,6 +105,13 @@ RAINFALL_KEYS = ("peak_rule", "peak_share", "measured_fallback")
 HYPOTHESIS_RULES = ("strictly_greater", "mcnemar_one_sided")
 SNAP_RULES = ("fixed", "point_precision")
 SNAP_KEYS = ("radius_rule", "min_radius_m", "max_radius_m")
+PASSABILITY_KEYS = ("flow_hazard_floor_m",)
+TEST_B_FRAMING = (
+    "forecast plan vs hindcast-model plan (model consistency): the reference passability is the "
+    "model driven by the gauge peaks, not observed road closures",
+    "tahmin planı ile geriye dönük model planı (model tutarlılığı): referans geçilebilirlik "
+    "istasyon zirve yağışlarıyla çalışan modeldir, gözlenmiş yol kapanmaları değildir",
+)
 
 REASONS = {
     **MISS_REASONS,
@@ -162,6 +172,7 @@ def validate_preregistration(prereg: Mapping) -> None:
     _window(prereg)
     _validate_rainfall(prereg)
     _validate_snap(prereg)
+    _validate_passability(prereg)
     code = prereg.get("code_sha256", "")
     if not isinstance(code, str) or (code and len(code) != 64):
         raise SchemaError("preregistration: code_sha256 must be empty or a 64-character SHA-256 "
@@ -263,6 +274,55 @@ def _peak_label(prereg: Mapping, lang: int) -> str:
     cfg = rainfall_settings(prereg)
     fallback = _PEAK_TEXT[cfg["measured_fallback"]][lang].format(share=cfg["peak_share"])
     return _PEAK_TEXT[cfg["peak_rule"]][lang].format(share=cfg["peak_share"], fallback=fallback)
+
+
+def flow_hazard_floor(prereg: Mapping) -> float | None:
+    """``passability.flow_hazard_floor_m`` (``None``: absent, every flowing depth counts)."""
+    return (prereg.get("passability") or {}).get("flow_hazard_floor_m")
+
+
+def _validate_passability(prereg: Mapping) -> None:
+    block = prereg.get("passability", {})
+    if not isinstance(block, Mapping):
+        raise SchemaError("preregistration: passability must be an object")
+    extra = sorted(set(block) - set(PASSABILITY_KEYS))
+    if extra:
+        raise SchemaError(f"preregistration: unknown passability field(s) {', '.join(extra)}; "
+                          f"allowed: {', '.join(PASSABILITY_KEYS)}")
+    floor = flow_hazard_floor(prereg)
+    if floor is not None and not (_is_number(floor) and floor >= 0):
+        raise SchemaError("preregistration: passability.flow_hazard_floor_m must be null or a "
+                          f"non-negative number, got {floor!r}")
+
+
+def apply_flow_floor(sim: FloodSimulation, floor_m: float | None) -> FloodSimulation:
+    """Treat flowing water shallower than ``floor_m`` as not flowing (measured validation only).
+
+    Vehicle limits for flowing water start at 0.10 m (car), so a thin sheet of runoff on a steep
+    street closes it. With a floor, samples below it are judged against the still-water limit.
+    ``None`` returns ``sim`` unchanged; the core vehicle limits are not modified.
+    """
+    if floor_m is None:
+        return sim
+    velocity = np.where(sim.depth_m < floor_m, 0.0, sim.velocity_ms)
+    return FloodSimulation(sim.scenario_id, sim.link_ids, sim.depth_m, velocity,
+                           sim.dem_corrected)
+
+
+class _FlooredFloodPlugin(FloodPlugin):
+    """:class:`FloodPlugin` whose sample goes through :func:`apply_flow_floor`."""
+
+    def __init__(self, *args, flow_floor_m: float | None = None, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.flow_floor_m = flow_floor_m
+
+    def assess(self, network: RoadNetwork, now: datetime) -> HazardAssessment:
+        out = super().assess(network, now)
+        if self.flow_floor_m is None or out.flood is None:
+            return out
+        notes = [*out.notes, f"Flowing water below {self.flow_floor_m} m treated as still water."]
+        return dataclasses.replace(out, flood=apply_flow_floor(out.flood, self.flow_floor_m),
+                                   notes=notes)
 
 
 def snap_settings(prereg: Mapping) -> dict:
@@ -419,11 +479,12 @@ class MeasuredValidationReport:
                                   for key, v in nl["recall_at_share"].items()) + "."]
         lines += ["", "### Sensitivity (secondary)", "", "| Run | recall@k0 |", "|---|---|"]
         lines += [f"| {name} | {r['recall_at_k0']:.0%} |" for name, r in a["sensitivity"].items()]
-        lines += ["", "## B. Decision (forecast only)", ""]
+        lines += ["", "## B. Decision: forecast plan vs hindcast-model plan (model consistency)", "",
+                  f"> {TEST_B_FRAMING[0]}.", ""]
         if b.get("status") == "ok":
             lines += [f"- Forecast scenario: `{b['forecast_scenario']}`",
                       f"- Moves: {', '.join(b['moves']) or 'none'}",
-                      f"- Coverage on observed passability: {b['coverage_without_moves']:.1%} → "
+                      f"- Coverage on hindcast-model passability: {b['coverage_without_moves']:.1%} → "
                       f"{b['coverage_with_moves']:.1%} ({b['protected_coverage']:+.1%})"]
         else:
             lines.append(f"- {b.get('status')}")
@@ -458,6 +519,7 @@ def ranked_probabilities(network: RoadNetwork, scenario: FloodScenario,
     sim = simulate_depths(network.hydro_links(), scenario, n_samples=mc["n_samples"],
                           seed=mc["seed"], dem_corrected=dem_corrected,
                           rainfall_override_mm=dict(rain))
+    sim = apply_flow_floor(sim, flow_hazard_floor(prereg))
     p = sim.exceedance(get_vehicle(prereg["ranking_vehicle"]))
     d90 = np.quantile(sim.depth_m, 0.9, axis=1) if sim.link_ids else np.zeros(0)
     order = sorted(range(len(sim.link_ids)), key=lambda i: (-p[i], -d90[i], sim.link_ids[i]))
@@ -546,6 +608,9 @@ def run_validation_measured(
                        "noktalar resmî açıklama ve haberlerden; "
                        f"yol ağı {network.provenance.value}; ekipler sentetik",
             "peak_rule": rain_cfg["peak_rule"],
+            "flow_hazard_floor_m": flow_hazard_floor(prereg),
+            "test_b": TEST_B_FRAMING[0],
+            "test_b_tr": TEST_B_FRAMING[1],
             "code_sha256": code_fingerprint(),
             "network": network.provenance.value,
             "event_window": prereg["event_window"],
@@ -770,10 +835,12 @@ def run_validation_measured(
     reloc = prereg["relocation"]
     service = reloc["service"]
     now = end
-    obs_flood = FloodPlugin(scenario, now - timedelta(minutes=10),
-                            n_samples=prereg["monte_carlo"]["n_samples"],
-                            seed=prereg["monte_carlo"]["seed"],
-                            rainfall_override_mm=peak.peak_mm).assess(zoned, now)
+    floor = flow_hazard_floor(prereg)
+    obs_flood = _FlooredFloodPlugin(scenario, now - timedelta(minutes=10),
+                                    n_samples=prereg["monte_carlo"]["n_samples"],
+                                    seed=prereg["monte_carlo"]["seed"],
+                                    rainfall_override_mm=peak.peak_mm,
+                                    flow_floor_m=floor).assess(zoned, now)
     obs_pass = assess_passability(zoned, [obs_flood], now)
     has_teams = any(t.service == service for t in zoned.teams.values())
 
@@ -798,10 +865,11 @@ def run_validation_measured(
             stepped[sid] = mm * design_depth_mm(_step_up(t), duration) / design_depth_mm(t, duration)
         t_sel = _step_up(max(t_zone.values()))
         fc_scenario = _scenario(prereg, return_period_years=t_sel)
-        fc_flood = FloodPlugin(fc_scenario, now - timedelta(minutes=10),
-                               n_samples=prereg["monte_carlo"]["n_samples"],
-                               seed=prereg["monte_carlo"]["seed"],
-                               rainfall_override_mm=stepped).assess(zoned, now)
+        fc_flood = _FlooredFloodPlugin(fc_scenario, now - timedelta(minutes=10),
+                                       n_samples=prereg["monte_carlo"]["n_samples"],
+                                       seed=prereg["monte_carlo"]["seed"],
+                                       rainfall_override_mm=stepped,
+                                       flow_floor_m=floor).assess(zoned, now)
         fc_pass = assess_passability(zoned, [fc_flood], now)
         plan = plan_relocation(zoned, fc_pass, service, max_moves=reloc["max_moves"])
 
@@ -816,6 +884,9 @@ def run_validation_measured(
             threshold)
         report.test_b = {
             "status": "ok",
+            "framing": TEST_B_FRAMING[0],
+            "framing_tr": TEST_B_FRAMING[1],
+            "reference_passability": "hindcast model (gauge peak rainfall), not observed closures",
             "label": (f"forecast issued no later than {prereg['forecast_cutoff']}; teams synthetic"
                       if issue_verified else
                       "day-ahead model forecast, issue time NOT verified against the cut-off; "
