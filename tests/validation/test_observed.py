@@ -1,3 +1,4 @@
+import dataclasses
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -8,7 +9,11 @@ from resiroute.network.demo import build_demo_network
 from resiroute.validation.observed import (
     HourlyRain,
     SchemaError,
+    colocated_notes,
+    district_mean_zones,
+    district_rainfall,
     forecast_peak_by_zone,
+    gauge_zones,
     hour_end_series,
     load_flooded_points,
     load_hourly,
@@ -19,6 +24,7 @@ from resiroute.validation.observed import (
     point_to_polyline_m,
     snap_points,
     thiessen_zones,
+    zone_rainfall,
 )
 
 FIX = Path(__file__).resolve().parent.parent / "fixtures" / "istanbul"
@@ -215,3 +221,44 @@ def test_measured_peaks_must_match_stations_and_hours(tmp_path, stations):
     six = load_peak_measured(_peak_file(tmp_path, "FX-BYK,6,90,u,measured\n"))
     with pytest.raises(SchemaError, match="6 h"):
         peak_rainfall_by_zone(stations, [], hours=3, measured=six)
+
+
+def _colocated(stations):
+    """FX-CKM moved onto FX-USK's coordinates."""
+    usk = next(s for s in stations if s.station_id == "FX-USK")
+    return [dataclasses.replace(s, lat=usk.lat, lon=usk.lon) if s.station_id == "FX-CKM" else s
+            for s in stations]
+
+
+def test_colocated_gauges_form_one_zone(net, stations):
+    assert gauge_zones(stations) == {s.station_id: [s.station_id] for s in stations}
+    moved = _colocated(stations)
+    zones = gauge_zones(moved)
+    assert zones == {"FX-CKM+FX-USK": ["FX-CKM", "FX-USK"], "FX-BYK": ["FX-BYK"]}
+    assert colocated_notes(zones) == [
+        "FX-CKM and FX-USK have identical coordinates; merged into rainfall zone FX-CKM+FX-USK "
+        "(rainfall = mean of their peaks)"]
+    rain = zone_rainfall({"FX-USK": 40.0, "FX-BYK": 10.0, "FX-CKM": 20.0}, zones)
+    assert rain["FX-CKM+FX-USK"] == 30.0 and rain["FX-BYK"] == 10.0
+    zoned = thiessen_zones(net, moved)
+    used = {lk.hydro.district for lk in zoned.links.values() if lk.hydro}
+    assert used <= {"FX-CKM+FX-USK", "FX-BYK"} and "FX-CKM+FX-USK" in used
+
+
+def test_district_mean_zoning(net, stations):
+    zoned = district_mean_zones(net, stations)
+    gauged = {s.district for s in stations}
+    thiessen = thiessen_zones(net, stations)
+    for lid, link in zoned.links.items():
+        if link.hydro is None:
+            continue
+        if link.district in gauged:
+            assert link.hydro.district == f"district:{link.district}"
+        else:
+            assert link.hydro.district == thiessen.links[lid].hydro.district
+    rain = district_rainfall({"FX-USK": 40.0, "FX-BYK": 10.0, "FX-CKM": 20.0}, stations)
+    assert rain["district:Beykoz"] == 10.0 and rain["FX-USK"] == 40.0
+    two = [dataclasses.replace(s, district="Beykoz") if s.station_id == "FX-USK" else s
+           for s in stations]
+    assert district_rainfall({"FX-USK": 40.0, "FX-BYK": 10.0, "FX-CKM": 20.0},
+                             two)["district:Beykoz"] == 25.0

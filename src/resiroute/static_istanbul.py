@@ -189,7 +189,7 @@ def build_istanbul_payload(
             "id": s.station_id, "name": s.name, "district": s.district,
             "lon": round(s.lon, 6), "lat": round(s.lat, 6), "total_mm": s.total_mm,
             "peak_mm": z.get("peak_mm"), "peak_share": z.get("peak_share"),
-            "peak_rule": z.get("peak_rule"),
+            "peak_rule": z.get("peak_rule"), "zone": z.get("zone"),
             "provenance": s.provenance, "source_url": s.source_url,
         })
 

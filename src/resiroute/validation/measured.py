@@ -73,7 +73,11 @@ from resiroute.validation.observed import (
     PeakRainfall,
     RainStation,
     SchemaError,
+    colocated_notes,
+    district_mean_zones,
+    district_rainfall,
     forecast_peak_by_zone,
+    gauge_zones,
     load_flooded_points,
     load_hourly,
     load_peak_measured,
@@ -81,6 +85,7 @@ from resiroute.validation.observed import (
     peak_rainfall_by_zone,
     snap_points,
     thiessen_zones,
+    zone_rainfall,
 )
 from resiroute.validation.suite import MISS_REASONS, _miss_reason
 
@@ -102,6 +107,7 @@ INPUT_FILES = ("flooded_points.geojson", "rain_stations.csv", "rain_profile_hour
 PEAK_RULES = ("profile", "fixed_share", "measured")
 MEASURED_FALLBACKS = ("profile", "fixed_share")
 RAINFALL_KEYS = ("peak_rule", "peak_share", "measured_fallback")
+SENSITIVITY_ZONINGS = ("district_mean",)
 HYPOTHESIS_RULES = ("strictly_greater", "mcnemar_one_sided")
 SNAP_RULES = ("fixed", "point_precision")
 SNAP_KEYS = ("radius_rule", "min_radius_m", "max_radius_m")
@@ -180,6 +186,10 @@ def validate_preregistration(prereg: Mapping) -> None:
         raise SchemaError("preregistration: code_sha256 must be empty or a 64-character SHA-256 "
                           "hex digest")
     ht = prereg["hypothesis_test"]
+    zoning = prereg["sensitivity"].get("zoning", [])
+    if not isinstance(zoning, list) or any(z not in SENSITIVITY_ZONINGS for z in zoning):
+        raise SchemaError(f"preregistration: sensitivity.zoning must be a list of "
+                          f"{SENSITIVITY_ZONINGS}, got {zoning!r}")
     if ht.get("metric") != "recall_at_share" or ht.get("baseline") not in (
             "B0_random", "B1_underpass_rain") or ht.get("share") not in prereg["metrics"]["shares"]:
         raise SchemaError("preregistration: hypothesis_test needs metric 'recall_at_share', a share "
@@ -540,7 +550,7 @@ def model_inputs(network: RoadNetwork, rain: Sequence[RainStation],
     """Zoned network, scenario and zone peak rainfall exactly as test A uses them."""
     zoned = thiessen_zones(network, rain)
     peak = zone_peaks(prereg, rain, profile, peak_measured)
-    return zoned, _scenario(prereg), dict(peak.peak_mm)
+    return zoned, _scenario(prereg), zone_rainfall(peak.peak_mm, gauge_zones(rain))
 
 
 def _scores(ranked: Sequence[str], candidates: Mapping[str, Sequence[str]], prereg: Mapping
@@ -624,14 +634,17 @@ def run_validation_measured(
     )
 
     zoned = thiessen_zones(network, rain)
+    zones = gauge_zones(rain)
+    notes += colocated_notes(zones)
     radii = snap_radii(points, prereg)
     candidates = snap_points(zoned, points, radii)
     peak = zone_peaks(prereg, rain, profile, peak_measured)
     notes += peak.notes
+    zone_rain = zone_rainfall(peak.peak_mm, zones)
 
     # --- A: model ---------------------------------------------------------------------------
     scenario = _scenario(prereg)
-    ranked = _rank(zoned, scenario, peak.peak_mm, True, prereg)
+    ranked = _rank(zoned, scenario, zone_rain, True, prereg)
     modelled = set(ranked)
     at_k, at_share = _scores(ranked, candidates, prereg)
     hit_ids = set(hits_at_k(ranked, candidates, k0))
@@ -666,7 +679,7 @@ def run_validation_measured(
                        "reason_code": code, "reason": REASONS[code][0],
                        "reason_tr": REASONS[code][1]})
 
-    b1_rank = baseline_underpass_rain_ranking(zoned, peak.peak_mm, ranked)
+    b1_rank = baseline_underpass_rain_ranking(zoned, zone_rain, ranked)
     b1_k, b1_share = _scores(b1_rank, candidates, prereg)
 
     # Secondary: only the single nearest modelled link of each point counts.
@@ -769,25 +782,30 @@ def run_validation_measured(
     sensitivity = {}
     sens = prereg["sensitivity"]
     for drainage in sens.get("drainage", []):
-        r = _rank(zoned, _scenario(prereg, drainage=drainage), peak.peak_mm, True, prereg)
+        r = _rank(zoned, _scenario(prereg, drainage=drainage), zone_rain, True, prereg)
         sensitivity[f"drainage={drainage}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
     for soil in sens.get("soil", []):
-        r = _rank(zoned, _scenario(prereg, soil=soil), peak.peak_mm, True, prereg)
+        r = _rank(zoned, _scenario(prereg, soil=soil), zone_rain, True, prereg)
         sensitivity[f"soil={soil}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
     for share in sens.get("fixed_peak_share", []):
         fixed = peak_rainfall_by_zone(rain, profile, hours, fixed_share=share)
-        r = _rank(zoned, scenario, fixed.peak_mm, True, prereg)
+        r = _rank(zoned, scenario, zone_rainfall(fixed.peak_mm, zones), True, prereg)
         sensitivity[f"peak_share={share}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
     # The peak rules not chosen as primary stay in the sensitivity list.
     other_rules = [r for r in ("profile", "measured") if r != rain_cfg["peak_rule"]
                    and (r != "measured" or peak_measured)]
     for rule in other_rules:
         alt = zone_peaks(prereg, rain, profile, peak_measured, rule=rule)
-        r = _rank(zoned, scenario, alt.peak_mm, True, prereg)
+        r = _rank(zoned, scenario, zone_rainfall(alt.peak_mm, zones), True, prereg)
         sensitivity[f"peak_rule={rule}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
+    for zoning in sens.get("zoning", []):  # validated: "district_mean"
+        r = _rank(district_mean_zones(network, rain), scenario,
+                  district_rainfall(peak.peak_mm, rain), True, prereg)
+        sensitivity[f"zoning={zoning}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
     for run in sensitivity.values():
         run["recall_at_k0"] = round(run["recall_at_k0"], 4)
 
+    zone_of = {m: zid for zid, members in zones.items() for m in members}
     report.test_a = {
         "status": "ok",
         "scenario": scenario.scenario_id,
@@ -798,7 +816,8 @@ def run_validation_measured(
         "rainfall_by_zone": {
             s.station_id: {"total_mm": s.total_mm, "peak_share": round(peak.share[s.station_id], 4),
                            "peak_mm": round(peak.peak_mm[s.station_id], 2),
-                           "peak_rule": peak.rule[s.station_id]} for s in rain},
+                           "peak_rule": peak.rule[s.station_id],
+                           "zone": zone_of[s.station_id]} for s in rain},
         "recall_at_k": at_k,
         "recall_at_share": at_share,
         "ci95": list(ci),
@@ -822,7 +841,7 @@ def run_validation_measured(
     # --- C: sensitivity to the OSM tunnel/bridge correction ---------------------------------
     c_label = {"label": TEST_C_LABEL[0], "label_tr": TEST_C_LABEL[1]}
     if prereg["dem_available"]:
-        ranked_raw = _rank(zoned, scenario, peak.peak_mm, False, prereg)
+        ranked_raw = _rank(zoned, scenario, zone_rain, False, prereg)
         with_c = recall_at_k(ranked, candidates, k0)
         without_c = recall_at_k(ranked_raw, candidates, k0)
         report.test_c = {
@@ -847,7 +866,7 @@ def run_validation_measured(
     obs_flood = _FlooredFloodPlugin(scenario, now - timedelta(minutes=10),
                                     n_samples=prereg["monte_carlo"]["n_samples"],
                                     seed=prereg["monte_carlo"]["seed"],
-                                    rainfall_override_mm=peak.peak_mm,
+                                    rainfall_override_mm=zone_rain,
                                     flow_floor_m=floor).assess(zoned, now)
     obs_pass = assess_passability(zoned, [obs_flood], now)
     has_teams = any(t.service == service for t in zoned.teams.values())
@@ -876,7 +895,7 @@ def run_validation_measured(
         fc_flood = _FlooredFloodPlugin(fc_scenario, now - timedelta(minutes=10),
                                        n_samples=prereg["monte_carlo"]["n_samples"],
                                        seed=prereg["monte_carlo"]["seed"],
-                                       rainfall_override_mm=stepped,
+                                       rainfall_override_mm=zone_rainfall(stepped, zones),
                                        flow_floor_m=floor).assess(zoned, now)
         fc_pass = assess_passability(zoned, [fc_flood], now)
         plan = plan_relocation(zoned, fc_pass, service, max_moves=reloc["max_moves"])

@@ -292,22 +292,100 @@ def nearest_station(lat: float, lon: float, stations: Sequence[RainStation]) -> 
     return min(stations, key=lambda s: (haversine_m(lat, lon, s.lat, s.lon), s.station_id))
 
 
-def thiessen_zones(network: RoadNetwork, stations: Sequence[RainStation]) -> RoadNetwork:
-    """Copy of ``network`` whose hydrological links take rainfall from the nearest gauge.
+COORD_DECIMALS = 6
+DISTRICT_ZONE_PREFIX = "district:"
 
-    ``HydroLink.district`` becomes the gauge identifier; ``RoadLink.district`` and node districts
-    (used for coverage, equity and alerts) are left unchanged.
+
+def gauge_zones(stations: Sequence[RainStation]) -> dict[str, list[str]]:
+    """Rainfall zones: zone id -> member gauge ids.
+
+    Gauges at identical coordinates (to ``COORD_DECIMALS`` decimals) cannot be told apart by a
+    Thiessen partition, so they form one zone whose id joins the sorted member ids with ``+``
+    (e.g. ``AKOM-CRS+AKOM-CTL``); its rainfall is the mean of the members' peaks
+    (:func:`zone_rainfall`). Every other gauge is its own zone.
+    """
+    groups: dict[tuple[float, float], list[str]] = {}
+    for s in stations:
+        groups.setdefault((round(s.lat, COORD_DECIMALS), round(s.lon, COORD_DECIMALS)),
+                          []).append(s.station_id)
+    return {"+".join(sorted(ids)): sorted(ids) for ids in groups.values()}
+
+
+def colocated_notes(zones: Mapping[str, Sequence[str]]) -> list[str]:
+    return [f"{' and '.join(members)} have identical coordinates; merged into rainfall zone "
+            f"{zid} (rainfall = mean of their peaks)"
+            for zid, members in zones.items() if len(members) > 1]
+
+
+def zone_rainfall(peak_mm: Mapping[str, float], zones: Mapping[str, Sequence[str]]
+                  ) -> dict[str, float]:
+    """Per-gauge peaks plus the mean peak of every merged zone (keyed by zone id)."""
+    out = dict(peak_mm)
+    for zid, members in zones.items():
+        known = [peak_mm[m] for m in members if m in peak_mm]
+        if len(members) > 1 and known:
+            out[zid] = float(statistics.fmean(known))
+    return out
+
+
+def _zone_points(stations: Sequence[RainStation]) -> list[tuple[str, float, float]]:
+    by_id = {s.station_id: s for s in stations}
+    return [(zid, by_id[m[0]].lat, by_id[m[0]].lon) for zid, m in gauge_zones(stations).items()]
+
+
+def _nearest_zone(lat: float, lon: float, points: Sequence[tuple[str, float, float]]) -> str:
+    return min(points, key=lambda z: (haversine_m(lat, lon, z[1], z[2]), z[0]))[0]
+
+
+def thiessen_zones(network: RoadNetwork, stations: Sequence[RainStation]) -> RoadNetwork:
+    """Copy of ``network`` whose hydrological links take rainfall from the nearest gauge zone.
+
+    ``HydroLink.district`` becomes the zone identifier (a gauge id, or the joint id of co-located
+    gauges, see :func:`gauge_zones`); ``RoadLink.district`` and node districts (used for coverage,
+    equity and alerts) are left unchanged.
     """
     if not stations:
         raise ValueError("at least one rain station is required")
+    points = _zone_points(stations)
     copy = RoadNetwork.from_dict(network.to_dict())
     for lid, link in copy.links.items():
         if link.hydro is None:
             continue
         lat, lon = copy.link_midpoint(lid)
-        zone = nearest_station(lat, lon, stations).station_id
+        link.hydro = dataclasses.replace(link.hydro, district=_nearest_zone(lat, lon, points))
+    return copy
+
+
+def district_mean_zones(network: RoadNetwork, stations: Sequence[RainStation]) -> RoadNetwork:
+    """Sensitivity zoning: a hydrological link takes the mean peak of the gauges in its
+    administrative district (zone ``district:<name>``, see :func:`district_rainfall`); links in a
+    district without a gauge fall back to the nearest gauge zone."""
+    if not stations:
+        raise ValueError("at least one rain station is required")
+    points = _zone_points(stations)
+    gauged = {s.district for s in stations}
+    copy = RoadNetwork.from_dict(network.to_dict())
+    for lid, link in copy.links.items():
+        if link.hydro is None:
+            continue
+        if link.district in gauged:
+            zone = DISTRICT_ZONE_PREFIX + link.district
+        else:
+            zone = _nearest_zone(*copy.link_midpoint(lid), points)
         link.hydro = dataclasses.replace(link.hydro, district=zone)
     return copy
+
+
+def district_rainfall(peak_mm: Mapping[str, float], stations: Sequence[RainStation]
+                      ) -> dict[str, float]:
+    """Zone rainfall for :func:`district_mean_zones`: gauge zones plus district means."""
+    out = zone_rainfall(peak_mm, gauge_zones(stations))
+    by_district: dict[str, list[float]] = {}
+    for s in stations:
+        by_district.setdefault(s.district, []).append(peak_mm[s.station_id])
+    out.update({DISTRICT_ZONE_PREFIX + d: float(statistics.fmean(v))
+                for d, v in by_district.items()})
+    return out
 
 
 # --------------------------------------------------------------------------------- rainfall

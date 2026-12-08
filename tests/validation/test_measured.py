@@ -248,7 +248,7 @@ def test_fixed_share_rule_keeps_the_profile_rule_as_sensitivity(prereg, inputs):
     r = run_validation_measured(build_demo_network(), flooded, rain, profile, None, p)
     zones = r.test_a["rainfall_by_zone"]
     assert zones["FX-BYK"] == {"total_mm": 250.0, "peak_share": 0.5, "peak_mm": 125.0,
-                               "peak_rule": "fixed_share"}
+                               "peak_rule": "fixed_share", "zone": "FX-BYK"}
     assert set(r.test_a["sensitivity"]) == {"peak_rule=profile"}
     assert "peak share fixed at 0.5" in r.labels["data"]
     assert r.labels["peak_rule"] == "fixed_share"
@@ -477,3 +477,21 @@ def test_test_c_is_labelled_as_a_sensitivity(report):
     assert c["status"] == "ok" and c["label"] == report.labels["test_c"]
     assert c["label"] == "sensitivity to the OSM tunnel/bridge correction" and c["label_tr"]
     assert "## C. Sensitivity to the OSM tunnel/bridge correction" in report.to_markdown()
+
+
+def test_zoning_sensitivity_and_colocated_gauges(prereg, inputs):
+    flooded, rain, profile, _ = inputs
+    with pytest.raises(SchemaError, match="sensitivity.zoning"):
+        validate_preregistration({**prereg, "sensitivity": {"zoning": ["voronoi"]}})
+    p = _fast(prereg, sensitivity={"zoning": ["district_mean"]})
+    r = run_validation_measured(build_demo_network(), flooded, rain, profile, None, p)
+    assert set(r.test_a["sensitivity"]) == {"zoning=district_mean"}
+    assert {z["zone"] for z in r.test_a["rainfall_by_zone"].values()} == {
+        "FX-USK", "FX-BYK", "FX-CKM"}
+    usk = next(s for s in rain if s.station_id == "FX-USK")
+    moved = [dataclasses.replace(s, lat=usk.lat, lon=usk.lon) if s.station_id == "FX-CKM" else s
+             for s in rain]
+    r2 = run_validation_measured(build_demo_network(), flooded, moved, profile, None, _fast(prereg))
+    zones = r2.test_a["rainfall_by_zone"]
+    assert zones["FX-USK"]["zone"] == zones["FX-CKM"]["zone"] == "FX-CKM+FX-USK"
+    assert any("identical coordinates" in n for n in r2.test_a["notes"])
