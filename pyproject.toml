@@ -54,7 +54,10 @@ resiroute = "resiroute.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-resiroute = ["data/demo/*.json", "data/demo/*.csv", "web/*", "web/**/*"]
+resiroute = [
+    "data/istanbul/*.csv", "data/istanbul/*.geojson", "data/istanbul/*.json",
+    "data/istanbul/*.json.gz", "data/istanbul/*.md", "data/**/*", "web/*", "web/**/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
