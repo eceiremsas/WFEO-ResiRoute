@@ -209,11 +209,26 @@ function renderMode() {
     `<dt>${esc(t("mode.reason"))}</dt><dd>${esc(live.stepped_up ? t("mode.stepped_up") : t("mode.nearest"))}</dd>`;
 }
 
+// Order in which provenance labels are listed on the chip.
+const PROVENANCE_ORDER = ["measured", "reported", "simulated", "estimate", "synthetic"];
+
 function renderStatus() {
+  const chip = $("provenance");
+  if (state.view === "istanbul" && state.istanbul) {
+    // The measured case mixes sources; the chip lists every label its layers carry.
+    const ist = state.istanbul;
+    const labels = new Set(Object.values(ist.layers || {}).flatMap((l) => String(l).split("/")));
+    const shown = PROVENANCE_ORDER.filter((l) => labels.has(l));
+    chip.textContent = t("provenance.chip", { p: shown.map((l) => opt("provenance.short", l)).join(" · ") });
+    chip.dataset.provenance = "mixed";
+    $("status-strip").textContent = `${t("ist.title")} · ${t("ist.strip", { points: ist.summary.observed_points, gauges: ist.gauges.length })}`;
+    return;
+  }
   const b = state.brief;
   if (!b) return;
   $("status-strip").textContent = `${scenarioDesc(b.scenario)} · ${t("unit.s_value", { v: num(b.runtime_s, 2) })}`;
-  $("provenance").textContent = t("provenance.chip", { p: opt("provenance", b.provenance) });
+  chip.textContent = t("provenance.chip", { p: opt("provenance", b.provenance) });
+  chip.dataset.provenance = b.provenance;
 }
 
 /* ---------------------------------------------------------------- runs */
@@ -636,6 +651,7 @@ function setView(view) {
   state.view = view;
   document.body.dataset.view = view;
   applyAttribution();
+  renderStatus();
   const m = state.map;
   if (!m || !m.getLayer("links")) return;
   const ist = view === "istanbul";

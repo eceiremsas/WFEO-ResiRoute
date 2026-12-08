@@ -277,6 +277,9 @@ input[type="checkbox"]:focus-visible, .outputs a:focus-visible { outline: 2px so
 
 /* Measured Istanbul case -------------------------------------------------- */
 body[data-view="istanbul"] .ladder { display: none; }
+/* The static-demo banner describes the synthetic runs; the measured view has its own labels. */
+body[data-view="istanbul"] .static-banner { display: none; }
+.provenance[data-provenance="mixed"] { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--likely); }
 .data-banner {
   background: #fff7df; border: 1px solid #ecd9a0; border-left: 4px solid var(--likely);
   padding: 8px 10px; font-size: 12.5px; border-radius: 4px;
