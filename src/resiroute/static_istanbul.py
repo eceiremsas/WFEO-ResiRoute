@@ -26,25 +26,23 @@ from __future__ import annotations
 
 import argparse
 import gzip
-import hashlib
 import json
 import sys
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
-import numpy as np
-
 from resiroute import __version__
-from resiroute.core.vehicles import get_vehicle
-from resiroute.flood.montecarlo import simulate_depths
-from resiroute.flood.scenarios import UNIFORM, FloodScenario
 from resiroute.network.model import RoadNetwork
 from resiroute.provenance import Provenance, combine
 from resiroute.validation.measured import (
     DATA_DIR,
     DATASET,
     canonical_json,
+    check_frozen,
+    model_inputs,
+    network_fingerprint,
     preregistration_sha256,
+    ranked_probabilities,
     run_validation_measured,
 )
 from resiroute.validation.observed import (
@@ -55,8 +53,6 @@ from resiroute.validation.observed import (
     load_flooded_points,
     load_hourly,
     load_rain_stations,
-    peak_rainfall_by_zone,
-    thiessen_zones,
 )
 
 WEB_DEMO_DIR = Path(__file__).resolve().parent / "web" / "demo"
@@ -72,24 +68,11 @@ def link_probabilities(network: RoadNetwork, stations: Sequence[RainStation],
                        profile: Sequence[HourlyRain], prereg: Mapping) -> list[tuple[str, float]]:
     """Modelled links in rank order with the probability that the ranking vehicle cannot pass.
 
-    Same inputs and the same ordering rule as test A of the measured validation (DEM-corrected
-    run under the preregistered scenario and the measured peak rainfall of each gauge zone).
+    Delegates to the measured validation's own ranking (test A inputs, DEM-corrected run), so the
+    map and the report always agree.
     """
-    zoned = thiessen_zones(network, stations)
-    peak = peak_rainfall_by_zone(stations, profile, int(prereg["peak_hours"]))
-    s = prereg["scenario"]
-    scenario = FloodScenario(int(s["return_period_years"]), int(s["duration_min"]), UNIFORM,
-                             s["drainage"], s["soil"])
-    mc = prereg["monte_carlo"]
-    sim = simulate_depths(zoned.hydro_links(), scenario, n_samples=mc["n_samples"],
-                          seed=mc["seed"], dem_corrected=True,
-                          rainfall_override_mm=dict(peak.peak_mm))
-    if not sim.link_ids:
-        return []
-    p = sim.exceedance(get_vehicle(prereg["ranking_vehicle"]))
-    d90 = np.quantile(sim.depth_m, 0.9, axis=1)
-    order = sorted(range(len(sim.link_ids)), key=lambda i: (-p[i], -d90[i], sim.link_ids[i]))
-    return [(sim.link_ids[i], float(p[i])) for i in order]
+    zoned, scenario, rain = model_inputs(network, stations, profile, prereg)
+    return ranked_probabilities(zoned, scenario, rain, True, prereg)
 
 
 # --------------------------------------------------------------------------------- payload
@@ -239,7 +222,7 @@ def build_istanbul_payload(
         "layers": {
             "network": network_label,
             "links": link_label,
-            "flooded_points": "measured",
+            "flooded_points": "reported",
             "gauges": "/".join(gauge_labels),
             "peak_share": "simulated",
             "teams": "synthetic",
@@ -332,14 +315,12 @@ def write_istanbul_js(argv: Sequence[str] | None = None) -> Path:
                           f"{args.dataset!r}")
     if args.network is not None:
         network = _read_network(args.network)
-        if prereg["network_sha256"]:
-            digest = hashlib.sha256(args.network.read_bytes()).hexdigest()
-            if digest != prereg["network_sha256"]:
-                raise SchemaError(f"{args.network}: SHA-256 differs from the preregistration")
     else:
         from resiroute.network.datasets import load_dataset  # contract C2
 
         network = load_dataset(args.dataset)
+    # Same freeze checks as the validation itself (network fingerprint, input files).
+    check_frozen(prereg, network, d, args.draft)
     flooded = load_flooded_points(d / "flooded_points.geojson")
     stations = load_rain_stations(d / "rain_stations.csv")
     profile = load_hourly(d / "rain_profile_hourly.csv")
@@ -347,6 +328,9 @@ def write_istanbul_js(argv: Sequence[str] | None = None) -> Path:
         report = json.loads(args.report.read_text(encoding="utf-8"))
         if report.get("preregistration_sha256") != preregistration_sha256(prereg):
             raise SchemaError(f"{args.report}: preregistration SHA-256 does not match")
+        fp = report.get("labels", {}).get("network_fingerprint")
+        if fp and fp != network_fingerprint(network):
+            raise SchemaError(f"{args.report}: computed on a different network")
     else:
         fc_path = d / "forecast_day1_hourly.csv"
         forecast = load_hourly(fc_path) if fc_path.exists() else None
@@ -374,6 +358,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--top-n", type=int, default=DEFAULT_TOP_N,
                    help=f"top-ranked links to draw (default {DEFAULT_TOP_N})")
     p.add_argument("--out", type=Path, default=WEB_DEMO_DIR, help="output directory")
+    p.add_argument("--draft", action="store_true", help="allow an unfrozen preregistration")
     return p
 
 

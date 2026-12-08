@@ -75,9 +75,11 @@ def cmd_validate(args) -> int:
             argv += ["--data-dir", args.data_dir]
         if args.network:
             argv += ["--network", args.network]
+        if args.draft:
+            argv.append("--draft")
         return measured_main(argv)
-    if args.data_dir or args.network:
-        print("error: --data-dir and --network require --dataset NAME", file=sys.stderr)
+    if args.data_dir or args.network or args.draft:
+        print("error: --data-dir, --network and --draft require --dataset NAME", file=sys.stderr)
         return 2
     from resiroute.network.demo import build_demo_network
     from resiroute.validation import run_validation
@@ -207,6 +209,8 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--data-dir", help="directory with the event files and preregistration "
                                       "(default: the package data of the data set)")
     v.add_argument("--network", help="network JSON (optionally .gz); default: the data set's")
+    v.add_argument("--draft", action="store_true",
+                   help="allow a labelled draft run before the preregistration is frozen")
     v.set_defaults(func=cmd_validate)
 
     b = sub.add_parser("decision-book", help="pre-compute the printed decision book")

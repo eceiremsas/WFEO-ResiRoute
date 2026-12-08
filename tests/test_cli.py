@@ -107,7 +107,8 @@ def test_validate_dataset_delegates_to_measured_validation(tmp_path, monkeypatch
     monkeypatch.setattr(measured, "main", lambda argv=None: seen.append(argv) or real_main(argv))
     out = tmp_path / "out"
     assert main(["validate", "--dataset", "istanbul-oct2026-fixture", "--data-dir",
-                 str(FIXTURES), "--network", str(net_path), "--out", str(out)]) == 0
+                 str(FIXTURES), "--network", str(net_path), "--out", str(out),
+                 "--draft"]) == 0
     assert seen and seen[0][:2] == ["--dataset", "istanbul-oct2026-fixture"]
     report = json.loads((out / "istanbul-oct2026-fixture.json").read_text(encoding="utf-8"))
     assert "preregistration_sha256" in report
