@@ -1,4 +1,4 @@
-# Criteria map and self-assessment
+# Criteria map
 
 The official judging criteria and weights are from the
 [Challenge 4 page](https://worldengineeringday.net/hackathon/2027-challenge-4/) and the
@@ -83,21 +83,9 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Approval → outputs → audit end to end | dashboard *Onay kuyruğu* → *Dağıtım* | video 3:12–3:49 |
 | Validation visible in the UI | *Doğrulama* tab | video 3:49 |
 
-## 2. Harsh-juror self-assessment
+## 2. Weakest points and how we address them
 
-We scored ourselves as a sceptical senior engineer would. Scores are our own opinion, not a
-prediction.
-
-| Criterion | Our score (0–10) | Why not higher |
-|---|---:|---|
-| Innovation | 7 | Vehicle-class passability is a clear idea, but each component (SCS-CN, MCLP, CAP) is standard |
-| Engineering design | 7 | Rigorous documentation; but the hydrology is illustrative until calibrated, and the demo network is synthetic |
-| Feasibility | 5 | No partner agreement; city-scale latency not measured; measured skill not yet shown |
-| Affordability | 7 | Low infrastructure cost at published prices; staff cost rests on our own salary assumption |
-| Inclusiveness, scalability, impact | 6 | Good inclusion design; impact is not demonstrated on a real deployment |
-| Prototype | 8 | Live, runs in the browser, real engine; Turkish UI is a barrier for an international jury |
-
-### Weakest points and how we address them
+The questions a sceptical engineer on the jury is likely to ask, and where we answer them.
 
 1. **"Everything in the demo is synthetic."** True for the network, teams and rainfall replay.
    *Response:* the measured Istanbul test uses 30 measured gauges, the real OSM network and flood
