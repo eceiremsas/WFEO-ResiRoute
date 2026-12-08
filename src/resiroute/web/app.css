@@ -176,6 +176,10 @@ select, input[type="text"] {
 .finding {
   border-left: 4px solid var(--closed); background: #fbeef0; padding: 9px 12px; font-size: 13px;
 }
+.closed-links { margin-top: 8px; font-size: 13px; }
+.closed-links summary { cursor: pointer; color: var(--ink); font-weight: 500; padding: 4px 0; }
+.closed-links ul { margin-top: 4px; max-height: 220px; overflow-y: auto; }
+.closed-links small { color: var(--ink-2); }
 .finding strong { font-family: var(--num); font-size: 22px; display: block; line-height: 1.1; }
 
 table { border-collapse: collapse; width: 100%; font-size: 13px; }

@@ -301,7 +301,40 @@ async function loadLinks() {
   const v = state.vehicle;
   state.linksByVehicle[v] ||= await api(`/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${v}`);
   await setSource("links", state.linksByVehicle[v]);
+  renderClosedList();
   if (state.selectedLink) selectLink(state.selectedLink);
+}
+
+/* Keyboard route to the depth ladder: the closed / likely-closed links of the vehicle on the map. */
+function renderClosedList() {
+  let box = $("closed-links");
+  if (!box) {
+    box = document.createElement("details");
+    box.id = "closed-links";
+    box.className = "closed-links";
+    $("finding").after(box);
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-link]");
+      if (!b) return;
+      selectLink(b.dataset.link).catch((err) => toast(err.message, true));
+      const f = state.linksByVehicle[state.vehicle].features.find((x) => x.properties.link_id === b.dataset.link);
+      if (f && state.map) {
+        const c = f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)];
+        state.map.easeTo({ center: c, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
+      }
+    });
+  }
+  const fc = state.linksByVehicle[state.vehicle];
+  if (!fc) return;
+  const rank = { closed: 0, likely_closed: 1 };
+  const items = fc.features.map((f) => f.properties).filter((p) => p.status in rank)
+    .sort((a, b) => rank[a.status] - rank[b.status] || b.p_block - a.p_block);
+  const open = box.open;
+  box.innerHTML = `<summary>${esc(t("closed.summary", { n: items.length, vehicle: vehicleName(state.vehicle) }))}</summary>` +
+    (items.length ? `<ul class="plain">${items.map((p) => `<li><button type="button" class="linkish" data-link="${esc(p.link_id)}">` +
+      `${esc(p.name)}</button> <small>${esc(p.district)} · ${esc(opt("status", p.status))} · P ${num(p.p_block, 2)}</small></li>`).join("")}</ul>`
+      : `<p class="empty">${esc(t("closed.none"))}</p>`);
+  box.open = open;
 }
 async function loadFacilities() {
   state.facilitiesGeo = await api(`/api/runs/${encodeURIComponent(state.runId)}/facilities?service=ambulance`);
@@ -890,7 +923,7 @@ function initLanguage() {
     b.addEventListener("click", () => I.set(b.dataset.lang));
   }
   I.onChange(() => {
-    if (state.meta) { renderVehicles(); renderMode(); }
+    if (state.meta) { renderVehicles(); renderMode(); renderClosedList(); }
     if (state.scenarios) renderScenarioSelect($("scenario").value);
     renderStatus();
     renderDecision();
