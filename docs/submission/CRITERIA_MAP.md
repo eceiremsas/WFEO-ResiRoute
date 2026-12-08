@@ -25,11 +25,11 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 
 | Claim | Evidence | Video |
 |---|---|---|
-| Passability is computed **per vehicle class** (8 classes), and coverage is measured on each team's own class graph | `core/vehicles.py`, `engine/`, `access/coverage.py`; TECHNICAL_DESIGN §4.2–4.3 | 0:17–1:50 |
-| Probability with a "never safe" rule instead of a binary flood map | `core/status.classify_status`; TECHNICAL_DESIGN §4.2 | 1:23 |
-| Satellite rainfall *selects* a pre-computed scenario instead of driving a model | `flood/selection.py`; TECHNICAL_DESIGN §4.1 | 2:27 |
+| Passability is computed **per vehicle class** (8 classes), and coverage is measured on each team's own class graph | `core/vehicles.py`, `engine/`, `access/coverage.py`; TECHNICAL_DESIGN §4.2–4.3 | 0:17–1:45 |
+| Probability with a "never safe" rule instead of a binary flood map | `core/status.classify_status`; TECHNICAL_DESIGN §4.2 | 1:20 |
+| Satellite rainfall *selects* a pre-computed scenario instead of driving a model | `flood/selection.py`; TECHNICAL_DESIGN §4.1 | 2:19 |
 | One engine for several hazards through one plug-in interface | `hazards/`; synthetic test E | — |
-| Preregistered, falsifiable validation with a strong no-model baseline (B1) | PREREGISTRATION.md; TECHNICAL_DESIGN §8.2 | 3:49 |
+| Preregistered, falsifiable validation with a strong no-model baseline (B1) | PREREGISTRATION.md; TECHNICAL_DESIGN §8.2 | 3:39 |
 
 ### Engineering Design and Technical Quality (20 %)
 
@@ -40,15 +40,15 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Safety properties are enforced in code: `require_approved`, HTTP 409, named operator, no self-approval | `decision/workflow.py`, docs/API.md; TECHNICAL_DESIGN §7 |
 | Tamper-evident audit chain, verified in Python and JavaScript | `decision/audit.py`; Node parity test (ARCHITECTURE §5) |
 | Open standards for outputs | CAP 1.2 (`dissemination/cap.py`), Waze CIFS, GeoJSON |
-| Software quality | 241 tests at 1.2.0, ruff, CI on Python 3.11–3.13 (README) |
+| Software quality | Automated test suite, ruff, CI on Python 3.11–3.13 (README badge) |
 
 ### Technical Feasibility and Practical Implementation (20 %)
 
 | Claim | Evidence |
 |---|---|
-| Runs on a laptop and offline; core needs only NumPy, NetworkX, FastAPI and ReportLab | `pyproject.toml` |
-| OSM import for real cities | `network/osm.py` |
-| Real-event measurement with measured gauges and a frozen protocol | `validation/measured.py`, `data/istanbul/`; recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`), hypothesis against B1 `{{RESULT:hypothesis_supported}}` |
+| Runs on a laptop and offline; core needs only NumPy, NetworkX, pydantic, FastAPI, uvicorn and ReportLab | `pyproject.toml` |
+| OSM import for real cities; the citywide Istanbul network (52,135 links) ships with the package | `network/osm.py`; TECHNICAL_DESIGN §8.2 |
+| Real-event measurement with measured gauges and a frozen protocol | `validation/measured.py`, `data/istanbul/`; primary endpoint, hypothesis against B1 in the top 1 % of links: `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`); descriptive recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`) |
 | Phased 12-month pilot with roles, exit criteria and acceptance tests | FEASIBILITY §2 |
 | Maintenance plan with frequencies and owners | FEASIBILITY §4 |
 | Risks and mitigations | FEASIBILITY §5 |
@@ -79,25 +79,28 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 
 | Claim | Evidence | Demo step |
 |---|---|---|
-| Working digital prototype, no installation | <https://eceiremsas.github.io/WFEO-ResiRoute/> | JURY_GUIDE minutes 1–5 |
+| Working digital prototype, no installation, English interface | <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> | JURY_GUIDE, six-minute tour |
 | Full engine with 216 scenarios | `resiroute serve` | — |
-| Approval → outputs → audit end to end | dashboard *Onay kuyruğu* → *Dağıtım* | video 3:12–3:49 |
-| Validation visible in the UI | *Doğrulama* tab | video 3:49 |
+| Approval → outputs → audit end to end | dashboard *Approval queue* → *Outputs* | video 3:02–3:39 |
+| Validation visible in the UI | *Validation* tab (synthetic) and *Measured: Istanbul* tab | video 3:39 |
 
 ## 2. Weakest points and how we address them
 
 The questions a sceptical engineer on the jury is likely to ask, and where we answer them.
 
 1. **"Everything in the demo is synthetic."** True for the network, teams and rainfall replay.
-   *Response:* the measured Istanbul test uses 30 measured gauges, the real OSM network and flood
-   reports that are checked by hand against an archived source before the freeze, under a
-   preregistration to be frozen before scoring (status of the scored run:
+   *Response:* the measured Istanbul test uses 30 measured gauges, the real OSM network and six
+   reported flooded points (3 underpasses, 3 streets), each checked against an archived source,
+   under a preregistration to be frozen before scoring (status of the scored run:
    `{{RESULT:labels.status}}`). We publish the result whatever it
    is (TECHNICAL_DESIGN §8.2). We claim skill only if the preregistered hypothesis (top 1 % of
-   links, against B1) is supported; the frozen run's verdict: `{{RESULT:hypothesis_supported}}`.
+   links, against B1; the primary endpoint) is supported; the frozen run's verdict:
+   `{{RESULT:hypothesis_supported}}`. With six points, one hit moves recall by about 17 percentage
+   points, so the result is a small-sample pilot, not a skill score.
 2. **"Your hydrology may be no better than checking underpasses where it rained most."** This is
    the right question. *Response:* B1 is exactly that baseline, and the hypothesis is stated
-   against it. On OSM defaults without İSKİ inventories the model may tie with B1. The pilot's
+   against it. With class-default drainage and pump attributes, without İSKİ inventories, the
+   model may tie with B1. The pilot's
    calibration phase is designed to test whether inventories change this (FEASIBILITY §5, first
    risk).
 3. **"The flooded-point list is small and biased toward newsworthy places."** *Response:* fixed
@@ -116,8 +119,9 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
 7. **"Greedy MCLP is not optimal."** *Response:* stated as a trade-off (TECHNICAL_DESIGN §4.4). An
    exact MILP check on city instances is planned. The sensitivity analysis shows how stable the
    recommendations are.
-8. **"The dashboard is in Turkish."** *Response:* English captions in the video; English
-   documentation; CAP output includes an English `info` block. An English UI toggle is a known gap.
+8. **"Is the dashboard usable in English?"** *Response:* yes. `#lang=en` in the URL or the TR / EN
+   switch in the top bar shows the whole interface in English; the video is recorded in English;
+   CAP output includes an English `info` block.
 9. **"Who maintains it after the students leave?"** *Response:* MIT licence, CI, full
    documentation, and İBB IT co-maintaining from pilot phase 2 (FEASIBILITY §5).
 10. **"Credits wallet looks like scope creep."** *Response:* it is decoupled by design (the package

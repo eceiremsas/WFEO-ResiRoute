@@ -9,7 +9,8 @@ estimated costs, maintenance, and practical implementation"
 > Every figure we derived is marked **estimate**, together with its basis. Currency: EUR. TRY prices
 > are converted at the ECB reference rate of 7 December 2026, **55.4345 TRY/EUR**
 > ([ECB](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-try.en.html)).
-> Between September and December 2026 the rate moved between 54.98 and 56.49, about ±1.5 %.
+> Between September and December 2026 the rate moved between 54.98 and 56.49, that is −0.8 % to
+> +1.9 % around the rate used.
 > **No partner has agreed to anything yet.** Roles below describe what we will propose to İBB/AKOM.
 > They are not commitments.
 
@@ -19,10 +20,11 @@ estimated costs, maintenance, and practical implementation"
 
 | Question | Evidence | Status |
 |---|---|---|
-| Does the engine run end to end? | `resiroute demo`, `resiroute validate`; CI on Python 3.11–3.13; 241 tests at release 1.2.0 | Shown on synthetic data |
-| Is it fast enough for an event? | 0.2–0.4 s for selection, passability, coverage and relocation on the 168-node demo network (README) | Shown on demo network only; city-scale timing still to be measured (§1.1) |
-| Does it run on a real road network? | `network/osm.py` imports OSM via `osmnx`; a citywide Istanbul network is being built for the measured validation | In progress |
+| Does the engine run end to end? | `resiroute demo`, `resiroute validate`; automated test suite, CI on Python 3.11–3.13 | Shown on synthetic data |
+| Is it fast enough for an event? | 0.2–0.4 s for selection, passability, coverage and relocation on the 168-node demo network, on a laptop (README; hardware-dependent). The full measured run (tests A–D, including the Monte Carlo ranking) took about 105 s on the citywide network in our draft runs | Event-time chain at city scale is acceptance criterion P2 (§1.1) |
+| Does it run on a real road network? | `network/osm.py` imports OSM via `osmnx`. The citywide Istanbul network ships with the package: 37,995 nodes, 52,135 links, 1,050 underpasses, 4,060 DEM sags, 1,133 torrent links, 38 districts (OSM extract of 2026-12-08, Copernicus GLO-30) | Done; hydrological attributes are class defaults until inventories arrive |
 | Are the inputs available at no cost? | §3.2 | Yes, for all pilot inputs except municipal inventories (in kind from partners) |
+| Are live data feeds connected? | Rainfall, forecast and hazard inputs are read from files today; parsers exist for NASA FIRMS CSV, AFAD JSON and field reports | **Not yet:** live connectors are pilot phase 3 (§2.2) |
 | Does it beat a no-model baseline? | Preregistered measured test (TECHNICAL_DESIGN §8.2): `{{RESULT:hypothesis_supported}}` | **Open** until the frozen run |
 | Can partners publish its outputs? | CAP 1.2 and Waze CIFS are open standards; Waze for Cities is "a free data-sharing partnership between waze and municipal governments or transit agencies" ([waze.com/ccp](https://www.waze.com/ccp)) | Standards met in code; no partnership yet |
 
@@ -116,7 +118,7 @@ quotation. §3.6 shows the result at 2× and 4×.
 | Software/GIS engineering: city network, routing profiles, feeds | 12 person-months | €2,212 | 26,544 | estimate, §3.3 |
 | Hydrology calibration: IDF, catchments, inventories | 6 PM | €2,212 | 13,272 | estimate |
 | Project lead, partner liaison, preregistration and reporting | 6 PM | €2,212 | 13,272 | estimate |
-| **Staff subtotal** | 24 PM | | **53,089** | |
+| **Staff subtotal** | 24 PM | | **53,088** | |
 | Operator training (8 AKOM operators × 2 days = 128 h) | 128 h | in kind | 0 to project | partner time |
 | Printed decision books | per scenario set | in kind (İBB) | not priced | no quote obtained |
 | Sensors, field hardware | none | — | 0 | software only by design |
@@ -143,7 +145,7 @@ alert authority's own channels and are not a ResiRoute cost (§6).
 
 | Year | Staff | Hosting, backups, burst | SMS | Total (EUR) |
 |---|---:|---:|---:|---:|
-| 1 (pilot) | 53,089 | 1,850 | 267 | **55,206** |
+| 1 (pilot) | 53,088 | 1,850 | 267 | **55,205** |
 | 2 | 15,484 | 1,850 | 267 | 17,601 |
 | 3 | 15,484 | 1,850 | 267 | 17,601 |
 | 4 | 15,484 | 1,850 | 267 | 17,601 |
@@ -151,7 +153,7 @@ alert authority's own channels and are not a ResiRoute cost (§6).
 | **5-year TCO** | | | | **≈ 125,600** |
 
 Sensitivity to the staff-cost assumption: at 2× minimum-wage employer cost the 5-year TCO is
-≈ €87,300; at 4× it is ≈ €164,000. **Staff time is 88–94 % of the 5-year total.** Infrastructure and data
+≈ €87,300; at 4× it is ≈ €163,900. **Staff time is 88–94 % of the 5-year total.** Infrastructure and data
 together are under €2,200 per year. Prices exclude VAT where the source does (Hetzner) and
 include it where the source does (Netgsm). The figures do not include inflation or partner in-kind
 time.
@@ -225,7 +227,7 @@ What changes for a new city, and what does not:
 | Other hazards | Plug-ins exist (wildfire, landslide, earthquake) | Local calibration; currently synthetic only |
 
 **Estimate:** about 3–5 person-months (≈ €6,600–11,000 at the §3.3 rate) plus about €1,850 per
-year in infrastructure for each additional city. A shared multi-city deployment would lower the
+year in hosting (about €2,120 with the crew SMS package) for each additional city. A shared multi-city deployment would lower the
 per-city hosting cost. For cities with fewer resources, the printed decision book and SMS work
 without a control room or a reliable network.
 
@@ -233,7 +235,7 @@ without a control room or a reliable network.
 
 | Approach | What it gives | Cost evidence | Comparison with ResiRoute |
 |---|---|---|---|
-| Street-level flood sensors (NYC FloodNet) | Measured depth at one point | Hardware "below $200" per unit, "around $210" with mounting ([floodsense_sensor BOM](https://github.com/floodsense/floodsense_sensor)). NYC funded expansion from 31 to 500 locations with $7.2 million over five years ([NYU, 26 Jan 2023](https://engineering.nyu.edu/news/floodnet-tracking-system-set-large-expansion-across-all-five-boroughs-thanks-72-million-new)), about **$15,350 per added location** over five years (our division; the source does not itemise what the funding covers) | Hardware is cheap; the programme cost is dominated by installation and operation. At that programme rate, ResiRoute's 5-year TCO (≈ €126k) buys roughly 8–10 sensor locations (USD and EUR not converted), but ResiRoute gives model probabilities, not measurements. **The two are complementary:** sensors can feed ResiRoute as a measured field-report source |
+| Street-level flood sensors (NYC FloodNet) | Measured depth at one point | Hardware "below $200" per unit, "around $210" with mounting ([floodsense_sensor BOM](https://github.com/floodsense/floodsense_sensor)). NYC funded expansion from 31 to 500 locations with $7.2 million over five years ([NYU, 26 Jan 2023](https://engineering.nyu.edu/news/floodnet-tracking-system-set-large-expansion-across-all-five-boroughs-thanks-72-million-new)), about **$15,350 per added location** over five years (our division; the source does not itemise what the funding covers) | Hardware is cheap; the programme cost is dominated by installation and operation. At that programme rate, ResiRoute's 5-year TCO (≈ €126k) buys about 8 sensor locations (125,600 ÷ 15,350 = 8.2; USD and EUR not converted), but ResiRoute gives model probabilities, not measurements. **The two are complementary:** sensors can feed ResiRoute as a measured field-report source |
 | Underpass sensor and camera system (Ankara) | Measurement and automatic signal closure at 15 underpasses (116 sensors, 116 cameras; alerts at 10, 20, 35 cm) | No cost published ([Sözcü, 8 Dec 2023](https://www.sozcu.com.tr/ankara-da-alt-gecitlerde-yeni-onlem-su-baskinini-onceden-algilayan-sistem-kurulacak-p6296)) | Point coverage with hardware at each site; ResiRoute covers every link and every vehicle class, but without direct measurement |
 | Consumer navigation (Waze, Google Maps) | Closures for drivers | Free to users; Waze for Cities is free to authorities | No vehicle class and no emergency logic. ResiRoute *feeds* Waze rather than replacing it |
 | Commercial flood-intelligence platforms (e.g. FloodMapp, Genasys; proposal §9) | Flood mapping, evacuation zones and alerts | We did not obtain prices; none are cited here | Not compared on cost |
@@ -281,7 +283,7 @@ brings no benefit by design**.
 |---|---|---|---|---|
 | V1 | One vehicle kept out of flood water | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided when one vehicle is kept out of the water |
 | V2 | One person-hour of delay avoided | 50.82 TRY ≈ **€0.917** | 30 % of hourly household income for non-work time, the World Bank default of Gwilliam (1997), as reported by [Whittington and Cook (2019), *J. Benefit-Cost Analysis* 10(S1), 51–72](https://doi.org/10.1017/bca.2018.21). Hourly income: 2026 gross minimum wage 33,030 TRY per month (§3.1) ÷ 195 h (45 h a week, [Labour Law No. 4857, Art. 63](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf), × 52 ÷ 12) = 169.38 TRY; × 0.30 = 50.82 TRY | **Assumption:** one gross minimum wage stands in for household income |
-| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Test B of the measured validation scores ambulance coverage without and with forecast-only team moves: `{{RESULT:B.coverage_without_moves}}` → `{{RESULT:B.coverage_with_moves}}` (synthetic teams; `{{RESULT:B.status}}` if not run) | Not counted below |
+| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as vulnerability-weighted coverage (TECHNICAL_DESIGN §4.3); on the synthetic demonstration, three proposed moves restore 8-minute ambulance coverage from 76.2 % to 100 % (dashboard scenario). The measured test B (forecast plan versus hindcast plan, synthetic teams) is reported in TECHNICAL_DESIGN §8.2 | Not counted below |
 
 **Why the values are probably low.** Most households earn more than one minimum wage. V1 leaves
 out uninsured vehicles, towing, rescue-crew time and the loss of the vehicle's use. Lives,
@@ -318,7 +320,7 @@ year (§3.5) breaks even at 2.1 vehicles or about 19,200 person-hours a year.
 
 | Case | Staff cost (§3.3) | Unit values | Cost per year, years 2–5 | Vehicles per year | Person-hours per year |
 |---|---|---|---:|---:|---:|
-| Low (pessimistic) | 4 × minimum-wage employer cost | V1, V2 halved (€4,209; €0.458) | 164,000 / 4 = €41,000 | 9.7 | ≈ 89,500 |
+| Low (pessimistic) | 4 × minimum-wage employer cost | V1, V2 halved (€4,209; €0.458) | 163,900 / 4 = €40,975 | 9.7 | ≈ 89,400 |
 | Central | 3 × | as in §10.2 | €31,400 | 3.7 | ≈ 34,300 |
 | High (optimistic) | 2 × | as in §10.2 | 87,300 / 4 = €21,825 | 2.6 | ≈ 23,800 |
 

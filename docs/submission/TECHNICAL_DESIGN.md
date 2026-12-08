@@ -15,8 +15,10 @@ October alone AFAD and 112 received 2,518 calls between 06:00 and 20:00 (SOURCES
 
 **Solution.** ResiRoute is open-source decision-support software for a city's disaster
 coordination centre (AKOM in Istanbul). For every road link and each of 8 vehicle classes it
-estimates the probability that the link is impassable. Free satellite rainfall and forecasts
-select one of 216 pre-computed flood scenarios; a Monte Carlo run turns it into depths. ResiRoute
+estimates the probability that the link is impassable. Rainfall observations and forecasts select
+one of 216 pre-computed flood scenarios; a Monte Carlo run turns it into depths. (The design reads
+free EUMETSAT H SAF satellite rainfall and ECMWF open forecasts; today these inputs are read from
+files, and live connectors are pilot phase 3.) ResiRoute
 then measures which dialysis centres, care homes, maternity units, schools and residents lose
 ambulance or fire access within the response-time threshold, and proposes corridors, closures and at most three team moves. Only after a named operator
 approves does it write CAP 1.2 alerts (Turkish, English, Arabic, Persian), Waze closure feeds and
@@ -26,31 +28,39 @@ recorded in a SHA-256 audit chain. It recommends and never commands (§7).
 **Measured and synthetic.** The demonstration network, team positions and rainfall replay are
 **synthetic**. The synthetic tests A–E show that the method runs end to end; they are not a skill
 score (§8.1). The Istanbul test (§8.2) uses **measured** totals from 30 AKOM gauges, the real
-OpenStreetMap network with default hydrological attributes, **simulated** rainfall timing and
-forecast (ERA5, ECMWF IFS), **7 reported** flooded points and **synthetic** teams. It is a
-preregistered small-sample pilot: with 7 points one hit moves recall by about 14 points.
+OpenStreetMap network (37,995 nodes, 52,135 links), **simulated** rainfall timing and forecast
+(ERA5, ECMWF IFS), **6 reported** flooded points (3 underpasses, 3 streets), each checked against
+an archived source, and **synthetic** teams. Low points come from OSM tags (underpasses) and from
+the Copernicus GLO-30 DEM (sags, torrents; labelled simulated); catchment, curve number, drainage
+and pumps are class defaults. It is a preregistered small-sample pilot: with 6 points one hit
+moves recall by about 17 percentage points.
 
-**Key results (frozen run, status `{{RESULT:labels.status}}`).** recall@20
-`{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`). Hypothesis "model beats
-baseline B1 in the top 1 % of links": `{{RESULT:hypothesis_supported}}` (model
-`{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`). Test B, ambulance
-coverage without → with forecast-only team moves (synthetic teams): `{{RESULT:B.coverage_without_moves}}`
-→ `{{RESULT:B.coverage_with_moves}}`. **We expected, before freezing, that the model may not beat
+**Key results (frozen run, status `{{RESULT:labels.status}}`).** **Primary endpoint, the
+preregistered hypothesis** "the model's recall in the top 1 % of links is higher than that of
+baseline B1 (underpasses ordered by rain)": `{{RESULT:hypothesis_supported}}` (model
+`{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`). Descriptive
+operational metric: recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`);
+20 links are 0.04 % of the city network, so this figure cannot be compared with the synthetic
+recall@20 on 296 links. **We expected, before freezing, that the model may not beat
 B1.** OpenStreetMap gives no underpass depth or pump capacity, so every underpass carries the same
 defaults and the model ranks them mostly by rainfall, as B1 does (§8.2; PREREGISTRATION §3b). The
 result is published whatever it is.
 
-**Cost.** Pilot year €55,206, then about €17,601 a year; 5-year total cost of ownership about
+**Cost.** Pilot year €55,205, then about €17,601 a year; 5-year total cost of ownership about
 €125,600, of which staff time is 88–94 % (estimate). Data licences cost nothing; infrastructure and
 SMS cost under €2,200 a year at published prices. Break-even: the system pays for itself within
 five years if, from year 2, the approved closures keep about 4 vehicles a year out of flood water
 (range about 3–10), or save about 34,300 person-hours of delay a year; every unit value is an
 assumption (FEASIBILITY §10).
 
-**Readiness.** Version 1.2.0 runs end to end (241 tests, CI on Python 3.11–3.13) and a live
-dashboard runs on a snapshot computed by the real engine (§9). Not yet done: no partner agreement,
-IDF curves, drainage values and vehicle thresholds still illustrative or conservative,
-city-scale latency not measured, no skill shown on measured data. The next step is a 12-month
+**Readiness.** Version 1.2.0 runs end to end (automated test suite, CI on Python 3.11–3.13) and
+an online dashboard runs on a snapshot computed by the real engine (§9). The citywide Istanbul
+network ships with the software, and the full measured run (tests A–D) took about 105 s on it in
+our draft runs (one machine; hardware-dependent).
+Not yet done: no partner agreement; no live data connectors (rainfall, forecast and other hazard
+inputs are read from files); IDF curves, drainage values and vehicle thresholds still illustrative
+or conservative; event-time latency at city scale not yet an acceptance test; no skill shown on
+measured data. The next step is a 12-month
 shadow-mode pilot with AKOM that publishes nothing (FEASIBILITY §2).
 
 > **How to read this document.** Every claim points to the code module, data file or external
@@ -122,16 +132,17 @@ architecture for readers of the PDF, where the figure may not render.
 
 **Figure 1. From data to approved outputs.** Solid arrows: data flow; dashed arrows: audit entries. Every channel in the
 dissemination box calls `require_approved` and refuses anything that a named operator has not
-approved.
+approved. The inputs are the data sources the design reads; today they are loaded from files, and
+live connectors are pilot phase 3 (FEASIBILITY §2.2).
 
 ```mermaid
 flowchart TB
     subgraph IN["Inputs"]
-        RAIN["Rainfall: EUMETSAT H SAF H60B/H90,<br/>ECMWF open forecast"]
+        RAIN["Rainfall: EUMETSAT H SAF H60B/H90,<br/>ECMWF open forecast<br/>(files today; live connector: pilot phase 3)"]
         NET["Road network: OpenStreetMap<br/>network/osm.py"]
         INV["Underpass, drainage and pump attributes<br/>(defaults until İSKİ/İBB inventories)"]
         FAC["Facilities, teams, staging points"]
-        OTH["Other hazards: NASA FIRMS, AFAD,<br/>NASA LHASA, field reports"]
+        OTH["Other hazards: NASA FIRMS CSV, AFAD JSON<br/>(file parsers), NASA LHASA, field reports"]
     end
     subgraph PRE["Before the event"]
         LIB["Scenario library, 216 scenarios<br/>flood/scenarios.py, flood/rainfall.py"]
@@ -211,6 +222,10 @@ Field reports (112, crews)  Corridors, closures
 Post-event (GFM, OPERA)
 ```
 
+Column 1 lists the data sources each plug-in is designed to read. No live feed is connected yet:
+parsers exist for NASA FIRMS CSV, AFAD event JSON and field-report JSON (`hazards/adapters.py`),
+and every other input is read from files. Live connectors are pilot phase 3.
+
 * **Plug-in contract.** Every hazard implements `HazardPlugin.assess(network, now)` and returns,
   per link, either a water-depth sample (flood) or a blockage probability (other hazards)
   (`resiroute.hazards`). A new hazard therefore does not change the engine.
@@ -235,13 +250,17 @@ HazardPlugin.assess ──► assess_passability ──► states[vehicle][link]
                                 ▼
             DecisionRegister.propose ──► approve(rec_id, operator) ──► AuditLog (SHA-256)
                                 ▼
-            build_cap_alert / build_cifs_* / links_layer / public_alert_sms / decision book
+            build_cap_alert / build_cifs_* / public_alert_sms / closure_sms / team_move_sms
             (each calls require_approved and refuses anything else)
+
+            links_layer, facilities_layer, build_decision_book: situation and planning
+            products, no approval guard; every decision-book page states that its content
+            takes effect only after human approval
 ```
 
 The scenario library is computed **before** the event. During the event only scenario selection,
 graph updates and relocation run. On the 168-node demonstration network the full chain runs in
-0.2–0.4 s (README, "Key results"; synthetic network).
+0.2–0.4 s on a laptop (README, "Key results"; synthetic network; hardware-dependent).
 
 ## 4. Models
 
@@ -393,9 +412,12 @@ example printed in the shift log or sent to a second institution (FEASIBILITY §
 
 1. **Every public message needs a named human approval.** `DecisionRegister.approve(rec_id,
    operator)` requires a non-empty operator name; the engine has no code path that approves its own
-   recommendations. Every distribution function calls `require_approved` and raises an error for
-   anything else. The API returns **HTTP 409** for an output whose recommendation is not approved
-   ([API.md](../API.md)). These are code properties covered by tests, not UI conventions.
+   recommendations. Every channel that publishes a decision (CAP, Waze CIFS, SMS) calls
+   `require_approved` and raises an error for anything else. The API returns **HTTP 409** for a
+   CAP or Waze output without an approved recommendation, and its SMS endpoint returns only approved
+   items ([API.md](../API.md)). GeoJSON status layers and the printed decision book are situation and
+   planning products, not decisions, and carry no approval guard. These are code properties covered
+   by tests, not UI conventions.
 2. **Never "safe".** Under doubt a road counts as closed or likely closed (§4.2).
 3. **Provenance on every output.** Measured, simulated, synthetic and estimated values are labelled
    in the dashboard, the GeoJSON, the decision book and the CAP message (default
@@ -409,61 +431,74 @@ example printed in the shift log or sent to a second institution (FEASIBILITY §
 
 ### 8.1 What exists today (synthetic)
 
-`resiroute validate` runs tests A–E of the proposal (§10) on the **synthetic** demonstration
-network and rainfall replay ([VALIDATION.md](../VALIDATION.md)): recall@20 = 50 % (8/16) with
-every miss explained; +21.5 points of ambulance coverage from a forecast-only relocation; DEM
-correction 50 % vs 44 %; 88 % identical plans under perturbation; wildfire transfer in 0.02 s.
-**These figures show that the method and its tests run end to end. They are not a skill score for
-Istanbul.**
+`resiroute validate` runs tests A–E on the **synthetic** demonstration network (296 links) and
+rainfall replay ([VALIDATION.md](../VALIDATION.md)):
+
+* **A, ranking:** recall@20 = 50 % (8/16), with every miss explained.
+* **B, forecast plan versus hindcast plan (model consistency):** the three ambulance moves chosen
+  from the 13 October forecast alone, evaluated on the event replay (25-year scenario, flood only),
+  raise ambulance coverage from 78.5 % to 100 % (+21.5 points).
+* **C, sensitivity to the OSM tunnel/bridge correction:** recall 50 % with the correction, 44 %
+  without.
+* **D, stability:** 88 % identical plans under weight and threshold perturbation.
+* **E, transfer:** a wildfire scenario runs through the same engine in 0.02 s on a laptop.
+
+The dashboard scenario is a different one: the demo replay steps up to the 50-year scenario and
+adds field reports, so its ambulance coverage reads 86.6 % before the event, 76.2 % during it and
+100 % after three moves (README, "Key results"). **These figures show that the method and its
+tests run end to end. They are not a skill score for Istanbul.**
 
 ### 8.2 The measured Istanbul test (preregistered)
 
 Code: `resiroute.validation.measured`, `.observed`, `.metrics`. Parameters:
 `src/resiroute/data/istanbul/preregistration.json`, explained in
-[PREREGISTRATION.md](../PREREGISTRATION.md).
+[PREREGISTRATION.md](../PREREGISTRATION.md). The method details (rainfall treatment, snapping,
+scenario, secondary metrics) are those fixed in that file; this section does not restate them.
 
 **Data, by label:**
 
 | Input | Label | Source |
 |---|---|---|
 | 30 AKOM gauge totals, 13 Oct 00:00 – 15 Oct 07:30 TRT | measured | AA quoting AKOM (`rain_stations.csv`, SOURCES.md) |
-| Hourly profile → share of the total falling in the wettest 3 h | simulated (ERA5 reanalysis via Open-Meteo) | `rain_profile_hourly.csv` |
-| Day-ahead forecast for test B | simulated (one ECMWF IFS 0.25° run issued 2026-10-13 00:00 UTC, before the cut-off; via Open-Meteo) | `forecast_day1_hourly.csv` |
-| Citywide road network | OpenStreetMap (ODbL); hydrological attributes default until municipal records arrive | network package (in progress) |
-| Flooded road points | reported (official statements and news); each point to be checked by hand against an archived source before the freeze (`verified_by`); location precision ≤ 250 m | `flooded_points.geojson` (being compiled) |
+| Hourly rainfall timing | simulated (ERA5 reanalysis via Open-Meteo) | `rain_profile_hourly.csv` |
+| Day-ahead forecast for test B | simulated (one ECMWF IFS 0.25° run issued before the forecast cut-off; via Open-Meteo) | `forecast_day1_hourly.csv` |
+| Citywide road network: 37,995 nodes, 52,135 links, 1,050 underpasses, 4,060 DEM sags, 1,133 torrent links, 38 districts (OSM extract of 2026-12-08) | OpenStreetMap (ODbL). Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; simulated); catchment, curve number, drainage and pumps are class defaults | `network-*.json.gz`, shipped with the package |
+| Flooded road points: 6 (IST01–IST03 underpasses, IST04, IST05, IST07 streets) | reported (official statements and news); each checked against an archived source (`verified_by`) | `flooded_points.geojson` |
 | Teams and staging points | synthetic | network package |
 
-**Protocol, to be frozen before scoring.** The event window (2026-10-13T20:00Z to 2026-10-15T10:00Z), the
-forecast cut-off (2026-10-13T12:00Z), snapping radius (150 m), peak duration (3 h), scenario
-(T = 10 years as identifier, drains working, wet soil), Monte Carlo seed, ranking rule, metrics,
-baselines and hypothesis are fixed in a canonical JSON file. The report embeds that file's SHA-256.
-Until `network_sha256` (network fingerprint) and `inputs_sha256` (input files) are filled, the
-code runs only with `--draft` and labels the report DRAFT; once they are filled it refuses any
-other network or input file. Status of the scored run: `{{RESULT:labels.status}}`. Points are snapped by code,
-never by hand. Excluded categories (metro stations, buildings, landslides, neighbourhood-only
-reports) are listed in advance. After freezing, no parameter, point or ranking rule may change, and
-the result is published whatever it is (PREREGISTRATION §9).
+**Protocol, to be frozen before scoring.** Event window, forecast cut-off, snapping, scenario,
+Monte Carlo seed, ranking rule, metrics, baselines and hypothesis are fixed in a canonical JSON
+file, as preregistered. The report embeds that file's SHA-256. Until `network_sha256` (network
+fingerprint) and `inputs_sha256` (input files) are filled, the code runs only with `--draft` and
+labels the report DRAFT; once they are filled it refuses any other network or input file. Status
+of the scored run: `{{RESULT:labels.status}}`. Points are snapped by code, never by hand. Excluded
+categories (metro stations, buildings, landslides, neighbourhood-only reports) are listed in
+advance. After freezing, no parameter, point or ranking rule may change, and the result is
+published whatever it is (PREREGISTRATION §9).
 
-**Ranking.** Links are sorted by car `P_exceed` (descending), then depth P90, then link id. Each
-gauge's measured total is multiplied by its 3-hour peak share and applied to its Thiessen zone.
+**Ranking.** Links are sorted by car `P_exceed` (descending), with deterministic tie-breaks, using
+each gauge's measured total in its Thiessen zone as preregistered.
 
-**Metrics and baselines.**
+**Metrics and baselines.** The primary endpoint is the preregistered hypothesis. recall@k values
+are descriptive operational metrics: on 52,135 links, the top 20 are 0.04 % of the network, so
+recall@20 here cannot be compared with the synthetic recall@20 on 296 links (6.8 % of that
+network).
 
 | Quantity | Result |
 |---|---|
+| **Primary endpoint. Hypothesis: model top-1 % recall > B1 top-1 % recall** | `{{RESULT:hypothesis_supported}}`: model `{{RESULT:A.hypothesis.model}}` vs B1 `{{RESULT:A.hypothesis.baseline_value}}`, difference `{{RESULT:A.hypothesis.difference}}` (paired 95 % interval `{{RESULT:A.hypothesis.difference_ci95}}`); equal values count as not supported |
 | Flooded points included / excluded | `{{RESULT:A.observed_points}}` included; `{{RESULT:A.excluded_count}}` excluded (listed in the report notes) |
 | Modelled links | `{{RESULT:A.modelled_links}}` |
-| **recall@20 (primary)** | `{{RESULT:A.recall_at_k.20}}` |
-| 95 % bootstrap interval of recall@20 (2,000 resamples, seed 2027) | `{{RESULT:A.ci95}}` |
+| recall in top 1 % / top 5 % of links (descriptive) | `{{RESULT:A.recall_at_share.0.01}}` / `{{RESULT:A.recall_at_share.0.05}}` |
+| recall@20 (descriptive operational metric) | `{{RESULT:A.recall_at_k.20}}` |
+| 95 % bootstrap interval of recall@20 | `{{RESULT:A.ci95}}` |
 | recall@50 / recall@100 | `{{RESULT:A.recall_at_k.50}}` / `{{RESULT:A.recall_at_k.100}}` |
-| recall in top 1 % / top 5 % of links | `{{RESULT:A.recall_at_share.0.01}}` / `{{RESULT:A.recall_at_share.0.05}}` |
 | B0 random ranking, expected recall@20 / top 1 % / top 5 % | `{{RESULT:A.baseline.B0_random.recall_at_k.20}}` / `{{RESULT:A.baseline.B0_random.recall_at_share.0.01}}` / `{{RESULT:A.baseline.B0_random.recall_at_share.0.05}}` |
-| B1 underpasses ordered by zone peak rain, recall@20 / top 1 % / top 5 % | `{{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.01}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.05}}` |
-| **Hypothesis: model top-1 % recall > B1 top-1 % recall** | `{{RESULT:hypothesis_supported}}`: model `{{RESULT:A.hypothesis.model}}` vs B1 `{{RESULT:A.hypothesis.baseline_value}}`, difference `{{RESULT:A.hypothesis.difference}}` (paired 95 % interval `{{RESULT:A.hypothesis.difference_ci95}}`); equal values count as not supported |
+| B1 underpasses ordered by zone rain, recall@20 / top 1 % / top 5 % | `{{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.01}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.05}}` |
 | Missed points by reason code | `{{RESULT:A.missed_by_reason}}` |
-| Sensitivity: pump failure / dry soil / fixed peak share 0.3, 0.5, 0.7 | `{{RESULT:A.sensitivity}}` |
-| **Test B:** ambulance coverage without → with forecast-only moves (synthetic teams) | `{{RESULT:B.coverage_without_moves}}` → `{{RESULT:B.coverage_with_moves}}` (protected: `{{RESULT:B.protected_coverage}}`), or `{{RESULT:B.status}}` if not run |
-| Test C (DEM correction) | Runs: the network is DEM-derived (Copernicus GLO-30, `dem_available: true`) |
+| Sensitivity runs (as preregistered) | `{{RESULT:A.sensitivity}}` |
+| **Test B:** forecast plan versus hindcast plan (model consistency; synthetic teams) | status `{{RESULT:B.status}}`; details in the measured report |
+| **Test C:** sensitivity to the OSM tunnel/bridge correction | status `{{RESULT:C.status}}`; runs because the network is DEM-derived (Copernicus GLO-30, `dem_available: true`) |
 | Test D (stability on observed passability) | `{{RESULT:D.identical_share}}`, mean Jaccard `{{RESULT:D.mean_jaccard}}` |
 | Test E | `not_run_synthetic_only` (by design) |
 | Preregistration SHA-256 / freezing commit | `{{RESULT:preregistration_sha256}}` / `{{RESULT:freeze_commit}}` |
@@ -476,11 +511,14 @@ map. We will report that result as it is.
 **Known threats to validity (stated before the result).**
 
 * The flooded-point list is compiled from news and official statements. It is biased toward
-  visible, central and newsworthy places, and it is small, so the confidence interval will be wide.
-* Hydrological attributes on the OSM network are defaults until İBB/İSKİ inventories are
-  attached. The model may then behave much like B1.
-* The 3-hour peak share comes from reanalysis, which smooths convective peaks (event shares
-  0.16–0.23; SOURCES.md). The fixed-share sensitivity runs test this in the upward direction.
+  visible, central and newsworthy places, and it is small (6 points), so one hit moves recall by
+  about 17 percentage points and the confidence interval will be wide.
+* Three of the six points are ordinary streets, which a low-point model can reach only if they
+  coincide with a modelled sag or torrent link (a structural limit, see VALIDATION.md).
+* Catchment, curve number, drainage and pump attributes are class defaults until İBB/İSKİ
+  inventories are attached. The model may then behave much like B1.
+* Rainfall timing comes from reanalysis, which smooths convective peaks; the preregistered
+  sensitivity runs probe this.
 * Several gauge positions are district label points, possibly several kilometres off
   (`location_note` in `rain_stations.csv`). This moves zone boundaries, not totals.
 * Test B uses synthetic team positions, so it tests the decision logic, not Istanbul's actual
@@ -490,12 +528,12 @@ map. We will report that result as it is.
 
 | Prototype element | How to see it |
 |---|---|
-| Live dashboard, no installation | <https://eceiremsas.github.io/WFEO-ResiRoute/> (serverless snapshot computed by the real engine) |
-| Five-minute guided tour | [JURY_GUIDE.md](../JURY_GUIDE.md) |
+| Online dashboard, no installation | <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> (English interface; serverless snapshot computed by the real engine) |
+| Six-minute guided tour | [JURY_GUIDE.md](../JURY_GUIDE.md) |
 | Full engine, API and all 216 scenarios | `pip install -e ".[dev]"` then `resiroute serve` |
 | Synthetic validation | `resiroute validate` |
-| Measured validation (after freezing) | `python -m resiroute.validation.measured --out docs/validation` |
-| Test suite | `pytest` (241 tests at release 1.2.0, README badge), CI on Python 3.11–3.13 |
+| Measured validation (after freezing; about 105 s on the citywide network in our draft runs) | `python -m resiroute.validation.measured --out docs/validation` |
+| Test suite | `pytest` (full suite, status shown by the README CI badge), CI on Python 3.11–3.13 |
 
 ## 10. Limitations
 
@@ -519,4 +557,4 @@ map. We will report that result as it is.
 * OASIS CAP 1.2: <https://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2.html>
 * Waze CIFS: <https://developers.google.com/waze/data-feed/road-closure-information>
 * Ankara underpass sensors (Sözcü, 8 Dec 2023): <https://www.sozcu.com.tr/ankara-da-alt-gecitlerde-yeni-onlem-su-baskinini-onceden-algilayan-sistem-kurulacak-p6296>
-* Istanbul event sources (accessed 2026-12-07): `src/resiroute/data/istanbul/SOURCES.md`
+* Istanbul event sources (accessed 2026-12-07 and 2026-12-08; each row gives its own access and archive date): `src/resiroute/data/istanbul/SOURCES.md`
