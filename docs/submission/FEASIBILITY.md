@@ -267,16 +267,41 @@ What changes for a new city, and what does not:
 |---|---|---|
 | Engine, vehicle classes, status rules, approval and audit | Yes | — |
 | Road network | OSM import, global | Review of underpass/bridge tags: about 1 PM |
-| Rainfall | H SAF covers Europe, Africa and the Middle East (SEVIRI disk); ECMWF open data is global | Local IDF curve: about 0.5 PM with the national met service |
+| Rainfall | H SAF covers the Meteosat (SEVIRI) disk only (§7.1); ECMWF open data is global | Local IDF curve: about 0.5 PM with the national met service; outside the disk, a GPM IMERG rainfall plug-in (§7.1) |
 | Hydrology attributes | Defaults from DEM and land cover | Local drainage and pump inventory: 1–3 PM |
 | Facilities and teams | Schema unchanged | Local lists |
 | Languages | CAP `info` block per language | Translation of templates (`dissemination/i18n.py`) |
 | Other hazards | Plug-ins exist (wildfire, landslide, earthquake) | Local calibration; currently synthetic only |
 
 **Estimate:** about 3–5 person-months (≈ €6,600–11,000 at the §3.3 rate) plus about €1,850 per
-year in hosting (about €2,120 with the crew SMS package) for each additional city. A shared multi-city deployment would lower the
-per-city hosting cost. For cities with fewer resources, the printed decision book and SMS work
-without a control room or a reliable network.
+year in hosting (about €2,120 with the crew SMS package) for each additional city. A shared
+multi-city deployment would lower the per-city hosting cost. For cities with fewer resources, the
+printed decision book and SMS work without a control room or a reliable network.
+
+### 7.1 Transfer to the Global South: the rainfall source
+
+**The limit.** H SAF H60B, the satellite rainfall product the design reads in Istanbul, is built on
+the Meteosat SEVIRI imager. H SAF lists its coverage as the SEVIRI full disk, latitude 60°S–67.5°N
+and longitude 80°W–80°E ([H60B product page](https://hsaf.meteoam.it/Products/Detail?prod=H60B);
+the page returned HTTP 404 to our fetcher on 2026-12-08, so these figures come from a search-engine
+index of it and must be confirmed). Europe, Africa and the Middle East are inside the disk. Cities
+such as Dhaka (about 90°E), Bangkok (100°E), Jakarta (107°E), Manila (121°E) and Mexico City (99°W)
+are outside it, and Lima (77°W) and Bogotá (74°W) lie near its edge.
+
+**The alternative.** NASA's GPM IMERG estimates precipitation "over the majority of the Earth's
+surface": its infrared-based estimates cover 60°N–60°S, it is "updated every half-hour", and its
+Early Run "provides the lowest latency available (4 hours)"; the Late Run follows about 12–14 hours
+after observation. Access is free after registration
+([NASA GPM, IMERG](https://gpm.nasa.gov/data/imerg), accessed 2026-12-08). A 4-hour latency is too
+slow to follow a convective burst as it happens, but it suits ResiRoute's design: rainfall only
+**selects** a pre-computed scenario, and the step-up rule covers an uncertain observation (TECHNICAL
+DESIGN §4.1). Before the event, the ECMWF forecast (global) selects the scenario, as in test B;
+local gauges, where they exist, enter as a measured feed.
+
+**What changes in the code.** Nothing in the engine. A rainfall source is an input to scenario
+selection (`flood/selection.py`), which takes district rainfall depths; an IMERG reader would be one
+more adapter of the same kind as the FIRMS and AFAD parsers (`hazards/adapters.py`). It is not
+implemented yet; we estimate it within the 3–5 person-months per city above.
 
 ## 8. Affordability compared with alternatives
 
