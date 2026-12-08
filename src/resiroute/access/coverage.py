@@ -12,6 +12,7 @@ During an event the call surge of a district multiplies its demand weights.
 from __future__ import annotations
 
 import heapq
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from itertools import count
@@ -88,8 +89,11 @@ def evaluate_coverage(
     threshold_s: float,
 ) -> CoverageResult:
     """Weighted coverage of ``demand`` given travel times per demand id."""
-    total = sum(d.weight for d in demand)
+    # math.fsum: correctly rounded and identical on every Python version (sum() of floats is
+    # compensated only from 3.12 on); relocation.py relies on the same arithmetic.
+    total = math.fsum(d.weight for d in demand)
     covered = {d.demand_id: times_s.get(d.demand_id, UNREACHABLE) <= threshold_s for d in demand}
+    covered_weight = math.fsum(d.weight for d in demand if covered[d.demand_id])
     by_d_total: dict[str, float] = {}
     by_d_cov: dict[str, float] = {}
     for d in demand:
@@ -99,7 +103,7 @@ def evaluate_coverage(
     return CoverageResult(
         service=service,
         threshold_s=threshold_s,
-        coverage=(sum(d.weight for d in demand if covered[d.demand_id]) / total) if total else 0.0,
+        coverage=covered_weight / total if total else 0.0,
         by_district={k: by_d_cov.get(k, 0.0) / v for k, v in sorted(by_d_total.items())},
         times_s={d.demand_id: times_s.get(d.demand_id, UNREACHABLE) for d in demand},
         covered=covered,
