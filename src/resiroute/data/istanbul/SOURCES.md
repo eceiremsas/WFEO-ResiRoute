@@ -44,7 +44,8 @@ forecast_cutoff    = 2026-10-13T12:00:00Z   # 13 Oct 15:00 TRT
 Light, intermittent rain had already fallen since the morning of 13 Oct (row 11: "Salı sabahı başlayan"). The AKOM totals also start at 13 Oct 00:00 TRT (row 12).
 These two points do not contradict the start: they describe rain before the heavy phase.
 The window still starts at the onset of intensification, so that it falls after `forecast_cutoff`. A start in the morning of 13 Oct would lie before the cutoff and would break the separation Test B depends on.
-If a source-level wider start is preferred, the defensible earlier value is 2026-10-12T21:00Z (13 Oct 00:00 TRT, start of the AKOM accumulation period). This is a decision for the coordinator.
+An earlier start at 2026-10-12T21:00Z (13 Oct 00:00 TRT, start of the AKOM accumulation period) was
+considered and rejected for that reason; the decision is recorded in `docs/PREREGISTRATION.md` §3a.
 
 **End, 2026-10-15T10:00Z (widened from the draft 2026-10-14T17:00Z).**
 The draft end matched only the end of the Valilik call-count window (14 Oct 20:00 TRT, row 6). That is an accounting period, not the end of the rain.
@@ -56,7 +57,8 @@ Several sources show heavy rain and new flooding well after 20:00 TRT on 14 Oct:
 - the AKOM totals running to 15 Oct 07:30 TRT (row 12).
 
 The latest bound any source gives is AKOM's "15 Ekim Perşembe günü saat 13.00'e kadar" (rows 1, 11), i.e. 2026-10-15T10:00Z. No source says the rain ended earlier. Under the rule "take the wider window when sources conflict", that bound is the window end.
-The coordinator's reanalysis evidence fits this: ERA5 peaks at 17–21Z on 14 Oct, and IFS shows 8.1 mm/h at 16–18Z.
+The ERA5 profile used for the gauges (`rain_profile_hourly.csv`) fits this: averaged over the 30
+gauge points it stays near 3–4 mm/h from 16Z to 23Z on 14 Oct and above 1 mm/h until about 06Z on 15 Oct.
 The last observed flood report is at 15 Oct 01:00 TRT (14 Oct 22:00Z). Observed easing came "toward dawn" on 15 Oct (about 02–04Z). The tail after that rests on forecasts (AKOM, Valilik), not on observed end times.
 
 **Forecast cutoff, 2026-10-13T12:00Z (unchanged).** The AKOM forecast (13 Oct 13:02 TRT = 10:02Z, rows 1–3) was issued before the cutoff and may be used by Test B.
