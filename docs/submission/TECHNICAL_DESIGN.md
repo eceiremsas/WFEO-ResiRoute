@@ -63,6 +63,35 @@ or conservative; event-time latency at city scale not yet an acceptance test; no
 measured data. The next step is a 12-month
 shadow-mode pilot with AKOM that publishes nothing (FEASIBILITY §2).
 
+## Measurable impact at a glance
+
+Every number below carries its label. **Measured** values come from the frozen Istanbul run and are
+filled in by script (§8.2); **synthetic** values come from the demonstration network and show that
+the method works end to end, not that it works in Istanbul; **assumed** values are estimates whose
+basis is given in the feasibility study.
+
+| Label | Indicator | Value | Where |
+|---|---|---|---|
+| Measured | Primary endpoint: model beats baseline B1 in the top 1 % of links | `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`) | §8.2 |
+| Measured | recall@20 on the citywide network, descriptive (95 % interval) | `{{RESULT:A.recall_at_k.20}}` (`{{RESULT:A.ci95}}`) | §8.2 |
+| Measured (input) | Rainfall totals, 30 AKOM gauges, 13–15 Oct 2026; reported flooded points | up to 269.5 mm; 6 points, one hit ≈ 17 percentage points | §1, §8.2 |
+| Synthetic | Links open for a large SUV but closed or likely closed for a 2x4 ambulance (dashboard scenario) | 14 | §9; README "Key results" |
+| Synthetic | 8-minute ambulance coverage, before → during → after three proposed moves (dashboard scenario: 50-year step-up with field reports) | 86.6 % → 76.2 % → 100 % | §8.1 |
+| Synthetic | Test B, forecast plan versus hindcast plan: coverage on the event replay (25-year, flood only) | 78.5 % → 100 % | §8.1 |
+| Synthetic | Event-time chain on the 168-node demo network, on a laptop | 0.2–0.4 s | §3.1 |
+| Assumed | 5-year total cost of ownership (staff 88–94 %); infrastructure, data and SMS | ≈ €125,600; under €2,200 a year | FEASIBILITY §3 |
+| Assumed | Break-even from year 2: vehicles kept out of flood water, or person-hours of delay saved, per year | ≈ 4 (range 3–10); ≈ 34,300 | FEASIBILITY §10 |
+
+**Pilot KPIs (proposed acceptance criteria, FEASIBILITY §2.3) and how AKOM would measure them.**
+
+| ID | KPI | How it is measured in the shadow pilot |
+|---|---|---|
+| P1 | Share of inventoried underpasses with calibrated attributes (target: all) | İSKİ/İBB inventory list compared with the network attributes; every replaced default is logged |
+| P2 | Event-time chain (selection → relocation) for the whole city (target: under 60 s) | Run time logged by the system for every update on the pilot server; median and maximum reported per event |
+| P3 | Model top-1 % recall above B1 on scored events | Each significant rain event preregistered before scoring; ground truth from AKOM's own incident log instead of news reports |
+| P4 | Unapproved outputs that leave the system (target: zero) | Security test by İBB IT; `AuditLog.verify()` at each shift change; count of outputs without a matching approval entry |
+| P5 | Operators rate the recommendations useful | Structured debrief after each event; approve/reject rates from the audit chain; AKOM's actual decisions recorded next to ResiRoute's recommendations |
+
 > **How to read this document.** Every claim points to the code module, data file or external
 > source that supports it. Values are labelled **measured**, **simulated**, **synthetic** or
 > **estimated**, following the convention used in the software itself (`resiroute.provenance`).

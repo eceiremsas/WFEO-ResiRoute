@@ -68,6 +68,7 @@ replaces it. Keep the placeholders in the repository: they are filled later by
 | Location | Replace the sentence (or cell) with |
 |---|---|
 | TECHNICAL_DESIGN, Executive summary, "Key results" paragraph (up to "…may not beat B1.") | "**Key results: pending.** The preregistered scoring run (primary endpoint: the model's top-1 % recall against baseline B1) was not complete at submission. Its result will be published in the repository whatever it is. **We expected, before freezing, that the model may not beat B1.**" |
+| TECHNICAL_DESIGN, "Measurable impact at a glance", the two *Measured* rows with placeholders | "pending (frozen run not complete at submission)" in the *Value* column |
 | TECHNICAL_DESIGN, "How to read this document" box, "(preregistration SHA-256 …)" | "(preregistration SHA-256: pending the freeze)" |
 | TECHNICAL_DESIGN §8.2, "Status of the scored run: …" | "Status of the scored run: pending." |
 | TECHNICAL_DESIGN §8.2, metrics table, every *Result* cell that holds a placeholder | "pending (frozen run not complete at submission)"; keep the rows and the Test E row |
