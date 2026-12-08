@@ -1,3 +1,4 @@
+import dataclasses
 import json
 import shutil
 from pathlib import Path
@@ -13,6 +14,7 @@ from resiroute.validation.measured import (
     network_fingerprint,
     preregistration_sha256,
     run_validation_measured,
+    snap_radii,
     validate_preregistration,
 )
 from resiroute.validation.observed import (
@@ -257,3 +259,56 @@ def test_measured_rule_overrides_where_reported(prereg, inputs):
     r3 = run_validation_measured(build_demo_network(), flooded, rain, profile, None,
                                  _fast(prereg), measured)
     assert set(r3.test_a["sensitivity"]) == {"peak_rule=measured"}
+
+
+@pytest.mark.parametrize("snap, message", [
+    ({"radius_rule": "adaptive"}, "radius_rule"),
+    ({"radius_rule": "point_precision"}, "min_radius_m"),
+    ({"radius_rule": "point_precision", "min_radius_m": 300, "max_radius_m": 250}, "min <= max"),
+    ({"radius_rule": "fixed", "radius": 10}, "unknown snap field"),
+    ([], "must be an object"),
+])
+def test_snap_block_is_validated(prereg, snap, message):
+    with pytest.raises(SchemaError, match=message):
+        validate_preregistration({**prereg, "snap": snap})
+    with pytest.raises(SchemaError, match="snap_radius_m"):
+        validate_preregistration({**prereg, "snap_radius_m": 0})
+
+
+def test_snap_radius_follows_point_precision(prereg, inputs):
+    flooded = inputs[0]
+    fixed = snap_radii(flooded, prereg)
+    assert set(fixed.values()) == {150.0}
+    rule = {"radius_rule": "point_precision", "min_radius_m": 80, "max_radius_m": 250}
+    assert set(snap_radii(flooded, {**prereg, "snap": rule}).values()) == {80.0}
+    wide = [dataclasses.replace(p, location_precision_m=400.0) for p in flooded]
+    assert set(snap_radii(wide, {**prereg, "snap": rule}).values()) == {250.0}
+
+
+def test_points_report_radius_candidates_and_nearest_link(report, prereg, inputs):
+    a = report.test_a
+    assert a["snap_rule"] == "fixed"
+    for row in a["points"]:
+        assert row["snap_radius_m"] == 150.0
+        assert row["n_candidates"] == len(row["candidates"])
+        assert sum(row["candidate_kinds"].values()) == row["n_candidates"]
+        if row["nearest_link"]:
+            assert row["nearest_link"] == row["candidates"][0]
+            assert row["nearest_rank"] >= row["first_rank"]
+    fx05 = next(r for r in a["points"] if r["id"] == "FX05")
+    assert fx05["nearest_link"] is None and fx05["nearest_rank"] is None
+    nl = a["nearest_link"]
+    assert set(nl["recall_at_k"]) == {"20", "50", "100"}
+    # One link per point can only lower recall against the full candidate set.
+    for key, val in nl["recall_at_k"].items():
+        assert val <= a["recall_at_k"][key]
+    assert "Nearest-link recall" in report.to_markdown()
+    # A smaller radius from the point-precision rule changes the candidate sets.
+    flooded, rain, profile, _ = inputs
+    p = _fast(prereg, snap={"radius_rule": "point_precision", "min_radius_m": 20,
+                            "max_radius_m": 250})
+    r = run_validation_measured(build_demo_network(), flooded, rain, profile, None, p)
+    assert r.test_a["snap_rule"] == "point_precision"
+    assert {row["snap_radius_m"] for row in r.test_a["points"]} == {50.0}
+    assert sum(row["n_candidates"] for row in r.test_a["points"]) <= sum(
+        row["n_candidates"] for row in a["points"])

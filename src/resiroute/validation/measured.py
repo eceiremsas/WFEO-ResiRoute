@@ -28,6 +28,7 @@ import hashlib
 import json
 import math
 import sys
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -92,6 +93,8 @@ INPUT_FILES = ("flooded_points.geojson", "rain_stations.csv", "rain_profile_hour
 PEAK_RULES = ("profile", "fixed_share", "measured")
 MEASURED_FALLBACKS = ("profile", "fixed_share")
 RAINFALL_KEYS = ("peak_rule", "peak_share", "measured_fallback")
+SNAP_RULES = ("fixed", "point_precision")
+SNAP_KEYS = ("radius_rule", "min_radius_m", "max_radius_m")
 
 REASONS = {
     **MISS_REASONS,
@@ -128,6 +131,7 @@ def validate_preregistration(prereg: Mapping) -> None:
         raise SchemaError("preregistration: scenario.duration_min must equal peak_hours * 60")
     _window(prereg)
     _validate_rainfall(prereg)
+    _validate_snap(prereg)
     ht = prereg["hypothesis_test"]
     if ht.get("metric") != "recall_at_share" or ht.get("baseline") not in (
             "B0_random", "B1_underpass_rain") or ht.get("share") not in prereg["metrics"]["shares"]:
@@ -215,6 +219,44 @@ def _peak_label(prereg: Mapping, lang: int) -> str:
     return _PEAK_TEXT[cfg["peak_rule"]][lang].format(share=cfg["peak_share"], fallback=fallback)
 
 
+def snap_settings(prereg: Mapping) -> dict:
+    """The ``snap`` block with defaults (absent block = one fixed ``snap_radius_m``)."""
+    b = prereg.get("snap") or {}
+    return {"radius_rule": b.get("radius_rule", "fixed"), "min_radius_m": b.get("min_radius_m"),
+            "max_radius_m": b.get("max_radius_m")}
+
+
+def _validate_snap(prereg: Mapping) -> None:
+    if not (_is_number(prereg["snap_radius_m"]) and prereg["snap_radius_m"] > 0):
+        raise SchemaError("preregistration: snap_radius_m must be a positive number")
+    block = prereg.get("snap", {})
+    if not isinstance(block, Mapping):
+        raise SchemaError("preregistration: snap must be an object")
+    extra = sorted(set(block) - set(SNAP_KEYS))
+    if extra:
+        raise SchemaError(f"preregistration: unknown snap field(s) {', '.join(extra)}; "
+                          f"allowed: {', '.join(SNAP_KEYS)}")
+    cfg = snap_settings(prereg)
+    if cfg["radius_rule"] not in SNAP_RULES:
+        raise SchemaError(f"preregistration: snap.radius_rule {cfg['radius_rule']!r} not in "
+                          f"{SNAP_RULES}")
+    if cfg["radius_rule"] == "point_precision":
+        lo, hi = cfg["min_radius_m"], cfg["max_radius_m"]
+        if not (_is_number(lo) and _is_number(hi) and 0 < lo <= hi):
+            raise SchemaError("preregistration: snap.radius_rule 'point_precision' needs "
+                              "snap.min_radius_m and snap.max_radius_m with 0 < min <= max")
+
+
+def snap_radii(points: Sequence[FloodedPoint], prereg: Mapping) -> dict[str, float]:
+    """Snapping radius per point: ``snap_radius_m`` (rule ``fixed``) or the point's location
+    precision clamped to ``[snap.min_radius_m, snap.max_radius_m]`` (rule ``point_precision``)."""
+    cfg = snap_settings(prereg)
+    if cfg["radius_rule"] == "point_precision":
+        lo, hi = float(cfg["min_radius_m"]), float(cfg["max_radius_m"])
+        return {p.point_id: min(hi, max(lo, p.location_precision_m)) for p in points}
+    return {p.point_id: float(prereg["snap_radius_m"]) for p in points}
+
+
 def _utc(value: str, what: str) -> datetime:
     dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if dt.tzinfo is None:
@@ -292,6 +334,21 @@ class MeasuredValidationReport:
                   "### Missed points", ""]
         lines += [f"- {m['id']} {m['name']} ({m['kind']}): {m['reason']}" for m in a["missed"]] or [
             "- none"]
+        if a.get("points"):
+            lines += ["", f"### Points (snapping rule `{a.get('snap_rule', 'fixed')}`)", "",
+                      "| Point | Kind | Radius (m) | Candidates | Candidate kinds | First rank | "
+                      "Nearest link rank: model / B1 |", "|---|---|---|---|---|---|---|"]
+            for r in a["points"]:
+                kinds = ", ".join(f"{k} {n}" for k, n in r.get("candidate_kinds", {}).items())
+                lines.append(f"| {r['id']} | {r['kind']} | {r.get('snap_radius_m', '')} | "
+                             f"{len(r['candidates'])} | {kinds or '-'} | {r['first_rank'] or '-'} | "
+                             f"{r.get('nearest_rank') or '-'} / {r.get('nearest_rank_B1') or '-'} |")
+        nl = a.get("nearest_link")
+        if nl:
+            lines += ["", "Nearest-link recall (secondary): "
+                      + ", ".join(f"top {float(key):.0%} {v['recall']:.0%} (B1 "
+                                  f"{nl['B1_underpass_rain']['recall_at_share'][key]['recall']:.0%})"
+                                  for key, v in nl["recall_at_share"].items()) + "."]
         lines += ["", "### Sensitivity (secondary)", "", "| Run | recall@k0 |", "|---|---|"]
         lines += [f"| {name} | {r['recall_at_k0']:.0%} |" for name, r in a["sensitivity"].items()]
         lines += ["", "## B. Decision (forecast only)", ""]
@@ -429,7 +486,8 @@ def run_validation_measured(
     )
 
     zoned = thiessen_zones(network, rain)
-    candidates = snap_points(zoned, points, float(prereg["snap_radius_m"]))
+    radii = snap_radii(points, prereg)
+    candidates = snap_points(zoned, points, radii)
     peak = zone_peaks(prereg, rain, profile, peak_measured)
     notes += peak.notes
 
@@ -448,8 +506,15 @@ def run_validation_measured(
     for pid in order:
         cands = candidates[pid]
         rank = first_hit_rank(ranked, cands)
+        kinds = Counter(zoned.links[c].hydro.kind if zoned.links[c].hydro else "none"
+                        for c in cands)
+        nearest = next((c for c in cands if c in modelled), None)
         point_rows.append({"id": pid, "name": by_id[pid].name, "kind": by_id[pid].kind,
-                           "candidates": cands, "first_rank": rank, "hit": pid in hit_ids})
+                           "candidates": cands, "first_rank": rank, "hit": pid in hit_ids,
+                           "snap_radius_m": radii[pid], "n_candidates": len(cands),
+                           "candidate_kinds": dict(sorted(kinds.items())),
+                           "nearest_link": nearest,
+                           "nearest_rank": first_hit_rank(ranked, [nearest]) if nearest else None})
         if pid in hit_ids:
             continue
         if not cands:
@@ -465,6 +530,20 @@ def run_validation_measured(
 
     b1_rank = baseline_underpass_rain_ranking(zoned, peak.peak_mm, ranked)
     b1_k, b1_share = _scores(b1_rank, candidates, prereg)
+
+    # Secondary: only the single nearest modelled link of each point counts.
+    nearest_cands = {r["id"]: [r["nearest_link"]] if r["nearest_link"] else []
+                     for r in point_rows}
+    n_k, n_share = _scores(ranked, nearest_cands, prereg)
+    nb1_k, nb1_share = _scores(b1_rank, nearest_cands, prereg)
+    for r in point_rows:
+        r["nearest_rank_B1"] = (first_hit_rank(b1_rank, [r["nearest_link"]])
+                                if r["nearest_link"] else None)
+    nearest_link = {
+        "definition": "only the single nearest modelled link of each point counts",
+        "recall_at_k": n_k, "recall_at_share": n_share,
+        "B1_underpass_rain": {"recall_at_k": nb1_k, "recall_at_share": nb1_share},
+    }
     in_model = {pid: [c for c in cands if c in modelled] for pid, cands in candidates.items()}
     baseline = {
         "B0_random": {
@@ -542,6 +621,8 @@ def run_validation_measured(
         "baseline": baseline,
         "hits": [pid for pid in order if pid in hit_ids],
         "missed": missed,
+        "snap_rule": snap_settings(prereg)["radius_rule"],
+        "nearest_link": nearest_link,
         "missed_by_reason": {code: sum(m["reason_code"] == code for m in missed)
                              for code in sorted({m["reason_code"] for m in missed})},
         "excluded_count": len(flooded) - len(points),

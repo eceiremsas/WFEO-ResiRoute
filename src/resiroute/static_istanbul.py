@@ -174,6 +174,7 @@ def build_istanbul_payload(
         else:
             row |= {"status": "hit" if rp["hit"] else "miss", "first_rank": rp["first_rank"],
                     "candidates": rp["candidates"]}
+            row |= {k: rp[k] for k in ("snap_radius_m", "nearest_rank") if k in rp}
             if fp.point_id in missed:
                 m = missed[fp.point_id]
                 row |= {"reason_code": m["reason_code"], "reason": m["reason"],

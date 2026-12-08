@@ -270,15 +270,19 @@ def point_to_polyline_m(lat: float, lon: float, polyline: Sequence[tuple[float, 
     return best
 
 
-def snap_points(network: RoadNetwork, points: Sequence[FloodedPoint], radius_m: float
-                ) -> dict[str, list[str]]:
-    """Candidate links within ``radius_m`` of each point, nearest first (empty if none)."""
+def snap_points(network: RoadNetwork, points: Sequence[FloodedPoint],
+                radius_m: float | Mapping[str, float]) -> dict[str, list[str]]:
+    """Candidate links within the snapping radius of each point, nearest first (empty if none).
+
+    ``radius_m`` is one radius for all points or a radius per point identifier.
+    """
     out: dict[str, list[str]] = {}
     for p in points:
+        radius = radius_m[p.point_id] if isinstance(radius_m, Mapping) else radius_m
         dists = []
         for lid, link in network.links.items():
             d = point_to_polyline_m(p.lat, p.lon, link.geometry)
-            if d <= radius_m:
+            if d <= radius:
                 dists.append((d, lid))
         out[p.point_id] = [lid for _, lid in sorted(dists)]
     return out
