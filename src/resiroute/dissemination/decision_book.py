@@ -107,13 +107,22 @@ def _pct(x: float | None) -> str:
     return "—" if x is None else f"%{x * 100:.1f}"
 
 
-def draft_public_sms(brief: dict) -> str:
+#: Printed in place of the SMS when a scenario has no safety closure to announce.
+NO_PUBLIC_SMS = ("— Güvenlik kapatması yok: kamu SMS'i üretilmez (sunucu ve çevrimdışı "
+                 "pano da üretmez).")
+
+
+def draft_public_sms(brief: dict) -> str | None:
     """Outage-mode SMS draft for the printed book, worded exactly as the approved public SMS.
 
     Built from the same payload as the run's public-alert recommendation (districts and
-    links of the safety closures); it is a draft until the alert is approved.
+    links of the safety closures); it is a draft until the alert is approved. ``None`` when
+    the scenario has no safety closure: the server and the offline dashboard publish no
+    public text then (no "0 yol kapali"), so the book prints none either.
     """
     closures = brief["safety_closures"]
+    if not closures:
+        return None
     draft = Recommendation(
         rec_id="draft", kind=RecommendationKind.PUBLIC_ALERT, title_tr="", title_en="",
         rationale="", scenario_id=brief["scenario_id"],
@@ -201,7 +210,7 @@ def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 10) -> 
                      len(t["affected_links"]) or "—"])
     story.append(_table(rows, [70 * mm, 25 * mm, 40 * mm, 45 * mm], styles, u))
 
-    sms = draft_public_sms(brief)
+    sms = draft_public_sms(brief) or NO_PUBLIC_SMS
     approval = Table([[Paragraph(_text("Kesinti modu SMS (160 karakter):", u), styles["cell"]),
                        Paragraph(_text(sms, u), styles["cell"])],
                       [Paragraph(_text("Onaylayan / imza / saat:", u), styles["cell"]), ""]],

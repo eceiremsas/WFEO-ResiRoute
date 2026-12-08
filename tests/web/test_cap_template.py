@@ -7,6 +7,13 @@ from pathlib import Path
 
 import pytest
 
+from resiroute.dissemination.sms import (
+    PUBLIC_SMS_TEMPLATE,
+    fill_public_sms,
+    gsm7_length,
+    sms_district,
+)
+
 WEB = Path(__file__).resolve().parents[2] / "src" / "resiroute" / "web"
 
 TEMPLATE = ("<alert><note>Approved by {{operator}}</note><description>{{n}} closures</description>"
@@ -36,6 +43,14 @@ vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
   const audit = await ResiStatic.request("/api/audit");
   out.intact = audit.intact;
   out.last = audit.entries[audit.entries.length - 1].action;
+  const did = "D+flood";
+  const smsOf = async () => (await ResiStatic.request(`/api/runs/${encodeURIComponent(did)}/outputs/sms`)).public;
+  for (const id of ["D0", "D2", "D31"]) await ResiStatic.request(`/api/recommendations/${id}/approve`,
+    { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+  out.smsDistrictOne = await smsOf();
+  for (let i = 1; i <= 30; i++) if (i !== 2) await ResiStatic.request(`/api/recommendations/D${i}/approve`,
+    { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+  out.smsDistrictAll = await smsOf();
   console.log(JSON.stringify(out));
 })().catch((e) => { console.error(e); process.exit(1); });
 """
@@ -50,11 +65,25 @@ def _snapshot() -> dict:
         {**rec, "id": "R3", "kind": "civil_closure", "payload": {"district": "Beykoz"}},
         {**rec, "id": "R4", "kind": "civil_closure", "payload": {"district": "Ümraniye"}},
     ]
+    # A run with the district placeholder: 30 safety closures in Ilce01..Ilce30 and one closure
+    # (D31, Zeytinburnu) that the alert does not announce.
+    names = [f"İlce{i:02d}" for i in range(1, 31)]
+    drecs = [{**rec, "id": "D0", "kind": "public_alert", "payload": {"districts": names}}]
+    drecs += [{**rec, "id": f"D{i}", "kind": "civil_closure",
+               "payload": {"district": names[i - 1], "link_id": f"K{i}"}} for i in range(1, 31)]
+    drecs.append({**rec, "id": "D31", "kind": "civil_closure",
+                  "payload": {"district": "Zeytinburnu", "link_id": "K31"}})
     return {"version": "x", "audit": [], "runs": {"R+flood": {
         "recommendations": recs, "outputs": {"cap_template": TEMPLATE, "team_sms": {},
                                              "sms_public_template": "TATBIKAT {{n}} yol",
                                              "closures": {f"R{i}": {"link_id": f"L{i}"}
-                                                          for i in (2, 3, 4)}}}}}
+                                                          for i in (2, 3, 4)}}},
+        "D+flood": {"recommendations": drecs, "outputs": {
+            "cap_template": TEMPLATE, "team_sms": {},
+            "sms_public_template": PUBLIC_SMS_TEMPLATE,
+            "cap_closed_links": [f"K{i}" for i in range(1, 31)],
+            "sms_districts": [[d, sms_district(d)] for d in names],
+            "closures": {f"D{i}": {"link_id": f"K{i}"} for i in range(1, 32)}}}}}
 
 
 def test_static_backend_exposes_cap_from_template():
@@ -82,3 +111,9 @@ def test_cap_is_built_only_from_ticked_approved_items(tmp_path):
     assert "<description>2 closures</description>" in r["ok"]
     assert "<areaDesc>Beykoz, Üsküdar</areaDesc>" in r["ok"]
     assert r["intact"] is True and r["last"] == "issue_cap"
+    # Districts of the approved safety closures only, with the server's shortening rules.
+    names = [sms_district(f"İlce{i:02d}") for i in range(1, 31)]
+    assert r["smsDistrictOne"] == fill_public_sms(PUBLIC_SMS_TEMPLATE, [names[1]], 1)
+    assert r["smsDistrictOne"].startswith("TATBIKAT - ResiRoute: Ilce02 bolgesinde sel. 1 yol")
+    assert r["smsDistrictAll"] == fill_public_sms(PUBLIC_SMS_TEMPLATE, names, 30)
+    assert " vd. " in r["smsDistrictAll"] and gsm7_length(r["smsDistrictAll"]) <= 160

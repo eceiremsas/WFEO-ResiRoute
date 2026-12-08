@@ -151,15 +151,34 @@ window.ResiStatic = (() => {
     return approved.filter((r) => safe.has(out.closures[r.id] && out.closures[r.id].link_id));
   }
 
+  // Same rules as resiroute.dissemination.sms.fill_public_sms: GSM-7 septets (extension
+  // characters count twice), at most 160; trailing districts give way to "vd." (and others).
+  const SMS_LIMIT = 160;
+  const GSM7_EXTENDED = "^{}\\[~]|€";
+  const NO_DISTRICT = "ilceniz";
+  const gsm7Length = (text) => [...text].reduce((s, c) => s + (GSM7_EXTENDED.includes(c) ? 2 : 1), 0);
+  function publicSms(out, closures) {
+    const base = out.sms_public_template.replace("{{n}}", String(closures.length));
+    // Older snapshots name the proposal's districts in the template itself.
+    if (!base.includes("{{districts}}")) return base;
+    const approved = new Set(closures.map((r) => r.payload.district).filter(Boolean));
+    const names = (out.sms_districts || []).filter(([d]) => approved.has(d)).map(([, s]) => s);
+    for (let k = names.length; k > 0; k--) {
+      const text = base.replace("{{districts}}", names.slice(0, k).join(", ") + (k < names.length ? " vd." : ""));
+      if (gsm7Length(text) <= SMS_LIMIT) return text;
+    }
+    return base.replace("{{districts}}", NO_DISTRICT);
+  }
+
   function sms(rid) {
     const out = runOr404(rid).outputs;
     const res = { teams: [] };
-    // Public text counts approved safety closures only (template from the snapshot). With no
-    // approved safety closure there is nothing to announce (public_blocked); a snapshot without
-    // the template has no public text at all.
+    // Public text names and counts approved safety closures only (template from the
+    // snapshot). With no approved safety closure there is nothing to announce
+    // (public_blocked); a snapshot without the template has no public text at all.
     if (approvedOf(rid, "public_alert").length && out.sms_public_template) {
-      const n = safetyClosures(rid).length;
-      if (n) res.public = out.sms_public_template.replace("{{n}}", String(n));
+      const safe = safetyClosures(rid);
+      if (safe.length) res.public = publicSms(out, safe);
       else res.public_blocked = true;
     }
     const closures = approvedOf(rid, "civil_closure");

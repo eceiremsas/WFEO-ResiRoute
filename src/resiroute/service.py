@@ -229,11 +229,19 @@ class ResiRouteService:
         return builder(closures, self.network, self.now)
 
     def sms(self, run_id: str) -> dict:
+        """SMS texts of the approved recommendations.
+
+        An approved public alert none of whose safety closures is approved yields no public
+        text; ``public_blocked`` and ``public_blocked_reason`` say why, as the offline
+        dashboard does (static-api.js), so the text does not just go missing.
+        """
         out: dict[str, object] = {}
-        try:
-            out["public"] = public_alert_sms(self._approved_alert(run_id))
-        except LookupError:
-            pass  # no approved alert, or no approved closure for it: no public text
+        if self._approved(run_id, RecommendationKind.PUBLIC_ALERT):
+            try:
+                out["public"] = public_alert_sms(self._approved_alert(run_id))
+            except LookupError as exc:
+                out["public_blocked"] = True
+                out["public_blocked_reason"] = str(exc)
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
         if closures:
             out["closures"] = closure_sms(closures)
