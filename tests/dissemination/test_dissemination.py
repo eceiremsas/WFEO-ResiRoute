@@ -207,6 +207,24 @@ def test_decision_book_sms_is_the_public_alert_text(ctx):
     assert gsm7_length(text) <= 160 and "30 yol kapali" in text and text.endswith("Acil: 112")
 
 
+def test_decision_book_uses_the_exercise_prefix_and_no_agency_alert(ctx, tmp_path):
+    """The printed SMS is the public text (TATBIKAT - ResiRoute:), never an "AFAD UYARI"."""
+    import inspect
+
+    from resiroute.dissemination import decision_book
+    from resiroute.dissemination.sms import PUBLIC_PREFIX
+
+    _, run, _ = ctx
+    source = inspect.getsource(decision_book)
+    assert "UYARI" not in source and "AFAD" not in source
+    assert decision_book.draft_public_sms(run.brief()).startswith(PUBLIC_PREFIX + " ")
+    # No safety closure: no "0 yol kapali" draft, as on the server and in the browser.
+    empty = {**run.brief(), "safety_closures": []}
+    assert decision_book.draft_public_sms(empty) is None
+    pdf = decision_book.build_decision_book([empty], tmp_path / "book.pdf")
+    assert pdf.read_bytes().startswith(b"%PDF")
+
+
 def test_public_texts_are_marked_as_an_exercise_and_name_no_agency(ctx):
     """A demonstrator must not impersonate an authority (e.g. AFAD) in public texts."""
     import dataclasses
