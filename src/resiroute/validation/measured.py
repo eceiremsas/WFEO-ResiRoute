@@ -581,8 +581,9 @@ def _git_commit(path: Path) -> str:
 def check_frozen(prereg: Mapping, network: RoadNetwork, data_dir: Path, draft: bool) -> list[str]:
     """Verify the network and input files against the preregistration.
 
-    Returns notes for the report. Raises ``SchemaError`` on a mismatch, and on missing hashes
-    unless ``draft`` is set.
+    Returns notes for the report. Raises ``SchemaError`` on a mismatch, when a preregistered
+    (hashed) input file is missing (also with ``draft``), and on missing hashes unless
+    ``draft`` is set.
     """
     notes = []
     expected = prereg["network_sha256"]
@@ -598,6 +599,12 @@ def check_frozen(prereg: Mapping, network: RoadNetwork, data_dir: Path, draft: b
     for name in INPUT_FILES:
         path = data_dir / name
         if not path.exists():
+            if name in hashes:
+                # A preregistered input that disappeared must never pass silently: the run
+                # would quietly change (e.g. test B skipped without its forecast).
+                raise SchemaError(f"{path}: preregistered input is missing (SHA-256 "
+                                  f"{hashes[name]} was frozen)")
+            notes.append(f"{name}: not present and not preregistered")
             continue
         digest = file_sha256(path)
         if name not in hashes:

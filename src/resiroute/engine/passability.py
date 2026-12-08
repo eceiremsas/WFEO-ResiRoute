@@ -12,8 +12,9 @@ as independent mechanisms::
 and maps the result to a status class. Data that is missing or stale never produces
 "no known obstruction": flood-exposed links (underpasses, sags, torrent links) fall back to
 "likely closed" when flood data is stale, links without hydrological data fall back to
-"likely closed" whenever a flood assessment is active, and any link whose blockage evidence comes
-from a stale feed is marked not current.
+"likely closed" whenever a flood assessment is active (unless the other hazards alone already
+close them; ``p_block`` then stays ``None``), and any link whose blockage evidence comes from a
+stale feed is marked not current.
 """
 
 from __future__ import annotations
@@ -155,21 +156,28 @@ def assess_passability(
                 exposed = link.hydro is not None and link.hydro.kind in FLOOD_EXPOSED_KINDS
                 if exposed and not a.is_current(now):
                     current = False
+            other_remaining = 1.0
             for a in other_assessments:
                 p = a.probability(link_id, v)
                 if p <= 0.0:
                     continue
                 remaining *= 1.0 - p
+                other_remaining *= 1.0 - p
                 if p >= EVIDENCE_THRESHOLD:
                     drivers.append(a.hazard)
                     if not a.is_current(now):
                         current = False
             p_block = None if unknown else 1.0 - remaining
+            status = classify_status(p_block, data_current=current)
+            if unknown and classify_status(1.0 - other_remaining, current) is LinkStatus.CLOSED:
+                # Missing flood data can only add to the blockage: evidence from the other
+                # hazards (e.g. a verified field report) that already closes the link stands.
+                status = LinkStatus.CLOSED
             per_link[link_id] = LinkState(
                 link_id=link_id,
                 vehicle=v.key,
                 p_block=p_block,
-                status=classify_status(p_block, data_current=current),
+                status=status,
                 data_current=current and not unknown,
                 depth_p50_m=d50,
                 depth_p90_m=d90,

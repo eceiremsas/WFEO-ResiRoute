@@ -2,9 +2,14 @@ name: Live demo (GitHub Pages)
 
 # Publishes the operator dashboard as a static site. The snapshot is recomputed from the
 # current engine on every run, so the live demo always matches the code on main.
+#
+# Deploys only code that passed CI: it runs after the CI workflow completed successfully for a
+# push to main and builds exactly the commit CI tested. A manual run tests and lints first.
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -19,9 +24,16 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -29,6 +41,12 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install .
+      - name: Lint and test (manual runs; CI already did this for workflow_run)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          pip install -e ".[dev]"
+          ruff check src tests scripts
+          pytest
       - name: Pre-compute snapshot and decision book
         run: resiroute static-demo --out site-demo
       - name: Assemble site
