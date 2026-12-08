@@ -83,4 +83,43 @@ relocation run (sub-second on the demo network).
   combinations plus four further scenarios). Approval, rejection and the audit chain run in the
   browser; the chain uses the Python serialisation, and a Node test checks that a chain written in
   Python verifies in JavaScript and stays intact after a browser approval. Outputs (CAP, Waze,
-  SMS) contain only what was approved.
+  SMS) contain only what was approved. When the snapshot carries `outputs.cap_template`, the CAP
+  message is filled in the browser (`{{operator}}`, `{{n}}`, `{{districts}}`) from the approved
+  closures the operator ticks, and only after the issuing operator is named; the issue is appended
+  to the audit chain.
+* **Interface language** — `web/i18n.js` holds `{tr: {...}, en: {...}}` with identical keys (a
+  Python test checks parity and that every key used by the page exists). `#lang=en` or `#lang=tr`
+  selects the language; otherwise the browser language decides (Turkish for `tr-*`, else English).
+  The TR/EN toggle in the top bar updates the hash.
+* **Measured case tab** — "Measured: Istanbul, 13–15 Oct 2026" reads the optional
+  `web/demo/istanbul.js` (`window.RESIROUTE_ISTANBUL`, at most 2.4 MB) written by
+  `python -m resiroute.static_istanbul`. It draws the top-ranked links (plus every underpass and
+  the links near flooded points), the flooded points with hit, miss and miss reason, the rain
+  gauges, recall against baselines B0/B1 with the bootstrap interval, tests B–E, the data label
+  of every layer and the preregistration SHA-256. `MeasuredValidationReport.to_dict()` keeps only
+  the top k links, so the generator recomputes link probabilities with
+  `static_istanbul.link_probabilities` (same ranking rule, public functions only). Without the
+  file the tab stays hidden.
+
+### Release step for the measured case
+
+Generated files are committed only on the release branch. On `release/x.y.z`, with the
+`istanbul-oct2026` data set and its frozen preregistration in `src/resiroute/data/istanbul/`:
+
+```bash
+python -m resiroute.validation.measured --out docs/validation   # measured report (reused below)
+python -m resiroute.static_istanbul \
+    --report docs/validation/istanbul-oct2026.json \
+    --out src/resiroute/web/demo                                 # writes istanbul.js (<= 2.4 MB)
+git add src/resiroute/web/demo/istanbul.js
+```
+
+Without `--report` the generator reruns the measured validation itself; `--network PATH` uses a
+network file instead of `load_dataset("istanbul-oct2026")` and checks its SHA-256 against the
+preregistration. The Pages workflow copies the file when it exists:
+
+```bash
+if [ -f src/resiroute/web/demo/istanbul.js ]; then
+  cp src/resiroute/web/demo/istanbul.js _site/demo/
+fi
+```

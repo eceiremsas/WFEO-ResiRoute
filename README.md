@@ -126,10 +126,12 @@ resiroute validate                     # validation tests A-E -> outputs/validat
 resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # CAP / Waze / GeoJSON / SMS after explicit approval
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
+python -m resiroute.static_istanbul    # measured Istanbul tab (release branch only, see ARCHITECTURE)
 ```
 
 Opening `src/resiroute/web/index.html` directly from disk also works: the dashboard switches to
-the bundled snapshot when no server answers.
+the bundled snapshot when no server answers. The interface is in Turkish and English: add
+`#lang=en` or `#lang=tr` to the address, or use the TR/EN switch in the top bar.
 
 ### With Docker
 
