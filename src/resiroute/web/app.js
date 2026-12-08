@@ -346,14 +346,17 @@ async function loadOutputs() {
   const href = (kind, path) => (state.backend === "static" ? window.ResiStatic.outputUrl(state.runId, kind, state.vehicle) : path);
   const templated = capTemplateMode();
   const items = [
-    ["outputs.cap", "outputs.cap_fmt", () => href("cap", `${base}/cap.xml`), approved("public_alert"), templated],
+    // A static snapshot without outputs.cap_template cannot build CAP from approved items.
+    ["outputs.cap", "outputs.cap_fmt", () => href("cap", `${base}/cap.xml`), approved("public_alert"), templated,
+      state.backend === "static" && !templated ? "outputs.cap_unavailable" : null],
     ["outputs.waze", "outputs.waze_fmt", () => href("waze_json", `${base}/waze.json`), approved("civil_closure")],
     ["outputs.waze_xml", "outputs.waze_xml_fmt", () => href("waze_xml", `${base}/waze.xml`), approved("civil_closure")],
     ["outputs.book", state.backend === "static" ? "outputs.book_fmt_static" : "outputs.book_fmt", () => href("book", `${base}/decision-book.pdf`), true],
     ["outputs.layer", "outputs.layer_fmt", () => href("links", `/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${state.vehicle}`), true],
   ];
-  $("outputs").innerHTML = items.map(([title, fmt, link, ok, inPage]) => {
+  $("outputs").innerHTML = items.map(([title, fmt, link, ok, inPage, offKey]) => {
     const label = `<span>${esc(t(title))}<br><small>${esc(t(fmt, { vehicle: state.vehicle }))}</small></span>`;
+    if (offKey) return `<li><div class="off">${label}<small>${esc(t(offKey))}</small></div></li>`;
     if (!ok) return `<li><div class="off">${label}<small>${esc(t("outputs.awaiting"))}</small></div></li>`;
     if (inPage) return `<li><a href="#cap-compose" data-inpage="cap">${label}<small>${esc(t("outputs.compose"))}</small></a></li>`;
     return `<li><a href="${esc(link())}" target="_blank" rel="noopener">${label}<small>${esc(t("outputs.download"))}</small></a></li>`;

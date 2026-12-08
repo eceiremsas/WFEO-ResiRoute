@@ -154,11 +154,11 @@ window.ResiStatic = (() => {
   function sms(rid) {
     const out = runOr404(rid).outputs;
     const res = { teams: [] };
-    // Public text counts approved safety closures only (template from the snapshot).
-    if (approvedOf(rid, "public_alert").length && out.sms_public_template) {
-      res.public = out.sms_public_template.replace("{{n}}", String(safetyClosures(rid).length));
-    } else if (approvedOf(rid, "public_alert").length && out.sms_public) {
-      res.public = out.sms_public;
+    // Public text counts approved safety closures only (template from the snapshot). With no
+    // approved safety closure, or a snapshot without the template, there is no public text.
+    const safe = safetyClosures(rid).length;
+    if (approvedOf(rid, "public_alert").length && out.sms_public_template && safe) {
+      res.public = out.sms_public_template.replace("{{n}}", String(safe));
     }
     const closures = approvedOf(rid, "civil_closure");
     if (closures.length) {
@@ -239,7 +239,9 @@ window.ResiStatic = (() => {
   }
   function outputUrl(rid, kind, vehicle) {
     const out = runOr404(rid).outputs;
-    if (kind === "cap") return out.cap_xml && blobUrl(`${rid}|cap`, out.cap_xml, "application/xml");
+    // CAP is only composed in the page from outputs.cap_template and approved closures
+    // (renderCap); a snapshot without the template offers no CAP file at all.
+    if (kind === "cap") return null;
     const closures = approvedOf(rid, "civil_closure").map((r) => out.closures[r.id]);
     if (kind === "waze_json") {
       return blobUrl(`${rid}|wj`, JSON.stringify({ incidents: closures.map((c) => c.cifs) }, null, 2), "application/json");
