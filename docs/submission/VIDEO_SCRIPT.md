@@ -98,8 +98,8 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`.
 | 41 | 3:45.0 | 3:51.0 | They are not proof. So we set a measured test on the October event |
 | 42 | 3:51.0 | 3:57.0 | and freeze it before scoring: 30 AKOM gauges, the real OSM network |
 | 43 | 3:57.0 | 4:02.0 | and six reported flooded roads, each checked against an archived source. |
-| 44 | 4:02.0 | 4:09.0 | Preregistered hypothesis, top 1 % of links vs. underpass + rain: {{RESULT:hypothesis_supported}}. |
-| 45 | 4:09.0 | 4:15.0 | Model {{RESULT:A.hypothesis.model}}, baseline {{RESULT:A.hypothesis.baseline_value}}. With six roads, one hit is 17 points. |
+| 44 | 4:02.0 | 4:09.0 | Preregistered test, top 1 % of links vs. chance: {{RESULT:hypothesis_supported}} ({{RESULT:A.hypothesis.p_one_sided}}). |
+| 45 | 4:09.0 | 4:15.0 | Vs. the underpass rule: {{RESULT:A.secondary_hypotheses.0.supported}}. Top 20: model {{RESULT:A.recall_at_k.20}}, rule {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}}. |
 | 46 | 4:15.0 | 4:21.0 | Is it affordable? All hazard data is free: EUMETSAT, ECMWF, OSM, Copernicus. |
 | 47 | 4:21.0 | 4:27.0 | Hosting and SMS at published prices cost under 2,200 euros a year. |
 | 48 | 4:27.0 | 4:33.0 | We estimate a five-year cost of about 126,000 euros, mostly staff time. |
