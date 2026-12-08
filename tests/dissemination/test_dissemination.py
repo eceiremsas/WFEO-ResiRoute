@@ -165,8 +165,33 @@ def test_public_sms_keeps_count_and_advice_with_many_districts(ctx):
     assert gsm7_length(text) <= 160
     assert " vd. " in text and " 7 yol kapali" in text and text.endswith("Acil: 112")
     template = public_sms_template(big)
-    assert "{{n}} yol kapali" in template
+    assert "{{n}} yol kapali" in template and "{{districts}} bolgesinde" in template
+    assert "Ilce" not in template                        # districts are filled in later
     assert gsm7_length(template.replace("{{n}}", "100")) <= 160
+
+
+def test_public_sms_template_is_filled_like_the_server_text(ctx):
+    import dataclasses
+
+    from resiroute.dissemination.sms import (
+        fill_public_sms,
+        public_alert_text,
+        public_sms_template,
+        sms_district,
+    )
+
+    _, _, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    template = public_sms_template(alert)
+    for names, n in ((["Beşiktaş"], 1), (["Kadıköy", "Üsküdar"], 2),
+                     ([f"İlçe{i:02d}" for i in range(30)], 30), ([], 3)):
+        one = dataclasses.replace(alert, payload={"districts": names, "closed_links": ["x"] * n})
+        filled = fill_public_sms(template, [sms_district(d) for d in names], n)
+        assert filled == public_alert_text(one)
+        assert gsm7_length(filled) <= 160 and filled == to_gsm7(filled)
+    assert fill_public_sms(template, ["Besiktas"], 1).startswith(
+        "TATBIKAT - ResiRoute: Besiktas bolgesinde sel. 1 yol kapali.")
+    assert " ilceniz bolgesinde" in fill_public_sms(template, [], 2)
 
 
 def test_decision_book_sms_is_the_public_alert_text(ctx):

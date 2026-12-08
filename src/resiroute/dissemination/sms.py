@@ -7,8 +7,6 @@ transliterated to the GSM-7 alphabet so that a full 160-character segment is ava
 
 from __future__ import annotations
 
-import dataclasses
-
 from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
 
@@ -54,40 +52,61 @@ def public_alert_sms(alert: Recommendation) -> str:
     return public_alert_text(alert)
 
 
+#: Public SMS with ``{{districts}}`` and ``{{n}}`` for the district list and the closure count.
+#: The server fills it in :func:`public_alert_text`; the offline dashboard fills the same
+#: template in the browser (static-api.js, ``publicSms``) with the same rules.
+PUBLIC_SMS_TEMPLATE = (
+    f"{PUBLIC_PREFIX} {{{{districts}}}} bolgesinde sel. {{{{n}}}} yol kapali. "
+    "Yolculugu erteleyin, metro kullanin, alt gecide girmeyin. Acil: 112"
+)
+#: District text when no district name fits (or none is known).
+NO_DISTRICT = "ilceniz"
+
+
+def fill_public_sms(template: str, districts: list[str], n: int) -> str:
+    """Fill the public SMS template with GSM-7 district names (in order) and a count.
+
+    Trailing districts are dropped ("vd." = and others) rather than cutting the closure count
+    or the safety advice off the end of the message.
+    """
+    base = template.replace("{{n}}", str(n))
+    for k in range(len(districts), 0, -1):
+        shown = ", ".join(districts[:k]) + (" vd." if k < len(districts) else "")
+        text = base.replace("{{districts}}", shown)
+        if gsm7_length(text) <= SMS_LIMIT:
+            return text
+    return fit(base.replace("{{districts}}", NO_DISTRICT))
+
+
+def sms_district(name: str) -> str:
+    """A district name as it appears in the public SMS (GSM-7, single spaces)."""
+    return to_gsm7(" ".join(name.split()))
+
+
 def public_alert_text(alert: Recommendation) -> str:
     """Public SMS text without the approval check (draft for a client that applies it)."""
     if alert.kind is not RecommendationKind.PUBLIC_ALERT:
         raise ValueError("public SMS requires a public-alert recommendation")
-    names = list(alert.payload.get("districts", []))
+    names = [sms_district(d) for d in alert.payload.get("districts", [])]
     n = len(alert.payload.get("closed_links", []))
-
-    def render(shown: list[str], more: bool) -> str:
-        districts = ", ".join(shown) + (" vd." if more else "") if shown else "ilceniz"
-        return to_gsm7(" ".join((
-            f"{PUBLIC_PREFIX} {districts} bolgesinde sel. {n} yol kapali. Yolculugu erteleyin, "
-            f"metro kullanin, alt gecide girmeyin. Acil: 112").split()))
-
-    # Drop trailing districts ("vd." = and others) rather than cutting the closure count or
-    # the safety advice off the end of the message.
-    for k in range(len(names), 0, -1):
-        text = render(names[:k], k < len(names))
-        if gsm7_length(text) <= SMS_LIMIT:
-            return text
-    return fit(render([], False))
+    return fill_public_sms(PUBLIC_SMS_TEMPLATE, names, n)
 
 
 def public_sms_template(alert: Recommendation) -> str:
-    """Public SMS draft with ``{{n}}`` in place of the closure count (filled by the browser).
+    """Public SMS draft with ``{{districts}}`` and ``{{n}}`` left for the browser to fill.
 
-    The count is filled from the approved closures only; the text is otherwise identical to
-    :func:`public_alert_text`.
+    The browser fills both from the approved safety closures only, with
+    :func:`fill_public_sms`'s rules, so the text never names a district or counts a closure
+    that nobody approved; the snapshot ships the GSM-7 district names (``sms_districts``).
     """
-    # Rendered with a three-digit count so that any filled-in count still fits the SMS limit.
-    draft = dataclasses.replace(alert, payload={**alert.payload, "closed_links": [""] * 100})
-    template = public_alert_text(draft).replace(" 100 yol kapali", " {{n}} yol kapali", 1)
-    if "{{n}}" not in template:
-        raise ValueError("public SMS template lost its {{n}} placeholder")
-    return template
+    if alert.kind is not RecommendationKind.PUBLIC_ALERT:
+        raise ValueError("public SMS requires a public-alert recommendation")
+    # Any count below 1000 still fits with the shortest district text, so the browser
+    # never has to cut the safety advice.
+    shortest = PUBLIC_SMS_TEMPLATE.replace("{{n}}", "999").replace("{{districts}}", NO_DISTRICT)
+    if gsm7_length(shortest) > SMS_LIMIT:
+        raise ValueError("public SMS template does not fit one SMS")
+    return PUBLIC_SMS_TEMPLATE
 
 
 def team_move_sms(move: Recommendation) -> str:
