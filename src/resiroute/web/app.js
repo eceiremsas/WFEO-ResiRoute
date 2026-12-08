@@ -372,10 +372,15 @@ async function selectLink(linkId) {
     const over = st !== "no_known_obstruction";
     return `<div class="limit ${over ? "over" : "ok"}" style="bottom:${y(v.still_depth_m)}"><span>${esc(vehicleLabel(v))}</span><em>${esc(opt("status", st))}</em></div>`;
   }).join("");
+  // Screen readers get the same verdicts as the drawn ladder, one per vehicle class.
+  const verdicts = LADDER_VEHICLES.map((key) => t("ladder.aria_vehicle", {
+    vehicle: vehicleName(key), limit: num(vehicleByKey(key).still_depth_m), status: opt("status", byVehicle[key].status),
+  })).join("; ");
+  const aria = `${t("ladder.aria", { d: num(ref.depth_p50_m) })}, P90 ${num(ref.depth_p90_m)} m. ${verdicts}.`;
   const flowing = ref.velocity_p50_ms > 0;
   const drivers = [...new Set(Object.values(byVehicle).flatMap((s) => s.drivers || []))];
   $("ladder-body").innerHTML =
-    `<div class="gauge" role="img" aria-label="${esc(t("ladder.aria", { d: num(ref.depth_p50_m) }))}">${ticks}` +
+    `<div class="gauge" role="img" aria-label="${esc(aria)}">${ticks}` +
     `<div class="water" style="height:${y(ref.depth_p50_m)}"></div>` +
     `<div class="p90" style="bottom:${y(ref.depth_p90_m)}"><span>P90</span></div>${limits}</div>` +
     `<p class="meta">${flowing ? esc(t("ladder.flowing", { v: num(ref.velocity_p50_ms) })) + " " : ""}` +
