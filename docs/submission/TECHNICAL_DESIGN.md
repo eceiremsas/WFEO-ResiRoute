@@ -195,85 +195,9 @@ languages (`dissemination/i18n.py`). The SMS module transliterates Turkish lette
 ## 3. Architecture
 
 Four layers: hazard plug-ins, a shared engine, human decision and distribution
-([ARCHITECTURE.md](../ARCHITECTURE.md)). Figure 1 shows the event-time
-pipeline with the module that implements each step; the text diagram below it is the same
-architecture for readers of the PDF, where the figure may not render.
-
-**Figure 1. From data to approved outputs.** Solid arrows: data flow; dashed arrows: audit entries. Every channel in the
-dissemination box calls `require_approved` and refuses anything that a named operator has not
-approved. The inputs are the data sources the design reads; today they are loaded from files, and
-live connectors are pilot phase 3 (FEASIBILITY §2.2).
-
-```mermaid
-flowchart TB
-    subgraph IN["Inputs"]
-        RAIN["Rainfall: EUMETSAT H SAF H60B/H90,<br/>ECMWF open forecast<br/>(files today; live connector: pilot phase 3)"]
-        NET["Road network: OpenStreetMap<br/>network/osm.py"]
-        INV["Underpass, drainage and pump attributes<br/>(defaults until İSKİ/İBB inventories)"]
-        FAC["Facilities, teams, staging points"]
-        OTH["Other hazards: NASA FIRMS CSV, AFAD JSON<br/>(file parsers), NASA LHASA, field reports"]
-    end
-    subgraph PRE["Before the event"]
-        LIB["Scenario library, 216 scenarios<br/>flood/scenarios.py, flood/rainfall.py"]
-    end
-    subgraph HAZ["Hazard model: plug-ins, HazardPlugin.assess"]
-        SEL["Scenario selection, step up one<br/>return period under uncertainty<br/>flood/selection.py"]
-        FLOOD["FloodPlugin: SCS-CN runoff, ponding,<br/>Monte Carlo depths, N = 400<br/>flood/hydrology.py, flood/montecarlo.py"]
-        PLUG["Wildfire, landslide, earthquake,<br/>field-report plug-ins<br/>hazards/"]
-    end
-    subgraph ENG["Passability and access"]
-        PASS["assess_passability: P(blocked) and status<br/>per link and vehicle class (8)<br/>engine/passability.py, core/status.py"]
-        GRAPH["vehicle_graph: one routing graph per class<br/>engine/routing.py"]
-        COV["Vulnerability-weighted coverage, Gini<br/>access/coverage.py, access/equity.py"]
-        REL["Team relocation, constrained MCLP<br/>access/relocation.py"]
-        REC["Emergency corridors, closures<br/>decision/recommendations.py"]
-    end
-    subgraph HUM["Human decision"]
-        PROP["DecisionRegister.propose<br/>decision/workflow.py"]
-        APP{"Named operator:<br/>approve or reject"}
-        AUD[("AuditLog, SHA-256 chain<br/>decision/audit.py")]
-    end
-    subgraph DIS["Dissemination: require_approved"]
-        CAP["CAP 1.2 alert, TR/EN/AR/FA<br/>dissemination/cap.py"]
-        WAZE["Waze CIFS closures<br/>dissemination/waze.py"]
-        SMS["SMS, 160 GSM-7 characters<br/>dissemination/sms.py"]
-    end
-    subgraph SIT["Situation and planning products: no decision, no approval guard"]
-        GEO["GeoJSON status layers<br/>dissemination/geojson.py"]
-        BOOK["Printed decision book, one page per scenario<br/>dissemination/decision_book.py"]
-    end
-    AUTH["Competent authority (AFAD, Valilik, AKOM)<br/>sends public alerts through official channels"]
-    DRV["Waze for Cities, drivers"]
-    CREW["Crews and institutions"]
-
-    RAIN --> SEL
-    LIB --> SEL
-    SEL --> FLOOD
-    NET --> FLOOD
-    INV --> FLOOD
-    OTH --> PLUG
-    FLOOD --> PASS
-    PLUG --> PASS
-    NET --> PASS
-    PASS --> GRAPH
-    GRAPH --> COV
-    FAC --> COV
-    COV --> REL
-    PASS --> REC
-    REL --> PROP
-    REC --> PROP
-    PROP --> APP
-    PROP -.-> AUD
-    APP -.-> AUD
-    APP -->|approved| CAP
-    APP -->|approved| WAZE
-    APP -->|approved| SMS
-    CAP --> AUTH
-    WAZE --> DRV
-    SMS --> CREW
-    PASS --> GEO
-    LIB --> BOOK
-```
+([ARCHITECTURE.md](../ARCHITECTURE.md)). The diagram below shows them. Appendix A gives the same
+pipeline as a figure with the module that implements each step (Figure 1, A.1) and the event-time
+call sequence (A.2).
 
 Every proposal, approval and rejection is appended to the audit chain. Scenario
 selection, the hazard model and the engine run on every update; the scenario library and the
@@ -302,34 +226,17 @@ and every other input is read from files. Live connectors are pilot phase 3.
   `P_block = 1 − (1 − P_exceed) · Π_i (1 − p_i)` (`engine/passability.py`).
 * **Core.** No GIS library in the core: `RoadNetwork`, NumPy and NetworkX. OpenStreetMap import is
   an optional adapter (`network/osm.py`, `osmnx`). It runs on a laptop, in CI, offline.
-* **Interfaces.** CLI (`resiroute demo | serve | validate | decision-book | export`), FastAPI REST
+* **Interfaces.** CLI (`resiroute demo | serve | validate | decision-book | export | static-demo`), FastAPI REST
   API with OpenAPI documentation ([API.md](../API.md)), a static dashboard, and a serverless
   version of the same dashboard on GitHub Pages that runs on a snapshot computed by the real
   engine (`static_demo.py`).
 
 ### 3.1 Data flow during an event
 
-```
-HazardPlugin.assess ──► assess_passability ──► states[vehicle][link] = (P_block, status, depth, drivers)
-                                │
-              ┌─────────────────┼────────────────────────┐
-              ▼                 ▼                        ▼
-      vehicle_graph       coverage / relocation     corridors, closures
-              └─────────────────┴────────────────────────┘
-                                ▼
-            DecisionRegister.propose ──► approve(rec_id, operator) ──► AuditLog (SHA-256)
-                                ▼
-            build_cap_alert / build_cifs_* / public_alert_sms / closure_sms / team_move_sms
-            (each calls require_approved and refuses anything else)
-
-            links_layer, facilities_layer, build_decision_book: situation and planning
-            products, no approval guard; every decision-book page states that its content
-            takes effect only after human approval
-```
-
 The scenario library is computed **before** the event. During the event only scenario selection,
 graph updates and relocation run. On the 168-node demonstration network the full chain runs in
-0.2–0.4 s on a laptop (README, "Key results"; synthetic network; hardware-dependent).
+0.2–0.4 s on a laptop (README, "Key results"; synthetic network; hardware-dependent). The call
+sequence, including which functions carry the approval guard, is in Appendix A.2.
 
 ## 4. Models
 
@@ -646,6 +553,106 @@ code and to draft and edit text, including this document. All data, sources, num
 were checked by the team against the cited sources and the code; result numbers are written only
 by `scripts/fill_results.py` from the frozen run. The video contains no AI-generated imagery,
 footage or voices: every screen recording comes from the working prototype.
+
+## Appendix A. Code paths
+
+### A.1 Figure 1: modules along the pipeline
+
+**Figure 1. From data to approved outputs.** Solid arrows: data flow; dashed arrows: audit entries. Every channel in the
+dissemination box calls `require_approved` and refuses anything that a named operator has not
+approved. The inputs are the data sources the design reads; today they are loaded from files, and
+live connectors are pilot phase 3 (FEASIBILITY §2.2).
+
+```mermaid
+flowchart TB
+    subgraph IN["Inputs"]
+        RAIN["Rainfall: EUMETSAT H SAF H60B/H90,<br/>ECMWF open forecast<br/>(files today; live connector: pilot phase 3)"]
+        NET["Road network: OpenStreetMap<br/>network/osm.py"]
+        INV["Underpass, drainage and pump attributes<br/>(defaults until İSKİ/İBB inventories)"]
+        FAC["Facilities, teams, staging points"]
+        OTH["Other hazards: NASA FIRMS CSV, AFAD JSON<br/>(file parsers), NASA LHASA, field reports"]
+    end
+    subgraph PRE["Before the event"]
+        LIB["Scenario library, 216 scenarios<br/>flood/scenarios.py, flood/rainfall.py"]
+    end
+    subgraph HAZ["Hazard model: plug-ins, HazardPlugin.assess"]
+        SEL["Scenario selection, step up one<br/>return period under uncertainty<br/>flood/selection.py"]
+        FLOOD["FloodPlugin: SCS-CN runoff, ponding,<br/>Monte Carlo depths, N = 400<br/>flood/hydrology.py, flood/montecarlo.py"]
+        PLUG["Wildfire, landslide, earthquake,<br/>field-report plug-ins<br/>hazards/"]
+    end
+    subgraph ENG["Passability and access"]
+        PASS["assess_passability: P(blocked) and status<br/>per link and vehicle class (8)<br/>engine/passability.py, core/status.py"]
+        GRAPH["vehicle_graph: one routing graph per class<br/>engine/routing.py"]
+        COV["Vulnerability-weighted coverage, Gini<br/>access/coverage.py, access/equity.py"]
+        REL["Team relocation, constrained MCLP<br/>access/relocation.py"]
+        REC["Emergency corridors, closures<br/>decision/recommendations.py"]
+    end
+    subgraph HUM["Human decision"]
+        PROP["DecisionRegister.propose<br/>decision/workflow.py"]
+        APP{"Named operator:<br/>approve or reject"}
+        AUD[("AuditLog, SHA-256 chain<br/>decision/audit.py")]
+    end
+    subgraph DIS["Dissemination: require_approved"]
+        CAP["CAP 1.2 alert, TR/EN/AR/FA<br/>dissemination/cap.py"]
+        WAZE["Waze CIFS closures<br/>dissemination/waze.py"]
+        SMS["SMS, 160 GSM-7 characters<br/>dissemination/sms.py"]
+    end
+    subgraph SIT["Situation and planning products: no decision, no approval guard"]
+        GEO["GeoJSON status layers<br/>dissemination/geojson.py"]
+        BOOK["Printed decision book, one page per scenario<br/>dissemination/decision_book.py"]
+    end
+    AUTH["Competent authority (AFAD, Valilik, AKOM)<br/>sends public alerts through official channels"]
+    DRV["Waze for Cities, drivers"]
+    CREW["Crews and institutions"]
+
+    RAIN --> SEL
+    LIB --> SEL
+    SEL --> FLOOD
+    NET --> FLOOD
+    INV --> FLOOD
+    OTH --> PLUG
+    FLOOD --> PASS
+    PLUG --> PASS
+    NET --> PASS
+    PASS --> GRAPH
+    GRAPH --> COV
+    FAC --> COV
+    COV --> REL
+    PASS --> REC
+    REL --> PROP
+    REC --> PROP
+    PROP --> APP
+    PROP -.-> AUD
+    APP -.-> AUD
+    APP -->|approved| CAP
+    APP -->|approved| WAZE
+    APP -->|approved| SMS
+    CAP --> AUTH
+    WAZE --> DRV
+    SMS --> CREW
+    PASS --> GEO
+    LIB --> BOOK
+```
+
+### A.2 Event-time call sequence
+
+```
+HazardPlugin.assess ──► assess_passability ──► states[vehicle][link] = (P_block, status, depth, drivers)
+                                │
+              ┌─────────────────┼────────────────────────┐
+              ▼                 ▼                        ▼
+      vehicle_graph       coverage / relocation     corridors, closures
+              └─────────────────┴────────────────────────┘
+                                ▼
+            DecisionRegister.propose ──► approve(rec_id, operator) ──► AuditLog (SHA-256)
+                                ▼
+            build_cap_alert / build_cifs_* / public_alert_sms / closure_sms / team_move_sms
+            (each calls require_approved and refuses anything else)
+
+            links_layer, facilities_layer, build_decision_book: situation and planning
+            products, no approval guard; every decision-book page states that its content
+            takes effect only after human approval
+```
 
 ## References (accessed 2026-12-08 unless stated)
 
