@@ -29,6 +29,11 @@ no sags, no torrents, default slopes; measured validation test C then reports ``
 Usage::
 
     python scripts/build_istanbul_network.py --cache PATH_TO_CACHE_DIR [--no-dem]
+        [--osm-date 2026-10-12T00:00:00Z]
+
+``--osm-date`` adds ``[date:"..."]`` to every Overpass query, so the network is the OSM state at
+that instant (attic data) rather than the database at download time; ``metadata.json`` then records
+that date as ``osm_timestamp``.
 
 Raw Overpass responses and DEM tiles are cached in ``--cache`` (outside the repository). Downloads
 send only the Overpass query, with the User-Agent ``ResiRoute-build/1.0``.
@@ -41,12 +46,14 @@ import gzip
 import hashlib
 import json
 import math
+import re
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -83,6 +90,9 @@ ENDPOINTS = (
     "https://overpass.kumi.systems/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 )
+# Attic ([date:...]) queries go to the main instance only: mirrors may lack attic data.
+ATTIC_ENDPOINTS = ENDPOINTS[:1]
+OSM_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 DEM_URL = ("https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{tile}_DEM/"
            "Copernicus_DSM_COG_10_{tile}_DEM.tif")
 
@@ -119,15 +129,15 @@ def log(msg: str) -> None:
 
 
 # ------------------------------------------------------------------------------------ downloads
-def overpass(query: str, cache: Path) -> dict:
-    """Run ``query`` (cached by its hash); retries with back-off over the public endpoints."""
+def overpass(query: str, cache: Path, endpoints: tuple[str, ...] = ENDPOINTS) -> dict:
+    """Run ``query`` (cached by its hash); retries with back-off over ``endpoints``."""
     path = cache / f"overpass-{hashlib.sha256(query.encode()).hexdigest()[:20]}.json"
     if path.exists():
         return json.loads(path.read_bytes())
     body = urllib.parse.urlencode({"data": query}).encode()
     wait = 15.0
     for attempt in range(12):
-        url = ENDPOINTS[attempt % len(ENDPOINTS)]
+        url = endpoints[attempt % len(endpoints)]
         try:
             req = urllib.request.Request(url, data=body, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=600) as resp:
@@ -149,11 +159,17 @@ def bbox_str(min_lon: float, min_lat: float, max_lon: float, max_lat: float) -> 
     return f"{min_lat:.4f},{min_lon:.4f},{max_lat:.4f},{max_lon:.4f}"
 
 
-def road_query(b: str) -> str:
+def settings(timeout: int, osm_date: str | None = None) -> str:
+    """Overpass settings line; ``osm_date`` adds ``[date:"..."]`` (attic data at that instant)."""
+    date = f'[date:"{osm_date}"]' if osm_date else ""
+    return f"[out:json][timeout:{timeout}]{date};\n"
+
+
+def road_query(b: str, osm_date: str | None = None) -> str:
     major = "|".join(MAJOR)
     drivable = "|".join(c for c in DRIVABLE if not c.endswith("_link"))
     return (
-        "[out:json][timeout:600];\n(\n"
+        settings(600, osm_date) + "(\n"
         f'  way["highway"~"^({major})(_link)?$"]({b});\n'
         f'  way["highway"~"^({drivable}|({major})_link)$"]'
         f'["tunnel"~"^(yes|building_passage)$"]({b});\n'
@@ -163,46 +179,68 @@ def road_query(b: str) -> str:
     )
 
 
-def fetch_osm(cache: Path) -> dict:
+def road_tiles() -> list[tuple[int, int, str]]:
     min_lon, min_lat, max_lon, max_lat = BBOX
     nx_, ny_ = TILES
     dlon, dlat = (max_lon - min_lon) / nx_, (max_lat - min_lat) / ny_
+    return [(i, j, bbox_str(min_lon + i * dlon, min_lat + j * dlat,
+                            min_lon + (i + 1) * dlon, min_lat + (j + 1) * dlat))
+            for i in range(nx_) for j in range(ny_)]
+
+
+def osm_queries(osm_date: str | None = None) -> dict:
+    """Every Overpass query of the build; with ``osm_date`` each one reads the OSM state then."""
+    b = bbox_str(*BBOX)
+    return {
+        "roads": [(i, j, tb, road_query(tb, osm_date)) for i, j, tb in road_tiles()],
+        "admin": settings(600, osm_date)
+        + f'rel["boundary"="administrative"]["admin_level"="6"]({b});\nout geom;\n',
+        # Districts of the province = subarea members of the İstanbul admin_level=4 relation.
+        "province": settings(300, osm_date)
+        + 'rel["boundary"="administrative"]["admin_level"="4"]["name"="İstanbul"];\nout body;\n',
+        "water": settings(600, osm_date)
+        + f'way["waterway"~"^(river|stream|canal|drain|ditch)$"]({b});\nout geom qt;\n',
+        "amenities": settings(300, osm_date)
+        + f'nwr["amenity"~"^(hospital|fire_station)$"]({b});\nout center tags qt;\n',
+    }
+
+
+def parse_osm_date(value: str) -> str:
+    """``--osm-date``: an ISO 8601 UTC instant ``YYYY-MM-DDTHH:MM:SSZ`` (Overpass syntax)."""
+    if not OSM_DATE_RE.fullmatch(value):
+        raise argparse.ArgumentTypeError(f"expected YYYY-MM-DDTHH:MM:SSZ, got {value!r}")
+    try:
+        datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    return value
+
+
+def fetch_osm(cache: Path, osm_date: str | None = None) -> dict:
+    queries = osm_queries(osm_date)
+    endpoints = ATTIC_ENDPOINTS if osm_date else ENDPOINTS
     ways: dict[int, dict] = {}
     nodes: dict[int, tuple[float, float]] = {}
     stamp = ""
-    for i in range(nx_):
-        for j in range(ny_):
-            b = bbox_str(min_lon + i * dlon, min_lat + j * dlat,
-                         min_lon + (i + 1) * dlon, min_lat + (j + 1) * dlat)
-            log(f"roads tile {i},{j} ({b})")
-            data = overpass(road_query(b), cache)
-            stamp = max(stamp, data.get("osm3s", {}).get("timestamp_osm_base", ""))
-            for el in data["elements"]:
-                if el["type"] == "way":
-                    ways[el["id"]] = {"nodes": el["nodes"], "tags": el.get("tags", {})}
-                elif el["type"] == "node":
-                    nodes[el["id"]] = (el["lat"], el["lon"])
-    b = bbox_str(*BBOX)
+    for i, j, b, query in queries["roads"]:
+        log(f"roads tile {i},{j} ({b})")
+        data = overpass(query, cache, endpoints)
+        stamp = max(stamp, data.get("osm3s", {}).get("timestamp_osm_base", ""))
+        for el in data["elements"]:
+            if el["type"] == "way":
+                ways[el["id"]] = {"nodes": el["nodes"], "tags": el.get("tags", {})}
+            elif el["type"] == "node":
+                nodes[el["id"]] = (el["lat"], el["lon"])
     log("admin boundaries")
-    admin = overpass(
-        "[out:json][timeout:600];\n"
-        f'rel["boundary"="administrative"]["admin_level"="6"]({b});\nout geom;\n', cache)
-    # Districts of the province = subarea members of the İstanbul admin_level=4 relation.
-    province = overpass(
-        "[out:json][timeout:300];\n"
-        'rel["boundary"="administrative"]["admin_level"="4"]["name"="İstanbul"];\nout body;\n',
-        cache)
+    admin = overpass(queries["admin"], cache, endpoints)
+    province = overpass(queries["province"], cache, endpoints)
     istanbul_ids = {m["ref"] for el in province["elements"] for m in el.get("members", [])
                     if m["type"] == "relation" and m.get("role") == "subarea"}
     log("waterways")
-    water = overpass(
-        "[out:json][timeout:600];\n"
-        f'way["waterway"~"^(river|stream|canal|drain|ditch)$"]({b});\nout geom qt;\n', cache)
+    water = overpass(queries["water"], cache, endpoints)
     log("hospitals and fire stations")
-    amenities = overpass(
-        "[out:json][timeout:300];\n"
-        f'nwr["amenity"~"^(hospital|fire_station)$"]({b});\nout center tags qt;\n', cache)
-    return {"ways": ways, "nodes": nodes, "stamp": stamp, "admin": admin,
+    amenities = overpass(queries["amenities"], cache, endpoints)
+    return {"ways": ways, "nodes": nodes, "stamp": stamp, "osm_date": osm_date, "admin": admin,
             "istanbul_ids": istanbul_ids,
             "water": water, "amenities": amenities}
 
@@ -891,7 +929,21 @@ def assumptions(dem: bool) -> list[dict]:
     return rows
 
 
-def write_outputs(network: RoadNetwork, info: dict, stamp: str, drop_tertiary: bool) -> dict:
+def osm_stamp_fields(base_stamp: str, osm_date: str | None) -> dict:
+    """``osm_extract_date``/``osm_timestamp``: the attic date when given, else the Overpass base."""
+    if osm_date is None:
+        return {"osm_extract_date": base_stamp[:10], "osm_timestamp": base_stamp,
+                "osm_query_date_note": None}
+    return {"osm_extract_date": osm_date[:10], "osm_timestamp": osm_date,
+            "osm_query_date_note": (
+                f'every Overpass query carried [date:"{osm_date}"]: the OSM state (attic data) '
+                f"at that instant, not the database at download time (Overpass base "
+                f"{base_stamp}); edits made after {osm_date} are not in the network"),
+            "osm_download_base_timestamp": base_stamp}
+
+
+def write_outputs(network: RoadNetwork, info: dict, stamp: str, drop_tertiary: bool,
+                  osm_date: str | None = None) -> dict:
     blobs = shards(network.to_dict())
     names = (["network.json.gz"] if len(blobs) == 1
              else [f"network-{i:02d}.json.gz" for i in range(len(blobs))])
@@ -903,8 +955,7 @@ def write_outputs(network: RoadNetwork, info: dict, stamp: str, drop_tertiary: b
     meta = {
         "name": NAME,
         "bbox": list(BBOX),
-        "osm_extract_date": stamp[:10],
-        "osm_timestamp": stamp,
+        **osm_stamp_fields(stamp, osm_date),
         "counts": {
             "nodes": len(network.nodes), "links": len(network.links),
             "facilities": len(network.facilities), "stations": len(network.stations),
@@ -952,14 +1003,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--drop-tertiary", action="store_true",
                    help="drop tertiary roads (underpasses kept) if the data set is too large")
     p.add_argument("--fetch-only", action="store_true")
+    p.add_argument("--osm-date", type=parse_osm_date, default=None,
+                   help='OSM state at this UTC instant (YYYY-MM-DDTHH:MM:SSZ): adds [date:"..."] '
+                        "to every Overpass query (attic data, main overpass-api.de instance)")
     args = p.parse_args(argv)
     args.cache.mkdir(parents=True, exist_ok=True)
-    osm = fetch_osm(args.cache)
+    osm = fetch_osm(args.cache, args.osm_date)
     log(f"{len(osm['ways'])} ways, {len(osm['nodes'])} nodes, OSM base {osm['stamp']}")
     if args.fetch_only:
         return 0
     network, info = build(osm, args.cache, not args.no_dem, args.drop_tertiary)
-    meta = write_outputs(network, info, osm["stamp"], args.drop_tertiary)
+    meta = write_outputs(network, info, osm["stamp"], args.drop_tertiary, args.osm_date)
     log(json.dumps({k: meta[k] for k in ("counts", "largest_component_node_share", "files",
                                           "sha256", "dem", "fallback_counts")}, indent=1))
     return 0
