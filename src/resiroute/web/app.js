@@ -386,7 +386,10 @@ function renderCapCompose(recs, templated) {
   box.hidden = !templated;
   if (!templated) return;
   const alert = recs.some((r) => r.kind === "public_alert" && r.status === "approved");
-  const closures = recs.filter((r) => r.kind === "civil_closure" && r.status === "approved");
+  // Only safety closures named in the public alert can be announced (outputs.cap_closed_links).
+  const safe = window.ResiStatic.capClosedLinks(state.runId);
+  const closures = recs.filter((r) => r.kind === "civil_closure" && r.status === "approved" &&
+    (!safe || safe.includes(r.payload.link_id)));
   for (const id of [...state.capTicks]) if (!closures.some((r) => r.id === id)) state.capTicks.delete(id);
   const list = $("cap-items");
   if (!alert || !closures.length) {

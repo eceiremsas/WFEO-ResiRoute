@@ -141,10 +141,25 @@ window.ResiStatic = (() => {
     return linkCache[key];
   }
 
+  // Approved civil closures that the public alert lists as safety closures (cap_closed_links);
+  // older snapshots without that key count every approved closure.
+  function safetyClosures(rid) {
+    const out = runOr404(rid).outputs;
+    const approved = approvedOf(rid, "civil_closure");
+    if (!Array.isArray(out.cap_closed_links)) return approved;
+    const safe = new Set(out.cap_closed_links);
+    return approved.filter((r) => safe.has(out.closures[r.id] && out.closures[r.id].link_id));
+  }
+
   function sms(rid) {
     const out = runOr404(rid).outputs;
     const res = { teams: [] };
-    if (approvedOf(rid, "public_alert").length && out.sms_public) res.public = out.sms_public;
+    // Public text counts approved safety closures only (template from the snapshot).
+    if (approvedOf(rid, "public_alert").length && out.sms_public_template) {
+      res.public = out.sms_public_template.replace("{{n}}", String(safetyClosures(rid).length));
+    } else if (approvedOf(rid, "public_alert").length && out.sms_public) {
+      res.public = out.sms_public;
+    }
     const closures = approvedOf(rid, "civil_closure");
     if (closures.length) {
       // Same text as resiroute.dissemination.sms.closure_sms (link ids are GSM-7 safe).
@@ -251,10 +266,15 @@ window.ResiStatic = (() => {
     const name = (operator || "").trim();
     if (name.length < 2) throw new Error(T("static.need_operator"));
     if (!approvedOf(rid, "public_alert").length) throw new Error(T("cap.status_blocked"));
-    const approved = approvedOf(rid, "civil_closure");
+    const approved = safetyClosures(rid);
     const items = [...new Set(recIds)].map((id) => approved.find((r) => r.id === id));
     if (!items.length || items.some((r) => !r)) throw new Error(T("static.cap_unapproved"));
     return { name, items };
+  }
+  function capClosedLinks(rid) {
+    const r = S && S.runs[rid];
+    const links = r && r.outputs && r.outputs.cap_closed_links;
+    return Array.isArray(links) ? links : null;
   }
   function renderCap(rid, recIds, operator) {
     const template = capTemplate(rid);
@@ -271,7 +291,7 @@ window.ResiStatic = (() => {
   }
 
   return {
-    load, request, outputUrl, capTemplate, renderCap, logCap, blobUrl,
+    load, request, outputUrl, capTemplate, renderCap, logCap, blobUrl, capClosedLinks,
     runCount: () => (S ? Object.keys(S.runs).length : 0),
     _internals: { sha256, pyJson, verifyAudit },
   };

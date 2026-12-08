@@ -22,7 +22,7 @@ from resiroute.decision.workflow import RecommendationKind
 from resiroute.dissemination.cap import build_cap_template
 from resiroute.dissemination.decision_book import build_decision_book
 from resiroute.dissemination.geojson import facilities_layer, links_layer, stations_layer
-from resiroute.dissemination.sms import public_alert_text, team_move_text
+from resiroute.dissemination.sms import public_sms_template, team_move_text
 from resiroute.dissemination.waze import cifs_incident_draft, incidents_to_xml
 from resiroute.service import ResiRouteService
 
@@ -114,7 +114,9 @@ def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
             out["cap_template"] = build_cap_template(alert, svc.network, svc.now)
             out["cap_alert_id"] = alert.rec_id
             out["cap_closed_links"] = list(alert.payload.get("closed_links", []))
-            out["sms_public"] = public_alert_text(alert)
+            # Public SMS as a template: {{n}} becomes the number of approved safety closures,
+            # so the text never announces a closure nobody approved.
+            out["sms_public_template"] = public_sms_template(alert)
         # One Waze CIFS incident per closure, so the browser can publish exactly the approved set.
         out["closures"] = {}
         for c in by_kind[RecommendationKind.CIVIL_CLOSURE]:

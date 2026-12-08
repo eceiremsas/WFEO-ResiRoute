@@ -7,6 +7,8 @@ transliterated to the GSM-7 alphabet so that a full 160-character segment is ava
 
 from __future__ import annotations
 
+import dataclasses
+
 from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
 
 SMS_LIMIT = 160
@@ -58,6 +60,17 @@ def public_alert_text(alert: Recommendation) -> str:
         f"AFAD UYARI: {districts} bolgesinde sel. {n} yol kapali. Yolculugu erteleyin, "
         f"metro kullanin, alt gecide girmeyin. Acil: 112"
     )
+
+
+def public_sms_template(alert: Recommendation) -> str:
+    """Public SMS draft with ``{{n}}`` in place of the closure count (filled by the browser).
+
+    The count is filled from the approved closures only; the text is otherwise identical to
+    :func:`public_alert_text`.
+    """
+    # Rendered with a three-digit count so that any filled-in count still fits the SMS limit.
+    draft = dataclasses.replace(alert, payload={**alert.payload, "closed_links": [""] * 100})
+    return public_alert_text(draft).replace(" 100 yol kapali", " {{n}} yol kapali", 1)
 
 
 def team_move_sms(move: Recommendation) -> str:
