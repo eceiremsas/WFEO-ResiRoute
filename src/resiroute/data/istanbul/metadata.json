@@ -6,53 +6,57 @@
     29.45,
     41.32
   ],
-  "osm_extract_date": "2026-12-08",
-  "osm_timestamp": "2026-12-08T07:30:27Z",
+  "osm_extract_date": "2026-10-12",
+  "osm_timestamp": "2026-10-12T00:00:00Z",
+  "osm_query_date_note": "every Overpass query carried [date:\"2026-10-12T00:00:00Z\"]: the OSM state (attic data) at that instant, not the database at download time (Overpass base 2026-12-08T19:48:59Z); edits made after 2026-10-12T00:00:00Z are not in the network",
+  "osm_download_base_timestamp": "2026-12-08T19:48:59Z",
   "counts": {
-    "nodes": 37995,
-    "links": 52135,
-    "facilities": 404,
-    "stations": 140,
-    "teams": 175,
+    "nodes": 37780,
+    "links": 51865,
+    "facilities": 408,
+    "stations": 141,
+    "teams": 176,
     "staging_nodes": 72,
-    "underpasses": 1050,
-    "sags": 4060,
-    "torrents": 1133,
-    "streets": 45892,
-    "bridge_dam_links": 730,
-    "hospitals": 404,
-    "fire_stations": 105,
+    "underpasses": 874,
+    "sags": 4061,
+    "torrents": 1129,
+    "streets": 45801,
+    "bridge_dam_links": 734,
+    "hospitals": 408,
+    "fire_stations": 106,
     "districts": 38
   },
   "road_classes": {
-    "living_street": 20,
-    "motorway": 816,
-    "motorway_link": 1090,
-    "primary": 11945,
-    "primary_link": 4381,
-    "residential": 48,
-    "secondary": 11005,
-    "secondary_link": 1575,
-    "service": 364,
-    "tertiary": 14608,
-    "tertiary_link": 853,
-    "trunk": 2483,
-    "trunk_link": 2890,
-    "unclassified": 57
+    "living_street": 18,
+    "motorway": 946,
+    "motorway_link": 1299,
+    "primary": 11731,
+    "primary_link": 4385,
+    "residential": 47,
+    "secondary": 10971,
+    "secondary_link": 1624,
+    "service": 366,
+    "tertiary": 14427,
+    "tertiary_link": 860,
+    "trunk": 2419,
+    "trunk_link": 2711,
+    "unclassified": 61
   },
   "tertiary_dropped": false,
-  "largest_component_node_share": 0.9746,
-  "connected_components": 413,
+  "largest_component_node_share": 0.9741,
+  "connected_components": 418,
   "facility_snap_distance_m": {
     "median": 84.9,
-    "p95": 348.8,
+    "p95": 348.4,
     "max": 7715.1
   },
   "fallback_counts": {
     "link_district_fallback_nearest_centroid": 16,
     "links_dropped_outside_province": 1805,
     "node_district_fallback_nearest_centroid": 17,
-    "waterway_bridges": 496
+    "waterway_bridges": 493,
+    "underpass_tag_excluded_long_tunnel_links": 152,
+    "underpass_tag_excluded_building_passage_links": 23
   },
   "provenance": {
     "network": "measured",
@@ -101,7 +105,12 @@
     {
       "attribute": "hydro kind underpass",
       "provenance": "measured",
-      "value": "OSM tags tunnel=yes|building_passage, covered=yes or layer<0; inventory_geometry=True"
+      "value": "OSM tags tunnel=yes, covered=yes or layer<0; inventory_geometry=True; excluding tunnel=building_passage and links of road tunnels longer than 300 m (chains of tunnel=yes ways joined at shared nodes)"
+    },
+    {
+      "attribute": "long tunnels and building passages",
+      "provenance": "assumption",
+      "value": "road tunnels longer than 300 m and tunnel=building_passage are not pumped underpasses (long tunnels have their own ventilation and drainage; building passages are covered street sections): kept as ordinary links (structure tunnel, hydro kind street, no sag/torrent); rule fixed before any validation run; counts in fallback_counts"
     },
     {
       "attribute": "underpass attributes",
@@ -172,19 +181,14 @@
   "files": [
     {
       "name": "network-00.json.gz",
-      "sha256": "93a65b17639ae3287ddd8716812645359078ae5753e184baf6ea2927b04e9313",
-      "bytes": 1171354
+      "sha256": "7d4d173cb1044518ca37b3e9ff7d3d58b6eb90d4b0174d976155c9cc0bec1351",
+      "bytes": 1696975
     },
     {
       "name": "network-01.json.gz",
-      "sha256": "0a556a2bf29c7560c7c5f7892784cfaaea052b2da92e4a0c64e2a4914b39a654",
-      "bytes": 1060063
-    },
-    {
-      "name": "network-02.json.gz",
-      "sha256": "271d042841b0d5b31a82c9d37feaa0afdd4c8f44b2f74fd07b30eb8944521ab6",
-      "bytes": 995602
+      "sha256": "2bd995773fbe62fe46b9a5064063f299a75806a9fa1c29f1e1436c15edb5f7e2",
+      "bytes": 1505316
     }
   ],
-  "sha256": "d7df380ec624a23e371668be861929aceead8e5be569544604b28c3f2fb97423"
+  "sha256": "c9a9a27873caadc0bfc379e3250ac91f55aebb94150a6493c1ebd2a486eef27e"
 }

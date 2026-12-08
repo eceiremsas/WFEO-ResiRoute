@@ -87,23 +87,27 @@ counts), emission factors (official national factors), drainage capacities and p
 ## 5. Istanbul network (istanbul-oct2026)
 
 `load_dataset("istanbul-oct2026")` loads the real road network shipped in
-`src/resiroute/data/istanbul/` (three gzip shards, `metadata.json`). It is rebuilt with
+`src/resiroute/data/istanbul/` (two gzip shards, `metadata.json`). It is rebuilt with
 `scripts/build_istanbul_network.py` (OSM via Overpass, Copernicus GLO-30 DEM); identical inputs
 give identical bytes. `metadata.json` records the shard hashes, the SHA-256 pinned by the
 preregistration and every default or simulated attribute.
 
-* **Area and roads (measured, OSM extract 2026-12-08):** lon 28.50–29.45, lat 40.80–41.32,
+* **Area and roads (measured, OSM state of 2026-10-12T00:00Z):** the OSM data as it was the day
+  before the 13–15 Oct 2026 event (Overpass attic query, `--osm-date`), so that edits made after
+  the flood news cannot shape the network. Lon 28.50–29.45, lat 40.80–41.32,
   restricted to the 38 Istanbul districts in that box (Kocaeli parts dropped). Motorway to
   tertiary plus `_link` roads, and every drivable way tagged as a tunnel, building passage,
-  covered or below ground (underpasses of any class). 37,995 nodes, 52,135 links; 97.5 % of the
+  covered or below ground (underpasses of any class). 37,780 nodes, 51,865 links; 97.4 % of the
   nodes lie in the largest connected component (isolated underpasses of minor roads remain).
-* **Hydrology:** 1,050 underpasses from OSM tags (inventory geometry); 4,060 sags and 1,133
-  torrent links derived from the DEM (simulated); 730 street links next to waterway bridges carry
+* **Hydrology:** 874 underpasses from OSM tags (inventory geometry); building passages and links
+  of road tunnels longer than 300 m are ordinary street links, not underpasses (assumption: they
+  have their own drainage and are not pumped underpass sumps). 4,061 sags and 1,129 torrent links
+  derived from the DEM (simulated); 734 street links next to waterway bridges carry
   the bridge-dam DEM artefact. Catchment, curve number, drainage capacity, pond area and pumps
   are class defaults (assumption), not municipal records; all underpasses count as pumped.
 * **DEM caveat:** GLO-30 is a surface model; a 3×3 minimum filter suppresses buildings, but sags
   in dense blocks can still be artefacts and small underpasses are invisible to it.
-* **Facilities and teams:** 404 OSM hospitals and 105 OSM fire stations (locations measured;
+* **Facilities and teams:** 408 OSM hospitals and 106 OSM fire stations (locations measured;
   facilities carry `source="osm:<type>/<id>"`). Ambulance stations (one per district, at a
   hospital), all teams and staging points are synthetic. Hospitals are the only demand points;
   Adalar has no modelled roads, so its hospitals snap to the mainland.
