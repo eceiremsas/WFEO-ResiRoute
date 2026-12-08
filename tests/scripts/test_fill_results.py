@@ -119,19 +119,31 @@ def test_special_keys(prereg, report):
     assert "FX05" in r.resolve("A.missed_points")
     sens = r.resolve("A.sensitivity")
     assert sens.startswith("pump failure: ") and "dry soil: " in sens and "peak share 0.5: " in sens
-    model = a["recall_at_share"]["0.05"]["recall"]
-    b1 = a["baseline"]["B1_underpass_rain"]["recall_at_share"]["0.05"]["recall"]
-    assert r.resolve("hypothesis_supported") == ("supported" if model > b1 else "not supported")
+    h = a["hypothesis"]
+    assert r.resolve("hypothesis_supported") == ("supported" if h["supported"] else "not supported")
+    assert r.resolve("A.hypothesis.supported") == r.resolve("hypothesis_supported")
+    assert r.resolve("A.hypothesis.model") == f"{round(h['model'] * 100)} %"
+    assert r.resolve("A.hypothesis.difference").endswith(" percentage points")
+    if h["difference_ci95"]:
+        assert " to " in r.resolve("A.hypothesis.difference_ci95")
     assert r.resolve("freeze_commit") == "abc1234"
 
 
-def test_hypothesis_ties_are_not_supported(report):
-    tied = json.loads(json.dumps(report))
-    tied["recall_at_share"]["0.05"]["recall"] = 0.4
-    tied["baseline"]["B1_underpass_rain"]["recall_at_share"]["0.05"]["recall"] = 0.4
-    assert resolver(tied).resolve("hypothesis_supported") == "not supported"
-    tied["recall_at_share"]["0.05"]["recall"] = 0.41
-    assert resolver(tied).resolve("hypothesis_supported") == "supported"
+def test_hypothesis_verdict_comes_from_the_report(report):
+    for supported, word in ((True, "supported"), (False, "not supported")):
+        changed = json.loads(json.dumps(report))
+        changed["A_model"]["hypothesis"]["supported"] = supported
+        assert resolver(changed).resolve("hypothesis_supported") == word
+
+
+def test_draft_reports_are_not_filled(tmp_path, prereg, report):
+    draft = {**report, "labels": {**report["labels"], "status": "DRAFT (preregistration not frozen)"}}
+    root, path = make_root(tmp_path, prereg, draft, {"README.md": "{{RESULT:A.observed_points}}"})
+    code, out = fill(root, path)
+    assert code == 1 and "draft report" in out
+    assert (root / "README.md").read_text(encoding="utf-8") == "{{RESULT:A.observed_points}}"
+    code, _ = fill(root, path, allow_draft=True)
+    assert code == 0 and (root / "README.md").read_text(encoding="utf-8") == "5"
 
 
 def test_freeze_commit_requires_the_scored_preregistration(prereg, report):

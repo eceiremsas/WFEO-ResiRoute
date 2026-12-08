@@ -9,14 +9,18 @@ are left unchanged.
 Keys are dotted paths into ``to_dict()``. The prefixes ``A.``, ``B.``, ``C.`` and ``D.`` stand for
 ``A_model.``, ``B_decision.``, ``C_dem_correction.`` and ``D_sensitivity.``. Dict keys may contain
 dots themselves (``A.recall_at_share.0.05``); each step takes the longest run of segments that is
-an actual key. Special keys: ``freeze_commit``, ``preregistration_sha256``,
-``hypothesis_supported``, ``A.excluded_count``, ``A.missed_by_reason``, ``A.missed_points``,
-``A.sensitivity``.
+an actual key. Special keys: ``freeze_commit`` (last commit touching the preregistration file,
+accepted only if that file's SHA-256 is the report's), ``hypothesis_supported``
+(``A_model.hypothesis.supported``), ``A.missed_points`` and ``A.sensitivity`` (compact lists).
+``A.missed_by_reason`` is rendered as ``2 below cut-off, 1 not on network``.
 
 Formatting: fractions as whole percentages (``43 %``), ``ci95`` as ``a–b %``, differences of
 fractions as signed percentage points, counts as integers, ``mean_jaccard`` with two decimals,
 millimetres with one decimal, lists joined with commas. A key under a test that did not run
 (``status: not_run_*``) is rendered as ``n/a (<status>)``.
+
+A report whose ``labels.status`` is not ``frozen`` (a ``--draft`` run) is refused unless
+``--allow-draft`` is given, so draft numbers cannot reach the submission by accident.
 
 Usage::
 
@@ -34,7 +38,6 @@ import math
 import re
 import subprocess
 import sys
-from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -51,7 +54,7 @@ VALID_KEY = re.compile(r"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$")
 
 SECTIONS = {"A": "A_model", "B": "B_decision", "C": "C_dem_correction", "D": "D_sensitivity",
             "E": "E_transfer"}
-SIGNED_POINTS = {"protected_coverage", "contribution"}
+SIGNED_POINTS = {"protected_coverage", "contribution", "difference"}
 TWO_DECIMALS = {"mean_jaccard"}
 REASON_LABELS = {
     "below_cutoff": "below cut-off",
@@ -86,9 +89,21 @@ def format_value(path: Sequence[str], value: object) -> str:
     """Format a resolved value; ``path`` is the list of dict keys that led to it."""
     leaf = path[-1] if path else ""
     if isinstance(value, bool):
+        if leaf == "supported":
+            return "supported" if value else "not supported"
         return "yes" if value else "no"
     if leaf == "ci95":
         return interval(value)
+    if leaf == "difference_ci95":
+        if not value:
+            return "n/a"
+        lo, hi = (math.floor(v * 100 + 0.5) for v in value)
+        return f"{lo:+d} to {hi:+d} percentage points"
+    if leaf == "missed_by_reason" and isinstance(value, Mapping):
+        if not value:
+            return "none"
+        return ", ".join(f"{n} {REASON_LABELS.get(code, code.replace('_', ' '))}"
+                         for code, n in sorted(value.items(), key=lambda kv: (-kv[1], kv[0])))
     if isinstance(value, Mapping):
         if "recall" in value:  # recall_at_share entries: {"k": ..., "recall": ...}
             return format_value([*path, "recall"], value["recall"])
@@ -174,23 +189,8 @@ class Resolver:
                                  "the report's preregistration_sha256")
             return self.freeze_commit()
         if key == "hypothesis_supported":
-            model = walk(self.report, ["recall_at_share", "0.05"])[1]
-            b1 = walk(self.report, ["baseline", "B1_underpass_rain", "recall_at_share", "0.05"])[1]
-            model = model["recall"] if isinstance(model, Mapping) else model
-            b1 = b1["recall"] if isinstance(b1, Mapping) else b1
-            return "supported" if model > b1 else "not supported"
-        if key == "A.excluded_count":
-            if "notes" not in a:
-                raise Unresolved("A.notes missing")
-            return str(sum("outside the event window" in n for n in a["notes"]))
-        if key == "A.missed_by_reason":
-            if "missed" not in a:
-                raise Unresolved("A.missed missing")
-            counts = Counter(m["reason_code"] for m in a["missed"])
-            if not counts:
-                return "none"
-            return ", ".join(f"{n} {REASON_LABELS.get(code, code.replace('_', ' '))}"
-                             for code, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+            path, value = walk(self.report, ["A_model", "hypothesis", "supported"])
+            return format_value(path, value)
         if key == "A.missed_points":
             if "missed" not in a:
                 raise Unresolved("A.missed missing")
@@ -265,12 +265,19 @@ def fill_text(text: str, resolver: Resolver | None, file: Path,
 
 
 def run(root: Path, report_path: Path | None, *, check: bool = False, dry_run: bool = False,
-        freeze_commit: Callable[[], str] | None = None, prereg: Path = PREREG,
-        out=None) -> int:
+        allow_draft: bool = False, freeze_commit: Callable[[], str] | None = None,
+        prereg: Path = PREREG, out=None) -> int:
     out = sys.stdout if out is None else out
     resolver = None
     if report_path is not None and report_path.is_file():
         report = json.loads(report_path.read_text(encoding="utf-8"))
+        status = report.get("labels", {}).get("status")
+        if status != "frozen":
+            print(f"report status: {status or 'not stated'} (not a frozen run)", file=out)
+            if status is not None and not allow_draft and not (check or dry_run):
+                print("nothing written: draft report (use --allow-draft for a test fill)",
+                      file=out)
+                return 1
         prereg_path = prereg if prereg.is_absolute() else root / prereg
         resolver = Resolver(
             report,
@@ -324,6 +331,8 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument("--check", action="store_true",
                       help="list unresolved placeholders; exit 1 if any")
     mode.add_argument("--dry-run", action="store_true", help="print replacements, write nothing")
+    p.add_argument("--allow-draft", action="store_true",
+                   help="fill from a report labelled DRAFT (never for the submission)")
     return p
 
 
@@ -333,7 +342,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     root = args.root.resolve()
     report = args.report if args.report.is_absolute() else root / args.report
-    return run(root, report, check=args.check, dry_run=args.dry_run)
+    return run(root, report, check=args.check, dry_run=args.dry_run, allow_draft=args.allow_draft)
 
 
 if __name__ == "__main__":
