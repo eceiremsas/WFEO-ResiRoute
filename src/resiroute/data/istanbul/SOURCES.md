@@ -74,7 +74,7 @@ source by the technical lead before freezing (`verified_by`).
 
 | id | Source note |
 |---|---|
-| IST01 | Net Haber, 14 Oct 17:24 TRT: "Beşiktaş Zincirlikuyu'daki alt geçit suyla doldu", road closed both ways; AA 14 Oct reports a flooded underpass on Nispetiye Caddesi. OSM way 122154356 (Barbaros Kavşağı tunnel link). Zincirlikuyu also flooded on 27–28 Sep and 4 Nov; only 14 Oct reports are used. |
+| IST01 | Source of record: AA (archived), 14 Oct: "Nispetiye Caddesi'nde suyla dolan alt geçitte mahsur kalan aracın kurtarılması için çalışma başlatıldı" and "Etiler-Zincirlikuyu güzergahında … bir kamyonet alt geçitte mahsur kaldı, yol trafiğe kapandı". `reported_at` from the earlier Net Haber report (Net Haber blocks web archiving), 14 Oct 17:24 TRT: "Beşiktaş Zincirlikuyu'daki alt geçit suyla doldu", road closed both ways; AA 14 Oct reports a flooded underpass on Nispetiye Caddesi. OSM way 122154356 (Barbaros Kavşağı tunnel link). Zincirlikuyu also flooded on 27–28 Sep and 4 Nov; only 14 Oct reports are used. |
 | IST02 | AA: "Bahçelievler'de İncirli Köprüsü'nün altındaki yol suyla doldu" (time from the AA wire on Foreks, 14 Oct 20:47 TRT). OSM way 875501178 under D-100. |
 | IST03 | İHA via Net Haber, 14 Oct 12:15 TRT: underpass "Selçuklu Bulvarı üzerinde" filled with water; AA/Evrensel: Cebeci Mahallesi underpass. Only road underpass on Selçuklu Bulvarı in OSM: Mahmutbey Cad. under Eski Edirne Asfaltı (ways 397789954/5). |
 | IST04 | AA (Foreks copy 20:47 TRT): on Azerbaycan Caddesi, in front of a flooded shopping mall, vehicles were trapped in water. OSM way 1194307731, Ayazağa. |
