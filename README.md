@@ -307,6 +307,10 @@ These rules from section 12 of the proposal are enforced in code and covered by 
   "likely closed".
 - **Provenance everywhere.** Every value is labelled `measured`, `simulated`, `synthetic` or
   `estimate` in every output, including the printed book and the CAP message (`status: Exercise`).
+- **Exercise material, no agency's name.** Public texts are marked as exercise material from a
+  demonstrator: the public SMS starts with `TATBIKAT - ResiRoute:`, the CAP sender is
+  `resiroute-demo@example.org` and its `senderName` is a generic directorate marked "exercise,
+  example". The real alert authority decides whether and how anything is ever sent.
 - **Tamper evidence.** Every proposal, approval and rejection is appended to a SHA-256 hash chain
   that is verified on each read, in Python and in the browser.
 - **Credits never touch routing.** The wallet package does not import the engine; reports suppress
