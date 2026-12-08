@@ -9,6 +9,9 @@ from resiroute.network.demo import build_demo_network
 from resiroute.validation.measured import (
     INPUT_FILES,
     canonical_json,
+    check_frozen,
+    code_files,
+    code_fingerprint,
     file_sha256,
     main,
     network_fingerprint,
@@ -151,6 +154,7 @@ def _frozen_copy(tmp_path):
     shutil.copytree(FIX, data)
     prereg = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
     prereg["network_sha256"] = network_fingerprint(build_demo_network())
+    prereg["code_sha256"] = code_fingerprint()
     prereg["inputs_sha256"] = {n: file_sha256(data / n) for n in INPUT_FILES
                                if (data / n).exists()}
     (data / "preregistration.json").write_bytes(canonical_json(prereg))
@@ -359,3 +363,54 @@ def test_first_hit_rank_and_recall_by_kind(report):
     assert set(rk["kinds"]) == {"underpass", "sag", "unknown"}
     assert rk["kinds"]["unknown"]["model"] == {"k0": 0.0, "share": 0.0}  # FX05 is off-network
     assert "Recall by point kind" in report.to_markdown()
+
+
+def _package(tmp_path, eol=b"\n"):
+    pkg = tmp_path / "resiroute"
+    for rel in ("validation/a.py", "flood/b.py", "network/model.py", "web/ignored.py"):
+        (pkg / rel).parent.mkdir(parents=True, exist_ok=True)
+        (pkg / rel).write_bytes(b"x = 1" + eol + b"y = 2" + eol)
+    return pkg
+
+
+def test_code_fingerprint_is_canonical(tmp_path):
+    lf = _package(tmp_path / "lf")
+    crlf = _package(tmp_path / "crlf", eol=b"\r\n")
+    assert code_fingerprint(lf) == code_fingerprint(crlf)
+    assert [p.relative_to(lf).as_posix() for p in code_files(lf)] == [
+        "flood/b.py", "network/model.py", "validation/a.py"]
+    before = code_fingerprint(lf)
+    (lf / "web" / "ignored.py").write_text("z = 3\n", encoding="utf-8")
+    assert code_fingerprint(lf) == before  # not a pinned file
+    (lf / "flood" / "b.py").write_text("x = 2\n", encoding="utf-8")
+    assert code_fingerprint(lf) != before
+    real = code_files()
+    assert any(p.name == "measured.py" for p in real) and any(p.name == "vehicles.py" for p in real)
+    assert len(code_fingerprint()) == 64
+
+
+def test_code_sha256_is_validated_and_checked(tmp_path, prereg):
+    with pytest.raises(SchemaError, match="code_sha256"):
+        validate_preregistration({**prereg, "code_sha256": "abc"})
+    data = _frozen_copy(tmp_path)
+    frozen = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
+    net = build_demo_network()
+    assert check_frozen(frozen, net, data, draft=False) == []
+    stale = {**frozen, "code_sha256": "0" * 64}
+    with pytest.raises(SchemaError, match="code fingerprint"):
+        check_frozen(stale, net, data, draft=False)
+    assert any("code fingerprint" in n for n in check_frozen(stale, net, data, draft=True))
+    with pytest.raises(SchemaError, match="code_sha256 is empty"):
+        check_frozen({**frozen, "code_sha256": ""}, net, data, draft=False)
+
+
+def test_preregistered_input_files_must_exist(tmp_path):
+    data = _frozen_copy(tmp_path)
+    frozen = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
+    (data / "forecast_day1_hourly.csv").unlink()
+    with pytest.raises(SchemaError, match="input file is missing"):
+        check_frozen(frozen, build_demo_network(), data, draft=True)
+
+
+def test_report_records_the_code_fingerprint(report):
+    assert report.labels["code_sha256"] == code_fingerprint()

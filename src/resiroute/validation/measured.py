@@ -82,7 +82,11 @@ from resiroute.validation.observed import (
 from resiroute.validation.suite import MISS_REASONS, _miss_reason
 
 DATASET = "istanbul-oct2026"
-DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "istanbul"
+PACKAGE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = PACKAGE_DIR / "data" / "istanbul"
+# Source files whose behaviour determines the measured result; pinned by ``code_sha256``.
+CODE_FILES = ("validation/*.py", "flood/*.py", "engine/passability.py", "core/vehicles.py",
+              "core/status.py", "hazards/flood.py", "network/model.py")
 
 PREREG_REQUIRED = (
     "version", "dataset", "event_window", "forecast_cutoff", "network_sha256", "snap_radius_m",
@@ -126,6 +130,29 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def code_files(package_dir: Path = PACKAGE_DIR) -> list[Path]:
+    """The pinned source files (``CODE_FILES``) that exist, sorted by relative path."""
+    found: set[Path] = set()
+    for pattern in CODE_FILES:
+        found.update(p for p in package_dir.glob(pattern) if p.is_file())
+    return sorted(found, key=lambda p: p.relative_to(package_dir).as_posix())
+
+
+def code_fingerprint(package_dir: Path = PACKAGE_DIR) -> str:
+    """SHA-256 of the model and validation code that produces the measured result.
+
+    Canonical form: for every file of :func:`code_files`, in sorted order, the UTF-8 relative path
+    (``resiroute/...``, forward slashes), a newline, the byte length of the content, a newline and
+    the content with CRLF normalised to LF. Independent of checkout line endings and location.
+    """
+    h = hashlib.sha256()
+    for path in code_files(package_dir):
+        rel = f"{package_dir.name}/{path.relative_to(package_dir).as_posix()}"
+        data = path.read_bytes().replace(b"\r\n", b"\n")
+        h.update(rel.encode("utf-8") + b"\n" + str(len(data)).encode("ascii") + b"\n" + data)
+    return h.hexdigest()
+
+
 def validate_preregistration(prereg: Mapping) -> None:
     missing = [k for k in PREREG_REQUIRED if k not in prereg]
     if missing:
@@ -135,6 +162,10 @@ def validate_preregistration(prereg: Mapping) -> None:
     _window(prereg)
     _validate_rainfall(prereg)
     _validate_snap(prereg)
+    code = prereg.get("code_sha256", "")
+    if not isinstance(code, str) or (code and len(code) != 64):
+        raise SchemaError("preregistration: code_sha256 must be empty or a 64-character SHA-256 "
+                          "hex digest")
     ht = prereg["hypothesis_test"]
     if ht.get("metric") != "recall_at_share" or ht.get("baseline") not in (
             "B0_random", "B1_underpass_rain") or ht.get("share") not in prereg["metrics"]["shares"]:
@@ -515,6 +546,7 @@ def run_validation_measured(
                        "noktalar resmî açıklama ve haberlerden; "
                        f"yol ağı {network.provenance.value}; ekipler sentetik",
             "peak_rule": rain_cfg["peak_rule"],
+            "code_sha256": code_fingerprint(),
             "network": network.provenance.value,
             "event_window": prereg["event_window"],
             "forecast_cutoff": prereg["forecast_cutoff"],
@@ -848,10 +880,11 @@ def _git_commit(path: Path) -> str:
 
 
 def check_frozen(prereg: Mapping, network: RoadNetwork, data_dir: Path, draft: bool) -> list[str]:
-    """Verify the network and input files against the preregistration.
+    """Verify the network, the code and the input files against the preregistration.
 
-    Returns notes for the report. Raises ``SchemaError`` on a mismatch, and on missing hashes
-    unless ``draft`` is set.
+    Returns notes for the report. Raises ``SchemaError`` on a network or input mismatch, on a
+    preregistered input file that is missing, and on missing hashes or a code fingerprint
+    mismatch unless ``draft`` is set.
     """
     notes = []
     expected = prereg["network_sha256"]
@@ -863,7 +896,23 @@ def check_frozen(prereg: Mapping, network: RoadNetwork, data_dir: Path, draft: b
         notes.append(f"DRAFT: network not preregistered (fingerprint {actual})")
     elif expected != actual:
         raise SchemaError(f"network fingerprint {actual} differs from the preregistered {expected}")
+    expected_code = prereg.get("code_sha256", "")
+    actual_code = code_fingerprint()
+    if not expected_code:
+        if not draft:
+            raise SchemaError("preregistration not frozen: code_sha256 is empty (use --draft for a "
+                              "labelled draft run)")
+        notes.append(f"DRAFT: code not preregistered (fingerprint {actual_code})")
+    elif expected_code != actual_code:
+        if not draft:
+            raise SchemaError(f"code fingerprint {actual_code} differs from the preregistered "
+                              f"{expected_code}")
+        notes.append(f"DRAFT: code fingerprint {actual_code} differs from the preregistered "
+                     f"{expected_code}")
     hashes = prereg["inputs_sha256"]
+    for name in sorted(hashes):
+        if not (data_dir / name).exists():
+            raise SchemaError(f"{data_dir / name}: preregistered input file is missing")
     for name in INPUT_FILES:
         path = data_dir / name
         if not path.exists():
