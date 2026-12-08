@@ -69,7 +69,9 @@ Gazete Oksijen's AKOM piece (row 3) was updated at 15:11 TRT = 12:11Z, after the
 ## Flooded points
 
 **Inclusion rule** (preregistered): a drivable road location; flooding reported inside the event
-window; location determinable to 250 m or better; at least one source with a publication time.
+window; location determinable to 250 m or better; at least one archived source with a publication
+time; checked by hand against the source (`verified_by`). These are the rules of
+`docs/PREREGISTRATION.md` §3; the loader enforces the precision, archive and `verified_by` rules.
 Excluded: metro stations, buildings and basements, squares, landslides, road collapses,
 neighbourhood-only reports and long streets whose flooded section is unknown. `reported_at` is the
 publication time of the earliest timestamped report (an upper bound on when flooding began).
@@ -85,7 +87,7 @@ summarised in the table.
 | IST02 | AA: "Bahçelievler'de İncirli Köprüsü'nün altındaki yol suyla doldu" (time from the AA wire on Foreks, 14 Oct 20:47 TRT). OSM way 875501178 under D-100. |
 | IST03 | Source of record: İHA via Ensonhaber (archived 15 Oct), published 14 Oct 11:06 TRT (08:06Z): "Selçuklu Bulvarı ve Malkoçoğlu Mahallesi’ndeki alt geçitlerde biriken sular nedeniyle araçlar mahsur kalırken…" and "Selçuklu Bulvarı’ndaki alt geçitte de su birikintileri oluştu". Net Haber (12:15 TRT) could not be archived and is not used. Habertürk (archived) and Aksiyon/TGRT (archived) report the Malkoçoğlu underpass. The coordinate is on Mahmutbey Cad. under Eski Edirne Asfaltı (ways 397789954/5), where Selçuklu Bulvarı begins (117 m) at the Malkoçoğlu boundary; it is the only grade separation within 500 m in OSM. The text names two underpasses, so the identification is uncertain and the precision is 150 m. |
 | IST04 | AA (Foreks copy 20:47 TRT): on Azerbaycan Caddesi, in front of a flooded shopping mall, vehicles were trapped in water. OSM way 1194307731, Ayazağa. |
-| IST05 | Gazete Oksijen timeline, 15 Oct 01:52 TRT: a person fell into floodwater on Dereboyu Caddesi, Ayazağa, and died; also AA and Evrensel. Between OSM ways 537275456 and 231050511. Weaker evidence of road flooding (pedestrian: "Yoldaki su birikintisinden çıkamayan S.Y."). The street is 470 m long and the guesthouse is not located, so the precision is 250 m. |
+| IST05 | Gazete Oksijen timeline, 15 Oct 01:52 TRT: a person fell into floodwater on Dereboyu Caddesi, Ayazağa, and died; also AA and Evrensel. Between OSM ways 537275456 and 231050511. Weaker evidence of road flooding, because the victim was a pedestrian, not a vehicle. Kept because the source places the water on the carriageway itself ("Yoldaki su birikintisinden çıkamayan S.Y.", "who could not get out of the water pooled on the road"), which meets the inclusion rule. The street is 470 m long and the guesthouse is not located, so the precision is 250 m. |
 | IST07 | DHA via Posta, 14 Oct 22:09 TRT: water on Şile Yolu, vehicles trapped "Nevzat Demir Tesisleri'nin önü". Nearest point on Şile Otoyolu (OSM ways 692815667/692815671). |
 
 An independent second search (2026-12-08) found no further qualifying point. It added a second
