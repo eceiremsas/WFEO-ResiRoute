@@ -411,7 +411,7 @@ function renderDecision() {
 
   const cut = Object.entries(b.cut_off_facilities).flatMap(([svc, items]) => items.map((c) => ({ ...c, svc })));
   $("cutoff").innerHTML = cut.length
-    ? cut.map((c) => `<li>${esc(c.name)} — ${esc(c.district)}: ${esc(t("unit.min_value", { v: c.baseline_min }))} → ${esc(c.unreachable ? t("common.unreachable") : t("unit.min_value", { v: c.scenario_min }))} (${esc(opt("service.short", c.svc))})</li>`).join("")
+    ? cut.map((c) => `<li>${esc(c.name)} — ${esc(c.district)}: ${esc(t("unit.min_value", { v: num(c.baseline_min, 1) }))} → ${esc(c.unreachable ? t("common.unreachable") : t("unit.min_value", { v: num(c.scenario_min, 1) }))} (${esc(opt("service.short", c.svc))})</li>`).join("")
     : `<li class="empty">${esc(t("decision.no_cutoff"))}</li>`;
 }
 
