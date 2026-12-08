@@ -47,7 +47,7 @@ newline); `main()` refuses a file that is not. `validate_preregistration` checks
 | `sensitivity.soil` | `dry` | Secondary run. |
 | `sensitivity.fixed_peak_share` | 0.3, 0.5, 0.7 | Replaces the reanalysis peak share, which is simulated, not measured. Reanalysis smooths the convective peak (event shares 0.16–0.23), so the runs probe the upward direction. |
 | `relocation` | `ambulance`, max 3 moves | Tests B and D; teams are synthetic. |
-| `dem_available` | `false` | Set to `true` only if the DEM-derived network arrives before freezing; otherwise test C is not run. |
+| `dem_available` | `true` | The `istanbul-oct2026` network is built with Copernicus GLO-30 (sags and bridge artefacts come from the DEM), so test C runs. |
 | `hypothesis` | see §7 | |
 
 ## 3. Flooded points: inclusion and exclusion

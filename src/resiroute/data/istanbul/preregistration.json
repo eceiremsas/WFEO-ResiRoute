@@ -5,7 +5,7 @@
     "seed": 2027
   },
   "dataset": "istanbul-oct2026",
-  "dem_available": false,
+  "dem_available": true,
   "event_window": {
     "end": "2026-10-15T10:00:00Z",
     "start": "2026-10-13T20:00:00Z"
