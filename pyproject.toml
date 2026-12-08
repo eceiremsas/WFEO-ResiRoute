@@ -55,8 +55,6 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 resiroute = [
-    "data/demo/*.json",
-    "data/demo/*.csv",
     "data/istanbul/*.json",
     "data/istanbul/*.json.gz",
     "data/istanbul/*.csv",
