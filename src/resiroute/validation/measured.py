@@ -1111,12 +1111,15 @@ def check_frozen(prereg: Mapping, network: RoadNetwork, data_dir: Path, draft: b
         notes.append(f"DRAFT: code fingerprint {actual_code} differs from the preregistered "
                      f"{expected_code}")
     hashes = prereg["inputs_sha256"]
-    for name in sorted(hashes):
-        if not (data_dir / name).exists():
-            raise SchemaError(f"{data_dir / name}: preregistered input file is missing")
     for name in INPUT_FILES:
         path = data_dir / name
         if not path.exists():
+            if name in hashes:
+                # A preregistered input that disappeared must never pass silently: the run
+                # would quietly change (e.g. test B skipped without its forecast).
+                raise SchemaError(f"{path}: preregistered input is missing (SHA-256 "
+                                  f"{hashes[name]} was frozen)")
+            notes.append(f"{name}: not present and not preregistered")
             continue
         digest = file_sha256(path)
         if name not in hashes:

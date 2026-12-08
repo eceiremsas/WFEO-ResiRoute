@@ -184,6 +184,33 @@ def test_cli_frozen_run_and_tamper_detection(tmp_path, capsys):
     assert "differs from the preregistered" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("name", INPUT_FILES)
+@pytest.mark.parametrize("draft", [False, True])
+def test_missing_preregistered_input_is_an_error(tmp_path, capsys, name, draft):
+    data = _frozen_copy(tmp_path)
+    prereg = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
+    if name not in prereg["inputs_sha256"]:
+        pytest.skip(f"{name} is optional and not part of the fixture")
+    (data / name).unlink()
+    with pytest.raises(SchemaError, match="preregistered input is missing"):
+        check_frozen(prereg, build_demo_network(), data, draft=draft)
+    argv = ["--dataset", "istanbul-oct2026-fixture", "--data-dir", str(data),
+            "--network", str(_net_file(tmp_path)), "--out", str(tmp_path / "out")]
+    assert main([*argv, "--draft"] if draft else argv) == 2
+    assert "preregistered input is missing" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
+
+
+def test_optional_input_absent_and_not_preregistered_is_noted(tmp_path):
+    data = _frozen_copy(tmp_path)
+    prereg = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
+    del prereg["inputs_sha256"]["forecast_day1_hourly.csv"]
+    (data / "forecast_day1_hourly.csv").unlink()
+    notes = check_frozen(prereg, build_demo_network(), data, draft=False)
+    assert "forecast_day1_hourly.csv: not present and not preregistered" in notes
+    assert not any(n.startswith("DRAFT") for n in notes)
+
+
 def test_network_fingerprint_detects_changes():
     net = build_demo_network()
     other = build_demo_network()
@@ -403,7 +430,7 @@ def test_code_sha256_is_validated_and_checked(tmp_path, prereg):
     data = _frozen_copy(tmp_path)
     frozen = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
     net = build_demo_network()
-    assert check_frozen(frozen, net, data, draft=False) == []
+    assert not any(n.startswith("DRAFT") for n in check_frozen(frozen, net, data, draft=False))
     stale = {**frozen, "code_sha256": "0" * 64}
     with pytest.raises(SchemaError, match="code fingerprint"):
         check_frozen(stale, net, data, draft=False)
@@ -416,7 +443,7 @@ def test_preregistered_input_files_must_exist(tmp_path):
     data = _frozen_copy(tmp_path)
     frozen = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
     (data / "forecast_day1_hourly.csv").unlink()
-    with pytest.raises(SchemaError, match="input file is missing"):
+    with pytest.raises(SchemaError, match="preregistered input is missing"):
         check_frozen(frozen, build_demo_network(), data, draft=True)
 
 

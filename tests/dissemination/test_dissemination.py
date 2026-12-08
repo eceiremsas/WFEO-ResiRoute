@@ -167,3 +167,16 @@ def test_public_sms_keeps_count_and_advice_with_many_districts(ctx):
     template = public_sms_template(big)
     assert "{{n}} yol kapali" in template
     assert gsm7_length(template.replace("{{n}}", "100")) <= 160
+
+
+def test_decision_book_sms_is_the_public_alert_text(ctx):
+    from resiroute.dissemination.decision_book import draft_public_sms
+    from resiroute.dissemination.sms import public_alert_text
+
+    _, run, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    assert draft_public_sms(run.brief()) == public_alert_text(alert)
+    many = {**run.brief(), "safety_closures": [
+        {"district": f"Ilce{i:02d}", "link_id": f"L{i}"} for i in range(30)]}
+    text = draft_public_sms(many)
+    assert gsm7_length(text) <= 160 and "30 yol kapali" in text and text.endswith("Acil: 112")

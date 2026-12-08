@@ -178,7 +178,7 @@ def register_recommendations(run: ScenarioRun, register: DecisionRegister) -> li
             f"Binek araç durumu: {STATUS_TR[c['status']]}, P(engel)={c['p_block']}.",
             c | {"reason": "safety"},
             sid,
-            c["p_block"] or 0.0,
+            c["p_block"] if c["p_block"] is not None else float(c["status"] == "closed"),
         ))
     for c in run.priority_closures:
         recs.append(register.propose(
