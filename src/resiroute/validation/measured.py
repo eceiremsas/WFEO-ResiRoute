@@ -58,11 +58,13 @@ from resiroute.validation.metrics import (
     baseline_underpass_rain_ranking,
     bootstrap_ci,
     first_hit_rank,
+    hit_probabilities,
     hits_at_k,
     k_for_share,
     mcnemar_exact_one_sided,
     paired_bootstrap_diff,
     paired_permutation_median,
+    poisson_binomial_sf,
     random_expected_recall,
     recall_at_k,
 )
@@ -108,7 +110,8 @@ PEAK_RULES = ("profile", "fixed_share", "measured")
 MEASURED_FALLBACKS = ("profile", "fixed_share")
 RAINFALL_KEYS = ("peak_rule", "peak_share", "measured_fallback")
 SENSITIVITY_ZONINGS = ("district_mean",)
-HYPOTHESIS_RULES = ("strictly_greater", "mcnemar_one_sided")
+HYPOTHESIS_RULES = ("strictly_greater", "mcnemar_one_sided", "exact_one_sided")
+HYPOTHESIS_BASELINES = ("B0_random", "B1_underpass_rain")
 SNAP_RULES = ("fixed", "point_precision")
 SNAP_KEYS = ("radius_rule", "min_radius_m", "max_radius_m")
 PASSABILITY_KEYS = ("flow_hazard_floor_m",)
@@ -190,22 +193,32 @@ def validate_preregistration(prereg: Mapping) -> None:
     if not isinstance(zoning, list) or any(z not in SENSITIVITY_ZONINGS for z in zoning):
         raise SchemaError(f"preregistration: sensitivity.zoning must be a list of "
                           f"{SENSITIVITY_ZONINGS}, got {zoning!r}")
-    if ht.get("metric") != "recall_at_share" or ht.get("baseline") not in (
-            "B0_random", "B1_underpass_rain") or ht.get("share") not in prereg["metrics"]["shares"]:
-        raise SchemaError("preregistration: hypothesis_test needs metric 'recall_at_share', a share "
+    _validate_hypothesis_test(ht, prereg, "hypothesis_test")
+    secondary = prereg.get("secondary_hypotheses", [])
+    if not isinstance(secondary, list):
+        raise SchemaError("preregistration: secondary_hypotheses must be a list")
+    for i, sh in enumerate(secondary):
+        if not isinstance(sh, dict) or not isinstance(sh.get("statement"), str):
+            raise SchemaError(f"preregistration: secondary_hypotheses[{i}] needs a statement")
+        _validate_hypothesis_test(sh, prereg, f"secondary_hypotheses[{i}]")
+
+
+def _validate_hypothesis_test(ht: Mapping, prereg: Mapping, where: str) -> None:
+    if ht.get("metric") != "recall_at_share" or ht.get("baseline") not in HYPOTHESIS_BASELINES \
+            or ht.get("share") not in prereg["metrics"]["shares"]:
+        raise SchemaError(f"preregistration: {where} needs metric 'recall_at_share', a share "
                           "listed in metrics.shares and baseline B0_random or B1_underpass_rain")
     rule = ht.get("rule", "strictly_greater")
     if rule not in HYPOTHESIS_RULES:
-        raise SchemaError(f"preregistration: hypothesis_test.rule {rule!r} not in "
-                          f"{HYPOTHESIS_RULES}")
-    if rule == "mcnemar_one_sided":
-        if ht["baseline"] != "B1_underpass_rain":
-            raise SchemaError("preregistration: hypothesis_test.rule 'mcnemar_one_sided' needs "
-                              "the paired baseline B1_underpass_rain")
+        raise SchemaError(f"preregistration: {where}.rule {rule!r} not in {HYPOTHESIS_RULES}")
+    if rule == "mcnemar_one_sided" and ht["baseline"] != "B1_underpass_rain":
+        raise SchemaError(f"preregistration: {where}.rule 'mcnemar_one_sided' needs the paired "
+                          "baseline B1_underpass_rain")
+    if rule in ("mcnemar_one_sided", "exact_one_sided"):
         alpha = ht.get("alpha")
         if not (_is_number(alpha) and 0 < alpha < 1):
-            raise SchemaError("preregistration: hypothesis_test.rule 'mcnemar_one_sided' needs "
-                              f"hypothesis_test.alpha in (0, 1), got {alpha!r}")
+            raise SchemaError(f"preregistration: {where}.rule {rule!r} needs {where}.alpha in "
+                              f"(0, 1), got {alpha!r}")
 
 
 def _is_number(x: object) -> bool:
@@ -443,19 +456,24 @@ class MeasuredValidationReport:
         lo, hi = a["ci95"]
         lines += ["", f"recall@{k0} = {a['recall_at_k'][str(k0)]:.0%} "
                       f"(95 % bootstrap interval {lo:.0%}–{hi:.0%}).", ""]
-        h = a["hypothesis"]
-        diff = h["difference_ci95"]
-        lines += [f"**Hypothesis** ({h['metric']}): model {h['model']:.0%} vs {h['baseline']} "
-                  f"{h['baseline_value']:.0%}, difference {h['difference']:+.0%}"
-                  + (f" (paired 95 % interval {diff[0]:+.0%} to {diff[1]:+.0%})" if diff else "")
-                  + f" — **{'supported' if h['supported'] else 'not supported'}** "
-                  f"(rule `{h.get('rule', 'strictly_greater')}`"
-                  + (f", alpha {h['alpha']}" if h.get("alpha") is not None else "") + ")."]
-        if h.get("discordant_counts"):
-            dc = h["discordant_counts"]
-            lines += ["", f"Discordant points: model hit and B1 miss {dc['model_only']}, B1 hit and "
-                          f"model miss {dc['baseline_only']}; exact one-sided McNemar p = "
-                          f"{h['mcnemar_p_one_sided']:.3f}."]
+        for title, h in [("Hypothesis", a["hypothesis"])] + [
+                (f"Secondary hypothesis {i}", sh)
+                for i, sh in enumerate(a.get("secondary_hypotheses", []), start=1)]:
+            diff = h["difference_ci95"]
+            lines += ["", f"**{title}** ({h['metric']}): model {h['model']:.0%} vs "
+                          f"{h['baseline']} {h['baseline_value']:.1%}, difference "
+                          f"{h['difference']:+.0%}"
+                      + (f" (paired 95 % interval {diff[0]:+.0%} to {diff[1]:+.0%})"
+                         if diff else "")
+                      + f" — **{'supported' if h['supported'] else 'not supported'}** "
+                      f"(rule `{h.get('rule', 'strictly_greater')}`"
+                      + (f", alpha {h['alpha']}" if h.get("alpha") is not None else "") + ")."]
+            if h.get("p_one_sided") is not None:
+                lines += ["", f"One-sided p = {h['p_one_sided']:.4f} ({h['p_method']})."]
+            if h.get("discordant_counts"):
+                dc = h["discordant_counts"]
+                lines += ["", f"Discordant points: model hit and B1 miss {dc['model_only']}, "
+                              f"B1 hit and model miss {dc['baseline_only']}."]
         fr = a.get("first_hit_rank")
         if fr and fr.get("model_median") is not None:
             lines += ["", f"Median first-hit rank (secondary): model {fr['model_median']:.0f}, B1 "
@@ -777,48 +795,60 @@ def run_validation_measured(
         "B1_underpass_rain": {"recall_at_k": b1_k, "recall_at_share": b1_share},
     }
 
-    # Preregistered hypothesis: model recall in the top share beats the baseline. The decision
-    # follows hypothesis_test.rule; every statistic is reported whatever the rule.
-    ht = prereg["hypothesis_test"]
-    rule = ht.get("rule", "strictly_greater")
-    k_h = k_for_share(len(ranked), ht["share"])
-    model_hit = set(hits_at_k(ranked, candidates, k_h))
-    b1_hit = set(hits_at_k(b1_rank, candidates, k_h))
-    model_value = len(model_hit) / len(order) if order else 0.0
-    discordant = None
-    p_mcnemar = None
-    if ht["baseline"] == "B1_underpass_rain":
-        base_value = len(b1_hit) / len(order) if order else 0.0
-        diff_ci: list[float] | None = list(paired_bootstrap_diff(
-            [p in model_hit for p in order], [p in b1_hit for p in order], bs["n_boot"],
-            bs["seed"], bs["level"]))
-        discordant = {"model_only": sorted(model_hit - b1_hit),
-                      "baseline_only": sorted(b1_hit - model_hit)}
-        p_mcnemar = round(mcnemar_exact_one_sided(len(discordant["model_only"]),
-                                                  len(discordant["baseline_only"])), 4)
-    else:
-        base_value = random_expected_recall(len(ranked), in_model, k_h)
-        diff_ci = None
-    if rule == "mcnemar_one_sided":
-        supported = p_mcnemar is not None and p_mcnemar <= ht["alpha"]
-    else:
-        supported = model_value > base_value
-    hypothesis = {
-        "statement": prereg["hypothesis"],
-        "metric": f"recall in the top {ht['share']:.0%} of modelled links (k = {k_h})",
-        "model": round(model_value, 4),
-        "baseline": ht["baseline"],
-        "baseline_value": round(base_value, 4),
-        "difference": round(model_value - base_value, 4),
-        "difference_ci95": diff_ci,
-        "rule": rule,
-        "alpha": ht.get("alpha"),
-        "discordant": discordant,
-        "discordant_counts": (None if discordant is None else
-                              {k: len(v) for k, v in discordant.items()}),
-        "mcnemar_p_one_sided": p_mcnemar,
-        "supported": supported,
-    }
+    # Preregistered hypotheses: model recall in the top share beats the baseline. Each decision
+    # follows its rule; every statistic is reported whatever the rule.
+    def evaluate(ht: Mapping, statement: str) -> dict:
+        rule = ht.get("rule", "strictly_greater")
+        k_h = k_for_share(len(ranked), ht["share"])
+        model_hit = set(hits_at_k(ranked, candidates, k_h))
+        model_value = len(model_hit) / len(order) if order else 0.0
+        discordant = None
+        p_value = None
+        p_method = None
+        if ht["baseline"] == "B1_underpass_rain":
+            b1_hit = set(hits_at_k(b1_rank, candidates, k_h))
+            base_value = len(b1_hit) / len(order) if order else 0.0
+            diff_ci: list[float] | None = list(paired_bootstrap_diff(
+                [p in model_hit for p in order], [p in b1_hit for p in order], bs["n_boot"],
+                bs["seed"], bs["level"]))
+            discordant = {"model_only": sorted(model_hit - b1_hit),
+                          "baseline_only": sorted(b1_hit - model_hit)}
+            p_value = round(mcnemar_exact_one_sided(len(discordant["model_only"]),
+                                                    len(discordant["baseline_only"])), 4)
+            p_method = "exact one-sided McNemar (sign) test on discordant points"
+        else:
+            probs = hit_probabilities(len(ranked), {p: in_model.get(p, []) for p in order}, k_h)
+            base_value = math.fsum(probs.values()) / len(order) if order else 0.0
+            diff_ci = None
+            p_value = round(poisson_binomial_sf(list(probs.values()), len(model_hit)), 6)
+            p_method = ("exact one-sided Poisson-binomial test: P(at least this many hits) "
+                        "when each point is hit with its own B0 probability")
+        if rule in ("mcnemar_one_sided", "exact_one_sided"):
+            supported = p_value is not None and p_value <= ht["alpha"]
+        else:
+            supported = model_value > base_value
+        return {
+            "statement": statement,
+            "metric": f"recall in the top {ht['share']:.0%} of modelled links (k = {k_h})",
+            "model": round(model_value, 4),
+            "baseline": ht["baseline"],
+            "baseline_value": round(base_value, 4),
+            "difference": round(model_value - base_value, 4),
+            "difference_ci95": diff_ci,
+            "rule": rule,
+            "alpha": ht.get("alpha"),
+            "discordant": discordant,
+            "discordant_counts": (None if discordant is None else
+                                  {k: len(v) for k, v in discordant.items()}),
+            "mcnemar_p_one_sided": p_value if ht["baseline"] == "B1_underpass_rain" else None,
+            "p_one_sided": p_value,
+            "p_method": p_method,
+            "supported": supported,
+        }
+
+    hypothesis = evaluate(prereg["hypothesis_test"], prereg["hypothesis"])
+    secondary_hypotheses = [evaluate(sh, sh["statement"])
+                            for sh in prereg.get("secondary_hypotheses", [])]
 
     # Secondary: first-hit rank (points without a modelled candidate rank last, n + 1).
     unranked = len(ranked) + 1
@@ -834,6 +864,8 @@ def run_validation_measured(
     }
 
     # Recall by point kind at k0 and at the hypothesis share, for the model, B0 and B1.
+    ht = prereg["hypothesis_test"]
+    k_h = k_for_share(len(ranked), ht["share"])
     by_kind = {}
     for kind in sorted({by_id[p].kind for p in order}):
         sub = {p: candidates[p] for p in order if by_id[p].kind == kind}
@@ -899,6 +931,7 @@ def run_validation_measured(
                              for code in sorted({m["reason_code"] for m in missed})},
         "excluded_count": len(flooded) - len(points),
         "hypothesis": hypothesis,
+        "secondary_hypotheses": secondary_hypotheses,
         "first_hit_rank": first_rank,
         "recall_by_kind": recall_by_kind,
         "diagnostics": diagnostics,

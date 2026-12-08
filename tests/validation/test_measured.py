@@ -511,3 +511,37 @@ def test_plausibility_diagnostics_do_not_use_points(report, prereg, inputs):
     flooded, rain, profile, _ = inputs
     r = run_validation_measured(build_demo_network(), flooded[:1], rain, profile, None, prereg)
     assert r.test_a["diagnostics"] == d
+
+
+def test_exact_test_against_b0_and_secondary_hypothesis(prereg, inputs):
+    from resiroute.validation.metrics import poisson_binomial_sf
+
+    flooded, rain, profile, _ = inputs
+    p = _fast(prereg,
+              hypothesis_test={**prereg["hypothesis_test"], "baseline": "B0_random",
+                               "rule": "exact_one_sided", "alpha": 0.05},
+              secondary_hypotheses=[{"statement": "Model beats B1.", **prereg["hypothesis_test"],
+                                     "rule": "mcnemar_one_sided", "alpha": 0.05}])
+    r = run_validation_measured(build_demo_network(), flooded, rain, profile, None, p)
+    h = r.test_a["hypothesis"]
+    assert h["baseline"] == "B0_random" and h["rule"] == "exact_one_sided"
+    assert 0.0 <= h["p_one_sided"] <= 1.0 and "Poisson-binomial" in h["p_method"]
+    assert h["supported"] == (h["p_one_sided"] <= 0.05)
+    # A ranking can never do worse than "at least zero hits".
+    assert poisson_binomial_sf([0.5] * 3, 0) == 1.0
+    (s,) = r.test_a["secondary_hypotheses"]
+    assert s["baseline"] == "B1_underpass_rain" and s["statement"] == "Model beats B1."
+    assert s["supported"] == (s["p_one_sided"] <= 0.05)
+    md = r.to_markdown()
+    assert "Secondary hypothesis 1" in md and "Poisson-binomial" in md
+
+
+@pytest.mark.parametrize("extra, message", [
+    ({"secondary_hypotheses": {}}, "must be a list"),
+    ({"secondary_hypotheses": [{"metric": "recall_at_share"}]}, "statement"),
+    ({"hypothesis_test": {"metric": "recall_at_share", "share": 0.01, "baseline": "B0_random",
+                          "rule": "exact_one_sided"}}, "alpha"),
+])
+def test_secondary_and_exact_rules_are_validated(prereg, extra, message):
+    with pytest.raises(SchemaError, match=message):
+        validate_preregistration({**prereg, **extra})
