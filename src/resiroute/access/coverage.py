@@ -153,15 +153,19 @@ class GraphCache:
         hit = self._bounded.get(key)
         if hit is not None and hit[0] >= cutoff_s:
             return hit[1]
+        adjacency = self.adjacency(vehicle)
+        times = bounded_dijkstra(adjacency, node, cutoff_s)
+        self._bounded[key] = (cutoff_s, times)
+        return times
+
+    def adjacency(self, vehicle: str) -> dict[str, list[tuple[str, float]]]:
+        """Plain adjacency lists ``{node: [(neighbour, weight), ...]}`` of the vehicle graph."""
         if vehicle not in self._adjacency:
             self._adjacency[vehicle] = {
                 v: [(u, e.get("weight", 1)) for u, e in nbrs.items()]
                 for v, nbrs in self.graph(vehicle).adj.items()
             }
-        adjacency = self._adjacency[vehicle]
-        times = _bounded_dijkstra(adjacency, node, cutoff_s) if node in adjacency else {}
-        self._bounded[key] = (cutoff_s, times)
-        return times
+        return self._adjacency[vehicle]
 
     def target_set(self, nodes: tuple[str, ...]) -> int:
         """Register an ordered tuple of target nodes; returns a key for :meth:`arrivals`."""
@@ -183,13 +187,16 @@ class GraphCache:
         return arr
 
 
-def _bounded_dijkstra(adjacency: dict[str, list[tuple[str, float]]], source: str,
-                      cutoff: float) -> dict[str, float]:
+def bounded_dijkstra(adjacency: Mapping[str, list[tuple[str, float]]], source: str,
+                     cutoff: float) -> dict[str, float]:
     """Single-source Dijkstra with a cutoff on plain adjacency lists.
 
     Mirrors ``networkx.single_source_dijkstra_path_length`` step for step (same relaxation
     arithmetic and comparisons), without its per-edge call overhead, so the distances are equal.
+    Returns only nodes within ``cutoff``; an unknown ``source`` reaches nothing.
     """
+    if source not in adjacency:
+        return {}
     dist: dict[str, float] = {}
     seen: dict[str, float] = {source: 0}
     tie = count()
@@ -208,6 +215,9 @@ def _bounded_dijkstra(adjacency: dict[str, list[tuple[str, float]]], source: str
                 seen[u] = vu
                 push(fringe, (vu, next(tie), u))
     return dist
+
+
+_bounded_dijkstra = bounded_dijkstra  # former private name, kept for existing imports
 
 
 def team_positions(network: RoadNetwork, service: str) -> dict[str, str]:
