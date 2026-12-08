@@ -1,5 +1,14 @@
 # ResiRoute: Feasibility Study
 
+| Field | Entry |
+|---|---|
+| Team name | ResiRoute |
+| Challenge | Challenge 4: Resilient Urban and Territorial Transport Systems |
+| Team members and roles | [TO BE FILLED BY THE TEAM] |
+| Team leader | [TO BE FILLED] |
+| Repository | <https://github.com/eceiremsas/WFEO-ResiRoute> |
+| Live demo (no installation, English interface) | <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> |
+
 **WFEO Hackathon 2027, Challenge 4.** Written submission, part 2 of 2 (part 1:
 [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md)). The challenge asks for "technical feasibility,
 estimated costs, maintenance, and practical implementation"

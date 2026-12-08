@@ -1,5 +1,14 @@
 # ResiRoute: Technical Design
 
+| Field | Entry |
+|---|---|
+| Team name | ResiRoute |
+| Challenge | Challenge 4: Resilient Urban and Territorial Transport Systems |
+| Team members and roles | [TO BE FILLED BY THE TEAM] |
+| Team leader | [TO BE FILLED] |
+| Repository | <https://github.com/eceiremsas/WFEO-ResiRoute> |
+| Live demo (no installation, English interface) | <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> |
+
 **WFEO Hackathon 2027 on Sustainable Transport Engineering, Challenge 4: Resilient Urban and
 Territorial Transport Systems.** Written submission, part 1 of 2 (part 2:
 [FEASIBILITY.md](FEASIBILITY.md)). Software version 1.2.0 (`pyproject.toml`).

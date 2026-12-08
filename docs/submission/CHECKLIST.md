@@ -40,7 +40,7 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 | U5 | Technical Design (Challenge 4 output 1) | "A clear engineering design showing how the solution works and its main components" | TECHNICAL_DESIGN.md | Technical lead | ☐ |
 | U6 | Feasibility Study (output 2) | "technical feasibility, estimated costs, maintenance, and practical implementation" | FEASIBILITY.md §1, §3, §4, §2 | Technical lead | ☐ |
 | U7 | Small Prototype (output 3) | "A simple physical or digital model showing how the proposed solution works" | Live demo URL + repository URL in the PDF and in the video; also shown in the video | Technical lead | ☐ |
-| U8 | Any extra fields (abstract, team members, country, university) | *TBC (Zealous)* | Prepare a 150-word abstract in advance | Submission lead | ☐ |
+| U8 | Any extra fields (abstract, team members, country, university) | *TBC (Zealous)* | Prepare a 150-word abstract in advance. Fill the cover blocks at the top of TECHNICAL_DESIGN.md and FEASIBILITY.md (team members and roles, team leader); no `[TO BE FILLED` text may remain in the PDF | Submission lead | ☐ |
 
 ## 3. Content checks before upload
 
