@@ -320,11 +320,49 @@ replace. §10 sets these costs against the benefits and gives the break-even.
 
 ## 9. Sustainability
 
-* **Environmental:** no field hardware; a small server footprint (three small instances).
+* **Environmental:** no field hardware to manufacture, install or replace; a small server footprint
+  (three small instances, §3.5). §9.1 estimates its energy use and emissions.
 * **Institutional:** open source (MIT) and open standards (CAP, CIFS, GeoJSON), so the city is not
-  locked in. It fits next to existing systems and does not replace them (proposal §7).
-* **Financial:** the running cost is within a municipal maintenance line. The pilot-year cost could
-  be covered by a research or resilience grant, which we have not yet applied for.
+  locked in. It fits next to existing systems and does not replace them (TECHNICAL_DESIGN §6.1).
+* **Financial:** the steady-state cost (about €17,600 a year, §3.5) is of the size of a municipal
+  maintenance line. §9.2 lists funding options for the pilot year.
+
+### 9.1 Energy and CO₂ of the server set (estimate)
+
+The server set of §3.5 has 8 + 4 + 2 = **14 vCPU** and 16 + 8 + 4 = **28 GB** of memory, running
+all year, plus 200 h a year of a 16 vCPU / 32 GB burst server. Hetzner does not publish per-server
+power, so we use the coefficients of the open Cloud Carbon Footprint methodology
+([cloudcarbonfootprint.org](https://www.cloudcarbonfootprint.org/docs/methodology/), accessed
+2026-12-08): average 0.74 W per vCPU idle and 3.5 W at full load (its AWS averages), 50 %
+utilisation when the real value is unknown, 0.392 W per GB of memory, and a data-centre PUE of
+1.135. The emission factor is Türkiye's 2022 consumption-point factor for distribution-connected
+users, **0.474 t CO₂ per MWh** (Ministry of Energy and Natural Resources,
+[2022 emission-factor form](https://enerji.gov.tr//Media/Dizin/EVCED/tr/ÇevreVeİklim/İklimDeğişikliği/EmisyonFaktorleri/2022_Uretim_Tuketim_EF.pdf)),
+because §3.1 prefers hosting on İBB infrastructure in Türkiye.
+
+```
+Power per vCPU at 50 %      = 0.74 + 0.5 × (3.5 − 0.74)          = 2.12 W
+Servers, IT power           = 14 × 2.12 + 28 × 0.392             = 29.7 + 11.0 = 40.7 W
+Servers, energy per year    = 40.7 W × 8,760 h                   ≈ 356 kWh
+Burst server                = (16 × 2.12 + 32 × 0.392) W × 200 h ≈ 9 kWh
+Total with PUE 1.135        = (356 + 9) × 1.135                  ≈ 415 kWh per year
+CO₂                         = 0.415 MWh × 0.474 t/MWh            ≈ 0.20 t CO₂ per year
+Upper bound (full load all year, PUE 2.0)                         ≈ 1,080 kWh ≈ 0.51 t CO₂
+```
+
+**Assumptions:** the coefficients are cloud averages, not measurements of these servers; the PUE of
+an İBB server room is unknown, hence the upper bound with PUE 2.0; the operators' own workstations
+and the network are not counted. Even the upper bound is about half a tonne of CO₂ a year.
+
+### 9.2 Funding after the pilot (options, none applied for)
+
+| Option | Fit | Status |
+|---|---|---|
+| İBB budget line (AKOM or Bilgi İşlem maintenance) | Steady-state cost of about €17,600 a year (§3.5) | Depends on the decision at month 12 (§2.2) |
+| Horizon Europe | Türkiye is listed among the countries associated to Horizon Europe ([EU list of participating countries, V4.2, 07.10.2026](https://ec.europa.eu/info/funding-tenders/opportunities/docs/2021-2027/common/guidance/list-3rd-country-participation_horizon-euratom_en.pdf)); a pilot extension or multi-city transfer would need a consortium and a matching call | Not applied for; no call identified yet |
+| EU territorial cooperation programmes (Interreg / IPA) | Multi-city transfer with neighbouring countries | Eligibility not checked |
+| Development-bank resilience lending (e.g. World Bank) | As a component of a larger urban resilience programme | Not explored |
+| Research grants with a university partner | Calibration and validation work (phase 1, phase 4) | Depends on the planned outreach (§2.4) |
 
 ## 10. Benefits and break-even
 
