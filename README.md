@@ -124,7 +124,8 @@ resiroute serve                        # dashboard + API on http://127.0.0.1:800
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
 resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
-resiroute export --approve-as "Name"   # CAP / Waze / GeoJSON / SMS after explicit approval
+resiroute export --approve-as "Name"   # list proposals; nothing is approved
+resiroute export --approve-as "Name" --approve R0001 R0004   # publish only these (CAP/Waze/SMS)
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
 ```
 

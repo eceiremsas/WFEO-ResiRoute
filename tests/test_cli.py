@@ -1,4 +1,7 @@
+import json
+
 from resiroute.cli import build_parser, main
+from resiroute.decision.audit import AuditLog
 
 
 def test_parser_has_all_commands():
@@ -16,14 +19,71 @@ def test_demo_command(capsys, tmp_path):
 
 def test_export_requires_operator(capsys, tmp_path):
     assert main(["--samples", "40", "export", "--out", str(tmp_path)]) == 2
+    assert main(["--samples", "40", "export", "--approve", "R0001", "--out", str(tmp_path)]) == 2
+    assert "--approve-as" in capsys.readouterr().err
+    assert not any(tmp_path.iterdir())
 
 
-def test_export_with_operator(tmp_path):
+def _recs(path):
+    return {r["id"]: r for r in json.loads((path / "recommendations.json").read_text("utf-8"))}
+
+
+def test_export_without_approve_approves_nothing(capsys, tmp_path):
     assert main(["--samples", "40", "export", "--approve-as", "Test Operatör",
                  "--out", str(tmp_path)]) == 0
+    captured = capsys.readouterr()
+    assert "Nothing approved" in captured.err
+    assert "R0001" in captured.out                      # proposals are listed for the operator
+    assert all(r["status"] == "proposed" for r in _recs(tmp_path).values())
+    for name in ("alert.cap.xml", "waze-cifs.json", "waze-cifs.xml"):
+        assert not (tmp_path / name).exists()
+    sms = json.loads((tmp_path / "sms.json").read_text(encoding="utf-8"))
+    assert sms == {"teams": []}
+    audit = json.loads((tmp_path / "audit.json").read_text(encoding="utf-8"))
+    assert {e["action"] for e in audit} == {"propose"}
+
+
+def test_export_rejects_unknown_ids(capsys, tmp_path):
+    assert main(["--samples", "40", "export", "--approve-as", "Op", "--approve", "R9999",
+                 "--out", str(tmp_path)]) == 2
+    assert "R9999" in capsys.readouterr().err
+
+
+def test_export_publishes_only_explicitly_approved_items(tmp_path):
+    probe = tmp_path / "probe"
+    assert main(["--samples", "40", "export", "--approve-as", "Op", "--out", str(probe)]) == 0
+    recs = _recs(probe)
+    alert = next(r for r in recs.values() if r["kind"] == "public_alert")
+    closures = [r for r in recs.values() if r["kind"] == "civil_closure"
+                and r["payload"]["link_id"] in alert["payload"]["closed_links"]]
+    assert len(closures) >= 2
+    chosen = [alert["id"], closures[0]["id"]]
+
+    out = tmp_path / "out"
+    assert main(["--samples", "40", "export", "--approve-as", "Test Operatör", "--approve",
+                 *chosen, "--out", str(out)]) == 0
+    statuses = {k: r["status"] for k, r in _recs(out).items()}
+    assert {k for k, v in statuses.items() if v == "approved"} == set(chosen)
     for name in ("alert.cap.xml", "waze-cifs.json", "sms.json", "facilities.geojson",
                  "audit.json"):
-        assert (tmp_path / name).exists()
+        assert (out / name).exists()
+    waze = json.loads((out / "waze-cifs.json").read_text(encoding="utf-8"))
+    assert [i["reference"] for i in waze["incidents"]] == [closures[0]["id"]]
+    cap = (out / "alert.cap.xml").read_text(encoding="utf-8")
+    assert "Approved by Test Operatör" in cap
+    assert "1 road sections are closed" in cap         # only the approved closure is counted
+    sms = json.loads((out / "sms.json").read_text(encoding="utf-8"))
+    assert sms["closures"].startswith("KAPATMA (1):") and " 1 yol kapali" in sms["public"]
+
+    # The SHA-256 chain records each approval individually and stays intact.
+    audit_entries = json.loads((out / "audit.json").read_text(encoding="utf-8"))
+    approvals = [e for e in audit_entries if e["action"] == "approve"]
+    assert [e["subject"] for e in approvals] == chosen
+    assert all(e["actor"] == "Test Operatör" for e in approvals)
+    chain = tmp_path / "audit.jsonl"
+    lines = [json.dumps(e, ensure_ascii=False) for e in audit_entries]
+    chain.write_text(chr(10).join(lines), encoding="utf-8")
+    assert AuditLog(chain).verify() is None
 
 
 def test_decision_book_command(tmp_path):

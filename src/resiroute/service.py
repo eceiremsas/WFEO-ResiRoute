@@ -5,6 +5,7 @@ The API and the CLI are thin adapters over this class.
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -153,11 +154,31 @@ class ResiRouteService:
         return [r for r in self.recommendations(run_id)
                 if r.kind is kind and r.status.value == "approved"]
 
-    def cap_xml(self, run_id: str) -> str:
+    def _approved_alert(self, run_id: str) -> Recommendation | None:
+        """The approved public alert, restricted to the closures that were approved as well.
+
+        The alert's district list and closure count are rebuilt from the approved civil
+        closures, so a CAP message or public SMS never announces a closure nobody approved.
+        """
         alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
         if not alerts:
+            return None
+        alert = alerts[0]
+        proposed = set(alert.payload.get("closed_links", []))
+        closures = [c for c in self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
+                    if c.payload.get("link_id") in proposed]
+        districts = sorted({c.payload["district"] for c in closures if c.payload.get("district")})
+        payload = alert.payload | {
+            "districts": districts or list(alert.payload.get("districts", [])),
+            "closed_links": [c.payload["link_id"] for c in closures],
+        }
+        return dataclasses.replace(alert, payload=payload)
+
+    def cap_xml(self, run_id: str) -> str:
+        alert = self._approved_alert(run_id)
+        if alert is None:
             raise LookupError("no approved public alert for this run")
-        return build_cap_alert(alerts[0], self.network, self.now)
+        return build_cap_alert(alert, self.network, self.now)
 
     def waze(self, run_id: str, fmt: str = "json") -> str:
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
@@ -168,9 +189,9 @@ class ResiRouteService:
 
     def sms(self, run_id: str) -> dict:
         out: dict[str, object] = {}
-        alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
-        if alerts:
-            out["public"] = public_alert_sms(alerts[0])
+        alert = self._approved_alert(run_id)
+        if alert is not None:
+            out["public"] = public_alert_sms(alert)
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
         if closures:
             out["closures"] = closure_sms(closures)
