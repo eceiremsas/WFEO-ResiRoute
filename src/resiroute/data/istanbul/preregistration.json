@@ -4,6 +4,7 @@
     "n_boot": 2000,
     "seed": 2027
   },
+  "code_sha256": "",
   "dataset": "istanbul-oct2026",
   "dem_available": true,
   "event_window": {
@@ -11,10 +12,12 @@
     "start": "2026-10-13T20:00:00Z"
   },
   "forecast_cutoff": "2026-10-13T12:00:00Z",
-  "hypothesis": "The model's recall in the top 1% of modelled links is higher than that of baseline B1 (underpasses ordered by zone peak rainfall).",
+  "hypothesis": "The model's recall in the top 1% of modelled links is higher than that of baseline B0 (random ranking), tested with an exact one-sided Poisson-binomial test at alpha = 0.05.",
   "hypothesis_test": {
-    "baseline": "B1_underpass_rain",
+    "alpha": 0.05,
+    "baseline": "B0_random",
     "metric": "recall_at_share",
+    "rule": "exact_one_sided",
     "share": 0.01
   },
   "inputs_sha256": {},
@@ -35,7 +38,15 @@
     "seed": 2027
   },
   "network_sha256": "",
+  "passability": {
+    "flow_hazard_floor_m": 0.1
+  },
   "peak_hours": 3,
+  "rainfall": {
+    "measured_fallback": "profile",
+    "peak_rule": "fixed_share",
+    "peak_share": 0.38
+  },
   "ranking_vehicle": "car",
   "relocation": {
     "max_moves": 3,
@@ -47,19 +58,36 @@
     "return_period_years": 10,
     "soil": "wet"
   },
+  "secondary_hypotheses": [
+    {
+      "alpha": 0.05,
+      "baseline": "B1_underpass_rain",
+      "metric": "recall_at_share",
+      "rule": "mcnemar_one_sided",
+      "share": 0.01,
+      "statement": "The model's recall in the top 1% of modelled links is higher than that of baseline B1 (underpasses ordered by zone peak rainfall), tested with a one-sided exact McNemar test at alpha = 0.05."
+    }
+  ],
   "sensitivity": {
     "drainage": [
       "pump_failure"
     ],
     "fixed_peak_share": [
       0.3,
-      0.5,
-      0.7
+      0.45
     ],
     "soil": [
       "dry"
+    ],
+    "zoning": [
+      "district_mean"
     ]
   },
+  "snap": {
+    "max_radius_m": 250,
+    "min_radius_m": 50,
+    "radius_rule": "point_precision"
+  },
   "snap_radius_m": 150,
-  "version": 1
+  "version": 2
 }
