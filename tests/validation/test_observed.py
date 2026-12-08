@@ -53,6 +53,8 @@ def test_fixture_points_load():
     ({"reported_at": "2026-10-14T06:30:00"}, "UTC offset"),
     ({"link_id": "L0201v"}, "filled by code"),
     ({"id": "FX02"}, "duplicate"),
+    ({"archive_url": "TODO"}, "web archive"),
+    ({"verified_by": "PENDING"}, "not verified"),
 ])
 def test_point_schema_errors_are_explicit(tmp_path, override, message):
     with pytest.raises(SchemaError, match=message):
@@ -135,3 +137,9 @@ def test_forecast_peak_fills_missing_gauges(stations):
     out = forecast_peak_by_zone(stations, fc, start, start + timedelta(hours=21), hours=3)
     assert out["FX-USK"] == 27 and out["FX-BYK"] == 4
     assert out["FX-CKM"] == pytest.approx(15.5)
+
+
+def test_forecast_issue_time_is_read():
+    rows = load_hourly(FIX / "forecast_day1_hourly.csv")
+    assert rows[0].issued_at is not None and rows[0].issued_at.tzinfo is not None
+    assert all(r.issued_at is None for r in load_hourly(FIX / "rain_profile_hourly.csv"))

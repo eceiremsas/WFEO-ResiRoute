@@ -33,6 +33,9 @@ from resiroute.network.model import EARTH_RADIUS_M, RoadNetwork, haversine_m
 POINT_KINDS = ("underpass", "sag", "street", "unknown")
 MAX_LOCATION_PRECISION_M = 250.0
 PROVENANCES = ("measured", "simulated", "synthetic", "estimate")
+ARCHIVE_PREFIXES = ("https://web.archive.org/", "http://web.archive.org/", "https://archive.ph/",
+                    "https://archive.today/")
+UNVERIFIED = {"", "PENDING", "TODO", "UNVERIFIED"}
 
 
 class SchemaError(ValueError):
@@ -76,6 +79,8 @@ class HourlyRain:
     precipitation_mm: float
     source_url: str
     provenance: str
+    issued_at: datetime | None = None
+    """Issue time of the forecast run (forecast files only); ``None`` if not recorded."""
 
 
 # --------------------------------------------------------------------------------- parsing
@@ -138,6 +143,12 @@ def load_flooded_points(path: str | Path) -> list[FloodedPoint]:
                               f"{MAX_LOCATION_PRECISION_M:.0f} m (inclusion rule)")
         if props["id"] in seen:
             raise SchemaError(f"{where}: duplicate id")
+        if not str(props["archive_url"]).startswith(ARCHIVE_PREFIXES):
+            raise SchemaError(f"{where}: archive_url must be a web archive snapshot "
+                              f"({', '.join(ARCHIVE_PREFIXES)}), got {props['archive_url']!r}")
+        if str(props["verified_by"]).strip().upper() in UNVERIFIED:
+            raise SchemaError(f"{where}: not verified by hand (verified_by="
+                              f"{props['verified_by']!r})")
         if props.get("link_id"):
             raise SchemaError(f"{where}: link_id is filled by code at run time, never by hand")
         seen.add(props["id"])
@@ -196,8 +207,9 @@ def load_hourly(path: str | Path) -> list[HourlyRain]:
         mm = _number(row["precipitation_mm"], where)
         if mm < 0:
             raise SchemaError(f"{where}: negative rainfall")
+        issued = _time(row["issued_at"], where) if row.get("issued_at") else None
         rows.append(HourlyRain(row["station_id"], _time(row["time"], where), mm, row["source_url"],
-                               _provenance(row["provenance"], where)))
+                               _provenance(row["provenance"], where), issued))
     return rows
 
 

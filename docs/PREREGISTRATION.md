@@ -1,7 +1,8 @@
 # Preregistration: measured validation, Istanbul 13–15 October 2026
 
-**Status: DRAFT — not frozen. Frozen when committed with `network_sha256` filled; the commit hash
-is then recorded in [VALIDATION.md](VALIDATION.md).**
+**Status: DRAFT — not frozen. Frozen when committed with `network_sha256` and `inputs_sha256`
+filled; the commit hash is then recorded in [VALIDATION.md](VALIDATION.md). Until then the code
+refuses to run except with `--draft`, and a draft report is labelled DRAFT.**
 
 Frozen file: [`src/resiroute/data/istanbul/preregistration.json`](../src/resiroute/data/istanbul/preregistration.json)
 (data set `istanbul-oct2026`). Code: `resiroute.validation.measured` (contract C8),
@@ -27,7 +28,9 @@ newline); `main()` refuses a file that is not. `validate_preregistration` checks
 | `dataset` | `istanbul-oct2026` | Must equal `--dataset`; `main()` rejects a mismatch. |
 | `event_window` | 2026-10-13T20:00Z – 2026-10-15T10:00Z | Heavy-rain phase from the AKOM warning (13 Oct 23:00 TR) to AKOM's stated end (15 Oct 13:00 TR); floods were reported through the night (see data/istanbul/SOURCES.md). Gauge totals use their own accumulation period. Flooded points reported outside it are excluded and listed in the notes. |
 | `forecast_cutoff` | 2026-10-13T12:00Z | Test B may use only a forecast issued at or before this time (8 h before the window opens). |
-| `network_sha256` | `""` (draft) | SHA-256 of `network.json.gz`; filled when the network package delivers it. `main()` refuses a different network once filled. |
+| `network_sha256` | `""` (draft) | SHA-256 of the loaded network's canonical JSON (`network_fingerprint`), independent of gzip or sharding. `main()` refuses a different network. |
+| `inputs_sha256` | `{}` (draft) | SHA-256 of `flooded_points.geojson`, `rain_stations.csv`, `rain_profile_hourly.csv`, `forecast_day1_hourly.csv`. `main()` refuses a changed input file. |
+| `hypothesis_test` | recall in the top 1 %, versus B1 | Machine-readable form of §7. |
 | `snap_radius_m` | 150 | A point's candidate links are those within 150 m; covers the ≤ 250 m location precision near its centre without reaching across blocks. |
 | `peak_hours` | 3 | The ponding model is calibrated for short bursts; the wettest 3 h carry the flooding (see §4). |
 | `scenario.duration_min` | 180 | Must equal `peak_hours × 60` (enforced). Drainage removal is computed over this duration. |
@@ -58,7 +61,8 @@ compiler and recorded in `verified_by`.
 | The location is a road (underpass, sag, street; `kind` may be `unknown`) | compiler; `kind` checked against `POINT_KINDS` |
 | Reported within the event window | `run_validation_measured` (excluded points listed in notes) |
 | Location precision ≤ 250 m | `load_flooded_points` (`MAX_LOCATION_PRECISION_M`) |
-| At least one archived source (`archive_url`, web.archive.org) | `load_flooded_points` (required field) |
+| At least one archived source (`archive_url`, a web.archive.org or archive.today snapshot) | `load_flooded_points` (rejects anything else) |
+| Checked by hand against the source | `load_flooded_points` rejects `verified_by` = PENDING/TODO |
 
 | Excluded | Reason |
 |---|---|
@@ -116,17 +120,22 @@ p90 (descending), then link identifier (ascending) — the same rule as the synt
 
 ## 7. Hypothesis
 
-> The model's recall in the top 5% of modelled links is higher than baseline B1 (underpasses
-> ordered by zone peak rainfall).
+> The model's recall in the top 1% of modelled links is higher than that of baseline B1
+> (underpasses ordered by zone peak rainfall).
 
-Decided by the reported `recall_at_share["0.05"]` of the model versus B1. Equal values mean the
-hypothesis is not supported.
+Decided by `A_model.hypothesis` in the report: model recall at k = ⌈0.01 × modelled links⌉ versus
+B1 at the same k; strictly greater means supported, equal means not supported. The report also gives
+a paired bootstrap interval of the difference (same resampled points for both rankings). With
+seven points this interval is wide; the test is reported as a small-sample pilot.
+
+The top 1 % is used rather than the top 5 %: on a citywide network the top 5 % is thousands of
+links, where both rankings are likely to find every point and the test could not discriminate.
 
 ## 8. Tests B–E
 
 | Test | Rule |
 |---|---|
-| B. Decision | Uses only the day-ahead forecast issued by `forecast_cutoff`. Per zone, the 3 h forecast peak is matched to the nearest IDF return period (log ratio of depths); the scenario takes the highest zone's period **stepped up one level** for uncertainty, and zone depths are scaled accordingly. The relocation plan (ambulance, ≤ 3 moves) is scored on the passability observed in the event. Without teams or forecast: `not_run_no_teams` / `not_run_no_forecast`. |
+| B. Decision | Uses only forecast rows whose `issued_at` is at or before `forecast_cutoff` (rows issued later are dropped and noted; without `issued_at` the report says the issue time is not verified). The forecast is one ECMWF IFS run issued before the cut-off. Per zone, the 3 h forecast peak is matched to the nearest IDF return period (log ratio of depths); the scenario takes the highest zone's period **stepped up one level** for uncertainty, and zone depths are scaled accordingly. The relocation plan (ambulance, ≤ 3 moves) is scored on the passability observed in the event. Without teams or forecast: `not_run_no_teams` / `not_run_no_forecast`. |
 | C. DEM correction | Test A with and without the OSM tunnel/bridge correction. Without a DEM-derived network (`dem_available: false`) it reports `not_run_no_dem`. |
 | D. Sensitivity | Stability of the relocation recommendation on observed passability (identical-plan share, mean Jaccard). |
 | E. Transfer | Not part of the measured event: `not_run_synthetic_only`; reported by the synthetic suite. |
@@ -150,5 +159,5 @@ both results are published.
 2. `git log --follow -- src/resiroute/data/istanbul/preregistration.json` shows the freezing commit;
    it must precede the commits that add the flooded points' scoring results
    (`docs/validation/istanbul-oct2026.*`). The freezing commit hash is recorded in VALIDATION.md.
-3. With `network_sha256` filled, `python -m resiroute.validation.measured --network network.json.gz`
-   refuses any other network.
+3. `python -m resiroute.validation.measured` refuses any network or input file whose hash differs
+   from the preregistration, and records the code commit and network fingerprint in the report.

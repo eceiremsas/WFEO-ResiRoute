@@ -71,14 +71,16 @@ from resiroute.validation.observed import RainStation, load_rain_stations
 
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
+SINGLE_RUNS_URL = "https://single-runs-api.open-meteo.com/v1/forecast"
 PROFILE_MODEL = "era5"
 PROFILE_VARIABLE = "precipitation"
 FORECAST_MODEL = "ecmwf_ifs025"
 FORECAST_VARIABLE = "precipitation_previous_day1"
 USER_AGENT = "ResiRoute-validation/1.0"
 HEADER = ("station_id", "time", "precipitation_mm", "source_url", "provenance")
+FORECAST_HEADER = (*HEADER, "issued_at")
 PROVENANCE = "simulated"
-DELAY_S = 1.0
+DELAY_S = 1.5
 TIMEOUT_S = 60.0
 
 
@@ -152,18 +154,26 @@ def parse_response(payload: Mapping[str, object], station_id: str, variable: str
     return rows
 
 
-def http_get_json(url: str) -> dict:
+def http_get_json(url: str, retries: int = 3) -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
                                                "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT_S) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
+        if exc.code == 429 and retries > 0:
+            time.sleep(10.0 * (4 - retries))
+            return http_get_json(url, retries - 1)
         body = exc.read().decode("utf-8", "replace")
         try:
             return json.loads(body)  # Open-Meteo returns {"error": true, "reason": ...}
         except json.JSONDecodeError:
             raise FetchError(f"HTTP {exc.code} for {url}: {body[:200]}") from exc
+    except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
+        if retries > 0:  # transient network failure: back off and retry
+            time.sleep(5.0 * (4 - retries))
+            return http_get_json(url, retries - 1)
+        raise FetchError(f"network error for {url}: {exc}") from exc
 
 
 def fetch_series(stations: Sequence[RainStation], base: str, variable: str, model: str,
@@ -179,10 +189,48 @@ def fetch_series(stations: Sequence[RainStation], base: str, variable: str, mode
     return sorted(rows, key=lambda r: (r["station_id"], r["time"]))
 
 
+def build_run_url(lat: float, lon: float, run: str, days: int, model: str) -> str:
+    """Single Runs API request for one model run (initialisation time ``run``, UTC)."""
+    params = {
+        "latitude": f"{lat:.4f}",
+        "longitude": f"{lon:.4f}",
+        "hourly": PROFILE_VARIABLE,
+        "models": model,
+        "run": run,
+        "forecast_days": str(days),
+        "timezone": "GMT",
+    }
+    return f"{SINGLE_RUNS_URL}?{urllib.parse.urlencode(params)}"
+
+
+def fetch_run(stations: Sequence[RainStation], run: str, model: str, start: str, end: str,
+              get: Callable[[str], Mapping[str, object]] = http_get_json,
+              delay_s: float = DELAY_S, allow_gaps: bool = True) -> list[dict[str, str]]:
+    """Hourly precipitation of ONE forecast run per station, limited to [start, end] dates.
+
+    Every row carries ``issued_at`` = the run's initialisation time, so the validation can check
+    it against the preregistered forecast cut-off. The analysis hour (step 0) has no accumulated
+    precipitation and is null, so gaps are dropped by default.
+    """
+    days = (date.fromisoformat(end) - date.fromisoformat(run[:10])).days + 1
+    issued = _utc_z(run)
+    first, last = f"{start}T00:00:00Z", f"{end}T23:00:00Z"
+    rows: list[dict[str, str]] = []
+    for i, s in enumerate(sorted(stations, key=lambda s: s.station_id)):
+        if i and delay_s > 0:
+            time.sleep(delay_s)
+        url = build_run_url(s.lat, s.lon, run, days, model)
+        for r in parse_response(get(url), s.station_id, PROFILE_VARIABLE, url, allow_gaps):
+            if first <= r["time"] <= last:
+                rows.append({**r, "issued_at": issued})
+    return sorted(rows, key=lambda r: (r["station_id"], r["time"]))
+
+
 def write_rows(path: Path, rows: Sequence[Mapping[str, str]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
+    header = FORECAST_HEADER if rows and "issued_at" in rows[0] else HEADER
     with path.open("w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=HEADER, lineterminator="\n")
+        writer = csv.DictWriter(fh, fieldnames=header, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -200,6 +248,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--profile-model", default=PROFILE_MODEL)
     ap.add_argument("--forecast-model", default=FORECAST_MODEL)
     ap.add_argument("--allow-gaps", action="store_true", help="drop isolated null hours")
+    ap.add_argument("--forecast-run", default=None,
+                    help="use ONE model run (Single Runs API), e.g. 2026-10-13T00:00, instead of "
+                         "previous_day1; rows get issued_at")
+    ap.add_argument("--only", choices=("profile", "forecast"), default=None)
     args = ap.parse_args(argv)
     if args.end < args.start:
         ap.error("--end must not be before --start")
@@ -209,12 +261,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("rain_profile_hourly.csv", ARCHIVE_URL, PROFILE_VARIABLE, args.profile_model),
         ("forecast_day1_hourly.csv", PREVIOUS_RUNS_URL, FORECAST_VARIABLE, args.forecast_model),
     )
+    if args.only:
+        prefix = "rain_profile" if args.only == "profile" else "forecast"
+        jobs = tuple(j for j in jobs if j[0].startswith(prefix))
     try:
         for i, (name, base, variable, model) in enumerate(jobs):
             if i:
                 time.sleep(DELAY_S)
-            rows = fetch_series(stations, base, variable, model, args.start, args.end,
-                                get=http_get_json, allow_gaps=args.allow_gaps)
+            if name.startswith("forecast") and args.forecast_run:
+                rows = fetch_run(stations, args.forecast_run, model, args.start, args.end)
+            else:
+                rows = fetch_series(stations, base, variable, model, args.start, args.end,
+                                    get=http_get_json, allow_gaps=args.allow_gaps)
             write_rows(args.out_dir / name, rows)
             print(f"{name}: {len(rows)} rows for {len(stations)} stations")
     except (FetchError, OSError) as exc:

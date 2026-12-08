@@ -9,6 +9,7 @@ from resiroute.validation.metrics import (
     first_hit_rank,
     hits_at_k,
     k_for_share,
+    paired_bootstrap_diff,
     random_expected_recall,
     recall_at_k,
 )
@@ -65,3 +66,13 @@ def test_underpass_rain_baseline_order():
     assert set(kinds[:n_under]) == {"underpass"}
     assert net.links[order[0]].hydro.district == "Beykoz"
     assert kinds[n_under] == "sag"
+
+
+def test_paired_bootstrap_difference():
+    a = [True, True, True, False, False]
+    b = [True, False, False, False, False]
+    lo, hi = paired_bootstrap_diff(a, b, n_boot=1000, seed=1)
+    assert lo <= 0.4 <= hi and lo >= -0.2
+    assert paired_bootstrap_diff(a, a) == (0.0, 0.0)
+    with pytest.raises(ValueError):
+        paired_bootstrap_diff([True], [True, False])

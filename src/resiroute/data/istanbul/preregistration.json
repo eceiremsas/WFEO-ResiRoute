@@ -11,7 +11,13 @@
     "start": "2026-10-13T20:00:00Z"
   },
   "forecast_cutoff": "2026-10-13T12:00:00Z",
-  "hypothesis": "The model's recall in the top 5% of modelled links is higher than baseline B1 (underpasses ordered by zone peak rainfall).",
+  "hypothesis": "The model's recall in the top 1% of modelled links is higher than that of baseline B1 (underpasses ordered by zone peak rainfall).",
+  "hypothesis_test": {
+    "baseline": "B1_underpass_rain",
+    "metric": "recall_at_share",
+    "share": 0.01
+  },
+  "inputs_sha256": {},
   "metrics": {
     "k": [
       20,
