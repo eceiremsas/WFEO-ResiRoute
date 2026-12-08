@@ -34,6 +34,9 @@ relocation gain reflects the initial layout, not only the hazard.
 * The system recommends and never commands; every decision is human-approved and logged.
 * Under uncertainty a link counts as closed; the system never says "safe".
 * Measured, simulated, synthetic and estimated values are labelled separately in every output.
+  Every hazard plug-in takes the provenance of its input as a constructor argument; plug-ins
+  whose input can be synthetic default to `synthetic`, so a real feed must be declared
+  `measured` explicitly. The demonstration service labels all of its inputs `synthetic`.
 * The ambulance threshold rests on one manufacturer's manual; the Turkish fleet mix could not be
   found, so the conservative value is used.
 * The accuracy of fill-and-spill at underpasses has not been measured in the literature; test A

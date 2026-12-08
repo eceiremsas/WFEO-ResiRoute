@@ -45,6 +45,11 @@ def fit(text: str, limit: int = SMS_LIMIT) -> str:
 
 def public_alert_sms(alert: Recommendation) -> str:
     require_approved([alert])
+    return public_alert_text(alert)
+
+
+def public_alert_text(alert: Recommendation) -> str:
+    """Public SMS text without the approval check (draft for a client that applies it)."""
     if alert.kind is not RecommendationKind.PUBLIC_ALERT:
         raise ValueError("public SMS requires a public-alert recommendation")
     districts = ", ".join(alert.payload.get("districts", [])) or "ilceniz"
@@ -57,6 +62,11 @@ def public_alert_sms(alert: Recommendation) -> str:
 
 def team_move_sms(move: Recommendation) -> str:
     require_approved([move])
+    return team_move_text(move)
+
+
+def team_move_text(move: Recommendation) -> str:
+    """Team SMS text without the approval check (draft for a client that applies it)."""
     if move.kind is not RecommendationKind.TEAM_MOVE:
         raise ValueError("team SMS requires a team-move recommendation")
     p = move.payload

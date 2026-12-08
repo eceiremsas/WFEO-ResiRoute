@@ -4,6 +4,34 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `resiroute validate --dataset NAME [--data-dir DIR] [--network FILE]` runs the measured
+  validation; plain `resiroute validate` keeps the synthetic suite.
+- `resiroute export --approve R0001 R0004 ...` approves exactly the listed recommendations.
+- Snapshot key `outputs.cap_template` (placeholders `{{operator}}`, `{{n}}`, `{{districts}}`) plus
+  `outputs.cap_alert_id` and `outputs.cap_closed_links`, so the browser builds CAP from approved
+  items only.
+- Long-duration scenario libraries (`ScenarioLibrary(durations=(180, 360, 720, 1440))`).
+- `max_candidates` option for `plan_relocation`, `sensitivity_analysis` and `run_scenario`.
+
+### Changed
+
+- Every hazard plug-in takes `provenance`; plug-ins with possibly synthetic input default to
+  `synthetic` and the demonstration service labels all its inputs `synthetic`.
+- Relocation and sensitivity analysis use bounded, cached shortest-path trees and incremental
+  scoring (20 000-link grid: plan 34 s -> 1.9 s, sensitivity 230 s -> 2.7 s; identical results).
+
+### Fixed
+
+- `resiroute export --approve-as NAME` no longer approves every recommendation; without
+  `--approve` nothing is approved or published.
+- The static demo no longer ships a CAP message pre-approved as `static-demo-build`.
+- Demo field reports, hotspots, landslide cells, rainfall and card taps were labelled `measured`.
+- ARCHITECTURE.md claimed `require_approved` guards GeoJSON layers and the decision book.
+
 ## [1.1.0] — 2026-12-06
 
 ### Added

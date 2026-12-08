@@ -128,3 +128,24 @@ def test_decision_book_pdf(ctx, tmp_path):
     out = build_decision_book([run.brief(), run.brief()], tmp_path / "book.pdf")
     data = out.read_bytes()
     assert data.startswith(b"%PDF") and len(data) > 5000
+
+
+def test_cap_template_needs_no_approval_and_carries_placeholders(ctx):
+    import dataclasses
+
+    from resiroute.decision import DecisionStatus
+    from resiroute.dissemination import build_cap_template
+
+    net, _, reg = ctx
+    alert = dataclasses.replace(_first(reg, RecommendationKind.PUBLIC_ALERT),
+                                status=DecisionStatus.PROPOSED, decided_by=None)
+    template = build_cap_template(alert, net, EVENT_TIME)
+    root = ET.fromstring(template.split("?>", 1)[1])
+    ns = {"cap": CAP_NS}
+    assert root.findtext("cap:note", namespaces=ns).startswith("Approved by {{operator}};")
+    for info in root.findall("cap:info", ns):
+        assert "{{districts}}" in info.findtext("cap:headline", namespaces=ns)
+        assert "{{n}}" in info.findtext("cap:description", namespaces=ns)
+        assert info.findtext("cap:area/cap:areaDesc", namespaces=ns) == "{{districts}}"
+    with pytest.raises(DecisionError):
+        build_cap_alert(alert, net, EVENT_TIME)
