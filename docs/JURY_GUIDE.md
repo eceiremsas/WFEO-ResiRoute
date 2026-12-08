@@ -12,9 +12,9 @@ in the top bar changes the language at any time and keeps the rest of the view; 
 | 1 | [Ambulance view of the sag in Beykoz](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&vehicle=ambulance_2x4&link=L0707h) | The **depth ladder**: 0.34 m of water closes the road to a 2x4 panel-van ambulance (0.20 m), makes it likely closed for a car and leaves it open for a large SUV. |
 | 2 | [Same road, car view](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&vehicle=car&link=L0707h) and the red box at the top of the *Decision* tab | 14 links are open for an SUV but closed or likely closed for the ambulance. A navigation app built for cars would send the ambulance into them. |
 | 3 | *Decision* tab | In the stepped-up 50-year replay with field reports, ambulance coverage of critical facilities drops from 86.6 % to 76.2 %; three proposed team moves restore 100 %. (Test B on the *Validation* tab uses a different scenario, so its figures differ.) Access loss is concentrated in Beykoz (Gini 0.75). |
-| 4 | *Approval queue*: type a name, approve the public alert and one closure, then open *Outputs*. Under *Public alert (CAP) from approved items*, tick the closure and type the name of the person issuing the alert | Nothing is published before a named person approves it. The CAP 1.2 message is built only from the closures you tick, and only once the issuer is named; Waze and SMS likewise carry only what was approved. Each decision is appended to a SHA-256 hash chain. |
+| 4 | *Approval queue*: type a name, approve the public alert and one of its safety closures, then open *Outputs*. Under *Public alert (CAP) from approved items*, tick the closure and type the name of the person issuing the alert | Nothing is published before a named person approves it. The CAP 1.2 message is built only from the closures you tick, and only once the issuer is named; Waze and SMS likewise carry only what was approved. With the alert approved but none of its safety closures, no public SMS is produced and the tab says why. Public texts are marked as exercise material: the SMS starts with "TATBIKAT - ResiRoute:", the CAP sender is `resiroute-demo@example.org` with `status` Exercise. Each decision is appended to a SHA-256 hash chain; in the online demo it lives only in your tab and is lost when you reload the page. |
 | 5 | [*Validation* tab](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&tab=validation) | Synthetic tests A–E with every missed point explained. The same engine runs a wildfire scenario (test E). |
-| 6 | [*Measured: Istanbul* tab](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&tab=istanbul) | The real event of 13–15 October 2026. The map shows the modelled links coloured by rank (red: top 20), every reported flooded point (filled: caught, red ring: missed, with the reason) and the rain gauges with their measured totals. The panel compares recall with a random ranking (B0) and an "underpass + rain" rule (B1), with a 95 % bootstrap interval; the preregistered hypothesis is that the model's recall in the top 1 % of links beats B1. It also reports test B (team moves planned from the day-ahead forecast only). The yellow box labels every layer as measured, simulated or synthetic, and the SHA-256 identifies the preregistration, which is to be frozen before the flooded points meet the model (until then the report is labelled DRAFT). |
+| 6 | [*Measured: Istanbul* tab](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&tab=istanbul) | The real event of 13–15 October 2026. The map shows the modelled links coloured by rank (red: top 20), every reported flooded point (filled: caught, red ring: missed, with the reason) and the rain gauges with their measured totals, over an Esri basemap. The panel compares recall with a random ranking (B0) and an "underpass + rain" rule (B1), with a 95 % bootstrap interval; the preregistered hypothesis is that the model's recall in the top 1 % of links beats B1. It also reports test B (team moves planned from the day-ahead forecast only). The yellow box labels every layer as measured, simulated or synthetic, and the SHA-256 identifies the preregistration, frozen before the flooded points met the model. The tab's data is loaded only when you first open it, so it may take a moment. |
 
 If the *Measured: Istanbul* tab is missing, the deployed build predates the release that adds the
 measured case; the other five steps are unaffected.
@@ -22,7 +22,9 @@ measured case; the other five steps are unaffected.
 ## Questions juries usually ask
 
 **Is this real data?** Steps 1–5 use a synthetic road network, team positions and rainfall
-replay, labelled as such on every screen and output. Step 6 uses observed data (gauge totals,
+replay, labelled as such on every screen and output. The synthetic lattice is drawn on a plain
+background without a street map ("Road network: synthetic lattice (not real streets)"), so it
+cannot be read as a map of Istanbul; the flood input is labelled "Flood (rainfall scenario)". Step 6 uses observed data (gauge totals,
 reported flooded points) and labels each layer separately; team positions remain synthetic. Thresholds, equations and the validation design
 are those of the technical proposal; [`DATA_AND_LIMITATIONS.md`](DATA_AND_LIMITATIONS.md) lists
 what must be calibrated before operational use.
@@ -30,6 +32,10 @@ what must be calibrated before operational use.
 **Why probabilities instead of a flood map?** Free satellites cannot see water inside an
 underpass. ResiRoute uses satellite rainfall to select a pre-computed scenario and expresses the
 remaining uncertainty as P(blocked); under doubt a road counts as closed and is never called safe.
+
+**Can I use it without a mouse?** Yes. The *Decision* tab lists the closed and likely-closed
+links of the vehicle class on the map; each entry opens that link's depth ladder, whose text
+alternative reads out every vehicle's verdict.
 
 **What happens without power or internet?** The printed decision book (on the *Outputs* tab)
 holds the closures and team moves for 18 scenarios in advance; SMS fall-backs are 160 GSM-7
