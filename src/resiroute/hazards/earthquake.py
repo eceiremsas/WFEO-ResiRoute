@@ -24,7 +24,7 @@ from datetime import datetime, timedelta
 
 from resiroute.hazards.base import HazardAssessment, HazardPlugin
 from resiroute.network.model import RoadNetwork, haversine_m
-from resiroute.provenance import Provenance
+from resiroute.provenance import Provenance, combine
 
 FRAGILITY: dict[str, tuple[float, float]] = {
     # structure: (median PGA [g], lognormal beta)
@@ -66,9 +66,13 @@ class EarthquakePlugin(HazardPlugin):
     resolution = "minutes"
     max_age = timedelta(hours=72)
 
-    def __init__(self, event: EarthquakeEvent, shakemap_pga_g: dict[str, float] | None = None):
+    def __init__(self, event: EarthquakeEvent, shakemap_pga_g: dict[str, float] | None = None,
+                 provenance: Provenance = Provenance.SYNTHETIC):
+        """``provenance`` labels the event and ShakeMap input; it defaults to ``SYNTHETIC`` so
+        that a real feed (e.g. AFAD) must be declared ``MEASURED`` explicitly."""
         self.event = event
         self.shakemap = shakemap_pga_g or {}
+        self.provenance = provenance
 
     def assess(self, network: RoadNetwork, now: datetime) -> HazardAssessment:
         probs: dict[str, float] = {}
@@ -86,7 +90,9 @@ class EarthquakePlugin(HazardPlugin):
         return HazardAssessment(
             plugin=self.key,
             hazard=self.hazard,
-            provenance=Provenance.MEASURED if self.shakemap else Provenance.SIMULATED,
+            provenance=combine(
+                Provenance.MEASURED if self.shakemap else Provenance.SIMULATED, self.provenance
+            ),
             observed_at=self.event.origin_time,
             max_age=self.max_age,
             block_probability=probs,

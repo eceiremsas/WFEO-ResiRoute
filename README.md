@@ -11,7 +11,7 @@
   <a href="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/pages.yml"><img alt="Live demo deployment" src="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/pages.yml/badge.svg"></a>
   <img alt="Python 3.11 | 3.12 | 3.13" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-1f6fa8">
-  <img alt="Tests: 146" src="https://img.shields.io/badge/tests-146-2d6a3e">
+  <img alt="Tests: 241" src="https://img.shields.io/badge/tests-241-2d6a3e">
   <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/badge/lint-ruff-261230"></a>
   <img alt="OASIS CAP 1.2" src="https://img.shields.io/badge/OASIS-CAP_1.2-e0a100">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-3d5568"></a>
@@ -123,13 +123,17 @@ pip install -e ".[dev]"
 resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 216 scenarios)
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
+resiroute validate --dataset istanbul-oct2026   # measured validation on the observed event
 resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
-resiroute export --approve-as "Name"   # CAP / Waze / GeoJSON / SMS after explicit approval
+resiroute export --approve-as "Name"   # list proposals; nothing is approved
+resiroute export --approve-as "Name" --approve R0001 R0004   # publish only these (CAP/Waze/SMS)
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
+python -m resiroute.static_istanbul    # measured Istanbul tab (release branch only, see ARCHITECTURE)
 ```
 
 Opening `src/resiroute/web/index.html` directly from disk also works: the dashboard switches to
-the bundled snapshot when no server answers.
+the bundled snapshot when no server answers. The interface is in Turkish and English: add
+`#lang=en` or `#lang=tr` to the address, or use the TR/EN switch in the top bar.
 
 ### With Docker
 
@@ -262,6 +266,12 @@ Misses are reported, not hidden: three are ordinary streets flooded by blocked d
 low-point model cannot represent, and five low points received less simulated water than the
 ranking cut-off. Details: [docs/VALIDATION.md](docs/VALIDATION.md).
 
+The table above is the **synthetic** replay. The measured test on the observed 13–15 October 2026
+event (30 AKOM gauges, OpenStreetMap network, reported flooded points) runs under a
+[preregistration](docs/PREREGISTRATION.md), to be frozen before scoring, with `resiroute validate --dataset istanbul-oct2026`;
+its results are reported in
+[docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026).
+
 ## Design rules
 
 These rules from section 12 of the proposal are enforced in code and covered by tests:
@@ -308,7 +318,7 @@ src/resiroute/
 ├── service.py       application service shared by API and CLI
 ├── static_demo.py   snapshot builder for the serverless dashboard
 └── cli.py           command-line interface
-tests/               146 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               241 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, API, roadmap, proposal
 scripts/             screenshot capture
 ```
@@ -330,7 +340,7 @@ scripts/             screenshot capture
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # 146 tests
+pytest                  # 241 tests
 ruff check src tests
 pre-commit install      # optional: lint on every commit
 ```

@@ -1,0 +1,4 @@
+station_id,name,lat,lon,district,window_start,window_end,total_mm,source_url,provenance,location_note
+FX-USK,Fixture Uskudar,41.03,29.05,Üsküdar,2026-10-13T20:00:00Z,2026-10-14T17:00:00Z,120.0,https://example.org/fixture,measured,fixture
+FX-BYK,Fixture Beykoz,41.08,29.11,Beykoz,2026-10-13T20:00:00Z,2026-10-14T17:00:00Z,250.0,https://example.org/fixture,measured,fixture
+FX-CKM,Fixture Cekmekoy,41.02,29.17,Çekmeköy,2026-10-13T20:00:00Z,2026-10-14T17:00:00Z,140.0,https://example.org/fixture,measured,fixture

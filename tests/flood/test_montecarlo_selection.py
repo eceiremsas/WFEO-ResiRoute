@@ -95,3 +95,33 @@ def test_selection_matches_pattern_and_steps_up_when_uncertain():
 def test_selection_rejects_empty_observation():
     with pytest.raises(ValueError):
         select_scenario(LIB, {})
+
+
+def test_long_duration_library_uses_existing_parameters():
+    """Contract C7: 6-24 h events without changing engine constants."""
+    import re
+
+    from resiroute.flood import rainfall
+
+    constants = (rainfall.DURATIONS_MIN, rainfall.RETURN_PERIODS_YEARS, rainfall.BLOCK_MIN)
+    lib = ScenarioLibrary(durations=(180, 360, 720, 1440), patterns=LIB.patterns.values())
+    assert (rainfall.DURATIONS_MIN, rainfall.RETURN_PERIODS_YEARS, rainfall.BLOCK_MIN) == constants
+    assert lib.durations == (180, 360, 720, 1440)
+    assert len(lib) == 6 * 4 * 2 * 2 * 2
+    assert all(re.fullmatch(r"T\d{3}-D\d{3,4}-.+", s.scenario_id) for s in lib)
+    day = lib.find(100, 1440, "north", "working", "wet")
+    assert day.scenario_id == "T100-D1440-north-working-wet"
+    assert lib.get(day.scenario_id) is day
+    assert lib.next_higher(lib.find(50, 720, "uniform", "working", "wet")).scenario_id == \
+        "T100-D720-uniform-working-wet"
+    # Longer storms hold more water; the hyetograph conserves the design depth.
+    depths = [lib.find(10, d, "uniform", "working", "wet").design_depth_mm
+              for d in lib.durations]
+    assert depths == sorted(depths)
+    assert day.hyetograph_mm().sum() == pytest.approx(day.design_depth_mm)
+    sim = simulate_depths(_links(), day, n_samples=20, seed=1)
+    assert np.isfinite(sim.depth_m).all()
+    sel = select_scenario(lib, {"A": 300.0, "B": 120.0}, duration_min=1440)
+    assert sel.selected.duration_min == 1440
+    with pytest.raises(ValueError):
+        ScenarioLibrary(durations=(1442,))

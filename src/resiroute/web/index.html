@@ -3,137 +3,179 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ResiRoute — Afet ulaşım erişimi karar paneli</title>
+  <title>ResiRoute</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Sans+Condensed:wght@500;600&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <link rel="stylesheet" href="app.css">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
-<body>
+<body data-view="demo">
+  <a class="skip-link" href="#panel" data-i18n="a11y.skip"></a>
   <header class="topbar">
     <div class="brand">
       <span class="mark" aria-hidden="true"></span>
       <div>
         <h1>ResiRoute</h1>
-        <p>Afet anında araç sınıfına göre ulaşım erişimi</p>
+        <p data-i18n="brand.tagline"></p>
       </div>
     </div>
-    <div class="status-strip" id="status-strip" aria-live="polite">Yükleniyor…</div>
-    <div class="provenance" id="provenance" title="Veri kökeni etiketi"></div>
+    <div class="status-strip" id="status-strip" aria-live="polite" data-i18n="status.loading"></div>
+    <div class="top-right">
+      <div class="lang-toggle" role="group" data-i18n-attr="aria-label:lang.group">
+        <button type="button" data-lang="tr" lang="tr" aria-pressed="false" title="Türkçe">TR</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
+      </div>
+      <div class="provenance" id="provenance" data-i18n-attr="title:provenance.title"></div>
+    </div>
   </header>
   <div class="static-banner" id="static-banner" role="note" hidden>
-    <strong>Statik demo.</strong>
-    Sunucu olmadan çalışıyor: <span data-runs></span> çalıştırma ResiRoute motoruyla önceden hesaplandı.
-    Onay, ret ve hash zincirli denetim kaydı tarayıcıda çalışır. Tüm senaryolar ve canlı hesap için
+    <strong data-i18n="banner.static_title"></strong>
+    <span data-i18n="banner.static_a"></span> <span data-runs></span> <span data-i18n="banner.static_b"></span>
     <code>resiroute serve</code>.
   </div>
 
   <main class="layout">
-    <aside class="controls" aria-label="Senaryo ve araç seçimi">
+    <aside class="controls" data-i18n-attr="aria-label:controls.aria">
       <section>
-        <h2>Olay durumu</h2>
+        <h2 data-i18n="controls.event_state"></h2>
         <dl class="mode" id="mode"></dl>
       </section>
 
       <section>
-        <h2><label for="scenario">Senaryo</label></h2>
+        <h2><label for="scenario" data-i18n="controls.scenario"></label></h2>
         <select id="scenario"></select>
         <p class="hint" id="scenario-desc"></p>
         <fieldset class="hazards">
-          <legend>Tehlike eklentileri</legend>
-          <label><input type="checkbox" value="flood" checked disabled> Sel (uydu yağışı)</label>
-          <label><input type="checkbox" value="field_reports" checked> Saha raporları</label>
-          <label><input type="checkbox" value="landslide"> Heyelan (LHASA)</label>
-          <label><input type="checkbox" value="wildfire"> Orman yangını (FRP)</label>
+          <legend data-i18n="controls.hazards"></legend>
+          <label><input type="checkbox" value="flood" checked disabled> <span data-i18n="hazard.flood"></span></label>
+          <label><input type="checkbox" value="field_reports" checked> <span data-i18n="hazard.field_reports"></span></label>
+          <label><input type="checkbox" value="landslide"> <span data-i18n="hazard.landslide"></span></label>
+          <label><input type="checkbox" value="wildfire"> <span data-i18n="hazard.wildfire"></span></label>
         </fieldset>
-        <button class="primary" id="run-btn" type="button">Senaryoyu hesapla</button>
+        <button class="primary" id="run-btn" type="button" data-i18n="controls.run"></button>
       </section>
 
       <section>
-        <h2>Haritadaki araç sınıfı</h2>
-        <div class="vehicles" id="vehicles" role="radiogroup" aria-label="Araç sınıfı"></div>
+        <h2 id="vehicles-label" data-i18n="controls.vehicle"></h2>
+        <div class="vehicles" id="vehicles" role="radiogroup" aria-labelledby="vehicles-label"></div>
       </section>
 
-      <section class="legend" aria-label="Lejant">
-        <h2>Lejant</h2>
+      <section class="legend" data-i18n-attr="aria-label:legend.title">
+        <h2 data-i18n="legend.title"></h2>
         <ul>
-          <li><i class="sw closed"></i>Kapalı (P ≥ 0,8)</li>
-          <li><i class="sw likely"></i>Muhtemelen kapalı (0,3–0,8 ya da veri bayat)</li>
-          <li><i class="sw open"></i>Bilinen engel yok</li>
-          <li><i class="dot fac"></i>Kritik tesis (içi boş: 8 dk dışında)</li>
-          <li><i class="dot team"></i>Ekip (halkalı: kaydırma önerisi)</li>
+          <li><i class="sw closed"></i><span data-i18n="legend.closed"></span></li>
+          <li><i class="sw likely"></i><span data-i18n="legend.likely"></span></li>
+          <li><i class="sw open"></i><span data-i18n="legend.open"></span></li>
+          <li><i class="dot fac"></i><span data-i18n="legend.facility"></span></li>
+          <li><i class="dot team"></i><span data-i18n="legend.team"></span></li>
         </ul>
-        <p class="hint">Sistem hiçbir yolu “güvenli” ilan etmez.</p>
+        <p class="hint" data-i18n="legend.never_safe"></p>
       </section>
     </aside>
 
-    <section class="map-wrap" aria-label="Harita">
+    <section class="map-wrap" data-i18n-attr="aria-label:map.aria">
       <div id="map"></div>
       <div class="ladder" id="ladder" aria-live="polite">
         <div class="ladder-head">
-          <strong id="ladder-title">Bir yol parçası seçin</strong>
-          <span id="ladder-sub">Su derinliğini araç eşikleriyle karşılaştırır</span>
+          <strong id="ladder-title" data-i18n="ladder.title"></strong>
+          <span id="ladder-sub" data-i18n="ladder.hint"></span>
         </div>
         <div class="ladder-body" id="ladder-body"></div>
       </div>
     </section>
 
-    <aside class="panel" aria-label="Karar paneli">
+    <aside class="panel" id="panel" tabindex="-1" data-i18n-attr="aria-label:panel.aria">
       <nav class="tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-tab="decision">Karar</button>
-        <button role="tab" aria-selected="false" data-tab="outputs">Dağıtım</button>
-        <button role="tab" aria-selected="false" data-tab="validation">Doğrulama</button>
-        <button role="tab" aria-selected="false" data-tab="wallet">Cüzdan</button>
+        <button role="tab" id="tab-btn-decision" aria-controls="tab-decision" aria-selected="true" tabindex="0" data-tab="decision" data-i18n="tab.decision"></button>
+        <button role="tab" id="tab-btn-outputs" aria-controls="tab-outputs" aria-selected="false" tabindex="-1" data-tab="outputs" data-i18n="tab.outputs"></button>
+        <button role="tab" id="tab-btn-validation" aria-controls="tab-validation" aria-selected="false" tabindex="-1" data-tab="validation" data-i18n="tab.validation"></button>
+        <button role="tab" id="tab-btn-istanbul" aria-controls="tab-istanbul" aria-selected="false" tabindex="-1" data-tab="istanbul" data-i18n="tab.istanbul" hidden></button>
+        <button role="tab" id="tab-btn-wallet" aria-controls="tab-wallet" aria-selected="false" tabindex="-1" data-tab="wallet" data-i18n="tab.wallet"></button>
       </nav>
 
-      <div class="tab" id="tab-decision" role="tabpanel">
+      <div class="tab" id="tab-decision" role="tabpanel" aria-labelledby="tab-btn-decision">
         <div class="finding" id="finding"></div>
-        <table class="kpi" id="kpi" aria-label="Kapsama"></table>
-        <h3>Ekip kaydırma önerisi</h3>
+        <table class="kpi" id="kpi" data-i18n-attr="aria-label:kpi.aria"></table>
+        <h3 data-i18n="decision.moves"></h3>
         <ol class="moves" id="moves"></ol>
-        <h3>Erişimi kopan tesisler</h3>
+        <h3 data-i18n="decision.cutoff"></h3>
         <ul class="plain" id="cutoff"></ul>
-        <h3>Onay kuyruğu</h3>
+        <h3 data-i18n="decision.queue"></h3>
         <div class="operator">
-          <label for="operator">Onaylayan operatör</label>
-          <input id="operator" type="text" autocomplete="name" placeholder="Ad Soyad, birim">
+          <label for="operator" data-i18n="decision.operator"></label>
+          <input id="operator" type="text" autocomplete="name" data-i18n-attr="placeholder:decision.operator_placeholder">
         </div>
-        <div class="queue-filter" role="group" aria-label="Öneri türü">
-          <button type="button" data-kind="all" aria-pressed="true">Tümü</button>
-          <button type="button" data-kind="team_move" aria-pressed="false">Ekip</button>
-          <button type="button" data-kind="civil_closure" aria-pressed="false">Kapatma</button>
-          <button type="button" data-kind="emergency_corridor" aria-pressed="false">Koridor</button>
-          <button type="button" data-kind="public_alert" aria-pressed="false">Uyarı</button>
+        <div class="queue-filter" role="group" data-i18n-attr="aria-label:queue.filter_aria">
+          <button type="button" data-kind="all" aria-pressed="true" data-i18n="queue.all"></button>
+          <button type="button" data-kind="team_move" aria-pressed="false" data-i18n="kind.team_move"></button>
+          <button type="button" data-kind="civil_closure" aria-pressed="false" data-i18n="kind.civil_closure"></button>
+          <button type="button" data-kind="emergency_corridor" aria-pressed="false" data-i18n="kind.emergency_corridor"></button>
+          <button type="button" data-kind="public_alert" aria-pressed="false" data-i18n="kind.public_alert"></button>
         </div>
         <ul class="queue" id="queue"></ul>
       </div>
 
-      <div class="tab" id="tab-outputs" role="tabpanel" hidden>
-        <p class="hint">Her kanal yalnızca onaylanmış kararları yayımlar. Onay yoksa çıktı üretilmez.</p>
+      <div class="tab" id="tab-outputs" role="tabpanel" aria-labelledby="tab-btn-outputs" hidden>
+        <p class="hint" data-i18n="outputs.hint"></p>
         <ul class="outputs" id="outputs"></ul>
-        <h3>Kesinti modu SMS</h3>
+        <section class="cap-compose" id="cap-compose" aria-labelledby="cap-title" hidden>
+          <h3 id="cap-title" data-i18n="cap.title"></h3>
+          <p class="hint" data-i18n="cap.hint"></p>
+          <fieldset>
+            <legend data-i18n="cap.items"></legend>
+            <ul class="plain cap-items" id="cap-items"></ul>
+          </fieldset>
+          <label for="cap-operator" data-i18n="cap.operator"></label>
+          <input id="cap-operator" type="text" autocomplete="name" aria-describedby="cap-status" data-i18n-attr="placeholder:decision.operator_placeholder">
+          <p class="cap-status" id="cap-status" aria-live="polite"></p>
+          <a class="button" id="cap-download" download="resiroute-alert.cap.xml" href="#" hidden data-i18n="cap.download"></a>
+          <pre class="cap-preview" id="cap-preview" tabindex="0" data-i18n-attr="aria-label:cap.preview" hidden></pre>
+        </section>
+        <h3 data-i18n="outputs.sms"></h3>
         <div id="sms" class="sms"></div>
-        <h3>Denetim kaydı</h3>
+        <h3 data-i18n="outputs.audit"></h3>
         <p class="hint" id="audit-state"></p>
         <ol class="audit" id="audit"></ol>
       </div>
 
-      <div class="tab" id="tab-validation" role="tabpanel" hidden>
+      <div class="tab" id="tab-validation" role="tabpanel" aria-labelledby="tab-btn-validation" hidden>
         <p class="hint" id="validation-label"></p>
         <table class="vtable" id="validation"></table>
-        <h3>Kaçırılan noktalar</h3>
+        <h3 data-i18n="validation.missed"></h3>
         <ul class="plain" id="missed"></ul>
       </div>
 
-      <div class="tab" id="tab-wallet" role="tabpanel" hidden>
-        <p class="hint">Yeşil + Dayanıklılık Kredisi. GPS yok; yalnızca kart okutma ve kişinin kendi 4 haftalık alışkanlığı. Veriler sentetiktir.</p>
+      <div class="tab" id="tab-istanbul" role="tabpanel" aria-labelledby="tab-btn-istanbul" hidden>
+        <h2 class="tab-title" data-i18n="ist.title"></h2>
+        <div class="data-banner" id="ist-banner" role="note"></div>
+        <p class="hint" id="ist-summary"></p>
+        <h3 data-i18n="ist.recall.title"></h3>
+        <table class="vtable" id="ist-recall"></table>
+        <p class="hint" id="ist-ci"></p>
+        <h3 data-i18n="ist.tests.title"></h3>
+        <table class="vtable" id="ist-tests"></table>
+        <h3 data-i18n="ist.points.title"></h3>
+        <p class="hint" data-i18n="ist.points.hint"></p>
+        <ul class="plain ist-points" id="ist-points"></ul>
+        <h3 data-i18n="ist.gauges.title"></h3>
+        <table class="vtable" id="ist-gauges"></table>
+        <h3 data-i18n="ist.legend.title"></h3>
+        <ul class="plain ist-legend" id="ist-legend"></ul>
+        <h3 data-i18n="ist.notes"></h3>
+        <ul class="plain ist-notes" id="ist-notes"></ul>
+        <p class="hint sha"><span data-i18n="ist.sha"></span> <code id="ist-sha"></code></p>
+      </div>
+
+      <div class="tab" id="tab-wallet" role="tabpanel" aria-labelledby="tab-btn-wallet" hidden>
+        <p class="hint" data-i18n="wallet.hint"></p>
         <table class="vtable" id="wallet"></table>
       </div>
     </aside>
   </main>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="i18n.js"></script>
   <script src="static-api.js"></script>
   <script src="app.js"></script>
 </body>

@@ -5,6 +5,7 @@ The API and the CLI are thin adapters over this class.
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -35,8 +36,12 @@ from resiroute.hazards.base import HazardPlugin
 from resiroute.network.demo import build_demo_network
 from resiroute.network.model import RoadNetwork
 from resiroute.pipeline import ScenarioRun, register_recommendations, run_scenario
+from resiroute.provenance import Provenance
 
 AVAILABLE_HAZARDS = ("flood", "field_reports", "wildfire", "landslide")
+
+DEMO_INPUT_PROVENANCE = Provenance.SYNTHETIC
+"""Label of every demonstration input (rainfall replay, field reports, hotspots, nowcast)."""
 
 
 class ResiRouteService:
@@ -85,22 +90,28 @@ class ResiRouteService:
         mode = determine_mode(observed_rainfall_available=True)
         sel = select_scenario(self.library, observed, duration_min=180, uncertain=uncertain)
         return {"mode": mode.mode.value, "mode_reasons": mode.reasons, "observed_mm": observed,
-                "observed_label": "synthetic replay of 14 Oct 2026", **sel.to_dict()}
+                "observed_label": "synthetic replay of 14 Oct 2026",
+                "observed_provenance": DEMO_INPUT_PROVENANCE.value, **sel.to_dict()}
 
     # ------------------------------------------------------------------ runs
     def _plugins(self, scenario_id: str, hazards: tuple[str, ...]) -> list[HazardPlugin]:
+        # Every input below is a demonstration input and is labelled synthetic (contract C6).
+        prov = DEMO_INPUT_PROVENANCE
         plugins: list[HazardPlugin] = []
         observed_at = self.now - timedelta(minutes=15)
         for h in hazards:
             if h == "flood":
                 plugins.append(FloodPlugin(self.library.get(scenario_id), observed_at,
-                                           n_samples=self.n_samples))
+                                           n_samples=self.n_samples, provenance=prov))
             elif h == "field_reports":
-                plugins.append(FieldReportPlugin(demo_field_reports(self.network, self.now)))
+                plugins.append(FieldReportPlugin(demo_field_reports(self.network, self.now),
+                                                 provenance=prov))
             elif h == "wildfire":
-                plugins.append(WildfirePlugin(demo_wildfire_hotspots(self.network, self.now)))
+                plugins.append(WildfirePlugin(demo_wildfire_hotspots(self.network, self.now),
+                                              provenance=prov))
             elif h == "landslide":
-                plugins.append(LandslidePlugin(demo_landslide_cells(self.network), observed_at))
+                plugins.append(LandslidePlugin(demo_landslide_cells(self.network), observed_at,
+                                               provenance=prov))
             else:
                 raise ValueError(f"unknown hazard '{h}'; available: {AVAILABLE_HAZARDS}")
         return plugins
@@ -143,11 +154,31 @@ class ResiRouteService:
         return [r for r in self.recommendations(run_id)
                 if r.kind is kind and r.status.value == "approved"]
 
-    def cap_xml(self, run_id: str) -> str:
+    def _approved_alert(self, run_id: str) -> Recommendation | None:
+        """The approved public alert, restricted to the closures that were approved as well.
+
+        The alert's district list and closure count are rebuilt from the approved civil
+        closures, so a CAP message or public SMS never announces a closure nobody approved.
+        """
         alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
         if not alerts:
+            return None
+        alert = alerts[0]
+        proposed = set(alert.payload.get("closed_links", []))
+        closures = [c for c in self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
+                    if c.payload.get("link_id") in proposed]
+        districts = sorted({c.payload["district"] for c in closures if c.payload.get("district")})
+        payload = alert.payload | {
+            "districts": districts or list(alert.payload.get("districts", [])),
+            "closed_links": [c.payload["link_id"] for c in closures],
+        }
+        return dataclasses.replace(alert, payload=payload)
+
+    def cap_xml(self, run_id: str) -> str:
+        alert = self._approved_alert(run_id)
+        if alert is None:
             raise LookupError("no approved public alert for this run")
-        return build_cap_alert(alerts[0], self.network, self.now)
+        return build_cap_alert(alert, self.network, self.now)
 
     def waze(self, run_id: str, fmt: str = "json") -> str:
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
@@ -158,9 +189,9 @@ class ResiRouteService:
 
     def sms(self, run_id: str) -> dict:
         out: dict[str, object] = {}
-        alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
-        if alerts:
-            out["public"] = public_alert_sms(alerts[0])
+        alert = self._approved_alert(run_id)
+        if alert is not None:
+            out["public"] = public_alert_sms(alert)
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
         if closures:
             out["closures"] = closure_sms(closures)
@@ -182,13 +213,14 @@ class ResiRouteService:
 
         alert = demo_alert(self.now.replace(hour=7, minute=0))
         taps, districts = synthetic_taps(alert, n_cards=240)
-        wallets = compute_wallets(taps, [alert])
+        wallets = compute_wallets(taps, [alert], tap_provenance=Provenance.SYNTHETIC)
         sample = sorted(wallets.values(), key=lambda w: -w.resilience_points)[:5]
         return {
             "provenance": "synthetic card taps",
             "alert": {"id": alert.alert_id, "start": alert.start.isoformat(),
                       "end": alert.end.isoformat()},
             "taps": len(taps),
-            "aggregate": aggregate_report(wallets, districts),
+            "aggregate": aggregate_report(wallets, districts,
+                                          tap_provenance=Provenance.SYNTHETIC),
             "sample_statements": [w.to_dict() for w in sample],
         }

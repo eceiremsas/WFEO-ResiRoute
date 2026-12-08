@@ -35,9 +35,15 @@ jobs:
         run: |
           mkdir -p _site
           cp src/resiroute/web/index.html src/resiroute/web/app.css src/resiroute/web/app.js \
-             src/resiroute/web/static-api.js src/resiroute/web/favicon.svg _site/
+             src/resiroute/web/i18n.js src/resiroute/web/static-api.js \
+             src/resiroute/web/favicon.svg _site/
           mkdir -p _site/demo
           cp site-demo/snapshot.js site-demo/karar-kitabi.pdf _site/demo/
+          # Measured Istanbul case: committed only on the release branch. Without the file the
+          # dashboard hides the tab, so the build must not fail when it is absent.
+          if [ -f src/resiroute/web/demo/istanbul.js ]; then
+            cp src/resiroute/web/demo/istanbul.js _site/demo/
+          fi
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

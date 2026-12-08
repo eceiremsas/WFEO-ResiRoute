@@ -3,8 +3,10 @@
     resiroute demo                 run the 14 Oct 2026 replay and print the decision summary
     resiroute serve                start the API and dashboard (http://127.0.0.1:8000)
     resiroute validate             run validation tests A-E and write a Markdown/JSON report
+                                   (--dataset NAME: measured validation on observed event data)
     resiroute decision-book        pre-compute the printed decision book (PDF)
-    resiroute export               write CAP / Waze / GeoJSON / SMS after explicit approval
+    resiroute export               write CAP / Waze / GeoJSON / SMS for explicitly approved
+                                   recommendations (--approve-as NAME --approve R0001 ...)
 """
 
 from __future__ import annotations
@@ -65,6 +67,20 @@ def cmd_serve(args) -> int:
 
 
 def cmd_validate(args) -> int:
+    if args.dataset:
+        from resiroute.validation.measured import main as measured_main
+
+        argv = ["--dataset", args.dataset, "--out", args.out]
+        if args.data_dir:
+            argv += ["--data-dir", args.data_dir]
+        if args.network:
+            argv += ["--network", args.network]
+        if args.draft:
+            argv.append("--draft")
+        return measured_main(argv)
+    if args.data_dir or args.network or args.draft:
+        print("error: --data-dir, --network and --draft require --dataset NAME", file=sys.stderr)
+        return 2
     from resiroute.network.demo import build_demo_network
     from resiroute.validation import run_validation
 
@@ -101,7 +117,7 @@ def cmd_decision_book(args) -> int:
 def cmd_export(args) -> int:
     from resiroute.dissemination.geojson import facilities_layer, links_layer
 
-    if not args.approve_as:
+    if not args.approve_as or not args.approve_as.strip():
         print("Refusing to export: dissemination requires a named approving operator "
               "(--approve-as NAME).", file=sys.stderr)
         return 2
@@ -109,15 +125,35 @@ def cmd_export(args) -> int:
     sel = svc.live_selection()
     run = svc.run(args.scenario or sel["selected"], ("flood", "field_reports"))
     rid = run.scenario_meta["run_id"]
-    for rec in svc.recommendations(rid):
-        svc.register.approve(rec.rec_id, args.approve_as, "approved via CLI export")
+    recs = svc.recommendations(rid)
+    known = {r.rec_id for r in recs}
+    requested = list(dict.fromkeys(args.approve or []))
+    unknown = [r for r in requested if r not in known]
+    if unknown:
+        print(f"Refusing to export: unknown recommendation id(s) {', '.join(unknown)} for run "
+              f"{rid}. Run without --approve to list the proposals.", file=sys.stderr)
+        return 2
+    # No bulk approval: only the listed recommendations are approved, one audit entry each.
+    for rec_id in requested:
+        svc.register.approve(rec_id, args.approve_as, "approved via CLI export")
+
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "alert.cap.xml").write_text(svc.cap_xml(rid), encoding="utf-8")
-    (out / "waze-cifs.json").write_text(svc.waze(rid, "json"), encoding="utf-8")
-    (out / "waze-cifs.xml").write_text(svc.waze(rid, "xml"), encoding="utf-8")
+    written = []
+    for name, build in (("alert.cap.xml", lambda: svc.cap_xml(rid)),
+                        ("waze-cifs.json", lambda: svc.waze(rid, "json")),
+                        ("waze-cifs.xml", lambda: svc.waze(rid, "xml"))):
+        try:
+            text = build()
+        except LookupError:
+            continue  # nothing approved for this channel: the file is not written
+        (out / name).write_text(text, encoding="utf-8")
+        written.append(name)
     (out / "sms.json").write_text(json.dumps(svc.sms(rid), ensure_ascii=False, indent=2),
                                   encoding="utf-8")
+    (out / "recommendations.json").write_text(
+        json.dumps([r.to_dict() for r in svc.recommendations(rid)], ensure_ascii=False,
+                   indent=2), encoding="utf-8")
     for v in ("car", "ambulance_2x4", "fire_high_water"):
         (out / f"links-{v}.geojson").write_text(
             json.dumps(links_layer(svc.network, run.passability, v), ensure_ascii=False),
@@ -128,7 +164,17 @@ def cmd_export(args) -> int:
         encoding="utf-8")
     (out / "audit.json").write_text(json.dumps(svc.register.audit.to_list(), ensure_ascii=False,
                                                indent=2), encoding="utf-8")
-    print(f"Exported {rid} outputs approved by '{args.approve_as}' to {out}")
+    if not requested:
+        print("Nothing approved: pass --approve REC_ID ... to approve recommendations. "
+              "CAP and Waze files were not written; sms.json holds no public or closure text.",
+              file=sys.stderr)
+        print(f"Proposed recommendations for {rid}:")
+        for r in recs:
+            print(f"  {r.rec_id}  {r.kind.value:<18} {r.title_en}")
+    else:
+        print(f"Approved by '{args.approve_as.strip()}': {', '.join(requested)}")
+    channels = ", ".join(written) or "no CAP/Waze output"
+    print(f"Exported {rid} to {out} ({channels}; audit.json, sms.json, layers)")
     return 0
 
 
@@ -156,8 +202,15 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--port", type=int, default=8000)
     s.set_defaults(func=cmd_serve)
 
-    v = sub.add_parser("validate", help="run validation tests A-E")
+    v = sub.add_parser("validate", help="run validation tests A-E (synthetic or --dataset)")
     v.add_argument("--out", default=str(DEFAULT_OUT))
+    v.add_argument("--dataset", help="measured validation on this data set, e.g. "
+                                     "istanbul-oct2026 (default: synthetic suite)")
+    v.add_argument("--data-dir", help="directory with the event files and preregistration "
+                                      "(default: the package data of the data set)")
+    v.add_argument("--network", help="network JSON (optionally .gz); default: the data set's")
+    v.add_argument("--draft", action="store_true",
+                   help="allow an unfrozen preregistration; the report is labelled DRAFT")
     v.set_defaults(func=cmd_validate)
 
     b = sub.add_parser("decision-book", help="pre-compute the printed decision book")
@@ -168,6 +221,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     e = sub.add_parser("export", help="export approved CAP/Waze/GeoJSON/SMS outputs")
     e.add_argument("--approve-as", help="name of the approving human operator (required)")
+    e.add_argument("--approve", nargs="+", metavar="REC_ID", default=[],
+                   help="recommendation ids to approve (e.g. R0001 R0004); nothing is approved "
+                        "without this option")
     e.add_argument("--scenario")
     e.add_argument("--out", default=str(DEFAULT_OUT / "export"))
     e.set_defaults(func=cmd_export)

@@ -2,29 +2,26 @@
 "use strict";
 
 const STATUS_COLOR = { closed: "#c8102e", likely_closed: "#e0a100", no_known_obstruction: "#7d9a86" };
-const STATUS_TR = { closed: "Kapalı", likely_closed: "Muhtemelen kapalı", no_known_obstruction: "Bilinen engel yok" };
-const KIND_TR = {
-  team_move: "Ekip", civil_closure: "Kapatma", emergency_corridor: "Koridor",
-  reopen_candidate: "Yeniden açma", public_alert: "Uyarı",
-};
-const SERVICE_TR = { ambulance: "Ambulans (8 dk)", fire: "İtfaiye (10 dk)" };
-const FACILITY_TR = {
-  dialysis: "Diyaliz", care_home: "Bakım evi", maternity: "Doğumevi", school: "Okul",
-  hospital: "Hastane", assembly_area: "Toplanma alanı", population: "Nüfus hücresi",
-};
-const HYDRO_TR = { underpass: "alt geçit", sag: "çukur nokta", street: "sokak", torrent: "dere yatağı yolu" };
 const MAP_VEHICLES = ["car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fire_high_water", "bus", "pedestrian"];
 const LADDER_VEHICLES = ["ambulance_2x4", "car", "large_car", "large_suv", "ambulance_4x4", "fire_high_water"];
+const DEMO_LAYERS = ["links", "links-selected", "facilities", "teams"];
+const IST_LAYERS = ["ist-links", "ist-gauges", "ist-points"];
 
 const state = {
   backend: "api", meta: null, runId: null, brief: null, vehicle: "ambulance_2x4",
   linksByVehicle: {}, selectedLink: null, kindFilter: "all", map: null, mapReady: null,
+  live: null, view: "demo", capTicks: new Set(), capOperator: "", istanbul: null,
 };
 
+const I = window.ResiI18n;
+const t = (key, vars) => I.t(key, vars);
 const $ = (id) => document.getElementById(id);
-const pct = (x) => (x == null ? "—" : `%${(x * 100).toFixed(1).replace(".", ",")}`);
-const num = (x, d = 2) => (x == null ? "—" : Number(x).toFixed(d).replace(".", ","));
+const pct = (x) => I.pct(x);
+const num = (x, d = 2) => I.num(x, d);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const opt = (prefix, key, fallback) => (I.has(`${prefix}.${key}`) ? t(`${prefix}.${key}`) : (fallback ?? key ?? "—"));
+const vehicleLabel = (v) => (I.lang === "tr" ? v.label_tr : v.label_en || v.label_tr);
+const vehicleByKey = (key) => (state.meta ? state.meta.vehicles.find((x) => x.key === key) : null);
 
 async function api(path, options = {}) {
   if (state.backend === "static") return window.ResiStatic.request(path, options);
@@ -41,7 +38,7 @@ async function api(path, options = {}) {
 function toast(msg, isError = false) {
   const el = document.createElement("div");
   el.className = `toast${isError ? " err" : ""}`;
-  el.setAttribute("role", "status");
+  el.setAttribute("role", isError ? "alert" : "status");
   el.textContent = msg;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 3500);
@@ -57,7 +54,7 @@ function initMap() {
         osm: {
           type: "raster", tileSize: 256,
           tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
-          attribution: "Altlık © Esri · Yol ağı: sentetik demo (OSM yapısı)", maxzoom: 16,
+          attribution: t("map.attribution"), maxzoom: 16,
         },
       },
       layers: [
@@ -103,14 +100,16 @@ function initMap() {
     m.on("click", "links", (e) => selectLink(e.features[0].properties.link_id));
     m.on("click", "facilities", (e) => {
       const p = e.features[0].properties;
+      const unreachable = p.travel_time_min === "null" || p.travel_time_min == null;
       new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
-        `<strong>${esc(p.name)}</strong><br>${esc(FACILITY_TR[p.kind] || p.kind)} · ağırlık ${num(p.weight, 1)}<br>` +
-        `Ambulans süresi: ${p.travel_time_min === "null" || p.travel_time_min == null ? "ulaşılamaz" : num(p.travel_time_min, 1) + " dk"}`).addTo(m);
+        `<strong>${esc(p.name)}</strong><br>${esc(opt("facility", p.kind))} · ${esc(t("popup.weight", { w: num(p.weight, 1) }))}<br>` +
+        esc(t("popup.ambulance_time", { time: unreachable ? t("common.unreachable") : t("unit.min_value", { v: num(p.travel_time_min, 1) }) }))).addTo(m);
     });
     m.on("click", "teams", (e) => {
       const p = e.features[0].properties;
+      const v = vehicleByKey(p.vehicle_class);
       new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
-        `<strong>${esc(p.team_id)}</strong><br>${esc(p.vehicle_class)}${p.moved === true || p.moved === "true" ? "<br>Kaydırma önerisi konumu" : ""}`).addTo(m);
+        `<strong>${esc(p.team_id)}</strong><br>${esc(v ? vehicleLabel(v) : p.vehicle_class)}${p.moved === true || p.moved === "true" ? `<br>${esc(t("popup.moved"))}` : ""}`).addTo(m);
     });
     for (const id of ["links", "facilities", "teams"]) {
       m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; });
@@ -130,29 +129,38 @@ function renderVehicles() {
   const box = $("vehicles");
   box.innerHTML = "";
   for (const key of MAP_VEHICLES) {
-    const v = state.meta.vehicles.find((x) => x.key === key);
+    const v = vehicleByKey(key);
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", String(key === state.vehicle));
-    b.innerHTML = `<span>${esc(v.label_tr)}</span><span>${num(v.still_depth_m)} m</span>`;
+    b.innerHTML = `<span>${esc(vehicleLabel(v))}</span><span>${num(v.still_depth_m)} m</span>`;
     b.addEventListener("click", () => { state.vehicle = key; renderVehicles(); loadLinks(); });
     box.appendChild(b);
   }
 }
 
+const scenarioDesc = (s) => t("scenario.label", {
+  t: s.return_period_years, d: s.duration_min, mm: num(s.design_depth_mm, 0),
+  pattern: opt("pattern", s.pattern, s.pattern_description),
+  drainage: opt("drainage.long", s.drainage), soil: opt("soil.long", s.soil),
+});
+
 function renderScenarioSelect(selectedId) {
   const sel = $("scenario");
   sel.innerHTML = "";
   const groups = {};
-  for (const s of state.scenarios) (groups[s.pattern_description] ||= []).push(s);
-  for (const [label, items] of Object.entries(groups)) {
+  for (const s of state.scenarios) (groups[s.pattern] ||= []).push(s);
+  for (const [pattern, items] of Object.entries(groups)) {
     const og = document.createElement("optgroup");
-    og.label = label;
+    og.label = opt("pattern", pattern, items[0].pattern_description);
     for (const s of items) {
       const o = document.createElement("option");
       o.value = s.id;
-      o.textContent = `${s.return_period_years} yıl · ${s.duration_min} dk · ${s.drainage === "working" ? "pompa var" : "pompa arızalı"} · ${s.soil === "wet" ? "ıslak" : "kuru"} (${s.design_depth_mm} mm)`;
+      o.textContent = t("scenario.option", {
+        t: s.return_period_years, d: s.duration_min, mm: num(s.design_depth_mm, 0),
+        drainage: opt("drainage", s.drainage), soil: opt("soil", s.soil),
+      });
       og.appendChild(o);
     }
     sel.appendChild(og);
@@ -162,14 +170,29 @@ function renderScenarioSelect(selectedId) {
 }
 function describeScenario() {
   const s = state.scenarios.find((x) => x.id === $("scenario").value);
-  $("scenario-desc").textContent = s ? s.description_tr : "";
+  $("scenario-desc").textContent = s ? scenarioDesc(s) : "";
+}
+
+function renderMode() {
+  const live = state.live;
+  if (!live) return;
+  $("mode").innerHTML = `<dt>${esc(t("mode.mode"))}</dt><dd>${live.mode === "apply" ? esc(t("mode.apply")) : esc(live.mode)}</dd>` +
+    `<dt>${esc(t("mode.matched"))}</dt><dd>${esc(live.matched)}</dd><dt>${esc(t("mode.selected"))}</dt><dd>${esc(live.selected)}</dd>` +
+    `<dt>${esc(t("mode.reason"))}</dt><dd>${esc(live.stepped_up ? t("mode.stepped_up") : t("mode.nearest"))}</dd>`;
+}
+
+function renderStatus() {
+  const b = state.brief;
+  if (!b) return;
+  $("status-strip").textContent = `${scenarioDesc(b.scenario)} · ${t("unit.s_value", { v: num(b.runtime_s, 2) })}`;
+  $("provenance").textContent = t("provenance.chip", { p: opt("provenance", b.provenance) });
 }
 
 /* ---------------------------------------------------------------- runs */
 async function runScenario() {
   const btn = $("run-btn");
   btn.disabled = true;
-  btn.textContent = "Hesaplanıyor…";
+  btn.textContent = t("controls.running");
   try {
     const hazards = [...document.querySelectorAll(".hazards input:checked")].map((i) => i.value);
     const res = await api("/api/runs", { method: "POST", body: JSON.stringify({ scenario_id: $("scenario").value, hazards }) });
@@ -177,15 +200,15 @@ async function runScenario() {
     state.runId = res.run_id;
     state.brief = res.brief;
     state.linksByVehicle = {};
-    $("status-strip").textContent = `${res.brief.label_tr} · ${num(res.brief.runtime_s, 2)} sn`;
-    $("provenance").textContent = `Veri: ${res.brief.provenance === "synthetic" ? "sentetik demo" : res.brief.provenance}`;
+    state.capTicks = new Set();
+    renderStatus();
     renderDecision();
     await Promise.all([loadLinks(), loadFacilities(), loadTeams(), loadQueue(), loadOutputs()]);
   } catch (err) {
-    toast(`Senaryo hesaplanamadı: ${err.message}`, true);
+    toast(t("error.run_failed", { msg: err.message }), true);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Senaryoyu hesapla";
+    btn.textContent = t("controls.run");
   }
 }
 
@@ -216,36 +239,41 @@ async function selectLink(linkId) {
   }
   const ref = byVehicle.car;
   $("ladder-title").textContent = `${ref.name} (${linkId})`;
-  $("ladder-sub").textContent = `${ref.district} · ${HYDRO_TR[ref.hydro_kind] || ref.hydro_kind || "—"} · medyan ${num(ref.depth_p50_m)} m, P90 ${num(ref.depth_p90_m)} m`;
+  $("ladder-sub").textContent = t("ladder.sub", {
+    district: ref.district, kind: ref.hydro_kind ? opt("hydro", ref.hydro_kind) : "—",
+    p50: num(ref.depth_p50_m), p90: num(ref.depth_p90_m),
+  });
 
   const maxDepth = 0.9;
   const y = (d) => `${Math.min(d / maxDepth, 1) * 100}%`;
-  const ticks = [0, 0.2, 0.4, 0.6, 0.8].map((t) => `<span class="tick" style="bottom:${y(t)}">${num(t, 1)} m</span>`).join("");
+  const ticks = [0, 0.2, 0.4, 0.6, 0.8].map((x) => `<span class="tick" style="bottom:${y(x)}">${num(x, 1)} m</span>`).join("");
   const limits = LADDER_VEHICLES.map((key) => {
-    const v = state.meta.vehicles.find((x) => x.key === key);
+    const v = vehicleByKey(key);
     const st = byVehicle[key].status;
     const over = st !== "no_known_obstruction";
-    return `<div class="limit ${over ? "over" : "ok"}" style="bottom:${y(v.still_depth_m)}"><span>${esc(v.label_tr)}</span><em>${esc(STATUS_TR[st])}</em></div>`;
+    return `<div class="limit ${over ? "over" : "ok"}" style="bottom:${y(v.still_depth_m)}"><span>${esc(vehicleLabel(v))}</span><em>${esc(opt("status", st))}</em></div>`;
   }).join("");
   const flowing = ref.velocity_p50_ms > 0;
+  const drivers = [...new Set(Object.values(byVehicle).flatMap((s) => s.drivers || []))];
   $("ladder-body").innerHTML =
-    `<div class="gauge" role="img" aria-label="Medyan su derinliği ${num(ref.depth_p50_m)} metre">${ticks}` +
+    `<div class="gauge" role="img" aria-label="${esc(t("ladder.aria", { d: num(ref.depth_p50_m) }))}">${ticks}` +
     `<div class="water" style="height:${y(ref.depth_p50_m)}"></div>` +
     `<div class="p90" style="bottom:${y(ref.depth_p90_m)}"><span>P90</span></div>${limits}</div>` +
-    `<p class="meta">${flowing ? `Akıntılı su: medyan hız ${num(ref.velocity_p50_ms)} m/s (d×v ölçütü uygulanır). ` : ""}` +
-    `Etkenler: ${esc([...new Set(Object.values(byVehicle).flatMap((s) => s.drivers || []))].join(", ") || "yok")}` +
-    `${ref.data_current === false ? " · veri bayat/eksik" : ""}</p>`;
+    `<p class="meta">${flowing ? esc(t("ladder.flowing", { v: num(ref.velocity_p50_ms) })) + " " : ""}` +
+    `${esc(t("ladder.drivers", { list: drivers.map((d) => opt("driver", d)).join(", ") || t("common.none") }))}` +
+    `${ref.data_current === false ? ` · ${esc(t("ladder.stale"))}` : ""}</p>`;
 }
 
 /* ---------------------------------------------------- decision panel */
 function renderDecision() {
   const b = state.brief;
+  if (!b) return;
   const diff = b.differential.open_for_large_suv_closed_for_ambulance_2x4.length;
-  $("finding").innerHTML = `<strong>${diff} bağlantı</strong>büyük SUV için açık, 2x4 panelvan ambulans için kapalı ya da muhtemelen kapalı.`;
+  $("finding").innerHTML = `<strong>${esc(t("finding.count", { n: diff }))}</strong>${esc(t("finding.text"))}`;
 
-  let rows = `<tr><th>Hizmet</th><th>Olay öncesi</th><th>Senaryoda</th><th>Kaydırma sonrası</th></tr>`;
+  let rows = `<tr><th>${esc(t("kpi.service"))}</th><th>${esc(t("kpi.before"))}</th><th>${esc(t("kpi.scenario"))}</th><th>${esc(t("kpi.after"))}</th></tr>`;
   for (const [svc, c] of Object.entries(b.coverage)) {
-    rows += `<tr><td>${SERVICE_TR[svc] || svc}<br><small>Gini ${num(b.equity[svc].gini)}</small></td>` +
+    rows += `<tr><td>${esc(opt("service", svc))}<br><small>Gini ${num(b.equity[svc].gini)}</small></td>` +
       `<td class="n">${pct(c.baseline.coverage)}</td><td class="n drop">${pct(c.impacted.coverage)}</td>` +
       `<td class="n gain">${pct(c.after_relocation)}</td></tr>`;
   }
@@ -253,38 +281,54 @@ function renderDecision() {
 
   const moves = Object.values(b.relocation).flatMap((p) => p.moves);
   $("moves").innerHTML = moves.length
-    ? moves.map((m) => `<li><strong>${esc(m.team_id)}</strong> ${esc(m.from_district)} → ${esc(m.to_district)} <span>${num(m.travel_time_min, 1)} dk · +${pct(m.coverage_gain)}</span></li>`).join("")
-    : `<li class="empty">Kaydırma gerekmiyor.</li>`;
+    ? moves.map((m) => `<li><strong>${esc(m.team_id)}</strong> ${esc(m.from_district)} → ${esc(m.to_district)} <span>${esc(t("unit.min_value", { v: num(m.travel_time_min, 1) }))} · +${pct(m.coverage_gain)}</span></li>`).join("")
+    : `<li class="empty">${esc(t("decision.no_moves"))}</li>`;
 
   const cut = Object.entries(b.cut_off_facilities).flatMap(([svc, items]) => items.map((c) => ({ ...c, svc })));
   $("cutoff").innerHTML = cut.length
-    ? cut.map((c) => `<li>${esc(c.name)} — ${esc(c.district)}: ${c.baseline_min} dk → ${c.unreachable ? "ulaşılamaz" : c.scenario_min + " dk"} (${esc(c.svc)})</li>`).join("")
-    : `<li class="empty">Erişimi kopan kritik tesis yok.</li>`;
+    ? cut.map((c) => `<li>${esc(c.name)} — ${esc(c.district)}: ${esc(t("unit.min_value", { v: c.baseline_min }))} → ${esc(c.unreachable ? t("common.unreachable") : t("unit.min_value", { v: c.scenario_min }))} (${esc(opt("service.short", c.svc))})</li>`).join("")
+    : `<li class="empty">${esc(t("decision.no_cutoff"))}</li>`;
+}
+
+function recTitle(r) { return I.lang === "tr" ? r.title_tr : r.title_en || r.title_tr; }
+function recRationale(r) {
+  const p = r.payload || {};
+  if (r.kind === "team_move" && p.coverage_gain != null) {
+    return t("rationale.team_move", { service: opt("service.short", p.service), gain: pct(p.coverage_gain) });
+  }
+  if (r.kind === "civil_closure" && p.reason === "safety") {
+    return t("rationale.closure_safety", { status: opt("status", p.status), p: num(p.p_block, 2) });
+  }
+  if (r.kind === "civil_closure" && p.reason === "corridor_priority" && p.coverage_gain != null) {
+    return t("rationale.closure_priority", { gain: pct(p.coverage_gain) });
+  }
+  if (I.has(`rationale.${r.kind}`)) return t(`rationale.${r.kind}`);
+  return r.rationale;
 }
 
 async function loadQueue() {
   const recs = await api(`/api/recommendations?run_id=${encodeURIComponent(state.runId)}`);
   const list = recs.filter((r) => state.kindFilter === "all" || r.kind === state.kindFilter);
   $("queue").innerHTML = list.length ? list.map((r) => `
-    <li data-status="${r.status}">
-      <div class="title">${esc(r.title_tr)}</div>
-      <div class="why">${esc(KIND_TR[r.kind] || r.kind)} · ${esc(r.rationale)}</div>
+    <li data-status="${esc(r.status)}">
+      <div class="title">${esc(recTitle(r))}</div>
+      <div class="why">${esc(opt("kind", r.kind))} · ${esc(recRationale(r))}</div>
       ${r.status === "proposed"
-        ? `<div class="actions"><button class="approve" data-id="${r.id}" data-act="approve">Onayla</button><button data-id="${r.id}" data-act="reject">Reddet</button></div>`
-        : `<div class="decided">${r.status === "approved" ? "Onaylandı" : "Reddedildi"}: ${esc(r.decided_by)}</div>`}
-    </li>`).join("") : `<li class="empty">Bu türde öneri yok.</li>`;
+        ? `<div class="actions"><button type="button" class="approve" data-id="${esc(r.id)}" data-act="approve" aria-label="${esc(t("queue.approve_aria", { id: r.id }))}">${esc(t("queue.approve"))}</button><button type="button" data-id="${esc(r.id)}" data-act="reject" aria-label="${esc(t("queue.reject_aria", { id: r.id }))}">${esc(t("queue.reject"))}</button></div>`
+        : `<div class="decided">${esc(t(r.status === "approved" ? "queue.approved_by" : "queue.rejected_by", { name: r.decided_by }))}</div>`}
+    </li>`).join("") : `<li class="empty">${esc(t("queue.empty"))}</li>`;
 }
 
 async function decide(id, act) {
   const operator = $("operator").value.trim();
   if (operator.length < 2) {
-    toast("Onay için operatör adını girin.", true);
+    toast(t("queue.need_operator"), true);
     $("operator").focus();
     return;
   }
   try {
     await api(`/api/recommendations/${id}/${act}`, { method: "POST", body: JSON.stringify({ operator, note: "panel" }) });
-    toast(act === "approve" ? `${id} onaylandı ve denetim kaydına yazıldı.` : `${id} reddedildi.`);
+    toast(t(act === "approve" ? "queue.approved_toast" : "queue.rejected_toast", { id }));
     await Promise.all([loadQueue(), loadOutputs()]);
   } catch (err) {
     toast(err.message, true);
@@ -292,77 +336,378 @@ async function decide(id, act) {
 }
 
 /* ------------------------------------------------------- outputs tab */
+const capTemplateMode = () => state.backend === "static" && !!window.ResiStatic.capTemplate(state.runId);
+
 async function loadOutputs() {
+  if (!state.runId) return;
   const base = `/api/runs/${encodeURIComponent(state.runId)}/outputs`;
   const recs = await api(`/api/recommendations?run_id=${encodeURIComponent(state.runId)}`);
   const approved = (kind) => recs.some((r) => r.kind === kind && r.status === "approved");
   const href = (kind, path) => (state.backend === "static" ? window.ResiStatic.outputUrl(state.runId, kind, state.vehicle) : path);
+  const templated = capTemplateMode();
   const items = [
-    ["Vatandaş uyarısı", "OASIS CAP 1.2 · TR, EN, AR, FA", () => href("cap", `${base}/cap.xml`), approved("public_alert")],
-    ["Sürücüler (Waze / Google Maps)", "Waze CIFS JSON", () => href("waze_json", `${base}/waze.json`), approved("civil_closure")],
-    ["Sürücüler (Waze, XML)", "Waze CIFS XML", () => href("waze_xml", `${base}/waze.xml`), approved("civil_closure")],
-    ["Kurum karar kitabı", state.backend === "static" ? "PDF · 5 senaryo, önceden basılmış" : "PDF · basılı kullanım", () => href("book", `${base}/decision-book.pdf`), true],
-    ["Acil ekipler için katman", `GeoJSON · ${state.vehicle}`, () => href("links", `/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${state.vehicle}`), true],
+    ["outputs.cap", "outputs.cap_fmt", () => href("cap", `${base}/cap.xml`), approved("public_alert"), templated],
+    ["outputs.waze", "outputs.waze_fmt", () => href("waze_json", `${base}/waze.json`), approved("civil_closure")],
+    ["outputs.waze_xml", "outputs.waze_xml_fmt", () => href("waze_xml", `${base}/waze.xml`), approved("civil_closure")],
+    ["outputs.book", state.backend === "static" ? "outputs.book_fmt_static" : "outputs.book_fmt", () => href("book", `${base}/decision-book.pdf`), true],
+    ["outputs.layer", "outputs.layer_fmt", () => href("links", `/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${state.vehicle}`), true],
   ];
-  $("outputs").innerHTML = items.map(([title, fmt, link, ok]) => ok
-    ? `<li><a href="${esc(link())}" target="_blank" rel="noopener"><span>${title}<br><small>${fmt}</small></span><small>İndir</small></a></li>`
-    : `<li><div class="off"><span>${title}<br><small>${fmt}</small></span><small>Onay bekliyor</small></div></li>`).join("");
+  $("outputs").innerHTML = items.map(([title, fmt, link, ok, inPage]) => {
+    const label = `<span>${esc(t(title))}<br><small>${esc(t(fmt, { vehicle: state.vehicle }))}</small></span>`;
+    if (!ok) return `<li><div class="off">${label}<small>${esc(t("outputs.awaiting"))}</small></div></li>`;
+    if (inPage) return `<li><a href="#cap-compose" data-inpage="cap">${label}<small>${esc(t("outputs.compose"))}</small></a></li>`;
+    return `<li><a href="${esc(link())}" target="_blank" rel="noopener">${label}<small>${esc(t("outputs.download"))}</small></a></li>`;
+  }).join("");
+  renderCapCompose(recs, templated);
 
   const sms = await api(`${base}/sms`);
   const parts = [];
-  if (sms.public) parts.push(`<p><small>Vatandaş</small>${esc(sms.public)}</p>`);
-  if (sms.closures) parts.push(`<p><small>Kapatma ekipleri</small>${esc(sms.closures)}</p>`);
-  for (const t of sms.teams || []) parts.push(`<p><small>Ekip</small>${esc(t)}</p>`);
-  $("sms").innerHTML = parts.join("") || `<p class="empty">Onaylanmış karar olmadan SMS üretilmez.</p>`;
+  if (sms.public) parts.push(`<p><small>${esc(t("sms.public"))}</small>${esc(sms.public)}</p>`);
+  if (sms.closures) parts.push(`<p><small>${esc(t("sms.closures"))}</small>${esc(sms.closures)}</p>`);
+  for (const x of sms.teams || []) parts.push(`<p><small>${esc(t("sms.team"))}</small>${esc(x)}</p>`);
+  $("sms").innerHTML = parts.join("") || `<p class="empty">${esc(t("sms.none"))}</p>`;
+  await loadAudit();
+}
 
+async function loadAudit() {
   const audit = await api("/api/audit");
   $("audit-state").textContent = audit.intact
-    ? `Hash zinciri doğrulandı · ${audit.entries.length} kayıt`
-    : "Hash zinciri BOZUK — kayıtlar değiştirilmiş olabilir.";
+    ? t("audit.intact", { n: audit.entries.length })
+    : t("audit.broken");
   $("audit").innerHTML = audit.entries.slice(-12).reverse().map((e) =>
-    `<li>${esc(e.timestamp.slice(11, 19))} · ${esc(e.actor)} · ${esc(e.action)} ${esc(e.subject)} <code>${e.entry_hash.slice(0, 10)}</code></li>`).join("");
+    `<li>${esc(e.timestamp.slice(11, 19))} · ${esc(e.actor)} · ${esc(e.action)} ${esc(e.subject)} <code>${esc(e.entry_hash.slice(0, 10))}</code></li>`).join("");
+}
+
+/* CAP from approved items only (snapshot with outputs.cap_template). The operator ticks the
+ * approved closures to announce and names the person issuing the alert; only then is the CAP
+ * XML filled in, shown and offered for download. */
+function renderCapCompose(recs, templated) {
+  const box = $("cap-compose");
+  box.hidden = !templated;
+  if (!templated) return;
+  const alert = recs.some((r) => r.kind === "public_alert" && r.status === "approved");
+  // Only safety closures named in the public alert can be announced (outputs.cap_closed_links).
+  const safe = window.ResiStatic.capClosedLinks(state.runId);
+  const closures = recs.filter((r) => r.kind === "civil_closure" && r.status === "approved" &&
+    (!safe || safe.includes(r.payload.link_id)));
+  for (const id of [...state.capTicks]) if (!closures.some((r) => r.id === id)) state.capTicks.delete(id);
+  const list = $("cap-items");
+  if (!alert || !closures.length) {
+    list.innerHTML = `<li class="empty">${esc(t(alert ? "cap.no_closures" : "cap.no_alert"))}</li>`;
+  } else {
+    list.innerHTML = closures.map((r) => `<li><label><input type="checkbox" value="${esc(r.id)}"${state.capTicks.has(r.id) ? " checked" : ""}> ` +
+      `${esc(r.id)} · ${esc(recTitle(r))} <small>(${esc(r.payload.district || "—")})</small></label></li>`).join("");
+  }
+  $("cap-operator").value = state.capOperator;
+  updateCapPreview(alert && closures.length > 0);
+}
+
+function updateCapPreview(possible = true) {
+  const pre = $("cap-preview");
+  const dl = $("cap-download");
+  const msg = $("cap-status");
+  const ids = [...state.capTicks];
+  const name = state.capOperator.trim();
+  let xml = null;
+  if (!possible) msg.textContent = t("cap.status_blocked");
+  else if (!ids.length) msg.textContent = t("cap.status_tick");
+  else if (name.length < 2) msg.textContent = t("cap.status_name");
+  else {
+    try {
+      xml = window.ResiStatic.renderCap(state.runId, ids, name);
+      msg.textContent = t("cap.status_ready", { n: ids.length });
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  }
+  pre.hidden = !xml;
+  dl.hidden = !xml;
+  pre.textContent = xml || "";
+  if (xml) dl.href = window.ResiStatic.blobUrl(`${state.runId}|cap-composed`, xml, "application/xml");
+}
+
+function initCapCompose() {
+  $("cap-items").addEventListener("change", (e) => {
+    const box = e.target.closest("input[type=checkbox]");
+    if (!box) return;
+    if (box.checked) state.capTicks.add(box.value); else state.capTicks.delete(box.value);
+    updateCapPreview();
+  });
+  $("cap-operator").addEventListener("input", (e) => { state.capOperator = e.target.value; updateCapPreview(); });
+  $("cap-download").addEventListener("click", () => {
+    window.ResiStatic.logCap(state.runId, [...state.capTicks], state.capOperator.trim());
+    loadAudit();
+  });
+  $("outputs").addEventListener("click", (e) => {
+    if (!e.target.closest("a[data-inpage]")) return;
+    e.preventDefault();
+    $("cap-compose").scrollIntoView({ behavior: "smooth", block: "start" });
+    const first = $("cap-items").querySelector("input") || $("cap-operator");
+    first.focus({ preventScroll: true });
+  });
 }
 
 /* ------------------------------------------- validation / wallet tabs */
-let validationLoaded = false;
+let validationData = null;
 async function loadValidation() {
-  if (validationLoaded) return;
-  $("validation").innerHTML = `<tr><td class="empty">Testler çalışıyor…</td></tr>`;
-  const v = await api("/api/validation");
-  validationLoaded = true;
-  $("validation-label").textContent = `Veri: ${v.labels.data_tr || v.labels.data}`;
+  if (!validationData) {
+    $("validation").innerHTML = `<tr><td class="empty">${esc(t("validation.running"))}</td></tr>`;
+    validationData = await api("/api/validation");
+  }
+  const v = validationData;
+  $("validation-label").textContent = t("common.data_label", { label: I.lang === "tr" ? v.labels.data_tr || v.labels.data : v.labels.data });
   const a = v.A_model, b = v.B_decision, c = v.C_dem_correction, d = v.D_sensitivity, e = v.E_transfer;
   $("validation").innerHTML = `
-    <tr><th>Test</th><th>Ölçüt</th><th>Sonuç</th></tr>
-    <tr><td>A. Model</td><td>İlk 20'de yakalama (recall@20)</td><td class="n">${pct(a.recall_at_20)}</td></tr>
-    <tr><td>B. Karar</td><td>Yalnız 13 Ekim tahminiyle korunan kritik erişim</td><td class="n">+${pct(b.protected_coverage)}</td></tr>
-    <tr><td>C. DEM düzeltmesi</td><td>Düzeltmenin recall katkısı</td><td class="n">+${pct(c.contribution)}</td></tr>
-    <tr><td>D. Duyarlılık</td><td>Ağırlık ±%50, eşik ±%20 altında aynı öneri</td><td class="n">${pct(d.identical_share)}</td></tr>
-    <tr><td>E. Aktarım</td><td>Yangın: kapalı + muhtemelen kapalı, süre</td><td class="n">${e.closed_links.car} + ${e.likely_closed_links} · ${num(e.runtime_s, 2)} sn</td></tr>`;
-  $("missed").innerHTML = a.missed.map((m) => `<li><strong>${esc(m.link_id)}</strong> (${esc(HYDRO_TR[m.kind] || m.kind)}): ${esc(m.reason_tr || m.reason)}</li>`).join("") || `<li class="empty">Kaçırılan nokta yok.</li>`;
+    <tr><th>${esc(t("validation.test"))}</th><th>${esc(t("validation.metric"))}</th><th>${esc(t("validation.result"))}</th></tr>
+    <tr><td>${esc(t("validation.a"))}</td><td>${esc(t("validation.a_metric"))}</td><td class="n">${pct(a.recall_at_20)}</td></tr>
+    <tr><td>${esc(t("validation.b"))}</td><td>${esc(t("validation.b_metric"))}</td><td class="n">+${pct(b.protected_coverage)}</td></tr>
+    <tr><td>${esc(t("validation.c"))}</td><td>${esc(t("validation.c_metric"))}</td><td class="n">+${pct(c.contribution)}</td></tr>
+    <tr><td>${esc(t("validation.d"))}</td><td>${esc(t("validation.d_metric"))}</td><td class="n">${pct(d.identical_share)}</td></tr>
+    <tr><td>${esc(t("validation.e"))}</td><td>${esc(t("validation.e_metric"))}</td><td class="n">${e.closed_links.car} + ${e.likely_closed_links} · ${esc(t("unit.s_value", { v: num(e.runtime_s, 2) }))}</td></tr>`;
+  $("missed").innerHTML = a.missed.map((m) => `<li><strong>${esc(m.link_id)}</strong> (${esc(opt("hydro", m.kind))}): ${esc(I.lang === "tr" ? m.reason_tr || m.reason : m.reason)}</li>`).join("") || `<li class="empty">${esc(t("validation.no_missed"))}</li>`;
 }
 
-let walletLoaded = false;
+let walletData = null;
 async function loadWallet() {
-  if (walletLoaded) return;
-  const w = await api("/api/wallet/demo");
-  walletLoaded = true;
+  if (!walletData) walletData = await api("/api/wallet/demo");
+  const w = walletData;
   const rows = Object.entries(w.aggregate.districts).map(([d, x]) =>
     `<tr><td>${esc(d)}</td><td class="n">${x.cards}</td><td class="n">${num(x.green_points, 0)}</td><td class="n">${num(x.resilience_points, 0)}</td><td class="n">${num(x.transit_balance_try, 0)} ₺</td></tr>`).join("");
-  $("wallet").innerHTML = `<tr><th>İlçe</th><th>Kart</th><th>Yeşil</th><th>Dayanıklılık</th><th>Bakiye</th></tr>${rows}
-    <tr><td colspan="5" class="hint">k-anonimlik ${w.aggregate.k_anonymity}: daha küçük gruplar gösterilmez · ${w.taps} kart okutma</td></tr>`;
+  $("wallet").innerHTML = `<tr><th>${esc(t("wallet.district"))}</th><th>${esc(t("wallet.cards"))}</th><th>${esc(t("wallet.green"))}</th><th>${esc(t("wallet.resilience"))}</th><th>${esc(t("wallet.balance"))}</th></tr>${rows}
+    <tr><td colspan="5" class="hint">${esc(t("wallet.footer", { k: w.aggregate.k_anonymity, taps: w.taps }))}</td></tr>`;
+}
+
+/* ------------------------------------- measured case: Istanbul, Oct 2026 */
+// Optional demo/istanbul.js (window.RESIROUTE_ISTANBUL). Without it the tab stays hidden.
+function loadIstanbulData(src = "demo/istanbul.js") {
+  if (window.RESIROUTE_ISTANBUL) return Promise.resolve(window.RESIROUTE_ISTANBUL);
+  return new Promise((resolve) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.onload = () => resolve(window.RESIROUTE_ISTANBUL || null);
+    el.onerror = () => resolve(null);
+    document.head.appendChild(el);
+  });
+}
+
+const IST_TIER_COLOR = ["#c8102e", "#e0a100", "#4f6b80", "#8a9aa6"];
+
+function istTier(rank, ist) {
+  const k0 = ist.summary.primary_k || 20;
+  const kmax = Math.max(k0, ...(ist.summary.k || []));
+  if (rank == null) return 3;
+  if (rank <= k0) return 0;
+  if (rank <= kmax) return 1;
+  return 2;
+}
+
+function istFeatures(ist) {
+  const links = ist.links.rows.map(([id, rank, p, kind, name, flat]) => {
+    const coords = [];
+    for (let i = 0; i < flat.length; i += 2) coords.push([flat[i], flat[i + 1]]);
+    return { type: "Feature", geometry: { type: "LineString", coordinates: coords },
+      properties: { id, rank, p, kind, name, tier: istTier(rank, ist) } };
+  }).sort((a, b) => b.properties.tier - a.properties.tier);   // top ranks drawn last
+  const points = ist.points.map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+    properties: { id: p.id, status: p.status } }));
+  const gauges = ist.gauges.map((g) => ({ type: "Feature", geometry: { type: "Point", coordinates: [g.lon, g.lat] },
+    properties: { id: g.id, total: g.total_mm } }));
+  return { links, points, gauges };
+}
+
+async function ensureIstanbulLayers() {
+  await state.mapReady;
+  const m = state.map;
+  if (!m || m.getSource("ist-links")) return;
+  const ist = state.istanbul;
+  const f = istFeatures(ist);
+  m.addSource("ist-links", { type: "geojson", data: { type: "FeatureCollection", features: f.links } });
+  m.addLayer({
+    id: "ist-links", type: "line", source: "ist-links", layout: { visibility: "none" },
+    paint: {
+      "line-color": ["match", ["get", "tier"], 0, IST_TIER_COLOR[0], 1, IST_TIER_COLOR[1], 2, IST_TIER_COLOR[2], IST_TIER_COLOR[3]],
+      "line-width": ["match", ["get", "tier"], 0, 5, 1, 3.5, 2, 2, 1.2],
+    },
+  });
+  m.addSource("ist-gauges", { type: "geojson", data: { type: "FeatureCollection", features: f.gauges } });
+  m.addLayer({
+    id: "ist-gauges", type: "circle", source: "ist-gauges", layout: { visibility: "none" },
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["sqrt", ["max", ["get", "total"], 0]], 0, 5, 20, 16],
+      "circle-color": "#1f6fa8", "circle-opacity": 0.35, "circle-stroke-color": "#1f6fa8", "circle-stroke-width": 2,
+    },
+  });
+  m.addSource("ist-points", { type: "geojson", data: { type: "FeatureCollection", features: f.points } });
+  m.addLayer({
+    id: "ist-points", type: "circle", source: "ist-points", layout: { visibility: "none" },
+    paint: {
+      "circle-radius": 7,
+      "circle-color": ["match", ["get", "status"], "hit", "#14324a", "miss", "#ffffff", "#c9d3db"],
+      "circle-stroke-color": ["match", ["get", "status"], "hit", "#ffffff", "miss", "#c8102e", "#3d5568"],
+      "circle-stroke-width": ["match", ["get", "status"], "miss", 3, 2],
+    },
+  });
+  m.on("click", "ist-links", (e) => {
+    const p = e.features[0].properties;
+    istPopup(e.lngLat, `<strong>${esc(p.name || p.id)}</strong> (${esc(p.id)})<br>` +
+      esc(t("ist.popup.link", {
+        rank: p.rank == null || p.rank === "null" ? "—" : p.rank,
+        p: p.p == null || p.p === "null" ? "—" : num(p.p, 2),
+        kind: p.kind && p.kind !== "null" ? opt("hydro", p.kind) : "—",
+      })));
+  });
+  m.on("click", "ist-points", (e) => showIstPoint(e.features[0].properties.id, e.lngLat));
+  m.on("click", "ist-gauges", (e) => showIstGauge(e.features[0].properties.id, e.lngLat));
+  for (const id of IST_LAYERS) {
+    m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; });
+    m.on("mouseleave", id, () => { m.getCanvas().style.cursor = ""; });
+  }
+}
+
+let istPopupRef = null;
+function istPopup(lngLat, html) {
+  if (!state.map) return;
+  if (istPopupRef) istPopupRef.remove();
+  istPopupRef = new maplibregl.Popup().setLngLat(lngLat).setHTML(html).addTo(state.map);
+}
+function pointText(p) {
+  const status = t(`ist.status.${p.status}`);
+  const rank = p.first_rank != null ? ` · ${t("ist.first_rank", { r: p.first_rank })}` : "";
+  const reason = p.status === "miss" ? ` · ${I.lang === "tr" ? p.reason_tr || p.reason : p.reason}` : "";
+  return `${status}${rank}${reason}`;
+}
+function showIstPoint(id, lngLat) {
+  const p = state.istanbul.points.find((x) => x.id === id);
+  if (!p) return;
+  istPopup(lngLat || [p.lon, p.lat], `<strong>${esc(p.id)} · ${esc(p.name)}</strong><br>${esc(opt("hydro", p.kind))} · ${esc(pointText(p))}<br>` +
+    `<small>${esc(p.publisher)} · ${esc(p.reported_at)}</small><br>` +
+    `<a href="${esc(p.source_url)}" target="_blank" rel="noopener">${esc(t("ist.source"))}</a>` +
+    (p.archive_url ? ` · <a href="${esc(p.archive_url)}" target="_blank" rel="noopener">${esc(t("ist.archive"))}</a>` : ""));
+}
+function showIstGauge(id, lngLat) {
+  const g = state.istanbul.gauges.find((x) => x.id === id);
+  if (!g) return;
+  istPopup(lngLat || [g.lon, g.lat], `<strong>${esc(g.name)}</strong> (${esc(g.id)})<br>${esc(g.district)}<br>` +
+    esc(t("ist.gauge.popup", { total: num(g.total_mm, 1), h: state.istanbul.summary.peak_hours, peak: num(g.peak_mm, 1) })));
+}
+
+function setView(view) {
+  if (state.view === view) return;
+  state.view = view;
+  document.body.dataset.view = view;
+  const m = state.map;
+  if (!m || !m.getLayer("links")) return;
+  const ist = view === "istanbul";
+  for (const id of DEMO_LAYERS) m.setLayoutProperty(id, "visibility", ist ? "none" : "visible");
+  for (const id of IST_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", ist ? "visible" : "none");
+  if (istPopupRef && !ist) istPopupRef.remove();
+  const b = ist ? state.istanbul.bounds : state.meta && state.meta.bounds;
+  if (b) m.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
+}
+
+function renderIstanbul() {
+  const ist = state.istanbul;
+  if (!ist) return;
+  const s = ist.summary;
+  const layers = Object.entries(ist.layers).map(([layer, label]) =>
+    `<li><span>${esc(opt("ist.layer", layer))}</span><span class="label label-${esc(String(label).split("/")[0])}">${esc(String(label).split("/").map((x) => opt("provenance.short", x)).join(" / "))}</span></li>`).join("");
+  $("ist-banner").innerHTML = `<p><strong>${esc(t("ist.banner.title"))}</strong> ${esc(I.lang === "tr" ? ist.data_label.tr || ist.data_label.en : ist.data_label.en)}</p><ul class="layer-labels">${layers}</ul>`;
+  $("ist-sha").textContent = ist.preregistration_sha256 || "—";
+  $("ist-summary").textContent = t("ist.summary", {
+    points: s.observed_points, links: ist.links.total_modelled, scenario: s.scenario || "—",
+    shown: ist.links.shown, top: ist.links.top_n,
+  }) + (ist.links.probabilities === "computed" ? "" : ` ${t("ist.no_probabilities")}`);
+
+  const share = (v) => t("ist.recall.top_share", { s: num(Number(v) * 100, 0) });
+  const rows = ist.recall.rows.map((r) => `<tr><th scope="row">${esc(r.cut === "k" ? t("ist.recall.top_k", { k: r.k }) : `${share(r.value)} (k = ${r.k})`)}</th>` +
+    `<td class="n">${pct(r.model)}</td><td class="n">${pct(r.b0)}</td><td class="n">${pct(r.b1)}</td></tr>`).join("");
+  $("ist-recall").innerHTML = `<caption class="sr-only">${esc(t("ist.recall.title"))}</caption>` +
+    `<tr><th scope="col">${esc(t("ist.recall.cut"))}</th><th scope="col">${esc(t("ist.recall.model"))}</th><th scope="col">${esc(t("ist.recall.b0"))}</th><th scope="col">${esc(t("ist.recall.b1"))}</th></tr>${rows}`;
+  const ci = ist.recall.ci95 || [];
+  $("ist-ci").textContent = ci.length === 2
+    ? t("ist.recall.ci", { k: ist.recall.primary_k, lo: pct(ci[0]), hi: pct(ci[1]) }) : "";
+
+  const st = (x) => (x && x.status && x.status !== "ok" ? opt("ist.status_code", x.status, x.status) : null);
+  const B = ist.tests.B || {}, C = ist.tests.C || {}, D = ist.tests.D || {}, E = ist.tests.E || {};
+  const bText = st(B) || t("ist.tests.b_ok", {
+    moves: (B.moves || []).join(", ") || t("common.none"), scenario: B.forecast_scenario || "—",
+    before: pct(B.coverage_without_moves), after: pct(B.coverage_with_moves),
+    delta: `${B.protected_coverage >= 0 ? "+" : ""}${pct(B.protected_coverage)}`,
+  });
+  const cText = st(C) || t("ist.tests.c_ok", { with: pct(C.recall_with_correction), without: pct(C.recall_without_correction) });
+  const dText = st(D) || (D.identical_share != null
+    ? t("ist.tests.d_ok", { share: pct(D.identical_share), j: num(D.mean_jaccard, 2) }) : "—");
+  const eText = st(E) || "—";
+  $("ist-tests").innerHTML = [["validation.b_forecast", bText], ["validation.c", cText], ["validation.d", dText], ["validation.e", eText]]
+    .map(([k, v]) => `<tr><th scope="row">${esc(t(k))}</th><td>${esc(v)}</td></tr>`).join("");
+
+  $("ist-points").innerHTML = ist.points.map((p) => `<li class="pt-${esc(p.status)}"><button type="button" data-point="${esc(p.id)}">` +
+    `<span class="pt-mark" aria-hidden="true"></span><span><strong>${esc(p.id)}</strong> ${esc(p.name)}<br><small>${esc(opt("hydro", p.kind))} · ${esc(pointText(p))}</small></span></button></li>`).join("");
+  $("ist-gauges").innerHTML = `<tr><th scope="col">${esc(t("ist.gauge.name"))}</th><th scope="col">${esc(t("ist.gauge.total"))}</th><th scope="col">${esc(t("ist.gauge.peak", { h: s.peak_hours }))}</th></tr>` +
+    ist.gauges.map((g) => `<tr><td><button type="button" class="linkish" data-gauge="${esc(g.id)}">${esc(g.name)}</button><br><small>${esc(g.district)}</small></td>` +
+      `<td class="n">${num(g.total_mm, 1)}</td><td class="n">${g.peak_mm == null ? "—" : num(g.peak_mm, 1)}</td></tr>`).join("");
+  $("ist-legend").innerHTML = [
+    ["line", IST_TIER_COLOR[0], t("ist.legend.top", { k: s.primary_k })],
+    ["line", IST_TIER_COLOR[1], t("ist.legend.next", { k: Math.max(...(s.k || [s.primary_k])) })],
+    ["line", IST_TIER_COLOR[2], t("ist.legend.rest")],
+    ["line", IST_TIER_COLOR[3], t("ist.legend.unranked")],
+    ["hit", "", t("ist.legend.hit")], ["miss", "", t("ist.legend.miss")], ["excluded", "", t("ist.legend.excluded")],
+    ["gauge", "", t("ist.legend.gauge")],
+  ].map(([shape, color, label]) => `<li><i class="lg lg-${shape}"${color ? ` style="background:${color}"` : ""}></i>${esc(label)}</li>`).join("");
+  $("ist-notes").innerHTML = ist.notes.length ? ist.notes.map((n) => `<li>${esc(n)}</li>`).join("") : `<li class="empty">${esc(t("common.none"))}</li>`;
+}
+
+function initIstanbulPanel() {
+  $("tab-istanbul").addEventListener("click", (e) => {
+    const p = e.target.closest("button[data-point]");
+    const g = e.target.closest("button[data-gauge]");
+    const item = p ? state.istanbul.points.find((x) => x.id === p.dataset.point)
+      : g ? state.istanbul.gauges.find((x) => x.id === g.dataset.gauge) : null;
+    if (!item || !state.map) return;
+    state.map.flyTo({ center: [item.lon, item.lat], zoom: Math.max(state.map.getZoom(), 14) });
+    if (p) showIstPoint(item.id); else showIstGauge(item.id);
+  });
+}
+
+async function showIstanbul() {
+  await ensureIstanbulLayers();
+  renderIstanbul();
+  setView("istanbul");
 }
 
 /* ---------------------------------------------------------------- tabs */
-function initTabs() {
-  for (const btn of document.querySelectorAll(".tabs button")) {
-    btn.addEventListener("click", () => {
-      for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b === btn));
-      for (const t of document.querySelectorAll(".tab")) t.hidden = t.id !== `tab-${btn.dataset.tab}`;
-      if (btn.dataset.tab === "validation") loadValidation().catch((e) => toast(e.message, true));
-      if (btn.dataset.tab === "wallet") loadWallet().catch((e) => toast(e.message, true));
-    });
+function activateTab(btn) {
+  const tabs = [...document.querySelectorAll(".tabs button")];
+  for (const b of tabs) {
+    b.setAttribute("aria-selected", String(b === btn));
+    b.tabIndex = b === btn ? 0 : -1;
   }
+  for (const panel of document.querySelectorAll(".tab")) panel.hidden = panel.id !== `tab-${btn.dataset.tab}`;
+  const tab = btn.dataset.tab;
+  if (tab === "validation") loadValidation().catch((e) => toast(e.message, true));
+  if (tab === "wallet") loadWallet().catch((e) => toast(e.message, true));
+  if (tab === "istanbul") showIstanbul().catch((e) => toast(e.message, true));
+  else setView("demo");
+}
+
+function initTabs() {
+  const list = document.querySelector(".tabs");
+  list.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-tab]");
+    if (btn) activateTab(btn);
+  });
+  // Arrow keys move between tabs (WAI-ARIA tabs pattern).
+  list.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    const tabs = [...list.querySelectorAll("button[data-tab]")].filter((b) => !b.hidden);
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    const next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1
+      : (i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+    tabs[next].focus();
+    activateTab(tabs[next]);
+    e.preventDefault();
+  });
   for (const btn of document.querySelectorAll(".queue-filter button")) {
     btn.addEventListener("click", () => {
       state.kindFilter = btn.dataset.kind;
@@ -376,8 +721,31 @@ function initTabs() {
   });
 }
 
+/* ------------------------------------------------------------ language */
+function initLanguage() {
+  for (const b of document.querySelectorAll(".lang-toggle button")) {
+    b.addEventListener("click", () => I.set(b.dataset.lang));
+  }
+  I.onChange(() => {
+    if (state.meta) { renderVehicles(); renderMode(); }
+    if (state.scenarios) renderScenarioSelect($("scenario").value);
+    renderStatus();
+    renderDecision();
+    const tab = document.querySelector('.tabs button[aria-selected="true"]');
+    const current = tab ? tab.dataset.tab : "decision";
+    const jobs = [];
+    if (state.runId) jobs.push(loadQueue(), loadOutputs());
+    if (state.selectedLink && state.runId) jobs.push(selectLink(state.selectedLink));
+    if (validationData || current === "validation") jobs.push(loadValidation());
+    if (walletData || current === "wallet") jobs.push(loadWallet());
+    if (state.istanbul) renderIstanbul();
+    Promise.all(jobs).catch((e) => toast(e.message, true));
+    if (state.backend === "static") $("static-banner").querySelector("[data-runs]").textContent = window.ResiStatic.runCount();
+  });
+}
+
 /* ----------------------------------------------------------- deep links */
-// #vehicle=car&link=L0803h&tab=outputs opens the dashboard in that state (shareable, scriptable).
+// #vehicle=car&link=L0803h&tab=outputs&lang=en opens the dashboard in that state.
 async function applyDeepLink() {
   const p = new URLSearchParams(location.hash.slice(1));
   const vehicle = p.get("vehicle");
@@ -390,7 +758,7 @@ async function applyDeepLink() {
   if (link && /^L\d{4}[hv]$/.test(link)) await selectLink(link);
   const tab = p.get("tab");
   const btn = tab && document.querySelector(`.tabs button[data-tab="${CSS.escape(tab)}"]`);
-  if (btn) btn.click();
+  if (btn && !btn.hidden) activateTab(btn);
 }
 
 /* ---------------------------------------------------------------- boot */
@@ -407,12 +775,24 @@ async function detectBackend() {
 }
 
 async function boot() {
+  I.apply();
+  initLanguage();
   initTabs();
+  initCapCompose();
+  initIstanbulPanel();
   if (window.maplibregl) initMap();
   else {
-    $("map").innerHTML = `<p style="padding:20px">Harita kütüphanesi yüklenemedi (internet yok). Karar paneli ve çıktılar kullanılabilir.</p>`;
+    const p = document.createElement("p");
+    p.style.padding = "20px";
+    p.textContent = t("map.unavailable");
+    $("map").appendChild(p);
     state.mapReady = Promise.resolve();
   }
+  const istanbul = loadIstanbulData().then((data) => {
+    if (!data) return;
+    state.istanbul = data;
+    $("tab-btn-istanbul").hidden = false;
+  });
   state.backend = await detectBackend();
   if (state.backend === "static") {
     try {
@@ -429,23 +809,23 @@ async function boot() {
     const [meta, scenarios, live] = await Promise.all([api("/api/meta"), api("/api/scenarios"), api("/api/live-selection")]);
     state.meta = meta;
     state.scenarios = scenarios;
+    state.live = live;
     const [minLon, minLat, maxLon, maxLat] = meta.bounds;
     if (state.map) {
-      const fit = () => state.map.fitBounds([[minLon, minLat], [maxLon, maxLat]], { padding: 40, duration: 0 });
+      const fit = () => { if (state.view === "demo") state.map.fitBounds([[minLon, minLat], [maxLon, maxLat]], { padding: 40, duration: 0 }); };
       fit();
       state.mapReady.then(fit);   // again once the style has loaded and the canvas has its size
     }
-    $("mode").innerHTML = `<dt>Mod</dt><dd>${live.mode === "apply" ? "Uygula" : esc(live.mode)}</dd>` +
-      `<dt>Eşleşen</dt><dd>${esc(live.matched)}</dd><dt>Seçilen</dt><dd>${esc(live.selected)}</dd>` +
-      `<dt>Gerekçe</dt><dd>${live.stepped_up ? "Belirsizlik: bir üst senaryo" : "En yakın senaryo"}</dd>`;
+    renderMode();
     renderVehicles();
     renderScenarioSelect(live.selected);
     $("scenario").addEventListener("change", describeScenario);
     $("run-btn").addEventListener("click", runScenario);
     await runScenario();
+    await istanbul;
     await applyDeepLink();
   } catch (err) {
-    $("status-strip").textContent = `Sunucuya ulaşılamadı: ${err.message}`;
+    $("status-strip").textContent = t("error.unreachable", { msg: err.message });
   }
 }
 
