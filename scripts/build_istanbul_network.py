@@ -155,7 +155,8 @@ def road_query(b: str) -> str:
     return (
         "[out:json][timeout:600];\n(\n"
         f'  way["highway"~"^({major})(_link)?$"]({b});\n'
-        f'  way["highway"~"^({drivable}|({major})_link)$"]["tunnel"~"^(yes|building_passage)$"]({b});\n'
+        f'  way["highway"~"^({drivable}|({major})_link)$"]'
+        f'["tunnel"~"^(yes|building_passage)$"]({b});\n'
         f'  way["highway"~"^({drivable}|({major})_link)$"]["covered"="yes"]({b});\n'
         f'  way["highway"~"^({drivable}|({major})_link)$"]["layer"~"^-"]({b});\n'
         ");\nout body;\n>;\nout skel qt;\n"
@@ -186,10 +187,13 @@ def fetch_osm(cache: Path) -> dict:
     admin = overpass(
         "[out:json][timeout:600];\n"
         f'rel["boundary"="administrative"]["admin_level"="6"]({b});\nout geom;\n', cache)
-    istanbul = overpass(
+    # Districts of the province = subarea members of the İstanbul admin_level=4 relation.
+    province = overpass(
         "[out:json][timeout:300];\n"
-        'area["boundary"="administrative"]["admin_level"="4"]["name"="İstanbul"]->.a;\n'
-        'rel(area.a)["boundary"="administrative"]["admin_level"="6"];\nout ids;\n', cache)
+        'rel["boundary"="administrative"]["admin_level"="4"]["name"="İstanbul"];\nout body;\n',
+        cache)
+    istanbul_ids = {m["ref"] for el in province["elements"] for m in el.get("members", [])
+                    if m["type"] == "relation" and m.get("role") == "subarea"}
     log("waterways")
     water = overpass(
         "[out:json][timeout:600];\n"
@@ -199,7 +203,7 @@ def fetch_osm(cache: Path) -> dict:
         "[out:json][timeout:300];\n"
         f'nwr["amenity"~"^(hospital|fire_station)$"]({b});\nout center tags qt;\n', cache)
     return {"ways": ways, "nodes": nodes, "stamp": stamp, "admin": admin,
-            "istanbul_ids": {el["id"] for el in istanbul["elements"]},
+            "istanbul_ids": istanbul_ids,
             "water": water, "amenities": amenities}
 
 
@@ -329,8 +333,8 @@ class Districts:
             idx = np.nonzero((lons >= x0) & (lons <= x1) & (lats >= y0) & (lats <= y1))[0]
             s = poly["segs"]
             ax, ay, bx, by = s[:, 0], s[:, 1], s[:, 2], s[:, 3]
-            for chunk in range(0, len(idx), 1500):
-                ii = idx[chunk:chunk + 1500]
+            for chunk in range(0, len(idx), 400):
+                ii = idx[chunk:chunk + 400]
                 px, py = lons[ii][:, None], lats[ii][:, None]
                 cond = (ay > py) != (by > py)
                 with np.errstate(divide="ignore", invalid="ignore"):
@@ -733,7 +737,7 @@ def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool) -> tuple[R
         teams.append(Team(f"F-{fs['type'][0]}{fs['id']}-1", sid, "fire_high_water", fs["node"],
                           district, "fire"))
 
-    staging = {s.node for s in stations}
+    staging = {s.node for s in stations if s.kind == "ambulance"}
     for name, clat, clon in districts.centroids():
         cands = [n for n in largest if nodes[n].district == name]
         if cands:
@@ -792,7 +796,8 @@ def shards(d: dict, limit: int = MAX_SHARD_BYTES) -> list[bytes]:
     sizes = [len(compact(x)) + 1 for _, x in items]
     budget = int(limit * 6)
     while True:
-        frags, cur, size = [], first, 0
+        cur = {k: list(v) if isinstance(v, list) else v for k, v in first.items()}
+        frags, size = [], 0
         for (k, x), s in zip(items, sizes, strict=True):
             if size + s > budget and size > 0:
                 frags.append(cur)
@@ -802,6 +807,10 @@ def shards(d: dict, limit: int = MAX_SHARD_BYTES) -> list[bytes]:
         frags.append(cur)
         blobs = [gz(compact(f)) for f in frags]
         if max(len(b) for b in blobs) <= limit:
+            balanced = -(-sum(sizes) // len(blobs)) + max(sizes)
+            if balanced < budget:  # same shard count, evenly filled
+                budget = balanced
+                continue
             return blobs
         budget = int(budget * 0.9)
 
@@ -810,7 +819,8 @@ def assumptions(dem: bool) -> list[dict]:
     rows = [
         {"attribute": "network topology and geometry", "provenance": "measured",
          "value": "OpenStreetMap ways split at shared nodes; Douglas-Peucker "
-                  f"{SIMPLIFY_TOLERANCE_M:.0f} m; coordinates rounded to {COORD_DECIMALS} decimals; "
+                  f"{SIMPLIFY_TOLERANCE_M:.0f} m; coordinates rounded to {COORD_DECIMALS} "
+                  "decimals; "
                   "link length from the unsimplified polyline"},
         {"attribute": "road classes", "provenance": "measured",
          "value": "motorway, trunk, primary, secondary, tertiary and _link roads; plus every "
@@ -843,13 +853,13 @@ def assumptions(dem: bool) -> list[dict]:
          "assumption", "value": "class defaults per kind; no land-cover, municipal drainage "
                                 "or pump inventory used; to be replaced by municipal records"},
         {"attribute": "stations and teams", "provenance": "synthetic",
-         "value": "one ambulance station per district at the hospital with the smallest OSM id "
+         "value": "one ambulance station per district at its first hospital by (OSM type, id) "
                   "(team ambulance_2x4, plus ambulance_4x4 where the district has >= 3 "
                   "hospitals); one fire_high_water team at each OSM fire station (fire station "
                   "locations measured, rosters synthetic)"},
         {"attribute": "staging_nodes", "provenance": "synthetic",
-         "value": "station nodes plus, per district, the largest-component node nearest the "
-                  "district centroid"},
+         "value": "ambulance station nodes plus, per district, the largest-component node "
+                  "nearest the district centroid"},
         {"attribute": "facilities", "provenance": "measured",
          "value": "OSM amenity=hospital (node or way/relation centre) snapped to the nearest "
                   "node of the largest connected component; weight per FACILITY_WEIGHTS"},
