@@ -1,5 +1,13 @@
 # Data sources, provenance and limitations
 
+**Provenance labels.** Every value the code produces carries one of four labels
+(`resiroute.provenance.Provenance`): `measured` (observed by an instrument, satellite or verified
+field report), `simulated` (produced by a model), `synthetic` (fabricated for the demonstration)
+and `estimate` (derived with published factors but not measured). Tables describing input data
+also use two descriptive labels: `reported` (a news or official report of an observation, such as
+the flooded-point list) and `assumption` (a class default that stands in for a missing record,
+as in the network's `metadata.json`). No other labels are used.
+
 ## 1. Operational data sources (by plug-in)
 
 | Plug-in | Source | Resolution / latency | Parser in this repository |
@@ -92,7 +100,7 @@ preregistration and every default or simulated attribute.
 
 * The system recommends and never commands; every decision is human-approved and logged.
 * Under uncertainty a link counts as closed; the system never says "safe".
-* Measured, simulated, synthetic and estimated values are labelled separately in every output.
+* Every output labels its values `measured`, `simulated`, `synthetic` or `estimate`.
   Every hazard plug-in takes the provenance of its input as a constructor argument; plug-ins
   whose input can be synthetic default to `synthetic`, so a real feed must be declared
   `measured` explicitly. The demonstration service labels all of its inputs `synthetic`.

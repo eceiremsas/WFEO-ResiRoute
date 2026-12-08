@@ -50,9 +50,11 @@ Both commands are executed by the continuous integration workflow in `.github/wo
 
 ## 4. Data labelling policy
 
-Every value produced by the system carries a provenance label: `measured`, `simulated` or
-`synthetic`. Synthetic data (team positions, card taps, demo network) must never be presented as
-observed data.
+Every value produced by the system carries a provenance label: `measured`, `simulated`,
+`synthetic` or `estimate` (`resiroute.provenance.Provenance`). Documentation of input data may
+also use `reported` and `assumption`; the vocabulary is defined once in
+[docs/DATA_AND_LIMITATIONS.md](docs/DATA_AND_LIMITATIONS.md). Synthetic data (team positions,
+card taps, demo network) must never be presented as observed data.
 
 ## 5. Live demo and screenshots
 

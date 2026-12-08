@@ -280,8 +280,8 @@ These rules from section 12 of the proposal are enforced in code and covered by 
   calls `require_approved` and refuses anything else.
 - **Never "safe".** Under uncertainty a road counts as closed; missing or stale data becomes
   "likely closed".
-- **Provenance everywhere.** Measured, simulated, synthetic and estimated values are labelled in
-  every output, including the printed book and the CAP message (`status: Exercise`).
+- **Provenance everywhere.** Every value is labelled `measured`, `simulated`, `synthetic` or
+  `estimate` in every output, including the printed book and the CAP message (`status: Exercise`).
 - **Tamper evidence.** Every proposal, approval and rejection is appended to a SHA-256 hash chain
   that is verified on each read, in Python and in the browser.
 - **Credits never touch routing.** The wallet package does not import the engine; reports suppress
