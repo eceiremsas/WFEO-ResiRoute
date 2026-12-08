@@ -266,6 +266,12 @@ Misses are reported, not hidden: three are ordinary streets flooded by blocked d
 low-point model cannot represent, and five low points received less simulated water than the
 ranking cut-off. Details: [docs/VALIDATION.md](docs/VALIDATION.md).
 
+The table above is the **synthetic** replay. The measured test on the observed 13–15 October 2026
+event (30 AKOM gauges, OpenStreetMap network, reported flooded points) runs under a frozen
+[preregistration](docs/PREREGISTRATION.md) with `resiroute validate --dataset istanbul-oct2026`;
+its results are reported in
+[docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026).
+
 ## Design rules
 
 These rules from section 12 of the proposal are enforced in code and covered by tests:
