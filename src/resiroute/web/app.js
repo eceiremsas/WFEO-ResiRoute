@@ -126,10 +126,18 @@ function initMap() {
 }
 const empty = () => ({ type: "FeatureCollection", features: [] });
 
-/* Attribution for what the current view shows, rebuilt on every view or language change. */
+/* Attribution for what the current view shows, rebuilt on every view or language change.
+ * Esri's and the Copernicus DEM's credit lines are prescribed wording and stay in English. */
+const ESRI_CREDIT = "Powered by Esri | Esri, HERE, Garmin, © OpenStreetMap contributors";
+const COPERNICUS_DEM_CREDIT = "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 " +
+  "provided under COPERNICUS by the European Union and ESA";
 function attributionFor(view) {
-  if (view !== "istanbul") return [esc(t("map.attribution.synthetic"))];
-  return ["Basemap © Esri"];
+  const synthetic = esc(t("map.attribution.synthetic"));
+  if (view !== "istanbul") return [synthetic];
+  const real = state.istanbul && state.istanbul.layers && state.istanbul.layers.network !== "synthetic";
+  const osm = `${esc(t("map.attribution.network"))} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">` +
+    `${esc(t("map.attribution.osm"))}</a> (ODbL) · ${esc(t("map.attribution.dem"))} ${COPERNICUS_DEM_CREDIT}`;
+  return [real ? osm : synthetic, ESRI_CREDIT];
 }
 function applyAttribution() {
   const m = state.map;
