@@ -122,7 +122,7 @@ This section gives the engineering content and the reasons behind each choice.
 
 **Why scenarios instead of a live rainfall-runoff model?** Free satellite rainfall (EUMETSAT H SAF
 H60B/H90, about 4–5 km, 15–30 min) can underestimate short convective bursts, and no free satellite
-sees water inside an underpass (proposal §3; DATA_AND_LIMITATIONS §3). We therefore use satellite
+sees water inside an underpass (proposal §3; DATA_AND_LIMITATIONS §5). We therefore use satellite
 rainfall to **select** a pre-computed scenario, not to supply millimetres. Uncertainty is carried
 as probability.
 
@@ -372,7 +372,7 @@ map. We will report that result as it is.
 * Thresholds: the 2x4 ambulance threshold rests on one manufacturer's manual. Turkey's ambulance
   fleet mix was not found, so the conservative value is used.
 * IDF coefficients, drainage capacities, pump inventory, fragility curves and the congestion factor
-  are illustrative until calibrated (DATA_AND_LIMITATIONS §4).
+  are illustrative until calibrated (DATA_AND_LIMITATIONS §6).
 * The fill-and-spill model has no published accuracy for underpasses. Measuring it is the purpose
   of test A.
 * Free radar satellites cannot see water in dense urban areas or inside underpasses.
