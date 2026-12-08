@@ -271,7 +271,7 @@ example printed in the shift log or sent to a second institution (FEASIBILITY §
    in the dashboard, the GeoJSON, the decision book and the CAP message (default
    `status = Exercise`, so a demonstration alert cannot be mistaken for a real one).
 4. **ResiRoute does not broadcast to the public itself.** It produces CAP and CIFS files. The
-   competent authority sends them through its own official channels (FEASIBILITY §7).
+   competent authority sends them through its own official channels (FEASIBILITY §6).
 5. **Fails conservatively.** Stale feeds turn links into "likely closed". The printed decision book
    covers power and network loss.
 

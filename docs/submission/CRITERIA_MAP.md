@@ -73,7 +73,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Alerts in Turkish, English, Arabic and Persian; GSM-7 SMS for basic phones | `dissemination/i18n.py`, `sms.py` |
 | Works without power or internet (printed decision book) | `dissemination/decision_book.py` |
 | Transfer to other cities: OSM worldwide, ECMWF global, about 3–5 person-months per city (estimate) | FEASIBILITY §7 |
-| Adds to existing systems (Waze for Cities, CAP) and does not replace them | TECHNICAL_DESIGN §5; FEASIBILITY §6 |
+| Adds to existing systems (Waze for Cities, CAP) and does not replace them | TECHNICAL_DESIGN §5; FEASIBILITY §6, §9 |
 
 ### Prototype Functionality and Demonstration (10 %)
 

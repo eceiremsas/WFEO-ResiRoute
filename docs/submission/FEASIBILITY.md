@@ -49,7 +49,7 @@ pgRouting profiles per vehicle class, which take their weights from `vehicle_gra
 | Emergency services | İstanbul İl Sağlık Müdürlüğü / 112, İBB İtfaiye | Fleet mix and wading depths, stations, staging points |
 | Alert authority | AFAD İstanbul / İstanbul Valiliği | Decides whether and how CAP output is ever used; owns public channels |
 | IT host | İBB Bilgi İşlem (preferred) or contracted cloud | Infrastructure, backups, access control |
-| Data protection officer | İBB | KVKK assessment, retention rules (§7) |
+| Data protection officer | İBB | KVKK assessment, retention rules (§6) |
 
 ### 2.2 Phases
 
@@ -88,7 +88,7 @@ pgRouting profiles per vehicle class, which take their weights from `vehicle_gra
 | Employer cost of minimum wage, no incentive | 40,874.63 TRY / month | same |
 
 Hetzner is used as a **published price benchmark**. If KVKK or İBB policy requires hosting in
-Turkey (§7), the pilot will run on İBB infrastructure. That cost is internal to İBB and is not
+Turkey (§6), the pilot will run on İBB infrastructure. That cost is internal to İBB and is not
 known to us. A Turkish commercial provider would have to be priced through procurement.
 
 ### 3.2 Data and licences: zero licence cost
@@ -137,7 +137,7 @@ quotation. §3.6 shows the result at 2× and 4×.
 
 Pilot-year opex for infrastructure and SMS (hosting, burst, SMS = €2,117) is added to the capex
 in year 1. Public warnings to citizens are **not** sent by commercial SMS. They go through the
-alert authority's own channels and are not a ResiRoute cost (§7).
+alert authority's own channels and are not a ResiRoute cost (§6).
 
 ### 3.6 Five-year total cost of ownership (estimate)
 
