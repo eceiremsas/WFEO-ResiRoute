@@ -408,6 +408,27 @@ example printed in the shift log or sent to a second institution (FEASIBILITY §
 | Software only, no sensors | Underpass sensors (e.g. Ankara: 116 water-level sensors and 116 cameras at 15 underpasses, Sözcü, 8 Dec 2023) | Covers the whole network at near-zero hardware cost | No direct depth measurement; sensors can be added as a field-report plug-in |
 | Outputs only after human approval | Automatic publishing | Accountability; avoids false alarms going straight to the public | Adds minutes of delay; mitigated by the pre-approved decision book |
 
+### 6.1 Comparison with existing tools
+
+What each tool documents on its own pages (accessed 2026-12-08). "Not documented" means the pages
+we read do not say; it does not mean the tool cannot do it. We did not test any of these products.
+
+| Tool | What it does (from its own pages) | Vehicle-class aware | Probabilistic depth | Emergency-coverage objective | Human approval + audit | Works offline / in outage | Licence cost |
+|---|---|---|---|---|---|---|---|
+| Waze crowd reports ([flood](https://support.google.com/waze/answer/13809605), [closure](https://support.google.com/waze/answer/13753511)) and Waze for Cities closure feed ([CIFS](https://developers.google.com/waze/data-feed/road-closure-information), [Waze for Cities](https://www.waze.com/ccp)) | Drivers report "Flood" under *Bad weather*; a report is shown to others after several users report it. A closure report "will immediately affect your route". Cities send closure feeds; the CIFS examples carry a polyline, type, times and direction | No vehicle-type field or distinction documented | No: a report or a closure, no depth | Not documented | Crowd confirmation; no named approval documented | Not documented | Waze for Cities: "a free data-sharing partnership" |
+| Google Flood Hub ([models](https://support.google.com/flood-hub/answer/15638002), [site](https://sites.research.google/floods/)) | Riverine forecasts with "up to 7 days advance warning" and an inundation model; a separate urban flash-flood model shows areas at risk "within the next 24 hours". The site says flood conditions "are for informational purposes only" | Not documented | Not documented (riverine inundation extent and river water height are described) | Not documented | Not documented | Not documented | Not documented |
+| Apple Maps incident reports ([support](https://support.apple.com/en-us/105024)); Google Maps receives Waze for Cities closure feeds ([waze.com/ccp](https://www.waze.com/ccp)) | Users report Crash, Speed Check, Traffic, Roadwork, Hazard or Road Closure | Not documented | No | Not documented | Not documented | Not documented | Not documented |
+| İBB AKOM ([akom.ibb.istanbul](https://akom.ibb.istanbul/)) | Disaster coordination centre: coordination, risk reduction, preparedness, crisis management; publishes weather warnings and travel advice ("do not drive your private car unless necessary") | Not documented | Not documented | Not documented | Institutional decisions; audit not documented | Not documented | Public institution |
+| İSKİ underpass monitoring ([Reliance SCADA case study](https://www.reliance-scada.com/en/success-stories/transportation/reliance-scada-protects-istanbul-underpasses)) | Water level in underpass rainwater tanks, pump status, remote pump control, SMS alarms to staff; 62 underpasses on major roads, most with automatic pumps; remote system first ordered for 3 underpasses (2013) | No routing or vehicle logic described | No: measured level at instrumented sites | Not documented | Alarm to staff; audit not documented | Not documented | Not documented |
+| FloodMapp ([floodmapp.com](https://www.floodmapp.com/); RoadSafe in Norfolk, VA, [Waze forum post](https://www.waze.com/discuss/t/realtime-flood-data-integrated-with-waze-now-live-in-norfolk/264925)) | Street-level flood impact: "what will flood, when, where, and how deep"; RoadSafe marks roads as hazards (< 1 foot) or closures (> 1 foot) and shows them in Waze | One depth pair for all vehicles; no vehicle class documented | Depth yes; probability not documented | Not documented ("We support emergency managers") | Not documented | Not documented | Price on request |
+| Commercial traffic-management platforms | Not reviewed: we did not read a specific vendor's documentation | Not documented | Not documented | Not documented | Not documented | Not documented | Not documented |
+| **ResiRoute** | Per-link, per-class P(blocked) from a scenario library; coverage loss and team moves; approved outputs only | **Yes**, 8 classes (§4.2) | **Yes**, Monte Carlo `P_exceed`, depth P50/P90 (§4.1) | **Yes**, vulnerability-weighted coverage and constrained MCLP (§4.3–4.4) | **Yes**, named operator, `require_approved`, SHA-256 chain (§5, §7) | **Partly**: runs on a laptop without internet; printed decision book and SMS for outages (§5) | Code MIT; data €0 (FEASIBILITY §3.2) |
+
+**What is new.** None of the tools above documents passability by vehicle class, a probabilistic
+depth for every link, or an emergency-coverage objective. ResiRoute does not replace them. It feeds
+Waze for Cities through CIFS, can take sensor levels such as İSKİ's as a measured field-report
+source, and leaves public warnings to AKOM and the alert authority.
+
 ## 7. Safety: recommends, never commands
 
 1. **Every public message needs a named human approval.** `DecisionRegister.approve(rec_id,
