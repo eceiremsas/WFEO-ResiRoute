@@ -94,3 +94,21 @@ def test_dashboard_served_with_relative_assets(client):
     for path in ("/app.js", "/static-api.js", "/app.css", "/static/app.js", "/favicon.svg"):
         assert client.get(path).status_code == 200, path
     assert client.get("/api/health").json()["status"] == "ok"
+
+
+def test_alert_alone_is_not_disseminated_without_an_approved_closure():
+    # Approving only the public alert must not publish districts and "0 roads closed".
+    c = TestClient(create_app(ResiRouteService(n_samples=120)))
+    rid = c.post("/api/runs", json={"hazards": ["flood", "field_reports"]}).json()["run_id"]
+    recs = c.get("/api/recommendations", params={"run_id": rid}).json()
+    alert = next(r for r in recs if r["kind"] == "public_alert")
+    ok = c.post(f"/api/recommendations/{alert['id']}/approve", json={"operator": "AFAD op"})
+    assert ok.status_code == 200
+    cap = c.get(f"/api/runs/{rid}/outputs/cap.xml")
+    assert cap.status_code == 409 and "closure" in cap.json()["detail"]
+    assert "public" not in c.get(f"/api/runs/{rid}/outputs/sms").json()
+    closure = next(r for r in recs if r["kind"] == "civil_closure"
+                   and r["payload"]["link_id"] in alert["payload"]["closed_links"])
+    c.post(f"/api/recommendations/{closure['id']}/approve", json={"operator": "AFAD op"})
+    assert c.get(f"/api/runs/{rid}/outputs/cap.xml").status_code == 200
+    assert " 1 yol kapali" in c.get(f"/api/runs/{rid}/outputs/sms").json()["public"]

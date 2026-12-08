@@ -154,31 +154,34 @@ class ResiRouteService:
         return [r for r in self.recommendations(run_id)
                 if r.kind is kind and r.status.value == "approved"]
 
-    def _approved_alert(self, run_id: str) -> Recommendation | None:
+    def _approved_alert(self, run_id: str) -> Recommendation:
         """The approved public alert, restricted to the closures that were approved as well.
 
         The alert's district list and closure count are rebuilt from the approved civil
         closures, so a CAP message or public SMS never announces a closure nobody approved.
+        Raises :class:`LookupError` when no public alert is approved, or when none of the
+        alert's closures is approved: an alert would then name districts and a closure count
+        ("0 road sections") that no operator signed off.
         """
         alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
         if not alerts:
-            return None
+            raise LookupError("no approved public alert for this run")
         alert = alerts[0]
         proposed = set(alert.payload.get("closed_links", []))
         closures = [c for c in self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
                     if c.payload.get("link_id") in proposed]
+        if not closures:
+            raise LookupError("the approved public alert has no approved road closure; approve "
+                              "at least one of its civil closures first")
         districts = sorted({c.payload["district"] for c in closures if c.payload.get("district")})
         payload = alert.payload | {
-            "districts": districts or list(alert.payload.get("districts", [])),
+            "districts": districts,
             "closed_links": [c.payload["link_id"] for c in closures],
         }
         return dataclasses.replace(alert, payload=payload)
 
     def cap_xml(self, run_id: str) -> str:
-        alert = self._approved_alert(run_id)
-        if alert is None:
-            raise LookupError("no approved public alert for this run")
-        return build_cap_alert(alert, self.network, self.now)
+        return build_cap_alert(self._approved_alert(run_id), self.network, self.now)
 
     def waze(self, run_id: str, fmt: str = "json") -> str:
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
@@ -189,9 +192,10 @@ class ResiRouteService:
 
     def sms(self, run_id: str) -> dict:
         out: dict[str, object] = {}
-        alert = self._approved_alert(run_id)
-        if alert is not None:
-            out["public"] = public_alert_sms(alert)
+        try:
+            out["public"] = public_alert_sms(self._approved_alert(run_id))
+        except LookupError:
+            pass  # no approved alert, or no approved closure for it: no public text
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
         if closures:
             out["closures"] = closure_sms(closures)
