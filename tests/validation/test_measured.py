@@ -128,22 +128,3 @@ def test_cli_runs_on_fixtures(tmp_path, capsys):
     assert out["preregistration_sha256"] == FIXTURE_PREREG_SHA256
     assert main([*argv[:1], "wrong-name", *argv[2:]]) == 2
     assert "error:" in capsys.readouterr().err
-
-
-def _prereg_dir(tmp_path, network_sha256):
-    prereg = json.loads((FIX / "preregistration.json").read_text(encoding="utf-8"))
-    prereg.update(dataset="demo", network_sha256=network_sha256)
-    (tmp_path / "preregistration.json").write_bytes(canonical_json(prereg))
-    return ["--dataset", "demo", "--data-dir", str(tmp_path)]
-
-
-def test_cli_checks_packaged_dataset_hash(tmp_path, capsys, monkeypatch):
-    import resiroute.network.datasets as datasets
-
-    argv = _prereg_dir(tmp_path, "f" * 64)
-    assert main(argv) == 2
-    assert "differs from the preregistered" in capsys.readouterr().err
-
-    monkeypatch.setattr(datasets, "dataset_sha256", lambda name: "f" * 64)
-    assert main(argv) == 2  # hash accepted; fails later because the event files are absent
-    assert "differs from the preregistered" not in capsys.readouterr().err

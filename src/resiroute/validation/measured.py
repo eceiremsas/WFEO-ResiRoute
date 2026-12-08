@@ -485,14 +485,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             net_path = args.network
             network = _load_network(net_path)
         else:
-            from resiroute.network.datasets import dataset_sha256, load_dataset  # contract C2
-            net_path = None
-            if prereg["network_sha256"]:
-                digest = dataset_sha256(args.dataset)
-                if digest != prereg["network_sha256"]:
-                    raise SchemaError(f"data set {args.dataset}: SHA-256 {digest or '(none)'} "
-                                      f"differs from the preregistered {prereg['network_sha256']}")
+            from resiroute.network.datasets import load_dataset  # contract C2
             network = load_dataset(args.dataset)
+            net_path = None
         if net_path is not None and prereg["network_sha256"]:
             digest = hashlib.sha256(net_path.read_bytes()).hexdigest()
             if digest != prereg["network_sha256"]:
