@@ -534,7 +534,23 @@ async function loadWallet() {
 
 /* ------------------------------------- measured case: Istanbul, Oct 2026 */
 // Optional demo/istanbul.js (window.RESIROUTE_ISTANBUL). Without it the tab stays hidden.
-function loadIstanbulData(src = "demo/istanbul.js") {
+// Its existence is probed at boot (HEAD request); the file is loaded on the tab's first use.
+const ISTANBUL_SRC = "demo/istanbul.js";
+async function probeIstanbul() {
+  if (location.protocol === "file:" || !window.fetch) {
+    // No HEAD request on file://: load the (small) script instead to learn whether it exists.
+    const data = await loadIstanbulData();
+    if (data) state.istanbul = data;
+    return !!data;
+  }
+  try {
+    const res = await fetch(ISTANBUL_SRC, { method: "HEAD", cache: "no-store" });
+    return res.ok;
+  } catch (_) {
+    return false;
+  }
+}
+function loadIstanbulData(src = ISTANBUL_SRC) {
   if (window.RESIROUTE_ISTANBUL) return Promise.resolve(window.RESIROUTE_ISTANBUL);
   return new Promise((resolve) => {
     const el = document.createElement("script");
@@ -729,6 +745,11 @@ function initIstanbulPanel() {
 }
 
 async function showIstanbul() {
+  if (!state.istanbul) {
+    $("ist-summary").textContent = t("status.loading");
+    state.istanbul = await loadIstanbulData();
+    if (!state.istanbul) throw new Error(t("ist.load_failed"));
+  }
   await ensureIstanbulLayers();
   renderIstanbul();
   setView("istanbul");
@@ -823,8 +844,11 @@ async function applyDeepLink() {
 
 /* ---------------------------------------------------------------- boot */
 // Live API when served by `resiroute serve`; otherwise the pre-computed static snapshot.
+// Known static hosts skip the /api/health probe, which would only log a 404 there.
+const STATIC_HOSTS = /(^|\.)github\.io$|(^|\.)gitlab\.io$|(^|\.)netlify\.app$|(^|\.)pages\.dev$/;
 async function detectBackend() {
-  if (location.protocol === "file:" || !window.fetch) return "static";
+  if (location.protocol === "file:" || !window.fetch || window.RESIROUTE_SNAPSHOT) return "static";
+  if (STATIC_HOSTS.test(location.hostname)) return "static";
   try {
     const res = await fetch("/api/health", { cache: "no-store" });
     const type = res.headers.get("content-type") || "";
@@ -848,11 +872,7 @@ async function boot() {
     $("map").appendChild(p);
     state.mapReady = Promise.resolve();
   }
-  const istanbul = loadIstanbulData().then((data) => {
-    if (!data) return;
-    state.istanbul = data;
-    $("tab-btn-istanbul").hidden = false;
-  });
+  const istanbul = probeIstanbul().then((found) => { $("tab-btn-istanbul").hidden = !found; });
   state.backend = await detectBackend();
   if (state.backend === "static") {
     try {
