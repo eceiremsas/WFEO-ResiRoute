@@ -116,3 +116,55 @@ def paired_bootstrap_diff(
     alpha = (1.0 - level) / 2.0
     lo, hi = np.quantile(diffs, [alpha, 1.0 - alpha])
     return (round(float(lo), 4), round(float(hi), 4))
+
+
+def mcnemar_exact_one_sided(model_only: int, baseline_only: int) -> float:
+    """Exact one-sided McNemar (sign) test on discordant pairs.
+
+    ``model_only`` points are hit by the model and missed by the baseline, ``baseline_only`` the
+    reverse. Under H0 each discordant point is a fair coin, so the p-value is
+    ``P(X >= model_only)`` for ``X ~ Binomial(model_only + baseline_only, 1/2)``; 1.0 without
+    discordant points.
+    """
+    if model_only < 0 or baseline_only < 0:
+        raise ValueError("counts must be non-negative")
+    n = model_only + baseline_only
+    if n == 0:
+        return 1.0
+    return sum(math.comb(n, i) for i in range(model_only, n + 1)) / 2 ** n
+
+
+EXACT_PERMUTATION_MAX = 16
+
+
+def paired_permutation_median(
+    a: Sequence[float], b: Sequence[float], n_perm: int = 2000, seed: int = 2027
+) -> dict:
+    """One-sided paired permutation test of ``median(a) < median(b)`` (smaller is better).
+
+    Under H0 the two values of each pair are exchangeable, so every pair is swapped or not. The
+    p-value is the share of swap patterns whose ``median(a') - median(b')`` is at most the observed
+    difference. All ``2**n`` patterns are enumerated for ``n <= 16`` pairs (exact and
+    deterministic); otherwise ``n_perm`` seeded random patterns are drawn.
+    """
+    x = np.asarray(a, dtype=float)
+    y = np.asarray(b, dtype=float)
+    if x.shape != y.shape:
+        raise ValueError("paired samples must have the same length")
+    if x.size == 0:
+        return {"median_a": None, "median_b": None, "difference": None, "p_one_sided": 1.0,
+                "method": "no pairs"}
+    observed = float(np.median(x) - np.median(y))
+    n = x.size
+    if n <= EXACT_PERMUTATION_MAX:
+        swap = ((np.arange(2 ** n)[:, None] >> np.arange(n)) & 1).astype(bool)
+        method = f"exact paired permutation (2^{n} patterns)"
+    else:
+        swap = np.random.default_rng(seed).integers(0, 2, size=(n_perm, n)).astype(bool)
+        method = f"paired permutation, {n_perm} random patterns (seed {seed})"
+    pa = np.where(swap, y, x)
+    pb = np.where(swap, x, y)
+    diffs = np.median(pa, axis=1) - np.median(pb, axis=1)
+    p = float(np.mean(diffs <= observed + 1e-12))
+    return {"median_a": float(np.median(x)), "median_b": float(np.median(y)),
+            "difference": observed, "p_one_sided": round(p, 4), "method": method}

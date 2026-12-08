@@ -17,6 +17,7 @@ from resiroute.validation.measured import (
     snap_radii,
     validate_preregistration,
 )
+from resiroute.validation.metrics import mcnemar_exact_one_sided
 from resiroute.validation.observed import (
     MeasuredPeak,
     SchemaError,
@@ -312,3 +313,49 @@ def test_points_report_radius_candidates_and_nearest_link(report, prereg, inputs
     assert {row["snap_radius_m"] for row in r.test_a["points"]} == {50.0}
     assert sum(row["n_candidates"] for row in r.test_a["points"]) <= sum(
         row["n_candidates"] for row in a["points"])
+
+
+@pytest.mark.parametrize("ht, message", [
+    ({"rule": "bayes"}, "hypothesis_test.rule"),
+    ({"rule": "mcnemar_one_sided"}, "alpha"),
+    ({"rule": "mcnemar_one_sided", "alpha": 1.5}, "alpha"),
+    ({"rule": "mcnemar_one_sided", "alpha": 0.05, "baseline": "B0_random"}, "paired baseline"),
+])
+def test_hypothesis_rule_is_validated(prereg, ht, message):
+    with pytest.raises(SchemaError, match=message):
+        validate_preregistration({**prereg, "hypothesis_test": {**prereg["hypothesis_test"], **ht}})
+
+
+def test_hypothesis_reports_discordant_pairs_and_mcnemar(report, prereg, inputs):
+    h = report.test_a["hypothesis"]
+    assert h["rule"] == "strictly_greater" and h["alpha"] is None
+    dc = h["discordant_counts"]
+    assert dc == {k: len(v) for k, v in h["discordant"].items()}
+    # recall difference = (model only - baseline only) / n
+    n = report.test_a["observed_points"]
+    assert h["difference"] == pytest.approx((dc["model_only"] - dc["baseline_only"]) / n, abs=1e-4)
+    assert h["mcnemar_p_one_sided"] == pytest.approx(
+        mcnemar_exact_one_sided(dc["model_only"], dc["baseline_only"]), abs=1e-4)
+    # Under the McNemar rule "supported" follows the p-value, not the sign of the difference.
+    flooded, rain, profile, _ = inputs
+    p = _fast(prereg, hypothesis_test={**prereg["hypothesis_test"], "rule": "mcnemar_one_sided",
+                                       "alpha": 0.05})
+    r = run_validation_measured(build_demo_network(), flooded, rain, profile, None, p)
+    hm = r.test_a["hypothesis"]
+    assert hm["rule"] == "mcnemar_one_sided"
+    assert hm["supported"] == (hm["mcnemar_p_one_sided"] <= 0.05)
+    assert "McNemar" in r.to_markdown()
+
+
+def test_first_hit_rank_and_recall_by_kind(report):
+    a = report.test_a
+    fr = a["first_hit_rank"]
+    assert set(fr["model"]) == {p["id"] for p in a["points"]}
+    assert fr["model"]["FX05"] == fr["B1"]["FX05"] == a["modelled_links"] + 1
+    assert fr["method"].startswith("exact") and 0.0 < fr["p_one_sided"] <= 1.0
+    rk = a["recall_by_kind"]
+    assert rk["cutoffs"]["k0"] == a["primary_k"]
+    assert sum(v["n"] for v in rk["kinds"].values()) == a["observed_points"]
+    assert set(rk["kinds"]) == {"underpass", "sag", "unknown"}
+    assert rk["kinds"]["unknown"]["model"] == {"k0": 0.0, "share": 0.0}  # FX05 is off-network
+    assert "Recall by point kind" in report.to_markdown()
