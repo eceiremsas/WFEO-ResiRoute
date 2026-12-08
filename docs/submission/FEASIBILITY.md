@@ -333,3 +333,31 @@ the flood model beating baseline B1. The frozen run's verdict on the preregister
 over B1, and that part of the benefit cannot be credited to the hydrology (§5, first risk). The shadow-mode pilot (§2.2, phase 4)
 is where the assumptions above can first be checked: for each scored event, AKOM's real decisions
 are recorded next to ResiRoute's recommendations.
+
+## 11. Contribution to the SDGs and the Sendai Framework
+
+Challenge 4 is framed as "Engineering responses to advance SDG 11". The table names one concrete
+mechanism for each target. Target texts are quoted from the UN SDG pages (accessed 2026-12-08);
+"…" marks omitted text.
+
+| Target (UN wording) | Mechanism in ResiRoute |
+|---|---|
+| **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road is never shown as usable to a vehicle that cannot wade it, and never labelled "safe" (TECHNICAL_DESIGN §4.2); bus-line status; public alerts in Turkish, English, Arabic and Persian and GSM-7 SMS for basic phones |
+| **11.5** "significantly reduce the number of deaths and the number of people affected … caused by disasters … with a focus on protecting the poor and people in vulnerable situations" (same page) | Approved closures keep vehicles out of flooded underpasses; coverage is weighted by vulnerability (dialysis 5, care home 4, maternity and school 3, population cell 1 + share aged 65+) |
+| **11.b** "… adopting and implementing integrated policies and plans towards … resilience to disasters, and develop and implement, in line with the Sendai Framework … holistic disaster risk management at all levels" (same page) | Fits into AKOM's existing workflow through open standards (CAP 1.2, Waze CIFS, GeoJSON); the 12-month pilot ends in a written İBB decision (§2.2) |
+| **13.1** "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries" ([SDG 13](https://sdgs.un.org/goals/goal13)) | A 216-scenario library up to the 100-year storm, recalibrated after each event (§4); transfer to other cities in about 3–5 person-months (§7) |
+| **9.1** "Develop quality, reliable, sustainable and resilient infrastructure … with a focus on affordable and equitable access for all" ([SDG 9](https://sdgs.un.org/goals/goal9)) | Shows which links and pumped underpasses fail under which scenario, and measures the inequality of access loss across districts with a Gini coefficient (`access/equity.py`) |
+| **3.6** "halve the number of global deaths and injuries from road traffic accidents"; **3.8** "Achieve universal health coverage, including … access to quality essential health-care services" ([SDG 3](https://sdgs.un.org/goals/goal3)) | Closures for drivers address road deaths in floodwater; the 8-minute ambulance coverage of critical facilities, and the team moves that restore it, address access to essential care during the event |
+
+**Sendai Framework 2015–2030.** The four Priorities for Action and two of the seven global targets
+are taken from the UNISDR chart of the Framework
+([archived copy](https://webarchive.unesco.org/web/20151106022702/http://www.unisdr.org/files/44983_sendaiframeworksimplifiedchart.pdf)).
+
+| Sendai element | Mechanism in ResiRoute |
+|---|---|
+| Priority 1, "Understanding disaster risk" | Per-link, per-class probabilities with labelled provenance; a preregistered, falsifiable test against a no-model baseline (TECHNICAL_DESIGN §8.2) |
+| Priority 2, "Strengthening disaster risk governance to manage disaster risk" | A named official approves every output, the competent authority alone sends public warnings, and every decision is in a SHA-256 audit chain (TECHNICAL_DESIGN §7) |
+| Priority 3, "Investing in disaster risk reduction for resilience" | Zero licence cost and open source (MIT), so the investment goes into calibration data and staff, not licences (§3) |
+| Priority 4, "Enhancing disaster preparedness for effective response, and to 'Build Back Better' in recovery, rehabilitation and reconstruction" | Pre-computed decision book for outages; team moves planned from the forecast before the peak; post-event recalibration (§4) |
+| Target (d), "Substantially reduce disaster damage to critical infrastructure and disruption of basic services, among them health and educational facilities … by 2030" | Coverage loss of dialysis centres, maternity units, care homes and schools is the objective the relocation search restores |
+| Target (g), "Substantially increase the availability of and access to multi-hazard early warning systems and disaster risk information and assessments to people by 2030" | CAP 1.2 output in four languages for the alert authority; one engine for several hazards through plug-ins |
