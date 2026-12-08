@@ -495,3 +495,19 @@ def test_zoning_sensitivity_and_colocated_gauges(prereg, inputs):
     zones = r2.test_a["rainfall_by_zone"]
     assert zones["FX-USK"]["zone"] == zones["FX-CKM"]["zone"] == "FX-CKM+FX-USK"
     assert any("identical coordinates" in n for n in r2.test_a["notes"])
+
+
+def test_plausibility_diagnostics_do_not_use_points(report, prereg, inputs):
+    d = report.test_a["diagnostics"]
+    assert d["computed_without_points"] is True
+    assert sum(d["links_by_kind"].values()) == d["modelled_links"] == report.test_a["modelled_links"]
+    assert sum(d["model_top_by_kind"].values()) == sum(d["B1_top_by_kind"].values()) == d["k"]
+    assert d["k"] == report.test_a["recall_at_share"]["0.01"]["k"]
+    for kind, n in d["p_exceed_ge_0.5"].items():
+        assert n <= d["p_exceed_gt_0"][kind] <= d["links_by_kind"][kind]
+    assert 0 <= d["top_overlap"] <= d["k"] and d["model_top_p_zero"] <= d["k"]
+    assert "Plausibility diagnostics" in report.to_markdown()
+    # Same numbers with an entirely different (or empty) set of flooded points.
+    flooded, rain, profile, _ = inputs
+    r = run_validation_measured(build_demo_network(), flooded[:1], rain, profile, None, prereg)
+    assert r.test_a["diagnostics"] == d

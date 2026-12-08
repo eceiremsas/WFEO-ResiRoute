@@ -471,6 +471,9 @@ class MeasuredValidationReport:
                 cells = " | ".join(f"{v[m]['k0']:.0%} / {v[m]['share']:.0%}"
                                    for m in ("model", "B0", "B1"))
                 lines.append(f"| {kind} | {v['n']} | {cells} |")
+        if a.get("diagnostics"):
+            lines += ["", "### Plausibility diagnostics (computed without the flooded points)", ""]
+            lines += diagnostics_markdown(a["diagnostics"])
         lines += ["", "### Missed points", ""]
         lines += [f"- {m['id']} {m['name']} ({m['kind']}): {m['reason']}" for m in a["missed"]] or [
             "- none"]
@@ -541,6 +544,65 @@ def ranked_probabilities(network: RoadNetwork, scenario: FloodScenario,
 def _rank(network: RoadNetwork, scenario: FloodScenario, rain: Mapping[str, float],
           dem_corrected: bool, prereg: Mapping) -> list[str]:
     return [lid for lid, _ in ranked_probabilities(network, scenario, rain, dem_corrected, prereg)]
+
+
+def plausibility_diagnostics(network: RoadNetwork, ranked_p: Sequence[tuple[str, float]],
+                             b1_rank: Sequence[str], share: float) -> dict:
+    """Absolute-plausibility check of a ranking, computed WITHOUT the flooded points.
+
+    Counts by link kind of the modelled links with ``P_exceed > 0`` and ``>= 0.5``, the kind
+    composition of the model's and B1's top ``share`` of links, and the overlap of those two sets.
+    A top share made of zero-probability links ordered only by the depth tie-breaker, or one that
+    simply repeats B1, is visible here before any point is scored.
+    """
+    def kind(lid: str) -> str:
+        h = network.links[lid].hydro
+        return h.kind if h else "none"
+
+    n = len(ranked_p)
+    k = k_for_share(n, share) if n else 0
+    model_top = [lid for lid, _ in ranked_p[:k]]
+    b1_top = list(b1_rank[:k])
+    overlap = set(model_top) & set(b1_top)
+    union = set(model_top) | set(b1_top)
+
+    def by_kind(ids) -> dict[str, int]:
+        return dict(sorted(Counter(kind(lid) for lid in ids).items()))
+
+    return {
+        "computed_without_points": True,
+        "modelled_links": n,
+        "links_by_kind": by_kind(lid for lid, _ in ranked_p),
+        "p_exceed_gt_0": by_kind(lid for lid, p in ranked_p if p > 0),
+        "p_exceed_ge_0.5": by_kind(lid for lid, p in ranked_p if p >= 0.5),
+        "share": share,
+        "k": k,
+        "model_top_by_kind": by_kind(model_top),
+        "model_top_p_zero": sum(1 for _, p in ranked_p[:k] if p <= 0),
+        "B1_top_by_kind": by_kind(b1_top),
+        "top_overlap": len(overlap),
+        "top_overlap_jaccard": round(len(overlap) / len(union), 4) if union else 0.0,
+    }
+
+
+def diagnostics_markdown(diag: Mapping) -> list[str]:
+    """Markdown lines of :func:`plausibility_diagnostics` (shared with the diagnostics script)."""
+    kinds = sorted(set(diag["links_by_kind"]) | set(diag["B1_top_by_kind"]))
+    lines = [f"Top {diag['share']:.0%} = {diag['k']} of {diag['modelled_links']} links; "
+             f"{diag['model_top_p_zero']} of the model's top links have P_exceed = 0 (ordered by "
+             f"the depth tie-breaker); overlap with B1 {diag['top_overlap']} links (Jaccard "
+             f"{diag['top_overlap_jaccard']:.2f}).", "",
+             "| Kind | Links | P > 0 | P >= 0.5 | Model top | B1 top |", "|---|---|---|---|---|---|"]
+    for kd in kinds:
+        cells = [diag[key].get(kd, 0) for key in ("links_by_kind", "p_exceed_gt_0",
+                                                   "p_exceed_ge_0.5", "model_top_by_kind",
+                                                   "B1_top_by_kind")]
+        lines.append(f"| {kd} | " + " | ".join(str(c) for c in cells) + " |")
+    total = [sum(diag[key].values()) for key in ("links_by_kind", "p_exceed_gt_0",
+                                                 "p_exceed_ge_0.5", "model_top_by_kind",
+                                                 "B1_top_by_kind")]
+    lines.append("| all | " + " | ".join(str(c) for c in total) + " |")
+    return lines
 
 
 def model_inputs(network: RoadNetwork, rain: Sequence[RainStation],
@@ -644,7 +706,8 @@ def run_validation_measured(
 
     # --- A: model ---------------------------------------------------------------------------
     scenario = _scenario(prereg)
-    ranked = _rank(zoned, scenario, zone_rain, True, prereg)
+    ranked_p = ranked_probabilities(zoned, scenario, zone_rain, True, prereg)
+    ranked = [lid for lid, _ in ranked_p]
     modelled = set(ranked)
     at_k, at_share = _scores(ranked, candidates, prereg)
     hit_ids = set(hits_at_k(ranked, candidates, k0))
@@ -680,6 +743,8 @@ def run_validation_measured(
                        "reason_tr": REASONS[code][1]})
 
     b1_rank = baseline_underpass_rain_ranking(zoned, zone_rain, ranked)
+    diagnostics = plausibility_diagnostics(zoned, ranked_p, b1_rank,
+                                           prereg["hypothesis_test"]["share"])
     b1_k, b1_share = _scores(b1_rank, candidates, prereg)
 
     # Secondary: only the single nearest modelled link of each point counts.
@@ -832,6 +897,7 @@ def run_validation_measured(
         "hypothesis": hypothesis,
         "first_hit_rank": first_rank,
         "recall_by_kind": recall_by_kind,
+        "diagnostics": diagnostics,
         "points": point_rows,
         "top": ranked[:k0],
         "sensitivity": sensitivity,
