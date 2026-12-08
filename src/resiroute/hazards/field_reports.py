@@ -73,11 +73,13 @@ class FieldReportPlugin(HazardPlugin):
     resolution = "minutes"
     max_age = timedelta(hours=72)
 
-    def __init__(self, reports: list[FieldReport]):
+    def __init__(self, reports: list[FieldReport], provenance: Provenance = Provenance.SYNTHETIC):
+        """``provenance`` labels the reports; real feeds must pass ``MEASURED`` explicitly."""
         for r in reports:
             if r.kind not in REPORT_TYPES:
                 raise ValueError(f"unknown report type '{r.kind}'")
         self.reports = list(reports)
+        self.provenance = provenance
 
     def assess(self, network: RoadNetwork, now: datetime) -> HazardAssessment:
         per_link: dict[str, list[float]] = {}
@@ -90,7 +92,7 @@ class FieldReportPlugin(HazardPlugin):
         return HazardAssessment(
             plugin=self.key,
             hazard=self.hazard,
-            provenance=Provenance.MEASURED,
+            provenance=self.provenance,
             observed_at=newest,
             max_age=self.max_age,
             block_probability={k: v for k, v in probs.items() if v > 1e-3},

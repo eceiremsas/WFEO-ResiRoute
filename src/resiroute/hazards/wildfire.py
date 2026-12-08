@@ -46,7 +46,9 @@ class WildfirePlugin(HazardPlugin):
     resolution = "3 km / 15 min (MSG), 1 km / 10 min (MTG trial)"
     max_age = timedelta(minutes=60)
 
-    def __init__(self, hotspots: list[FireHotspot], provenance: Provenance = Provenance.MEASURED):
+    def __init__(self, hotspots: list[FireHotspot],
+                 provenance: Provenance = Provenance.SYNTHETIC):
+        """``provenance`` labels the hotspots; a real FIRMS/LSA SAF feed passes ``MEASURED``."""
         self.hotspots = list(hotspots)
         self.provenance = provenance
 

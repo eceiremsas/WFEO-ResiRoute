@@ -35,8 +35,12 @@ from resiroute.hazards.base import HazardPlugin
 from resiroute.network.demo import build_demo_network
 from resiroute.network.model import RoadNetwork
 from resiroute.pipeline import ScenarioRun, register_recommendations, run_scenario
+from resiroute.provenance import Provenance
 
 AVAILABLE_HAZARDS = ("flood", "field_reports", "wildfire", "landslide")
+
+DEMO_INPUT_PROVENANCE = Provenance.SYNTHETIC
+"""Label of every demonstration input (rainfall replay, field reports, hotspots, nowcast)."""
 
 
 class ResiRouteService:
@@ -85,22 +89,28 @@ class ResiRouteService:
         mode = determine_mode(observed_rainfall_available=True)
         sel = select_scenario(self.library, observed, duration_min=180, uncertain=uncertain)
         return {"mode": mode.mode.value, "mode_reasons": mode.reasons, "observed_mm": observed,
-                "observed_label": "synthetic replay of 14 Oct 2026", **sel.to_dict()}
+                "observed_label": "synthetic replay of 14 Oct 2026",
+                "observed_provenance": DEMO_INPUT_PROVENANCE.value, **sel.to_dict()}
 
     # ------------------------------------------------------------------ runs
     def _plugins(self, scenario_id: str, hazards: tuple[str, ...]) -> list[HazardPlugin]:
+        # Every input below is a demonstration input and is labelled synthetic (contract C6).
+        prov = DEMO_INPUT_PROVENANCE
         plugins: list[HazardPlugin] = []
         observed_at = self.now - timedelta(minutes=15)
         for h in hazards:
             if h == "flood":
                 plugins.append(FloodPlugin(self.library.get(scenario_id), observed_at,
-                                           n_samples=self.n_samples))
+                                           n_samples=self.n_samples, provenance=prov))
             elif h == "field_reports":
-                plugins.append(FieldReportPlugin(demo_field_reports(self.network, self.now)))
+                plugins.append(FieldReportPlugin(demo_field_reports(self.network, self.now),
+                                                 provenance=prov))
             elif h == "wildfire":
-                plugins.append(WildfirePlugin(demo_wildfire_hotspots(self.network, self.now)))
+                plugins.append(WildfirePlugin(demo_wildfire_hotspots(self.network, self.now),
+                                              provenance=prov))
             elif h == "landslide":
-                plugins.append(LandslidePlugin(demo_landslide_cells(self.network), observed_at))
+                plugins.append(LandslidePlugin(demo_landslide_cells(self.network), observed_at,
+                                               provenance=prov))
             else:
                 raise ValueError(f"unknown hazard '{h}'; available: {AVAILABLE_HAZARDS}")
         return plugins
@@ -182,13 +192,14 @@ class ResiRouteService:
 
         alert = demo_alert(self.now.replace(hour=7, minute=0))
         taps, districts = synthetic_taps(alert, n_cards=240)
-        wallets = compute_wallets(taps, [alert])
+        wallets = compute_wallets(taps, [alert], tap_provenance=Provenance.SYNTHETIC)
         sample = sorted(wallets.values(), key=lambda w: -w.resilience_points)[:5]
         return {
             "provenance": "synthetic card taps",
             "alert": {"id": alert.alert_id, "start": alert.start.isoformat(),
                       "end": alert.end.isoformat()},
             "taps": len(taps),
-            "aggregate": aggregate_report(wallets, districts),
+            "aggregate": aggregate_report(wallets, districts,
+                                          tap_provenance=Provenance.SYNTHETIC),
             "sample_statements": [w.to_dict() for w in sample],
         }
