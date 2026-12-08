@@ -82,12 +82,20 @@ relocation run (sub-second on the demo network).
   token when `RESIROUTE_API_TOKEN` is set (demo mode otherwise). Only approved items are published:
   CAP and Waze return HTTP 409 while nothing they would carry is approved, SMS returns only the
   approved items, and the decision book is an unguarded planning product ([API.md](API.md)).
-* **Dashboard** — static page at `/`, no build step.
+* **Dashboard** — static page at `/`, no build step. MapLibre GL JS is loaded from unpkg with
+  Subresource Integrity hashes. Operator-facing text uses names, not engine ids: queue titles,
+  corridor lists and the team SMS name vehicle classes, districts, roads and the nearest named
+  facility or station of a moved team. The *Decision* tab lists the closed and likely-closed links
+  of the vehicle class on the map as buttons, so the depth ladder can be opened without a mouse.
+  The ladder draws each vehicle's threshold at its depth and labels P90 in a gutter right of the
+  gauge; its text alternative gives every vehicle's verdict.
 * **Serverless dashboard** — the same page opened from disk or from GitHub Pages. `static-api.js`
   detects that no API answers and serves the same endpoints from `demo/snapshot.js`, written by
   `resiroute static-demo` with the real service (live selection under all eight hazard
-  combinations plus four further scenarios). Approval, rejection and the audit chain run in the
-  browser; the chain uses the Python serialisation, and a Node test checks that a chain written in
+  combinations plus four further scenarios). Known static hosts (`github.io`, `gitlab.io`,
+  `netlify.app`, `pages.dev`), `file://` and pages already holding the snapshot skip the
+  `/api/health` probe. Approval, rejection and the audit chain run in the browser and live only
+  until the page is reloaded; the chain uses the Python serialisation, and a Node test checks that a chain written in
   Python verifies in JavaScript and stays intact after a browser approval. Outputs (CAP, Waze,
   SMS) contain only what was approved. When the snapshot carries `outputs.cap_template`, the CAP
   message is filled in the browser (`{{operator}}`, `{{n}}`, `{{districts}}`) from the approved
@@ -116,7 +124,9 @@ relocation run (sub-second on the demo network).
   gauges, recall against baselines B0/B1 with the bootstrap interval, tests B–E, the data label
   of every layer and the preregistration SHA-256. `MeasuredValidationReport.to_dict()` keeps only
   the top k links, so the generator recomputes link probabilities with
-  `static_istanbul.link_probabilities` (same ranking rule, public functions only). Without the
+  `static_istanbul.link_probabilities` (same ranking rule, public functions only). At start the
+  dashboard only sends a HEAD request for the file and loads it when the tab is first opened
+  (also through a `#tab=istanbul` link; on `file://` it loads the script at once). Without the
   file the tab stays hidden.
 
 ### Release step for the measured case

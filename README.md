@@ -108,7 +108,9 @@ the full chain runs in **about one second or less** on a laptop (hardware-depend
 
 **[Open the live demo](https://eceiremsas.github.io/WFEO-ResiRoute/)**. The dashboard runs on a
 snapshot pre-computed by the real engine (12 runs). Approvals, rejections and the SHA-256 audit
-chain run in your browser. The [jury guide](docs/JURY_GUIDE.md) walks through it in six minutes.
+chain run in your browser and are kept only until the page is reloaded (the banner says so).
+Keyboard and screen-reader users open a link's depth ladder from the list of closed links on the
+*Decision* tab. The [jury guide](docs/JURY_GUIDE.md) walks through it in six minutes.
 
 ### Locally
 
