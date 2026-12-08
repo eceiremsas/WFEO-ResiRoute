@@ -320,6 +320,7 @@ function renderDecision() {
       `<td class="n">${pct(c.baseline.coverage)}</td><td class="n drop">${pct(c.impacted.coverage)}</td>` +
       `<td class="n gain">${pct(c.after_relocation)}</td></tr>`;
   }
+  rows += `<tr><td colspan="4" class="hint">${esc(t("kpi.after_hint"))}</td></tr>`;
   $("kpi").innerHTML = rows;
 
   const moves = Object.values(b.relocation).flatMap((p) => p.moves);
