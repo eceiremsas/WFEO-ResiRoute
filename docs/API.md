@@ -37,15 +37,18 @@ All responses are JSON unless noted. Every run carries a provenance label.
 
 ## Approved outputs
 
-Each returns **HTTP 409** until the corresponding recommendation has been approved.
+Only approved recommendations are ever published. CAP and Waze return **HTTP 409** while
+nothing that they would carry has been approved; SMS returns only the approved items (an empty
+set of messages if there are none). The decision book is a planning product, not a decision, and
+has no approval guard: every page states that its content takes effect only after human approval.
 
 | Method | Path | Format |
 |---|---|---|
-| GET | `/api/runs/{run_id}/outputs/cap.xml` | OASIS CAP 1.2, `info` blocks in tr, en, ar, fa |
-| GET | `/api/runs/{run_id}/outputs/waze.json` | Waze CIFS (JSON) |
-| GET | `/api/runs/{run_id}/outputs/waze.xml` | Waze CIFS (XML) |
-| GET | `/api/runs/{run_id}/outputs/sms` | GSM-7 messages of at most 160 characters |
-| GET | `/api/runs/{run_id}/outputs/decision-book.pdf` | Printed decision book page for the run |
+| GET | `/api/runs/{run_id}/outputs/cap.xml` | OASIS CAP 1.2, `info` blocks in tr, en, ar, fa; 409 without an approved alert |
+| GET | `/api/runs/{run_id}/outputs/waze.json` | Waze CIFS (JSON); 409 without an approved closure |
+| GET | `/api/runs/{run_id}/outputs/waze.xml` | Waze CIFS (XML); 409 without an approved closure |
+| GET | `/api/runs/{run_id}/outputs/sms` | GSM-7 messages of at most 160 characters, approved items only |
+| GET | `/api/runs/{run_id}/outputs/decision-book.pdf` | Printed decision book page for the run (no approval guard, see above) |
 
 ## Validation and wallet
 
