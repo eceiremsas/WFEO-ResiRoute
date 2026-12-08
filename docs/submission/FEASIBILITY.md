@@ -19,7 +19,7 @@ estimated costs, maintenance, and practical implementation"
 
 | Question | Evidence | Status |
 |---|---|---|
-| Does the engine run end to end? | `resiroute demo`, `resiroute validate`; CI on Python 3.11–3.13; 146 tests at release 1.1.0 | Shown on synthetic data |
+| Does the engine run end to end? | `resiroute demo`, `resiroute validate`; CI on Python 3.11–3.13; 241 tests at release 1.2.0 | Shown on synthetic data |
 | Is it fast enough for an event? | 0.2–0.4 s for selection, passability, coverage and relocation on the 168-node demo network (README) | Shown on demo network only; city-scale timing still to be measured (§1.1) |
 | Does it run on a real road network? | `network/osm.py` imports OSM via `osmnx`; a citywide Istanbul network is being built for the measured validation | In progress |
 | Are the inputs available at no cost? | §3.2 | Yes, for all pilot inputs except municipal inventories (in kind from partners) |
@@ -68,7 +68,7 @@ pgRouting profiles per vehicle class, which take their weights from `vehicle_gra
 |---|---|
 | P1 | Citywide network loaded with calibrated attributes for every inventoried underpass |
 | P2 | Event-time chain (selection → relocation) under 60 s on the pilot server for the whole city (target; not yet measured) |
-| P3 | On scored events, model top-5 % recall above baseline B1 (as in the preregistered hypothesis) |
+| P3 | On scored events, model top-1 % recall above baseline B1 (as in the preregistered hypothesis) |
 | P4 | No unapproved output can leave the system (security test by İBB IT) |
 | P5 | Operators rate the recommendations useful in a structured debrief after each event |
 

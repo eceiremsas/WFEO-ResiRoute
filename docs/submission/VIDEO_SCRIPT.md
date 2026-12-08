@@ -92,9 +92,9 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`.
 | 38 | 3:37.0 | 3:43.0 | Each decision is added to a SHA-256 hash chain, so edits are detectable. |
 | 39 | 3:43.0 | 3:49.0 | Without power or internet, the printed decision book holds 18 scenarios. |
 | 40 | 3:49.0 | 3:55.0 | Does the model work? Our synthetic tests show the method runs end to end. |
-| 41 | 3:55.0 | 4:01.0 | They are not proof. So we froze a measured test on the October event |
-| 42 | 4:01.0 | 4:07.0 | before scoring it: 30 AKOM gauges, the real OpenStreetMap network, |
-| 43 | 4:07.0 | 4:12.0 | and road flooding reports, each one archived. |
+| 41 | 3:55.0 | 4:01.0 | They are not proof. So we fix a measured test on the October event |
+| 42 | 4:01.0 | 4:07.0 | and freeze it before scoring: 30 AKOM gauges, the real OpenStreetMap network, |
+| 43 | 4:07.0 | 4:12.0 | and road flooding reports, each checked against an archived source. |
 | 44 | 4:12.0 | 4:19.0 | Recall at 20 was {{RESULT:A.recall_at_k.20}}, interval {{RESULT:A.ci95}}. |
 | 45 | 4:19.0 | 4:25.0 | Against the underpass-and-rain baseline: {{RESULT:hypothesis_supported}}. |
 | 46 | 4:25.0 | 4:31.0 | Is it affordable? All hazard data is free: EUMETSAT, ECMWF, OSM, Copernicus. |

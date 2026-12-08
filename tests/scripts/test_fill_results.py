@@ -11,7 +11,11 @@ from pathlib import Path
 import pytest
 
 from resiroute.network.demo import build_demo_network
-from resiroute.validation.measured import canonical_json, run_validation_measured
+from resiroute.validation.measured import (
+    canonical_json,
+    network_fingerprint,
+    run_validation_measured,
+)
 from resiroute.validation.observed import load_flooded_points, load_hourly, load_rain_stations
 
 REPO = Path(__file__).resolve().parents[2]
@@ -43,7 +47,11 @@ def report(prereg):
         load_hourly(FIX / "forecast_day1_hourly.csv"),
         prereg,
     )
-    return json.loads(json.dumps(r.to_dict()))
+    d = json.loads(json.dumps(r.to_dict()))
+    # Labels that resiroute.validation.measured.main adds to a frozen run.
+    d["labels"].update(status="frozen", code_commit="abc1234",
+                       network_fingerprint=network_fingerprint(build_demo_network()))
+    return d
 
 
 def make_root(tmp_path, prereg, report, docs=None):

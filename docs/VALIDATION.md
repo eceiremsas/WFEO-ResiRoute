@@ -4,7 +4,8 @@ Validation follows section 10 of the proposal and has two parts:
 
 1. **[Measured: Istanbul, 13–15 October 2026](#measured-istanbul-1315-october-2026)** — tests A–D
    on the observed event (measured gauge totals, reported flooded points, OpenStreetMap network),
-   under a preregistration frozen before the points were scored.
+   under a preregistration that is frozen before the points are scored (status of the reported
+   run: {{RESULT:labels.status}}).
 2. **[Synthetic replay](#synthetic-replay-demonstration-network)** — tests A–E on the synthetic
    demonstration network. It shows that the method and its tests run end to end; it is not a
    skill score.
@@ -13,7 +14,9 @@ Validation follows section 10 of the proposal and has two parts:
 
 > Data labels: {{RESULT:labels.data}}.
 > Preregistration: [PREREGISTRATION.md](PREREGISTRATION.md), SHA-256
-> `{{RESULT:preregistration_sha256}}`, frozen in commit `{{RESULT:freeze_commit}}`.
+> `{{RESULT:preregistration_sha256}}`, freeze commit `{{RESULT:freeze_commit}}`; code commit of
+> the run `{{RESULT:labels.code_commit}}`, network fingerprint
+> `{{RESULT:labels.network_fingerprint}}`.
 > Event window {{RESULT:labels.event_window.start}} to {{RESULT:labels.event_window.end}};
 > forecast cut-off {{RESULT:labels.forecast_cutoff}}.
 
@@ -30,7 +33,8 @@ sha256sum src/resiroute/data/istanbul/preregistration.json                   # =
 
 # Measured run: writes docs/validation/istanbul-oct2026.json and .md
 resiroute validate --dataset istanbul-oct2026 --out docs/validation
-# same run with an explicit network file; refused if its SHA-256 differs from the preregistration
+# same run with an explicit network file; refused if its fingerprint or any input file hash
+# differs from the preregistration (network_sha256, inputs_sha256)
 python -m resiroute.validation.measured --network network.json.gz --out docs/validation
 
 # Fill this section and the submission documents from the report
@@ -58,9 +62,11 @@ pass under each gauge zone's measured peak rainfall.
 **{{RESULT:A.ci95}}**. B0 is an exact expectation and B1 a fixed ranking, so neither has an
 interval. Points found in the top 20: {{RESULT:A.hits}}.
 
-**Hypothesis** (preregistered, PREREGISTRATION §7): the model's recall in the top 5 % of links is
-higher than B1's. Result: **{{RESULT:hypothesis_supported}}** (equal values count as not
-supported).
+**Hypothesis** (preregistered, PREREGISTRATION §7): the model's recall in the top 1 % of links is
+higher than B1's. Model {{RESULT:A.hypothesis.model}}, B1 {{RESULT:A.hypothesis.baseline_value}}
+({{RESULT:A.hypothesis.metric}}); difference {{RESULT:A.hypothesis.difference}}, paired 95 %
+bootstrap interval {{RESULT:A.hypothesis.difference_ci95}}. Result:
+**{{RESULT:hypothesis_supported}}** (equal values count as not supported).
 
 **Missed points.** {{RESULT:A.missed_by_reason}}. In detail: {{RESULT:A.missed_points}}.
 
@@ -68,7 +74,9 @@ supported).
 
 ### B. Decision: would the day-ahead forecast alone have helped?
 
-Status: `{{RESULT:B.status}}`. Using only the forecast issued by the cut-off, the scenario is
+Status: `{{RESULT:B.status}}`. The forecast is one ECMWF IFS 0.25° run issued
+{{RESULT:B.forecast_issued_at}}, before the cut-off (issue time verified on every row:
+{{RESULT:B.forecast_issue_verified}}). Using only that forecast, the scenario is
 `{{RESULT:B.forecast_scenario}}` ({{RESULT:B.rule}}); the ambulance moves are
 {{RESULT:B.moves}}. Scored on the passability observed in the event, ambulance coverage goes from
 {{RESULT:B.coverage_without_moves}} to {{RESULT:B.coverage_with_moves}}
@@ -132,8 +140,10 @@ The same report is served at `GET /api/validation` (JSON) and `GET /api/validati
 
 ### A. Model — flooded points (synthetic)
 
-The 16 flooded points (7 underpasses, 6 sags, 3 ordinary streets) are compared with the 20 links
-of highest simulated median depth in the selected scenario. Every miss carries a reason code:
+The 16 flooded points (7 underpasses, 6 sags, 3 ordinary streets) are compared with the top 20
+links of the selected scenario, ranked by the probability that a passenger car cannot pass
+(`P_exceed`, descending), then simulated depth P90 (descending), then link id. Every miss carries
+a reason code:
 
 | Link | Type | Reason |
 |---|---|---|

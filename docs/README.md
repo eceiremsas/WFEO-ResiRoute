@@ -6,7 +6,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, data flow, design decisions, scaling |
 | [METHODOLOGY.md](METHODOLOGY.md) | Every equation and parameter, with the module that implements it |
 | [VALIDATION.md](VALIDATION.md) | Validation tests A–E and their results |
-| [PREREGISTRATION.md](PREREGISTRATION.md) | Frozen parameters and hypothesis of the measured Istanbul validation |
+| [PREREGISTRATION.md](PREREGISTRATION.md) | Parameters and hypothesis of the measured Istanbul validation (to be frozen before scoring) |
 | [DATA_AND_LIMITATIONS.md](DATA_AND_LIMITATIONS.md) | Data sources, what is synthetic, known limits, calibration needs |
 | [API.md](API.md) | HTTP endpoints |
 | [ROADMAP.md](ROADMAP.md) | Path from demonstration to pilot |

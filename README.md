@@ -11,7 +11,7 @@
   <a href="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/pages.yml"><img alt="Live demo deployment" src="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/pages.yml/badge.svg"></a>
   <img alt="Python 3.11 | 3.12 | 3.13" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-1f6fa8">
-  <img alt="Tests: 146" src="https://img.shields.io/badge/tests-146-2d6a3e">
+  <img alt="Tests: 241" src="https://img.shields.io/badge/tests-241-2d6a3e">
   <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/badge/lint-ruff-261230"></a>
   <img alt="OASIS CAP 1.2" src="https://img.shields.io/badge/OASIS-CAP_1.2-e0a100">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-3d5568"></a>
@@ -267,8 +267,8 @@ low-point model cannot represent, and five low points received less simulated wa
 ranking cut-off. Details: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 The table above is the **synthetic** replay. The measured test on the observed 13–15 October 2026
-event (30 AKOM gauges, OpenStreetMap network, reported flooded points) runs under a frozen
-[preregistration](docs/PREREGISTRATION.md) with `resiroute validate --dataset istanbul-oct2026`;
+event (30 AKOM gauges, OpenStreetMap network, reported flooded points) runs under a
+[preregistration](docs/PREREGISTRATION.md), to be frozen before scoring, with `resiroute validate --dataset istanbul-oct2026`;
 its results are reported in
 [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026).
 
@@ -318,7 +318,7 @@ src/resiroute/
 ├── service.py       application service shared by API and CLI
 ├── static_demo.py   snapshot builder for the serverless dashboard
 └── cli.py           command-line interface
-tests/               146 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               241 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, API, roadmap, proposal
 scripts/             screenshot capture
 ```
@@ -340,7 +340,7 @@ scripts/             screenshot capture
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # 146 tests
+pytest                  # 241 tests
 ruff check src tests
 pre-commit install      # optional: lint on every commit
 ```

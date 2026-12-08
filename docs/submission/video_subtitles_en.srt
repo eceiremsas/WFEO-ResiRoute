@@ -198,18 +198,18 @@ show the method runs end to end.
 
 41
 00:03:55,000 --> 00:04:01,000
-They are not proof. So we froze
+They are not proof. So we fix
 a measured test on the October event
 
 42
 00:04:01,000 --> 00:04:07,000
-before scoring it: 30 AKOM gauges,
+and freeze it before scoring: 30 AKOM gauges,
 the real OpenStreetMap network,
 
 43
 00:04:07,000 --> 00:04:12,000
 and road flooding reports,
-each one archived.
+each checked against an archived source.
 
 44
 00:04:12,000 --> 00:04:19,000

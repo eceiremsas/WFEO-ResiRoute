@@ -298,16 +298,18 @@ Code: `resiroute.validation.measured`, `.observed`, `.metrics`. Parameters:
 |---|---|---|
 | 30 AKOM gauge totals, 13 Oct 00:00 – 15 Oct 07:30 TRT | measured | AA quoting AKOM (`rain_stations.csv`, SOURCES.md) |
 | Hourly profile → share of the total falling in the wettest 3 h | simulated (ERA5 reanalysis via Open-Meteo) | `rain_profile_hourly.csv` |
-| Day-ahead forecast for test B | simulated (ECMWF IFS 0.25°, previous-day run via Open-Meteo) | `forecast_day1_hourly.csv` |
+| Day-ahead forecast for test B | simulated (one ECMWF IFS 0.25° run issued 2026-10-13 00:00 UTC, before the cut-off; via Open-Meteo) | `forecast_day1_hourly.csv` |
 | Citywide road network | OpenStreetMap (ODbL); hydrological attributes default until municipal records arrive | network package (in progress) |
-| Flooded road points | reported (official statements and news), each with an archived URL, location precision ≤ 250 m | `flooded_points.geojson` (being compiled) |
+| Flooded road points | reported (official statements and news); each point to be checked by hand against an archived source before the freeze (`verified_by`); location precision ≤ 250 m | `flooded_points.geojson` (being compiled) |
 | Teams and staging points | synthetic | network package |
 
-**Protocol, frozen before scoring.** The event window (2026-10-13T20:00Z to 2026-10-15T10:00Z), the
+**Protocol, to be frozen before scoring.** The event window (2026-10-13T20:00Z to 2026-10-15T10:00Z), the
 forecast cut-off (2026-10-13T12:00Z), snapping radius (150 m), peak duration (3 h), scenario
 (T = 10 years as identifier, drains working, wet soil), Monte Carlo seed, ranking rule, metrics,
 baselines and hypothesis are fixed in a canonical JSON file. The report embeds that file's SHA-256.
-Once `network_sha256` is filled, `main()` refuses any other network. Points are snapped by code,
+Until `network_sha256` (network fingerprint) and `inputs_sha256` (input files) are filled, the
+code runs only with `--draft` and labels the report DRAFT; once they are filled it refuses any
+other network or input file. Status of the scored run: `{{RESULT:labels.status}}`. Points are snapped by code,
 never by hand. Excluded categories (metro stations, buildings, landslides, neighbourhood-only
 reports) are listed in advance. After freezing, no parameter, point or ranking rule may change, and
 the result is published whatever it is (PREREGISTRATION §9).
@@ -325,9 +327,9 @@ gauge's measured total is multiplied by its 3-hour peak share and applied to its
 | 95 % bootstrap interval of recall@20 (2,000 resamples, seed 2027) | `{{RESULT:A.ci95}}` |
 | recall@50 / recall@100 | `{{RESULT:A.recall_at_k.50}}` / `{{RESULT:A.recall_at_k.100}}` |
 | recall in top 1 % / top 5 % of links | `{{RESULT:A.recall_at_share.0.01}}` / `{{RESULT:A.recall_at_share.0.05}}` |
-| B0 random ranking, expected recall@20 / top 5 % | `{{RESULT:A.baseline.B0_random.recall_at_k.20}}` / `{{RESULT:A.baseline.B0_random.recall_at_share.0.05}}` |
-| B1 underpasses ordered by zone peak rain, recall@20 / top 5 % | `{{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.05}}` |
-| **Hypothesis: model top-5 % recall > B1 top-5 % recall** | `{{RESULT:hypothesis_supported}}` (equal values count as not supported) |
+| B0 random ranking, expected recall@20 / top 1 % / top 5 % | `{{RESULT:A.baseline.B0_random.recall_at_k.20}}` / `{{RESULT:A.baseline.B0_random.recall_at_share.0.01}}` / `{{RESULT:A.baseline.B0_random.recall_at_share.0.05}}` |
+| B1 underpasses ordered by zone peak rain, recall@20 / top 1 % / top 5 % | `{{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.01}}` / `{{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.05}}` |
+| **Hypothesis: model top-1 % recall > B1 top-1 % recall** | `{{RESULT:hypothesis_supported}}`: model `{{RESULT:A.hypothesis.model}}` vs B1 `{{RESULT:A.hypothesis.baseline_value}}`, difference `{{RESULT:A.hypothesis.difference}}` (paired 95 % interval `{{RESULT:A.hypothesis.difference_ci95}}`); equal values count as not supported |
 | Missed points by reason code | `{{RESULT:A.missed_by_reason}}` |
 | Sensitivity: pump failure / dry soil / fixed peak share 0.3, 0.5, 0.7 | `{{RESULT:A.sensitivity}}` |
 | **Test B:** ambulance coverage without → with forecast-only moves (synthetic teams) | `{{RESULT:B.coverage_without_moves}}` → `{{RESULT:B.coverage_with_moves}}` (protected: `{{RESULT:B.protected_coverage}}`), or `{{RESULT:B.status}}` if not run |
@@ -363,7 +365,7 @@ map. We will report that result as it is.
 | Full engine, API and all 216 scenarios | `pip install -e ".[dev]"` then `resiroute serve` |
 | Synthetic validation | `resiroute validate` |
 | Measured validation (after freezing) | `python -m resiroute.validation.measured --out docs/validation` |
-| Test suite | `pytest` (146 tests at release 1.1.0, README badge), CI on Python 3.11–3.13 |
+| Test suite | `pytest` (241 tests at release 1.2.0, README badge), CI on Python 3.11–3.13 |
 
 ## 10. Limitations
 

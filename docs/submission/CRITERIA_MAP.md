@@ -40,7 +40,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Safety properties are enforced in code: `require_approved`, HTTP 409, named operator, no self-approval | `decision/workflow.py`, docs/API.md; TECHNICAL_DESIGN §7 |
 | Tamper-evident audit chain, verified in Python and JavaScript | `decision/audit.py`; Node parity test (ARCHITECTURE §5) |
 | Open standards for outputs | CAP 1.2 (`dissemination/cap.py`), Waze CIFS, GeoJSON |
-| Software quality | 146 tests at 1.1.0, ruff, CI on Python 3.11–3.13 (README) |
+| Software quality | 241 tests at 1.2.0, ruff, CI on Python 3.11–3.13 (README) |
 
 ### Technical Feasibility and Practical Implementation (20 %)
 
@@ -100,10 +100,12 @@ prediction.
 ### Weakest points and how we address them
 
 1. **"Everything in the demo is synthetic."** True for the network, teams and rainfall replay.
-   *Response:* the measured Istanbul test uses 30 measured gauges, the real OSM network and archived
-   flood reports, under a preregistration frozen before scoring. We publish the result whatever it
-   is (TECHNICAL_DESIGN §8.2). We claim skill only if the preregistered hypothesis against B1 is
-   supported; the frozen run's verdict: `{{RESULT:hypothesis_supported}}`.
+   *Response:* the measured Istanbul test uses 30 measured gauges, the real OSM network and flood
+   reports that are checked by hand against an archived source before the freeze, under a
+   preregistration to be frozen before scoring (status of the scored run:
+   `{{RESULT:labels.status}}`). We publish the result whatever it
+   is (TECHNICAL_DESIGN §8.2). We claim skill only if the preregistered hypothesis (top 1 % of
+   links, against B1) is supported; the frozen run's verdict: `{{RESULT:hypothesis_supported}}`.
 2. **"Your hydrology may be no better than checking underpasses where it rained most."** This is
    the right question. *Response:* B1 is exactly that baseline, and the hypothesis is stated
    against it. On OSM defaults without İSKİ inventories the model may tie with B1. The pilot's
