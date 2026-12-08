@@ -131,3 +131,17 @@ def test_run_fingerprint_tracks_ids_kinds_and_payloads():
     swapped = recs({"link_id": "L1"})
     swapped[0].kind = RecommendationKind.EMERGENCY_CORRIDOR
     assert run_fingerprint(swapped) != fp
+
+
+@pytest.mark.parametrize("value", [1.0, 1e-7, True, None, {"a": "b"}, [1], 2**53])
+def test_audit_details_reject_values_the_browser_cannot_reserialise(value):
+    log = AuditLog()
+    with pytest.raises(TypeError):
+        log.append("op", "approve", "R1", {"v": value})
+    assert len(log) == 0
+
+
+def test_audit_details_accept_str_list_and_int():
+    log = AuditLog()
+    log.append("op", "approve", "R1", {"note": "ş", "ids": ["a", "b"], "n": -3, "e": ""})
+    assert log.verify() is None
