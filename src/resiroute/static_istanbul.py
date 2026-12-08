@@ -37,6 +37,7 @@ from resiroute.provenance import Provenance, combine
 from resiroute.validation.measured import (
     DATA_DIR,
     DATASET,
+    PEAK_FILE,
     canonical_json,
     check_frozen,
     model_inputs,
@@ -48,10 +49,12 @@ from resiroute.validation.measured import (
 from resiroute.validation.observed import (
     FloodedPoint,
     HourlyRain,
+    MeasuredPeak,
     RainStation,
     SchemaError,
     load_flooded_points,
     load_hourly,
+    load_peak_measured,
     load_rain_stations,
 )
 
@@ -61,17 +64,22 @@ MAX_BYTES = 2_400_000
 DEFAULT_TOP_N = 1500
 LINK_FIELDS = ("id", "rank", "p", "kind", "name", "coords")
 SCHEMA_VERSION = 1
+# Provenance of a gauge's peak rainfall by the rule that produced it (absent: older reports).
+PEAK_RULE_LABELS = {"profile": "simulated", "profile_median": "simulated",
+                    "fixed_share": "estimate", "measured": "measured"}
 
 
 # --------------------------------------------------------------------------------- probabilities
 def link_probabilities(network: RoadNetwork, stations: Sequence[RainStation],
-                       profile: Sequence[HourlyRain], prereg: Mapping) -> list[tuple[str, float]]:
+                       profile: Sequence[HourlyRain], prereg: Mapping,
+                       peak_measured: Mapping[str, MeasuredPeak] | None = None,
+                       ) -> list[tuple[str, float]]:
     """Modelled links in rank order with the probability that the ranking vehicle cannot pass.
 
     Delegates to the measured validation's own ranking (test A inputs, DEM-corrected run), so the
     map and the report always agree.
     """
-    zoned, scenario, rain = model_inputs(network, stations, profile, prereg)
+    zoned, scenario, rain = model_inputs(network, stations, profile, prereg, peak_measured)
     return ranked_probabilities(zoned, scenario, rain, True, prereg)
 
 
@@ -180,6 +188,7 @@ def build_istanbul_payload(
             "id": s.station_id, "name": s.name, "district": s.district,
             "lon": round(s.lon, 6), "lat": round(s.lat, 6), "total_mm": s.total_mm,
             "peak_mm": z.get("peak_mm"), "peak_share": z.get("peak_share"),
+            "peak_rule": z.get("peak_rule"),
             "provenance": s.provenance, "source_url": s.source_url,
         })
 
@@ -203,6 +212,7 @@ def build_istanbul_payload(
     network_label = labels.get("network", network.provenance.value)
     link_label = combine(Provenance.SIMULATED, Provenance(network_label)).value
     gauge_labels = sorted({s.provenance for s in stations}) or ["measured"]
+    peak_labels = sorted({PEAK_RULE_LABELS.get(g["peak_rule"], "simulated") for g in gauges})
 
     coords = [(r[5][i], r[5][i + 1]) for r in rows for i in range(0, len(r[5]), 2)]
     coords += [(p["lon"], p["lat"]) for p in points] + [(g["lon"], g["lat"]) for g in gauges]
@@ -224,7 +234,7 @@ def build_istanbul_payload(
             "links": link_label,
             "flooded_points": "reported",
             "gauges": "/".join(gauge_labels),
-            "peak_share": "simulated",
+            "peak_share": "/".join(peak_labels) or "simulated",
             "teams": "synthetic",
             "forecast": "simulated",
         },
@@ -324,6 +334,8 @@ def write_istanbul_js(argv: Sequence[str] | None = None) -> Path:
     flooded = load_flooded_points(d / "flooded_points.geojson")
     stations = load_rain_stations(d / "rain_stations.csv")
     profile = load_hourly(d / "rain_profile_hourly.csv")
+    peak_path = d / PEAK_FILE
+    peak_measured = load_peak_measured(peak_path) if peak_path.exists() else None
     if args.report is not None:
         report = json.loads(args.report.read_text(encoding="utf-8"))
         if report.get("preregistration_sha256") != preregistration_sha256(prereg):
@@ -335,8 +347,8 @@ def write_istanbul_js(argv: Sequence[str] | None = None) -> Path:
         fc_path = d / "forecast_day1_hourly.csv"
         forecast = load_hourly(fc_path) if fc_path.exists() else None
         report = run_validation_measured(network, flooded, stations, profile, forecast,
-                                         prereg).to_dict()
-    probs = link_probabilities(network, stations, profile, prereg)
+                                         prereg, peak_measured).to_dict()
+    probs = link_probabilities(network, stations, profile, prereg, peak_measured)
     text = build_istanbul_js(report, network, flooded, stations, probs, top_n=args.top_n,
                              peak_hours=int(prereg["peak_hours"]))
     args.out.mkdir(parents=True, exist_ok=True)

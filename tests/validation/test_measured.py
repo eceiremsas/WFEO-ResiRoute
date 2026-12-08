@@ -16,6 +16,7 @@ from resiroute.validation.measured import (
     validate_preregistration,
 )
 from resiroute.validation.observed import (
+    MeasuredPeak,
     SchemaError,
     load_flooded_points,
     load_hourly,
@@ -147,7 +148,8 @@ def _frozen_copy(tmp_path):
     shutil.copytree(FIX, data)
     prereg = json.loads((data / "preregistration.json").read_text(encoding="utf-8"))
     prereg["network_sha256"] = network_fingerprint(build_demo_network())
-    prereg["inputs_sha256"] = {n: file_sha256(data / n) for n in INPUT_FILES}
+    prereg["inputs_sha256"] = {n: file_sha256(data / n) for n in INPUT_FILES
+                               if (data / n).exists()}
     (data / "preregistration.json").write_bytes(canonical_json(prereg))
     return data
 
@@ -192,3 +194,66 @@ def test_forecast_issued_after_cutoff_is_dropped(report):
     assert b["forecast_issue_verified"] is True
     assert b["forecast_issued_at"] == ["2026-10-13T00:00:00+00:00"]
     assert any("issued after the cut-off" in n for n in report.test_a["notes"])
+
+
+def _fast(prereg, **changes):
+    """A quick variant of the fixture preregistration (few samples, no sensitivity runs)."""
+    return {**prereg, "monte_carlo": {"n_samples": 30, "seed": 1}, "sensitivity": {},
+            "bootstrap": {**prereg["bootstrap"], "n_boot": 50}, **changes}
+
+
+@pytest.mark.parametrize("rainfall, message", [
+    ({"peak_rule": "gauge"}, "peak_rule"),
+    ({"peak_rule": "fixed_share"}, "peak_share is required"),
+    ({"peak_rule": "fixed_share", "peak_share": 1.5}, r"\(0, 1\]"),
+    ({"peak_rule": "measured", "measured_fallback": "fixed_share"}, "peak_share is required"),
+    ({"peak_rule": "measured", "measured_fallback": "nearest"}, "measured_fallback"),
+    ({"peak_rule": "profile", "share": 0.5}, "unknown rainfall field"),
+    ("profile", "must be an object"),
+])
+def test_rainfall_block_is_validated(prereg, rainfall, message):
+    with pytest.raises(SchemaError, match=message):
+        validate_preregistration({**prereg, "rainfall": rainfall})
+
+
+def test_rainfall_block_defaults_to_the_profile_rule(prereg, inputs):
+    flooded, rain, profile, _ = inputs
+    base = _fast(prereg)
+    a = run_validation_measured(build_demo_network(), flooded, rain, profile, None, base)
+    b = run_validation_measured(build_demo_network(), flooded, rain, profile, None,
+                                {**base, "rainfall": {"peak_rule": "profile"}})
+    assert a.test_a["rainfall_by_zone"] == b.test_a["rainfall_by_zone"]
+    assert a.test_a["peak_rule"] == "profile"
+    assert a.test_a["rainfall_by_zone"]["FX-USK"]["peak_rule"] == "profile"
+
+
+def test_fixed_share_rule_keeps_the_profile_rule_as_sensitivity(prereg, inputs):
+    flooded, rain, profile, _ = inputs
+    p = _fast(prereg, rainfall={"peak_rule": "fixed_share", "peak_share": 0.5})
+    r = run_validation_measured(build_demo_network(), flooded, rain, profile, None, p)
+    zones = r.test_a["rainfall_by_zone"]
+    assert zones["FX-BYK"] == {"total_mm": 250.0, "peak_share": 0.5, "peak_mm": 125.0,
+                               "peak_rule": "fixed_share"}
+    assert set(r.test_a["sensitivity"]) == {"peak_rule=profile"}
+    assert "peak share fixed at 0.5" in r.labels["data"]
+    assert r.labels["peak_rule"] == "fixed_share"
+
+
+def test_measured_rule_overrides_where_reported(prereg, inputs):
+    flooded, rain, profile, _ = inputs
+    measured = {"FX-USK": MeasuredPeak("FX-USK", 3, 80.0, "https://e.org/x", "measured")}
+    p = _fast(prereg, rainfall={"peak_rule": "measured", "measured_fallback": "fixed_share",
+                                "peak_share": 0.4})
+    r = run_validation_measured(build_demo_network(), flooded, rain, profile, None, p, measured)
+    zones = r.test_a["rainfall_by_zone"]
+    assert zones["FX-USK"]["peak_mm"] == 80.0 and zones["FX-USK"]["peak_rule"] == "measured"
+    assert zones["FX-BYK"]["peak_mm"] == 100.0 and zones["FX-BYK"]["peak_rule"] == "fixed_share"
+    assert set(r.test_a["sensitivity"]) == {"peak_rule=profile"}
+    # Without the file every gauge falls back, and a note says so.
+    r2 = run_validation_measured(build_demo_network(), flooded, rain, profile, None, p)
+    assert {z["peak_rule"] for z in r2.test_a["rainfall_by_zone"].values()} == {"fixed_share"}
+    assert any("no rain_peak_measured.csv" in n for n in r2.test_a["notes"])
+    # A profile-rule run lists the measured peaks as a sensitivity run when they exist.
+    r3 = run_validation_measured(build_demo_network(), flooded, rain, profile, None,
+                                 _fast(prereg), measured)
+    assert set(r3.test_a["sensitivity"]) == {"peak_rule=measured"}

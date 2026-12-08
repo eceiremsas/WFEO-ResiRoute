@@ -83,6 +83,17 @@ class HourlyRain:
     """Issue time of the forecast run (forecast files only); ``None`` if not recorded."""
 
 
+@dataclass(frozen=True)
+class MeasuredPeak:
+    """Measured peak rainfall of one gauge (``rain_peak_measured.csv``, optional)."""
+
+    station_id: str
+    peak_hours: int
+    peak_mm: float
+    source_url: str
+    provenance: str
+
+
 # --------------------------------------------------------------------------------- parsing
 def _time(value: str, where: str) -> datetime:
     try:
@@ -213,6 +224,30 @@ def load_hourly(path: str | Path) -> list[HourlyRain]:
     return rows
 
 
+def load_peak_measured(path: str | Path) -> dict[str, MeasuredPeak]:
+    """Read ``rain_peak_measured.csv``: measured peak rainfall per gauge (optional input).
+
+    Columns ``station_id, peak_hours, peak_mm, source_url, provenance``. Used by the
+    ``measured`` peak rule, where a row overrides the gauge's profile-derived peak.
+    """
+    out: dict[str, MeasuredPeak] = {}
+    required = ("station_id", "peak_hours", "peak_mm", "source_url", "provenance")
+    for i, row in enumerate(_read_csv(path), start=2):
+        where = f"{path} line {i}"
+        _require(row, required, where)
+        hours = _number(row["peak_hours"], where)
+        if hours <= 0 or hours != int(hours):
+            raise SchemaError(f"{where}: peak_hours must be a positive whole number")
+        mm = _number(row["peak_mm"], where)
+        if mm < 0:
+            raise SchemaError(f"{where}: negative rainfall")
+        if row["station_id"] in out:
+            raise SchemaError(f"{where}: duplicate station_id {row['station_id']}")
+        out[row["station_id"]] = MeasuredPeak(row["station_id"], int(hours), mm, row["source_url"],
+                                              _provenance(row["provenance"], where))
+    return out
+
+
 # --------------------------------------------------------------------------------- geometry
 def _to_xy(lat: float, lon: float, lat0: float, lon0: float) -> tuple[float, float]:
     """Local equirectangular projection in metres around (lat0, lon0)."""
@@ -314,6 +349,9 @@ class PeakRainfall:
     peak_mm: dict[str, float]
     share: dict[str, float]
     notes: list[str]
+    rule: dict[str, str] = dataclasses.field(default_factory=dict)
+    """Rule that produced each gauge's peak: ``profile``, ``profile_median`` (profile sums to zero,
+    median share of the other gauges), ``fixed_share`` or ``measured``."""
 
 
 def peak_rainfall_by_zone(
@@ -321,35 +359,59 @@ def peak_rainfall_by_zone(
     profile: Sequence[HourlyRain],
     hours: int = 3,
     fixed_share: float | None = None,
+    measured: Mapping[str, MeasuredPeak] | None = None,
 ) -> PeakRainfall:
     """Peak ``hours`` rainfall per gauge: measured total times the profile's peak share.
 
     The profile is read with the hour-end convention of :func:`hour_end_series` over the gauge's
     own accumulation window.
 
-    ``fixed_share`` replaces the profile-derived share (sensitivity runs). A gauge whose profile
-    sums to zero takes the median share of the other gauges, and a note records it.
+    ``fixed_share`` replaces the profile-derived share for every gauge. ``measured`` (from
+    :func:`load_peak_measured`) overrides the result per gauge with a measured peak where one is
+    given; its share is then ``peak_mm / total_mm``. A gauge whose profile sums to zero takes the
+    median profile share of the other gauges, and a note records it.
     """
+    measured = dict(measured or {})
+    ids = {s.station_id for s in stations}
+    unknown = sorted(set(measured) - ids)
+    if unknown:
+        raise SchemaError(f"measured peaks for unknown stations: {', '.join(unknown)}")
+    for m in measured.values():
+        if m.peak_hours != hours:
+            raise SchemaError(f"measured peak of {m.station_id} covers {m.peak_hours} h, the "
+                              f"preregistration uses {hours} h")
     shares: dict[str, float | None] = {}
+    rule: dict[str, str] = {}
+    notes: list[str] = []
     for s in stations:
-        if fixed_share is not None:
-            shares[s.station_id] = fixed_share
+        sid = s.station_id
+        if sid in measured:
+            peak = measured[sid].peak_mm
+            shares[sid] = peak / s.total_mm if s.total_mm > 0 else 0.0
+            rule[sid] = "measured"
+            if peak > s.total_mm:
+                notes.append(f"{sid}: measured {hours} h peak {peak:.1f} mm exceeds the event "
+                             f"total {s.total_mm:.1f} mm")
             continue
-        rows = [r for r in profile if r.station_id == s.station_id]
+        if fixed_share is not None:
+            shares[sid], rule[sid] = fixed_share, "fixed_share"
+            continue
+        rows = [r for r in profile if r.station_id == sid]
         series = hour_end_series(rows, s.window_start, s.window_end)
         total = sum(series)
-        shares[s.station_id] = peak_sum(series, hours) / total if total > 0 else None
-    known = [v for v in shares.values() if v is not None]
+        shares[sid] = peak_sum(series, hours) / total if total > 0 else None
+        rule[sid] = "profile"
+    known = [v for sid, v in shares.items() if v is not None and rule[sid] == "profile"]
     fallback = statistics.median(known) if known else 1.0
-    notes = []
     for sid, v in shares.items():
         if v is None:
-            shares[sid] = fallback
+            shares[sid], rule[sid] = fallback, "profile_median"
             notes.append(f"{sid}: profile sums to zero in the event window; median share "
                          f"{fallback:.3f} used")
     final = {sid: float(v) for sid, v in shares.items()}  # type: ignore[arg-type]
-    peak = {s.station_id: s.total_mm * final[s.station_id] for s in stations}
-    return PeakRainfall(peak, final, notes)
+    peak_mm = {s.station_id: (measured[s.station_id].peak_mm if s.station_id in measured
+                              else s.total_mm * final[s.station_id]) for s in stations}
+    return PeakRainfall(peak_mm, final, notes, rule)
 
 
 def forecast_peak_by_zone(

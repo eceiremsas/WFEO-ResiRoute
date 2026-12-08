@@ -63,11 +63,14 @@ from resiroute.validation.metrics import (
 from resiroute.validation.observed import (
     FloodedPoint,
     HourlyRain,
+    MeasuredPeak,
+    PeakRainfall,
     RainStation,
     SchemaError,
     forecast_peak_by_zone,
     load_flooded_points,
     load_hourly,
+    load_peak_measured,
     load_rain_stations,
     peak_rainfall_by_zone,
     snap_points,
@@ -83,8 +86,12 @@ PREREG_REQUIRED = (
     "peak_hours", "scenario", "monte_carlo", "ranking_vehicle", "metrics", "bootstrap",
     "sensitivity", "relocation", "dem_available", "hypothesis", "hypothesis_test", "inputs_sha256",
 )
+PEAK_FILE = "rain_peak_measured.csv"
 INPUT_FILES = ("flooded_points.geojson", "rain_stations.csv", "rain_profile_hourly.csv",
-               "forecast_day1_hourly.csv")
+               "forecast_day1_hourly.csv", PEAK_FILE)
+PEAK_RULES = ("profile", "fixed_share", "measured")
+MEASURED_FALLBACKS = ("profile", "fixed_share")
+RAINFALL_KEYS = ("peak_rule", "peak_share", "measured_fallback")
 
 REASONS = {
     **MISS_REASONS,
@@ -120,11 +127,92 @@ def validate_preregistration(prereg: Mapping) -> None:
     if prereg["scenario"].get("duration_min") != prereg["peak_hours"] * 60:
         raise SchemaError("preregistration: scenario.duration_min must equal peak_hours * 60")
     _window(prereg)
+    _validate_rainfall(prereg)
     ht = prereg["hypothesis_test"]
     if ht.get("metric") != "recall_at_share" or ht.get("baseline") not in (
             "B0_random", "B1_underpass_rain") or ht.get("share") not in prereg["metrics"]["shares"]:
         raise SchemaError("preregistration: hypothesis_test needs metric 'recall_at_share', a share "
                           "listed in metrics.shares and baseline B0_random or B1_underpass_rain")
+
+
+def _is_number(x: object) -> bool:
+    return isinstance(x, int | float) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def rainfall_settings(prereg: Mapping) -> dict:
+    """The ``rainfall`` block with defaults (absent block = profile rule, as before)."""
+    r = prereg.get("rainfall") or {}
+    return {"peak_rule": r.get("peak_rule", "profile"), "peak_share": r.get("peak_share"),
+            "measured_fallback": r.get("measured_fallback", "profile")}
+
+
+def _validate_rainfall(prereg: Mapping) -> None:
+    block = prereg.get("rainfall", {})
+    if not isinstance(block, Mapping):
+        raise SchemaError("preregistration: rainfall must be an object")
+    extra = sorted(set(block) - set(RAINFALL_KEYS))
+    if extra:
+        raise SchemaError(f"preregistration: unknown rainfall field(s) {', '.join(extra)}; "
+                          f"allowed: {', '.join(RAINFALL_KEYS)}")
+    cfg = rainfall_settings(prereg)
+    if cfg["peak_rule"] not in PEAK_RULES:
+        raise SchemaError(f"preregistration: rainfall.peak_rule {cfg['peak_rule']!r} not in "
+                          f"{PEAK_RULES}")
+    if cfg["measured_fallback"] not in MEASURED_FALLBACKS:
+        raise SchemaError(f"preregistration: rainfall.measured_fallback "
+                          f"{cfg['measured_fallback']!r} not in {MEASURED_FALLBACKS}")
+    needs_share = cfg["peak_rule"] == "fixed_share" or (
+        cfg["peak_rule"] == "measured" and cfg["measured_fallback"] == "fixed_share")
+    share = cfg["peak_share"]
+    if needs_share and share is None:
+        raise SchemaError("preregistration: rainfall.peak_share is required by the fixed_share "
+                          "peak rule")
+    if share is not None and not (_is_number(share) and 0 < share <= 1):
+        raise SchemaError(f"preregistration: rainfall.peak_share must be a number in (0, 1], "
+                          f"got {share!r}")
+
+
+def zone_peaks(prereg: Mapping, rain: Sequence[RainStation], profile: Sequence[HourlyRain],
+               measured: Mapping[str, MeasuredPeak] | None = None, rule: str | None = None
+               ) -> PeakRainfall:
+    """Peak rainfall per gauge under the preregistered (or the given) peak rule.
+
+    * ``profile`` — event total times the reanalysis profile's peak share;
+    * ``fixed_share`` — event total times ``rainfall.peak_share``;
+    * ``measured`` — measured peaks from ``rain_peak_measured.csv`` where given, the
+      ``rainfall.measured_fallback`` rule for every other gauge.
+    """
+    cfg = rainfall_settings(prereg)
+    rule = rule or cfg["peak_rule"]
+    hours = int(prereg["peak_hours"])
+    if rule == "profile":
+        return peak_rainfall_by_zone(rain, profile, hours)
+    if rule == "fixed_share":
+        return peak_rainfall_by_zone(rain, profile, hours, fixed_share=cfg["peak_share"])
+    if rule != "measured":
+        raise SchemaError(f"unknown peak rule {rule!r}")
+    fixed = cfg["peak_share"] if cfg["measured_fallback"] == "fixed_share" else None
+    peak = peak_rainfall_by_zone(rain, profile, hours, fixed_share=fixed, measured=measured)
+    if not measured:
+        peak.notes.append(f"peak rule 'measured': no {PEAK_FILE}; rule "
+                          f"'{cfg['measured_fallback']}' used for every gauge")
+    return peak
+
+
+_PEAK_TEXT = {
+    "profile": ("hourly profile and peak share simulated (reanalysis)",
+                "saatlik profil ve zirve payı simüle (yeniden analiz)"),
+    "fixed_share": ("peak share fixed at {share} for every gauge (assumption)",
+                    "zirve payı tüm istasyonlarda {share} (varsayım)"),
+    "measured": ("peak rainfall measured where reported, otherwise {fallback}",
+                 "zirve yağışı raporlanan istasyonlarda ölçülmüş, diğerlerinde {fallback}"),
+}
+
+
+def _peak_label(prereg: Mapping, lang: int) -> str:
+    cfg = rainfall_settings(prereg)
+    fallback = _PEAK_TEXT[cfg["measured_fallback"]][lang].format(share=cfg["peak_share"])
+    return _PEAK_TEXT[cfg["peak_rule"]][lang].format(share=cfg["peak_share"], fallback=fallback)
 
 
 def _utc(value: str, what: str) -> datetime:
@@ -257,11 +345,12 @@ def _rank(network: RoadNetwork, scenario: FloodScenario, rain: Mapping[str, floa
 
 
 def model_inputs(network: RoadNetwork, rain: Sequence[RainStation],
-                  profile: Sequence[HourlyRain], prereg: Mapping
-                  ) -> tuple[RoadNetwork, FloodScenario, dict[str, float]]:
+                 profile: Sequence[HourlyRain], prereg: Mapping,
+                 peak_measured: Mapping[str, MeasuredPeak] | None = None,
+                 ) -> tuple[RoadNetwork, FloodScenario, dict[str, float]]:
     """Zoned network, scenario and zone peak rainfall exactly as test A uses them."""
     zoned = thiessen_zones(network, rain)
-    peak = peak_rainfall_by_zone(rain, profile, int(prereg["peak_hours"]))
+    peak = zone_peaks(prereg, rain, profile, peak_measured)
     return zoned, _scenario(prereg), dict(peak.peak_mm)
 
 
@@ -303,8 +392,12 @@ def run_validation_measured(
     profile: list[HourlyRain],
     forecast: list[HourlyRain] | None,
     prereg: dict,
+    peak_measured: Mapping[str, MeasuredPeak] | None = None,
 ) -> MeasuredValidationReport:
+    """Tests A-E. ``peak_measured`` (optional ``rain_peak_measured.csv``) feeds the ``measured``
+    peak rule and its sensitivity run."""
     validate_preregistration(prereg)
+    rain_cfg = rainfall_settings(prereg)
     start, end = _window(prereg)
     k0 = int(prereg["metrics"]["primary_k"])
     hours = int(prereg["peak_hours"])
@@ -321,12 +414,13 @@ def run_validation_measured(
     report = MeasuredValidationReport(
         labels={
             "dataset": prereg["dataset"],
-            "data": "gauge totals measured (AKOM); hourly profile and peak share simulated "
-                    "(reanalysis); flooded points from official statements and news reports; "
+            "data": f"gauge totals measured (AKOM); {_peak_label(prereg, 0)}; flooded points "
+                    "from official statements and news reports; "
                     f"road network {network.provenance.value}; teams synthetic",
-            "data_tr": "istasyon toplamları ölçülmüş (AKOM); saatlik profil ve zirve payı "
-                       "simüle (yeniden analiz); su basan noktalar resmî açıklama ve haberlerden; "
+            "data_tr": f"istasyon toplamları ölçülmüş (AKOM); {_peak_label(prereg, 1)}; su basan "
+                       "noktalar resmî açıklama ve haberlerden; "
                        f"yol ağı {network.provenance.value}; ekipler sentetik",
+            "peak_rule": rain_cfg["peak_rule"],
             "network": network.provenance.value,
             "event_window": prereg["event_window"],
             "forecast_cutoff": prereg["forecast_cutoff"],
@@ -336,7 +430,7 @@ def run_validation_measured(
 
     zoned = thiessen_zones(network, rain)
     candidates = snap_points(zoned, points, float(prereg["snap_radius_m"]))
-    peak = peak_rainfall_by_zone(rain, profile, hours)
+    peak = zone_peaks(prereg, rain, profile, peak_measured)
     notes += peak.notes
 
     # --- A: model ---------------------------------------------------------------------------
@@ -421,6 +515,13 @@ def run_validation_measured(
         fixed = peak_rainfall_by_zone(rain, profile, hours, fixed_share=share)
         r = _rank(zoned, scenario, fixed.peak_mm, True, prereg)
         sensitivity[f"peak_share={share}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
+    # The peak rules not chosen as primary stay in the sensitivity list.
+    other_rules = [r for r in ("profile", "measured") if r != rain_cfg["peak_rule"]
+                   and (r != "measured" or peak_measured)]
+    for rule in other_rules:
+        alt = zone_peaks(prereg, rain, profile, peak_measured, rule=rule)
+        r = _rank(zoned, scenario, alt.peak_mm, True, prereg)
+        sensitivity[f"peak_rule={rule}"] = {"recall_at_k0": recall_at_k(r, candidates, k0)}
     for run in sensitivity.values():
         run["recall_at_k0"] = round(run["recall_at_k0"], 4)
 
@@ -430,9 +531,11 @@ def run_validation_measured(
         "observed_points": len(points),
         "modelled_links": len(ranked),
         "primary_k": k0,
+        "peak_rule": rain_cfg["peak_rule"],
         "rainfall_by_zone": {
             s.station_id: {"total_mm": s.total_mm, "peak_share": round(peak.share[s.station_id], 4),
-                           "peak_mm": round(peak.peak_mm[s.station_id], 2)} for s in rain},
+                           "peak_mm": round(peak.peak_mm[s.station_id], 2),
+                           "peak_rule": peak.rule[s.station_id]} for s in rain},
         "recall_at_k": at_k,
         "recall_at_share": at_share,
         "ci95": list(ci),
@@ -631,6 +734,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             network = load_dataset(args.dataset)
         frozen_notes = check_frozen(prereg, network, d, args.draft)
         forecast_path = d / "forecast_day1_hourly.csv"
+        peak_path = d / PEAK_FILE
         report = run_validation_measured(
             network,
             load_flooded_points(d / "flooded_points.geojson"),
@@ -638,6 +742,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             load_hourly(d / "rain_profile_hourly.csv"),
             load_hourly(forecast_path) if forecast_path.exists() else None,
             prereg,
+            load_peak_measured(peak_path) if peak_path.exists() else None,
         )
         report.labels["status"] = "DRAFT (preregistration not frozen)" if args.draft else "frozen"
         report.labels["code_commit"] = _git_commit(Path(__file__).resolve().parent)

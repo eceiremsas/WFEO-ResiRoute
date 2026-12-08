@@ -12,6 +12,7 @@ from resiroute.validation.observed import (
     hour_end_series,
     load_flooded_points,
     load_hourly,
+    load_peak_measured,
     load_rain_stations,
     peak_rainfall_by_zone,
     peak_sum,
@@ -129,6 +130,7 @@ def test_fixed_share_override(stations):
     peak = peak_rainfall_by_zone(stations, [], hours=3, fixed_share=0.5)
     assert peak.peak_mm == {"FX-USK": 60.0, "FX-BYK": 125.0, "FX-CKM": 70.0}
     assert peak.notes == []
+    assert set(peak.rule.values()) == {"fixed_share"}
 
 
 def test_forecast_peak_fills_missing_gauges(stations):
@@ -171,3 +173,45 @@ def test_forecast_issue_time_is_read():
     rows = load_hourly(FIX / "forecast_day1_hourly.csv")
     assert rows[0].issued_at is not None and rows[0].issued_at.tzinfo is not None
     assert all(r.issued_at is None for r in load_hourly(FIX / "rain_profile_hourly.csv"))
+
+
+PEAK_HEADER = "station_id,peak_hours,peak_mm,source_url,provenance\n"
+
+
+def _peak_file(tmp_path, body):
+    path = tmp_path / "rain_peak_measured.csv"
+    path.write_text(PEAK_HEADER + body, encoding="utf-8")
+    return path
+
+
+def test_measured_peaks_override_per_gauge(tmp_path, stations):
+    measured = load_peak_measured(_peak_file(tmp_path, "FX-BYK,3,90,https://e.org/x,measured\n"))
+    profile = load_hourly(FIX / "rain_profile_hourly.csv")
+    peak = peak_rainfall_by_zone(stations, profile, hours=3, measured=measured)
+    assert peak.peak_mm["FX-BYK"] == 90 and peak.share["FX-BYK"] == pytest.approx(90 / 250)
+    assert peak.rule == {"FX-USK": "profile", "FX-BYK": "measured", "FX-CKM": "profile_median"}
+    # The median fallback uses profile shares only, not the measured one.
+    assert peak.share["FX-CKM"] == pytest.approx(12 / 30)
+    fixed = peak_rainfall_by_zone(stations, profile, hours=3, fixed_share=0.5, measured=measured)
+    assert fixed.rule["FX-USK"] == "fixed_share" and fixed.peak_mm["FX-BYK"] == 90
+
+
+@pytest.mark.parametrize("body, message", [
+    ("FX-BYK,2.5,90,u,measured\n", "whole number"),
+    ("FX-BYK,3,-1,u,measured\n", "negative"),
+    ("FX-BYK,3,90,u,guess\n", "provenance"),
+    ("FX-BYK,3,90,u,measured\nFX-BYK,3,80,u,measured\n", "duplicate"),
+    ("FX-BYK,3,90,,measured\n", "missing source_url"),
+])
+def test_measured_peak_schema(tmp_path, body, message):
+    with pytest.raises(SchemaError, match=message):
+        load_peak_measured(_peak_file(tmp_path, body))
+
+
+def test_measured_peaks_must_match_stations_and_hours(tmp_path, stations):
+    unknown = load_peak_measured(_peak_file(tmp_path, "XX,3,90,u,measured\n"))
+    with pytest.raises(SchemaError, match="unknown stations"):
+        peak_rainfall_by_zone(stations, [], hours=3, measured=unknown)
+    six = load_peak_measured(_peak_file(tmp_path, "FX-BYK,6,90,u,measured\n"))
+    with pytest.raises(SchemaError, match="6 h"):
+        peak_rainfall_by_zone(stations, [], hours=3, measured=six)
