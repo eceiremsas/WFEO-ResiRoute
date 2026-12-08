@@ -191,3 +191,15 @@ def test_export_audit_path_persists_and_listing_keeps_ids(capsys, tmp_path):
 def test_serve_accepts_audit_path():
     args = build_parser().parse_args(["serve", "--audit-path", "x.jsonl"])
     assert args.audit_path == "x.jsonl"
+
+
+def test_serve_reports_whether_decisions_need_a_token(capsys, monkeypatch):
+    import uvicorn
+
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: None)
+    monkeypatch.delenv("RESIROUTE_API_TOKEN", raising=False)
+    assert main(["--samples", "20", "serve"]) == 0
+    assert "Demo mode" in capsys.readouterr().out
+    monkeypatch.setenv("RESIROUTE_API_TOKEN", "t")
+    assert main(["--samples", "20", "serve"]) == 0
+    assert "Bearer" in capsys.readouterr().out

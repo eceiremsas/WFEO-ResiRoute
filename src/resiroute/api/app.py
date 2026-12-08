@@ -1,11 +1,19 @@
-"""HTTP API (FastAPI) and static dashboard hosting."""
+"""HTTP API (FastAPI) and static dashboard hosting.
+
+Decision endpoints (approve / reject) are protected by a bearer token when the environment
+variable ``RESIROUTE_API_TOKEN`` is set (or ``create_app(api_token=...)``): requests must send
+``Authorization: Bearer <token>`` or get 401. Without a token the API runs in demo mode and
+anyone who can reach it can approve; the operator name is then self-asserted.
+"""
 
 from __future__ import annotations
 
+import hmac
+import os
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import FileResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -24,6 +32,9 @@ from resiroute.engine.routing import shortest_route
 from resiroute.service import ResiRouteService
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+TOKEN_ENV = "RESIROUTE_API_TOKEN"
+OPERATOR_MAX = 80
+NOTE_MAX = 1000
 
 
 class RunRequest(BaseModel):
@@ -34,12 +45,16 @@ class RunRequest(BaseModel):
 
 
 class DecisionRequest(BaseModel):
-    operator: str = Field(..., min_length=2, description="Name of the approving human operator")
-    note: str = ""
+    operator: str = Field(..., min_length=2, max_length=OPERATOR_MAX,
+                          description="Name of the approving human operator")
+    note: str = Field("", max_length=NOTE_MAX)
 
 
-def create_app(service: ResiRouteService | None = None) -> FastAPI:
+def create_app(service: ResiRouteService | None = None, api_token: str | None = None
+               ) -> FastAPI:
+    """Build the app. ``api_token`` (default: ``$RESIROUTE_API_TOKEN``) protects decisions."""
     svc = service or ResiRouteService()
+    token = api_token if api_token is not None else os.environ.get(TOKEN_ENV, "")
     app = FastAPI(
         title="ResiRoute API",
         version=__version__,
@@ -49,6 +64,16 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
         ),
     )
     app.state.service = svc
+    app.state.auth_required = bool(token)
+
+    def require_token(authorization: str | None = Header(None)) -> None:
+        if not token:
+            return  # demo mode: no token configured
+        scheme, _, given = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer" or not hmac.compare_digest(
+                given.strip().encode("utf-8"), token.encode("utf-8")):
+            raise HTTPException(401, "a valid bearer token is required to decide",
+                                headers={"WWW-Authenticate": "Bearer"})
 
     def run_or_404(run_id: str):
         try:
@@ -59,7 +84,8 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
     @app.get("/api/health")
     def health() -> dict:
         return {"status": "ok", "version": __version__,
-                "audit_chain_intact": svc.register.audit.verify() is None}
+                "audit_chain_intact": svc.register.audit.verify() is None,
+                "decisions_require_token": bool(token)}
 
     @app.get("/api/meta")
     def meta() -> dict:
@@ -139,11 +165,11 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
         except DecisionError as exc:
             raise HTTPException(409, str(exc)) from exc
 
-    @app.post("/api/recommendations/{rec_id}/approve")
+    @app.post("/api/recommendations/{rec_id}/approve", dependencies=[Depends(require_token)])
     def approve(rec_id: str, req: DecisionRequest) -> dict:
         return decide(rec_id, req, True)
 
-    @app.post("/api/recommendations/{rec_id}/reject")
+    @app.post("/api/recommendations/{rec_id}/reject", dependencies=[Depends(require_token)])
     def reject(rec_id: str, req: DecisionRequest) -> dict:
         return decide(rec_id, req, False)
 

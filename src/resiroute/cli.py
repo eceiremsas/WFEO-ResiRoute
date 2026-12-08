@@ -73,7 +73,13 @@ def cmd_serve(args) -> int:
         print(f"Audit log: {args.audit_path} ({len(svc.register.audit)} entries, chain intact)")
     else:
         print("Audit log kept in memory only; pass --audit-path FILE to persist it.")
-    uvicorn.run(create_app(svc), host=args.host, port=args.port)
+    app = create_app(svc)
+    if app.state.auth_required:
+        print("Approve/reject require 'Authorization: Bearer $RESIROUTE_API_TOKEN'.")
+    else:
+        print("Demo mode: RESIROUTE_API_TOKEN is not set, so anyone who can reach the API "
+              "can approve or reject.")
+    uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
 

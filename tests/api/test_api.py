@@ -112,3 +112,30 @@ def test_alert_alone_is_not_disseminated_without_an_approved_closure():
     c.post(f"/api/recommendations/{closure['id']}/approve", json={"operator": "AFAD op"})
     assert c.get(f"/api/runs/{rid}/outputs/cap.xml").status_code == 200
     assert " 1 yol kapali" in c.get(f"/api/runs/{rid}/outputs/sms").json()["public"]
+
+
+def test_decision_fields_are_bounded(client, run_id):
+    rec = client.get("/api/recommendations", params={"run_id": run_id}).json()[-1]
+    url = f"/api/recommendations/{rec['id']}/reject"
+    assert client.post(url, json={"operator": "x" * 81}).status_code == 422
+    assert client.post(url, json={"operator": "op", "note": "n" * 1001}).status_code == 422
+    assert client.get("/api/health").json()["decisions_require_token"] is False
+
+
+def test_decisions_require_bearer_token_when_configured(monkeypatch):
+    monkeypatch.setenv("RESIROUTE_API_TOKEN", "s3cret-token")
+    c = TestClient(create_app(ResiRouteService(n_samples=40)))
+    rid = c.post("/api/runs", json={"hazards": ["flood"]}).json()["run_id"]   # reads stay open
+    rec = c.get("/api/recommendations", params={"run_id": rid}).json()[0]
+    url = f"/api/recommendations/{rec['id']}/approve"
+    body = {"operator": "AFAD op"}
+    missing = c.post(url, json=body)
+    assert missing.status_code == 401 and missing.headers["www-authenticate"] == "Bearer"
+    wrong = c.post(url, json=body, headers={"Authorization": "Bearer nope"})
+    assert wrong.status_code == 401
+    assert c.post(url, json=body, headers={"Authorization": "Basic s3cret-token"}
+                  ).status_code == 401
+    assert not any(e["action"] == "approve" for e in c.get("/api/audit").json()["entries"])
+    ok = c.post(url, json=body, headers={"Authorization": "Bearer s3cret-token"})
+    assert ok.status_code == 200 and ok.json()["status"] == "approved"
+    assert c.get("/api/health").json()["decisions_require_token"] is True
