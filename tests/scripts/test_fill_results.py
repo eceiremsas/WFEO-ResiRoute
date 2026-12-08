@@ -226,3 +226,19 @@ def test_main_cli(tmp_path, prereg, report, capsys):
     assert fr.main(["--root", str(root), "--check"]) == 0
     assert fr.main(["--root", str(root), "--report", str(tmp_path / "none.json"), "--check"]) == 1
     assert "1 unresolved" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("value, text", [(0.03125, "p = 0.031"), (0.5, "p = 0.500"),
+                                         (0.0004, "p < 0.001"), (None, "n/a")])
+def test_p_values_are_not_percentages(value, text):
+    rep = {"A_model": {"hypothesis": {"p_one_sided": value, "alpha": 0.05},
+                       "secondary_hypotheses": [{"mcnemar_p_one_sided": value}]}}
+    r = fr.Resolver(rep, None, lambda: "abc1234")
+    assert r.resolve("A.hypothesis.p_one_sided") == text
+    assert r.resolve("A.secondary_hypotheses.0.mcnemar_p_one_sided") == text
+    assert r.resolve("A.hypothesis.alpha") == "0.05"
+
+
+def test_sensitivity_lists_the_share_recall(prereg, report):
+    sens = resolver(report, prereg).resolve("A.sensitivity")
+    assert "(top share " in sens
