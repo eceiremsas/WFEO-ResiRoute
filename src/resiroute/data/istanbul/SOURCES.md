@@ -82,10 +82,19 @@ source by the technical lead before freezing (`verified_by`).
 | IST06 | Evrensel live report, 14 Oct 21:11 TRT: "Selanik Bulvarı'nda sel sularında kalan midibüsün sürücüsü araçta mahsur kaldı"; Aydınlık places it in Mithatpaşa, Eyüpsultan (Kemerburgaz). Centroid of OSM ways 984938634, 1569117968, 1569117967. |
 | IST07 | DHA via Posta, 14 Oct 22:09 TRT: water on Şile Yolu, vehicles trapped "Nevzat Demir Tesisleri'nin önü". Nearest point on Şile Otoyolu (OSM ways 692815667/692815671). |
 
+An independent second search (2026-12-08) found no further qualifying point. It added a second
+source for IST02 (İHA via yenikonya.com.tr, 14 Oct 22:04 TRT: "İncirli Caddesi üzerinde bulunan alt
+geçidi su bastı"; the only road underpass on İncirli Caddesi in OSM is way 875501178) and examined
+Ulubatlı Alt Geçidi (AA, 14 Oct ~20:45 TRT), which is excluded: the only OSM object of that name is a
+pedestrian metro underpass (way 836888777, highway=footway) and no source mentions vehicles. The
+final list therefore has **7 points**; with so few points the bootstrap interval is wide and the
+result is reported as a small-sample pilot test.
+
 Notable exclusions: Kağıthane–Piyalepaşa tunnel (closed after Kağıthane Deresi overflowed, but the
 flooded section of the 1.6 km tunnel is not reported); unnamed underpasses (Yenikapı, Samatya,
 Şirinevler, Sultanbeyli, Esenyurt, Başakşehir, Yakuplu, Haramidere); Göktürk/Kemerburgaz roads
-without a named section; M7 Alibeyköy and other metro stations.
+without a named section; unnamed Malkoçoğlu (Sultangazi) underpass; Bayrampaşa Hal Yolu (ambiguous);
+M7 Alibeyköy and other metro stations.
 
 ## Rain gauges
 
