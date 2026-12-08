@@ -1,0 +1,253 @@
+# ResiRoute: Feasibility Study
+
+**WFEO Hackathon 2027, Challenge 4.** Written submission, part 2 of 2 (part 1:
+[TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md)). The challenge asks for "technical feasibility,
+estimated costs, maintenance, and practical implementation"
+([challenge page](https://worldengineeringday.net/hackathon/2027-challenge-4/)).
+
+> **Conventions.** All web sources were accessed on **2026-12-08**. Prices are quoted as published.
+> Every figure we derived is marked **estimate**, together with its basis. Currency: EUR. TRY prices
+> are converted at the ECB reference rate of 7 December 2026, **55.4345 TRY/EUR**
+> ([ECB](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-try.en.html)).
+> Between September and December 2026 the rate moved between 54.98 and 56.49, about ±1.5 %.
+> **No partner has agreed to anything yet.** Roles below describe what we will propose to İBB/AKOM.
+> They are not commitments.
+
+---
+
+## 1. Technical feasibility
+
+| Question | Evidence | Status |
+|---|---|---|
+| Does the engine run end to end? | `resiroute demo`, `resiroute validate`; CI on Python 3.11–3.13; 146 tests at release 1.1.0 | Shown on synthetic data |
+| Is it fast enough for an event? | 0.2–0.4 s for selection, passability, coverage and relocation on the 168-node demo network (README) | Shown on demo network only; city-scale timing still to be measured (§1.1) |
+| Does it run on a real road network? | `network/osm.py` imports OSM via `osmnx`; a citywide Istanbul network is being built for the measured validation | In progress |
+| Are the inputs available at no cost? | §3.2 | Yes, for all pilot inputs except municipal inventories (in kind from partners) |
+| Does it beat a no-model baseline? | Preregistered measured test (TECHNICAL_DESIGN §8.2): `{{RESULT:hypothesis_supported}}` | **Open** until the frozen run |
+| Can partners publish its outputs? | CAP 1.2 and Waze CIFS are open standards; Waze for Cities is "a free data-sharing partnership between waze and municipal governments or transit agencies" ([waze.com/ccp](https://www.waze.com/ccp)) | Standards met in code; no partnership yet |
+
+### 1.1 Scaling from the demo to Istanbul
+
+Istanbul's road network is several orders of magnitude larger than the 168-node demonstration.
+The heavy computation, the 216-scenario Monte Carlo library, is done **before** the event and
+parallelises by scenario and by district. During an event, the engine only selects a scenario,
+rebuilds the per-class graphs and runs relocation. At city scale, routing will move to OSRM or
+pgRouting profiles per vehicle class, which take their weights from `vehicle_graph` (ARCHITECTURE
+§4). **City-scale latency has not been measured yet.** It is pilot acceptance criterion P2 (§2.3).
+
+## 2. Implementation plan: 12-month pilot with İBB AKOM
+
+### 2.1 Roles
+
+| Role | Organisation (proposed) | Responsibility |
+|---|---|---|
+| Project lead (young engineer, team leader) | ResiRoute team | Plan, partner liaison, preregistration of each test event, reporting |
+| Software/GIS engineer | ResiRoute team | City network, routing profiles, feeds, hosting, security |
+| Hydrology/drainage engineer | ResiRoute team (with an academic adviser) | IDF calibration, catchments, curve numbers, recalibration after events |
+| Duty operators (system users) | İBB AKOM | Shadow use, feedback, approval workflow tests |
+| Data owners | İSKİ (drainage, pumps), İBB Transport Dept. (underpass inventory), MGM (IDF values) | Provide inventories under a data-sharing protocol |
+| Emergency services | İstanbul İl Sağlık Müdürlüğü / 112, İBB İtfaiye | Fleet mix and wading depths, stations, staging points |
+| Alert authority | AFAD İstanbul / İstanbul Valiliği | Decides whether and how CAP output is ever used; owns public channels |
+| IT host | İBB Bilgi İşlem (preferred) or contracted cloud | Infrastructure, backups, access control |
+| Data protection officer | İBB | KVKK assessment, retention rules (§7) |
+
+### 2.2 Phases
+
+| Phase | Months | Work | Exit criterion |
+|---|---|---|---|
+| 0. Agreement | 0–1 | Memorandum with AKOM; data-sharing protocol; KVKK assessment; shadow-mode rules (no output leaves the system) | Signed protocol |
+| 1. Calibration | 1–4 | MGM IDF coefficients; İSKİ drainage and pump inventory; underpass geometry; 112 fleet mix and wading depths; staging points | Illustrative parameters replaced; each replacement logged |
+| 2. City network | 3–6 | OSM → PostGIS; catchments from Copernicus DEM with OSM underpass/bridge correction; OSRM/pgRouting profiles for 8 classes | P1, P2 met (§2.3) |
+| 3. Live feeds | 5–8 | H SAF H60B/H90, ECMWF open ensemble, field reports from AKOM; staleness rules tested | 30 days of unattended ingestion with alarms on stale data |
+| 4. Shadow operation | 7–12 | During the rain events of the pilot period, recommendations are shown next to AKOM's real decisions and never published. Each significant rain event is preregistered and scored with tests A, B, D | ≥ 3 scored events; operator feedback recorded |
+| 5. Decision gate | 12 | İBB decides: stop, extend shadow mode, or move approved outputs (CIFS to Waze for Cities, CAP to AFAD) into live use | Written decision |
+
+### 2.3 Pilot acceptance criteria (proposed, to be agreed with AKOM)
+
+| ID | Criterion |
+|---|---|
+| P1 | Citywide network loaded with calibrated attributes for every inventoried underpass |
+| P2 | Event-time chain (selection → relocation) under 60 s on the pilot server for the whole city (target; not yet measured) |
+| P3 | On scored events, model top-5 % recall above baseline B1 (as in the preregistered hypothesis) |
+| P4 | No unapproved output can leave the system (security test by İBB IT) |
+| P5 | Operators rate the recommendations useful in a structured debrief after each event |
+
+## 3. Costs
+
+### 3.1 Unit prices used
+
+| Item | Published price | Source |
+|---|---|---|
+| Cloud server, 8 vCPU / 16 GB / 320 GB (Hetzner CPX42, Falkenstein) | €69.99 / month excl. VAT | [hetzner.com/cloud/regular-performance](https://www.hetzner.com/cloud/regular-performance/) |
+| Cloud server, 4 vCPU / 8 GB / 160 GB (CPX32) | €35.99 / month excl. VAT | same |
+| Cloud server, 2 vCPU / 4 GB / 80 GB (CPX22) | €19.99 / month excl. VAT | same |
+| Burst compute, 16 vCPU / 32 GB (CPX62) | €0.1779 / hour excl. VAT | same |
+| Backups | "starting at € 1.0980" per month per instance, excl. VAT | same |
+| Bulk SMS, 100,000-message standard package (Netgsm) | 14,798 TRY incl. 20 % KDV and 10 % ÖİV (≈ €266.95) | [netgsm.com.tr/fiyatlar](https://www.netgsm.com.tr/fiyatlar/) |
+| Turkish minimum wage 2026, gross | 33,030 TRY / month | [alomaliye.com, 23 Dec 2025](https://www.alomaliye.com/2025/12/23/2026-yili-asgari-ucreti-2026-yili-asgari-ucret-bilgilendirme/) |
+| Employer cost of minimum wage, no incentive | 40,874.63 TRY / month | same |
+
+Hetzner is used as a **published price benchmark**. If KVKK or İBB policy requires hosting in
+Turkey (§7), the pilot will run on İBB infrastructure. That cost is internal to İBB and is not
+known to us. A Turkish commercial provider would have to be priced through procurement.
+
+### 3.2 Data and licences: zero licence cost
+
+| Data | Terms | Source |
+|---|---|---|
+| ECMWF open data (IFS, ENS, AIFS) | CC-BY-4.0, "made available to the public free of charge" (delivery services may be charged) | [ecmwf.int open data](https://www.ecmwf.int/en/forecasts/datasets/open-data) |
+| EUMETSAT H SAF precipitation (H60B, H90) | Free of charge under the EUMETSAT SAF data policy; free registration for the H SAF download centre, otherwise via EUMETCast/UMARF | H SAF FAQ, <https://hsaf.meteoam.it/Faq>. **Verification gap:** this page returned HTTP 404 to our fetcher on 2026-12-08. The statement comes from a search-engine index of the page and must be confirmed before the pilot. |
+| Copernicus DEM GLO-30 / GLO-90 | "available worldwide with a free license"; attribution required | [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) |
+| OpenStreetMap | ODbL; attribution and share-alike for the database | `network/osm.py` (`OSM_ATTRIBUTION`) |
+| Waze for Cities (closure feed) | "a free data-sharing partnership" | [waze.com/ccp](https://www.waze.com/ccp) |
+| Municipal inventories (İSKİ, İBB), 112 fleet data | In kind under the data-sharing protocol | to be agreed |
+
+### 3.3 Staff-cost basis (estimate)
+
+We found no official salary scale for engineers that we could cite. We therefore **assume** an
+engineer's monthly employer cost of **3 × the 2026 minimum-wage employer cost**:
+3 × 40,874.63 = 122,623.89 TRY ≈ **€2,212 per person-month**. The basis is our assumption, not a
+quotation. §3.6 shows the result at 2× and 4×.
+
+### 3.4 Itemised capex (pilot year, one-off)
+
+| Item | Quantity | Unit cost | Cost (EUR) | Basis |
+|---|---|---|---|---|
+| Software/GIS engineering: city network, routing profiles, feeds | 12 person-months | €2,212 | 26,544 | estimate, §3.3 |
+| Hydrology calibration: IDF, catchments, inventories | 6 PM | €2,212 | 13,272 | estimate |
+| Project lead, partner liaison, preregistration and reporting | 6 PM | €2,212 | 13,272 | estimate |
+| **Staff subtotal** | 24 PM | | **53,089** | |
+| Operator training (8 AKOM operators × 2 days = 128 h) | 128 h | in kind | 0 to project | partner time |
+| Printed decision books | per scenario set | in kind (İBB) | not priced | no quote obtained |
+| Sensors, field hardware | none | — | 0 | software only by design |
+
+### 3.5 Itemised opex (per year)
+
+| Item | Quantity | Cost / year (EUR) | Basis |
+|---|---|---|---|
+| Production server CPX42 + database/web CPX32 + staging CPX22 | 3 servers × 12 months | 1,511.64 | published prices, §3.1 |
+| Backups, volumes and contingency | +20 % of server cost | 302.33 | **estimate** (backups start at €1.098 per server per month) |
+| Burst compute for scenario-library recomputation (CPX62) | 200 h | 35.58 | published hourly price; hours are an estimate |
+| Crew and institution SMS | one 100,000-message package | 266.95 | published price; volume is an estimate: about 300 crew and officials × 20 activations × 10 messages = 60,000, plus exercises |
+| Maintenance engineer (data updates, recalibration, releases) | 6 PM | 13,272 | estimate, §3.3 |
+| Post-event recalibration and preregistered scoring | 1 PM | 2,212 | estimate |
+| On-call | shared with AKOM's existing duty roster | in kind | §4 |
+| Data licences | — | 0 | §3.2 |
+| **Total opex, steady state** | | **≈ 17,601** | |
+
+Pilot-year opex for infrastructure and SMS (hosting, burst, SMS = €2,117) is added to the capex
+in year 1. Public warnings to citizens are **not** sent by commercial SMS. They go through the
+alert authority's own channels and are not a ResiRoute cost (§7).
+
+### 3.6 Five-year total cost of ownership (estimate)
+
+| Year | Staff | Hosting, backups, burst | SMS | Total (EUR) |
+|---|---:|---:|---:|---:|
+| 1 (pilot) | 53,089 | 1,850 | 267 | **55,206** |
+| 2 | 15,484 | 1,850 | 267 | 17,601 |
+| 3 | 15,484 | 1,850 | 267 | 17,601 |
+| 4 | 15,484 | 1,850 | 267 | 17,601 |
+| 5 | 15,484 | 1,850 | 267 | 17,601 |
+| **5-year TCO** | | | | **≈ 125,600** |
+
+Sensitivity to the staff-cost assumption: at 2× minimum-wage employer cost the 5-year TCO is
+≈ €87,300; at 4× it is ≈ €164,000. **Staff time is 88–94 % of the 5-year total.** Infrastructure and data
+together are under €2,200 per year. Prices exclude VAT where the source does (Hetzner) and
+include it where the source does (Netgsm). The figures do not include inflation or partner in-kind
+time.
+
+## 4. Maintenance
+
+| Task | Frequency | Owner | Effort (estimate) |
+|---|---|---|---|
+| OSM network refresh, diff review of underpass/bridge tags | Monthly | Software engineer | 1 day |
+| Inventory updates (new underpasses, pumps, drains) | When İSKİ/İBB report changes; at least each quarter | Hydrology engineer | 1–2 days |
+| Scenario library recomputation | After any calibration change, at least yearly | Software engineer (burst server) | 1 day |
+| Post-event recalibration: score the event with a new preregistration; recalibrate only between events, never on a scored event | After each significant event | Hydrology engineer + lead | 3–5 days |
+| IDF review with MGM | Yearly | Hydrology engineer | 2 days |
+| Feed monitoring (H SAF, ECMWF): stale data → "likely closed", alarm to on-call | Continuous, automatic | System; on-call engineer | — |
+| On-call during weather warnings (MeteoUyarı yellow and above) | Event-driven | One engineer reachable, alongside AKOM's existing duty roster | Included in the maintenance PM |
+| Decision-book reprint | After each recomputation | İBB | in kind |
+| Audit-chain head anchoring (head hash written in the AKOM shift log at each shift change) | Each shift | Duty operator | 1 min |
+| Dependency and security updates | Monthly | Software engineer | 0.5 day |
+
+## 5. Risks and mitigations
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Measured test does not beat B1 | Medium | High: hydrology adds no ranking value | Published regardless (preregistration). Pilot phase 1 then calibrates inventories; if B1 still wins, ResiRoute falls back to B1 ranking for underpasses and keeps the vehicle-class, coverage and approval layers, which do not depend on it |
+| Municipal inventories not shared | Medium | High | Start with OSM-derived defaults (labelled); request only the minimum fields; seek a data-sharing protocol in phase 0 |
+| Satellite rainfall misses a convective burst | High | Medium | Select scenarios, do not compute millimetres; step up one return period under uncertainty; AKOM's own gauges can be added as a measured feed |
+| Over-closure (too many "likely closed") reduces trust | Medium | Medium | Report the share of links per status for each event; operators can reject a recommendation, and rejections are logged and reviewed |
+| Wrong vehicle threshold for the actual fleet | Medium | High | Calibrate with 112 in phase 1; keep the conservative value until then |
+| Unapproved output escapes | Low | Very high | `require_approved` in every channel, HTTP 409, tests; security test P4; shadow mode publishes nothing |
+| Audit log rewritten wholesale | Low | High | Anchor the head hash outside the system each shift |
+| Feed or server outage during an event | Medium | High | Stale data → likely closed; printed decision book; second server in a different location |
+| Key-person dependency in a student team | High | Medium | Open-source code (MIT), documentation, CI; İBB IT co-maintains from phase 2 |
+| Alert fatigue or confusion with official alerts | Medium | High | ResiRoute never publishes to the public; the authority decides; default CAP `status = Exercise` |
+
+## 6. Legal and ethical
+
+* **KVKK (Law No. 6698 on the Protection of Personal Data, Resmî Gazete 7 April 2016, No. 29677;**
+  [mevzuat.gov.tr](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf)). The pilot processes
+  little personal data: operator names in the audit log and crew phone numbers for SMS. Both relate
+  to employment duties. The legal basis must be confirmed by İBB's data protection officer (Art. 5
+  allows processing without explicit consent in listed cases, including a controller's legal
+  obligation). Art. 12 requires appropriate security measures; we provide access control, the
+  audit chain and encrypted transport. Hosting outside Turkey raises cross-border transfer rules,
+  which is why İBB hosting is preferred. **We are not lawyers. This is a checklist for the DPO, not
+  a legal opinion.**
+* **The wallet module is excluded from the pilot.** It would process fare-card data, which needs a
+  separate assessment.
+* **Public alerts through official channels only.** ResiRoute produces CAP 1.2 and CIFS files. Only
+  the competent authority (AFAD, Valilik, AKOM) decides whether to send a public warning and through
+  which channel. During the pilot nothing is sent.
+* **Liability.** The system recommends and never commands. A named official approves every
+  decision, and the approval is in the audit chain.
+* **Licences.** OSM (ODbL) and Copernicus DEM attribution are carried in outputs. The code is MIT.
+* **Honest labelling.** Synthetic, simulated, measured and estimated values are labelled in every
+  output. This follows the hackathon rule that AI and visualisations "must not mislead or
+  misrepresent the potential or feasibility" of a solution
+  ([hackathon page](https://worldengineeringday.net/hackathon/)).
+
+## 7. Scalability to other cities
+
+What changes for a new city, and what does not:
+
+| Component | Transfers unchanged | Needs local work (estimate) |
+|---|---|---|
+| Engine, vehicle classes, status rules, approval and audit | Yes | — |
+| Road network | OSM import, global | Review of underpass/bridge tags: about 1 PM |
+| Rainfall | H SAF covers Europe, Africa and the Middle East (SEVIRI disk); ECMWF open data is global | Local IDF curve: about 0.5 PM with the national met service |
+| Hydrology attributes | Defaults from DEM and land cover | Local drainage and pump inventory: 1–3 PM |
+| Facilities and teams | Schema unchanged | Local lists |
+| Languages | CAP `info` block per language | Translation of templates (`dissemination/i18n.py`) |
+| Other hazards | Plug-ins exist (wildfire, landslide, earthquake) | Local calibration; currently synthetic only |
+
+**Estimate:** about 3–5 person-months (≈ €6,600–11,000 at the §3.3 rate) plus about €1,850 per
+year in infrastructure for each additional city. A shared multi-city deployment would lower the
+per-city hosting cost. For cities with fewer resources, the printed decision book and SMS work
+without a control room or a reliable network.
+
+## 8. Affordability compared with alternatives
+
+| Approach | What it gives | Cost evidence | Comparison with ResiRoute |
+|---|---|---|---|
+| Street-level flood sensors (NYC FloodNet) | Measured depth at one point | Hardware "below $200" per unit, "around $210" with mounting ([floodsense_sensor BOM](https://github.com/floodsense/floodsense_sensor)). NYC funded expansion from 31 to 500 locations with $7.2 million over five years ([NYU, 26 Jan 2023](https://engineering.nyu.edu/news/floodnet-tracking-system-set-large-expansion-across-all-five-boroughs-thanks-72-million-new)), about **$15,350 per added location** over five years (our division; the source does not itemise what the funding covers) | Hardware is cheap; the programme cost is dominated by installation and operation. At that programme rate, ResiRoute's 5-year TCO (≈ €126k) buys roughly 8–10 sensor locations (USD and EUR not converted), but ResiRoute gives model probabilities, not measurements. **The two are complementary:** sensors can feed ResiRoute as a measured field-report source |
+| Underpass sensor and camera system (Ankara) | Measurement and automatic signal closure at 15 underpasses (116 sensors, 116 cameras; alerts at 10, 20, 35 cm) | No cost published ([Sözcü, 8 Dec 2023](https://www.sozcu.com.tr/ankara-da-alt-gecitlerde-yeni-onlem-su-baskinini-onceden-algilayan-sistem-kurulacak-p6296)) | Point coverage with hardware at each site; ResiRoute covers every link and every vehicle class, but without direct measurement |
+| Consumer navigation (Waze, Google Maps) | Closures for drivers | Free to users; Waze for Cities is free to authorities | No vehicle class and no emergency logic. ResiRoute *feeds* Waze rather than replacing it |
+| Commercial flood-intelligence platforms (e.g. FloodMapp, Genasys; proposal §9) | Flood mapping, evacuation zones and alerts | We did not obtain prices; none are cited here | Not compared on cost |
+
+**Affordability summary (estimate):** infrastructure and data cost under **€2,200 per year** at
+published prices, because all hazard inputs are free and open. The real cost is engineering time,
+about 24 person-months in the pilot year and 7 per year after that, and partner time for
+calibration data. No hardware is installed, so there is nothing in the field to maintain or
+replace.
+
+## 9. Sustainability
+
+* **Environmental:** no field hardware; a small server footprint (three small instances).
+* **Institutional:** open source (MIT) and open standards (CAP, CIFS, GeoJSON), so the city is not
+  locked in. It fits next to existing systems and does not replace them (proposal §7).
+* **Financial:** the running cost is within a municipal maintenance line. The pilot-year cost could
+  be covered by a research or resilience grant, which we have not yet applied for.
