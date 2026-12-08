@@ -52,37 +52,50 @@ pass under each gauge zone's measured peak rainfall.
 
 | Cut-off | Links checked | Model | B0 random (expected) | B1 underpasses by zone rain |
 |---|---|---|---|---|
-| **top 20 (primary)** | 20 | **{{RESULT:A.recall_at_k.20}}** | {{RESULT:A.baseline.B0_random.recall_at_k.20}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}} |
+| top 20 | 20 | {{RESULT:A.recall_at_k.20}} | {{RESULT:A.baseline.B0_random.recall_at_k.20}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.20}} |
 | top 50 | 50 | {{RESULT:A.recall_at_k.50}} | {{RESULT:A.baseline.B0_random.recall_at_k.50}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.50}} |
 | top 100 | 100 | {{RESULT:A.recall_at_k.100}} | {{RESULT:A.baseline.B0_random.recall_at_k.100}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_k.100}} |
-| top 1 % | {{RESULT:A.recall_at_share.0.01.k}} | {{RESULT:A.recall_at_share.0.01}} | {{RESULT:A.baseline.B0_random.recall_at_share.0.01}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.01}} |
+| **top 1 % (hypotheses)** | {{RESULT:A.recall_at_share.0.01.k}} | **{{RESULT:A.recall_at_share.0.01}}** | {{RESULT:A.baseline.B0_random.recall_at_share.0.01}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.01}} |
 | top 5 % | {{RESULT:A.recall_at_share.0.05.k}} | {{RESULT:A.recall_at_share.0.05}} | {{RESULT:A.baseline.B0_random.recall_at_share.0.05}} | {{RESULT:A.baseline.B1_underpass_rain.recall_at_share.0.05}} |
 
 95 % bootstrap interval of the model's recall@20 (points resampled, seed 2027):
 **{{RESULT:A.ci95}}**. B0 is an exact expectation and B1 a fixed ranking, so neither has an
 interval. Points found in the top 20: {{RESULT:A.hits}}.
 
-**Hypothesis** (preregistered, PREREGISTRATION §7): the model's recall in the top 1 % of links is
-higher than B1's. Model {{RESULT:A.hypothesis.model}}, B1 {{RESULT:A.hypothesis.baseline_value}}
-({{RESULT:A.hypothesis.metric}}); difference {{RESULT:A.hypothesis.difference}}, paired 95 %
-bootstrap interval {{RESULT:A.hypothesis.difference_ci95}}. Result:
-**{{RESULT:hypothesis_supported}}** (equal values count as not supported).
+**Primary hypothesis** (preregistered, PREREGISTRATION §7): the model's recall in the top 1 % of
+links is higher than that of a random ranking (B0). Model {{RESULT:A.hypothesis.model}}, B0
+expected {{RESULT:A.hypothesis.baseline_value}} ({{RESULT:A.hypothesis.metric}}); exact one-sided
+Poisson-binomial test {{RESULT:A.hypothesis.p_one_sided}} at α = {{RESULT:A.hypothesis.alpha}}.
+Result: **{{RESULT:hypothesis_supported}}**.
+
+**Secondary hypothesis**: the model's recall in the top 1 % is higher than B1's (underpasses
+ordered by zone rain). Model {{RESULT:A.secondary_hypotheses.0.model}}, B1
+{{RESULT:A.secondary_hypotheses.0.baseline_value}}; discordant points: model only
+{{RESULT:A.secondary_hypotheses.0.discordant_counts.model_only}}, B1 only
+{{RESULT:A.secondary_hypotheses.0.discordant_counts.baseline_only}}; one-sided exact McNemar test
+{{RESULT:A.secondary_hypotheses.0.p_one_sided}}; paired 95 % bootstrap interval of the difference
+{{RESULT:A.secondary_hypotheses.0.difference_ci95}}. Result:
+**{{RESULT:A.secondary_hypotheses.0.supported}}**. A tie was expected and recorded before the
+freeze (PREREGISTRATION §3b): with OSM class defaults for every underpass, the model and B1 rank
+the same underpasses by the same rain.
 
 **Missed points.** {{RESULT:A.missed_by_reason}}. In detail: {{RESULT:A.missed_points}}.
 
-**Sensitivity (secondary, recall@20).** {{RESULT:A.sensitivity}}.
+**Sensitivity (secondary; recall@20, and recall in the top 1 % in brackets).** {{RESULT:A.sensitivity}}.
 
-### B. Decision: would the day-ahead forecast alone have helped?
+### B. Decision: does the forecast plan hold up on the event? (model consistency)
 
 Status: `{{RESULT:B.status}}`. The forecast is one ECMWF IFS 0.25° run issued
 {{RESULT:B.forecast_issued_at}}, before the cut-off (issue time verified on every row:
 {{RESULT:B.forecast_issue_verified}}). Using only that forecast, the scenario is
 `{{RESULT:B.forecast_scenario}}` ({{RESULT:B.rule}}); the ambulance moves are
-{{RESULT:B.moves}}. Scored on the passability observed in the event, ambulance coverage goes from
-{{RESULT:B.coverage_without_moves}} to {{RESULT:B.coverage_with_moves}}
-({{RESULT:B.protected_coverage}}). Teams are synthetic.
+{{RESULT:B.moves}}. Scored on the passability the model computes from the measured gauge rain
+(hindcast), ambulance coverage goes from {{RESULT:B.coverage_without_moves}} to
+{{RESULT:B.coverage_with_moves}} ({{RESULT:B.protected_coverage}}). This checks that a plan made
+from the forecast still helps once the real rain is known; it is not a test against observed road
+closures, which are not available. Teams are synthetic.
 
-### C. DEM correction
+### C. Sensitivity to the OSM tunnel/bridge correction
 
 Status: `{{RESULT:C.status}}`. recall@20 with the OSM tunnel/bridge correction
 {{RESULT:C.recall_with_correction}}, without {{RESULT:C.recall_without_correction}}

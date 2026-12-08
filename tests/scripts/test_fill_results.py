@@ -34,6 +34,11 @@ def prereg():
     p = json.loads((FIX / "preregistration.json").read_text(encoding="utf-8"))
     p["monte_carlo"] = {**p["monte_carlo"], "n_samples": 20}
     p["bootstrap"] = {**p["bootstrap"], "n_boot": 100}
+    # The hypothesis blocks of the real preregistration, so every placeholder in the documents
+    # (primary and secondary hypothesis) has a value in the fixture report.
+    real = json.loads((REPO / PREREG_REL).read_text(encoding="utf-8"))
+    p["hypothesis_test"] = real["hypothesis_test"]
+    p["secondary_hypotheses"] = real["secondary_hypotheses"]
     return p
 
 
