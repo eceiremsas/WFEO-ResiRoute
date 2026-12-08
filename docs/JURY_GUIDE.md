@@ -42,5 +42,5 @@ any later edit detectable.
 **How does it scale?** The network loader reads OpenStreetMap (the measured Istanbul network has
 52,135 links); routing weights per vehicle class could be exported to OSRM or pgRouting (exporter
 not yet implemented); the scenario library is computed before the event, so only selection and
-relocation run during it (under a second on a laptop for the demo network, hardware-dependent;
+relocation run during it (about one second or less on a laptop for the demo network, hardware-dependent;
 city-scale timing is not yet measured).
