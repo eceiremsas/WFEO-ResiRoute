@@ -18,3 +18,7 @@ def test_pages_deploys_only_after_ci_succeeds_on_main():
     for asset in ("i18n.js", "static-api.js", "istanbul.js"):
         assert asset in pages
 
+
+def test_dev_ruff_is_pinned():
+    pyproject = (WF.parent.parent / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(r'"ruff==\d+\.\d+\.\d+"', pyproject)
