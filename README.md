@@ -375,7 +375,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 ```bash
 pip install -e ".[dev]"
 pytest                  # about 250 tests
-ruff check src tests
+ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```
 
