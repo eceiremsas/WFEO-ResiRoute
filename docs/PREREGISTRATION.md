@@ -1,8 +1,10 @@
 # Preregistration: measured validation, Istanbul 13–15 October 2026
 
-**Status: DRAFT — not frozen. Frozen when committed with `network_sha256`, `inputs_sha256` and
-`code_sha256` filled; the commit hash is then recorded in [VALIDATION.md](VALIDATION.md). Until then the code
-refuses to run except with `--draft`, and a draft report is labelled DRAFT.**
+**Status: FROZEN on 2026-12-09, before the flooded points were scored against the model.**
+`network_sha256`, `inputs_sha256` (four input files) and `code_sha256` are filled in the JSON file
+below; the freezing commit is the last commit that touches it and is recorded in
+[VALIDATION.md](VALIDATION.md) by `scripts/fill_results.py`. Any later change to the network, an
+input file or the pinned code makes `python -m resiroute.validation.measured` refuse to run.
 
 Frozen file: [`src/resiroute/data/istanbul/preregistration.json`](../src/resiroute/data/istanbul/preregistration.json)
 (data set `istanbul-oct2026`). Code: `resiroute.validation.measured` (contract C8),
@@ -28,9 +30,9 @@ newline); `main()` refuses a file that is not. `validate_preregistration` checks
 | `dataset` | `istanbul-oct2026` | Must equal `--dataset`; `main()` rejects a mismatch. |
 | `event_window` | 2026-10-13T20:00Z – 2026-10-15T10:00Z | Heavy-rain phase from the AKOM warning (13 Oct 23:00 TR) to AKOM's stated end (15 Oct 13:00 TR); floods were reported through the night (see data/istanbul/SOURCES.md). Gauge totals use their own accumulation period. Flooded points reported outside it are excluded and listed in the notes. |
 | `forecast_cutoff` | 2026-10-13T12:00Z | Test B may use only a forecast issued at or before this time (8 h before the window opens). |
-| `network_sha256` | `""` (draft) | SHA-256 of the loaded network's canonical JSON (`network_fingerprint`), independent of gzip or sharding. `main()` refuses a different network. |
-| `inputs_sha256` | `{}` (draft) | SHA-256 of `flooded_points.geojson`, `rain_stations.csv`, `rain_profile_hourly.csv`, `forecast_day1_hourly.csv` (and `rain_peak_measured.csv` if present). `main()` refuses a changed input file, and a hashed input that is missing, also with `--draft`. |
-| `code_sha256` | `""` (draft) | SHA-256 of the model and validation code (`code_fingerprint`: `validation/`, `flood/`, `engine/` and `access/` (coverage and relocation for tests B and D), vehicles, status, the hazard base and flood plug-in and the network model, line endings normalised). `main()` refuses other code, so the frozen parameters cannot be paired with changed code. |
+| `network_sha256` | `75b0b8a4…837f1` | SHA-256 of the loaded network's canonical JSON (`network_fingerprint`), independent of gzip or sharding. `main()` refuses a different network. |
+| `inputs_sha256` | four files, see the JSON | SHA-256 of `flooded_points.geojson`, `rain_stations.csv`, `rain_profile_hourly.csv`, `forecast_day1_hourly.csv` (and `rain_peak_measured.csv` if present). `main()` refuses a changed input file, and a hashed input that is missing, also with `--draft`. |
+| `code_sha256` | `0805d0ab…6a420` | SHA-256 of the model and validation code (`code_fingerprint`: `validation/`, `flood/`, `engine/` and `access/` (coverage and relocation for tests B and D), vehicles, status, the hazard base and flood plug-in and the network model, line endings normalised). `main()` refuses other code, so the frozen parameters cannot be paired with changed code. |
 | `hypothesis_test` | B0, top 1 %, exact one-sided, α = 0.05 | Primary endpoint, machine-readable form of §7. |
 | `secondary_hypotheses` | B1, top 1 %, one-sided McNemar, α = 0.05 | Secondary endpoint (§7). |
 | `rainfall` | `fixed_share`, `peak_share` 0.38 | Peak 3 h depth = 0.38 × gauge total (§4). |
