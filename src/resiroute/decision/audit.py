@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,11 +39,12 @@ class AuditEntry:
 
 
 class AuditLog:
-    """Append-only, hash-chained log."""
+    """Append-only, hash-chained log. Safe to share between threads."""
 
     def __init__(self, path: str | Path | None = None) -> None:
         self.path = Path(path) if path else None
         self._entries: list[AuditEntry] = []
+        self._lock = threading.Lock()
         if self.path and self.path.exists():
             for line in self.path.read_text(encoding="utf-8").splitlines():
                 if line.strip():
@@ -53,29 +55,33 @@ class AuditLog:
 
     @property
     def entries(self) -> tuple[AuditEntry, ...]:
-        return tuple(self._entries)
+        with self._lock:
+            return tuple(self._entries)
 
     def append(self, actor: str, action: str, subject: str, details: dict | None = None,
                timestamp: datetime | None = None) -> AuditEntry:
         if not actor:
             raise ValueError("audit entries require an actor")
-        seq = len(self._entries)
-        ts = (timestamp or datetime.now(UTC)).isoformat()
-        prev = self._entries[-1].entry_hash if self._entries else GENESIS_HASH
         details = dict(details or {})
-        h = AuditEntry.compute_hash(seq, ts, actor, action, subject, details, prev)
-        entry = AuditEntry(seq, ts, actor, action, subject, details, prev, h)
-        self._entries.append(entry)
-        if self.path:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self.path.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(asdict(entry), ensure_ascii=False, default=str) + "\n")
+        # Sequence, previous hash, in-memory append and file write form one critical section:
+        # two writers reading the same tail would otherwise fork the chain.
+        with self._lock:
+            seq = len(self._entries)
+            ts = (timestamp or datetime.now(UTC)).isoformat()
+            prev = self._entries[-1].entry_hash if self._entries else GENESIS_HASH
+            h = AuditEntry.compute_hash(seq, ts, actor, action, subject, details, prev)
+            entry = AuditEntry(seq, ts, actor, action, subject, details, prev, h)
+            self._entries.append(entry)
+            if self.path:
+                self.path.parent.mkdir(parents=True, exist_ok=True)
+                with self.path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(asdict(entry), ensure_ascii=False, default=str) + "\n")
         return entry
 
     def verify(self) -> int | None:
         """Return ``None`` if the chain is intact, else the sequence of the first broken entry."""
         prev = GENESIS_HASH
-        for i, e in enumerate(self._entries):
+        for i, e in enumerate(self.entries):
             expected = AuditEntry.compute_hash(e.sequence, e.timestamp, e.actor, e.action,
                                                e.subject, e.details, prev)
             if e.sequence != i or e.previous_hash != prev or e.entry_hash != expected:
@@ -84,4 +90,4 @@ class AuditLog:
         return None
 
     def to_list(self) -> list[dict]:
-        return [asdict(e) for e in self._entries]
+        return [asdict(e) for e in self.entries]

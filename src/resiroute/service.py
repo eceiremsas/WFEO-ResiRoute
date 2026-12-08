@@ -6,6 +6,7 @@ The API and the CLI are thin adapters over this class.
 from __future__ import annotations
 
 import dataclasses
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -62,6 +63,10 @@ class ResiRouteService:
         self.register = DecisionRegister(AuditLog(audit_path))
         self.runs: dict[str, ScenarioRun] = {}
         self.run_recs: dict[str, list[str]] = {}
+        # Guards runs/run_recs/_run_locks; one further lock per run id makes concurrent
+        # requests for the same run wait for a single computation (single flight).
+        self._lock = threading.Lock()
+        self._run_locks: dict[str, threading.Lock] = {}
         self._validation: dict | None = None
 
     # ------------------------------------------------------------------ metadata
@@ -138,17 +143,24 @@ class ResiRouteService:
             max_moves: int = DEFAULT_MAX_MOVES, with_sensitivity: bool = False) -> ScenarioRun:
         hazards = tuple(sorted(set(hazards)))
         rid = self.run_id(scenario_id, hazards, max_moves, with_sensitivity)
-        if rid in self.runs:
-            return self.runs[rid]
-        scenario = self.library.get(scenario_id)
-        run = run_scenario(
-            self.network, self._plugins(scenario_id, hazards), self.now, scenario_id,
-            scenario.describe_tr(), max_moves=max_moves, surge=DEMO_SURGE,
-            with_sensitivity=with_sensitivity,
-            scenario_meta=scenario.to_dict() | {"hazards": list(hazards), "run_id": rid},
-        )
-        self.runs[rid] = run
-        self.run_recs[rid] = [r.rec_id for r in register_recommendations(run, self.register)]
+        with self._lock:
+            if rid in self.runs:
+                return self.runs[rid]
+            run_lock = self._run_locks.setdefault(rid, threading.Lock())
+        with run_lock:
+            if rid in self.runs:                # computed while this thread was waiting
+                return self.runs[rid]
+            scenario = self.library.get(scenario_id)
+            run = run_scenario(
+                self.network, self._plugins(scenario_id, hazards), self.now, scenario_id,
+                scenario.describe_tr(), max_moves=max_moves, surge=DEMO_SURGE,
+                with_sensitivity=with_sensitivity,
+                scenario_meta=scenario.to_dict() | {"hazards": list(hazards), "run_id": rid},
+            )
+            rec_ids = [r.rec_id for r in register_recommendations(run, self.register)]
+            with self._lock:
+                self.run_recs[rid] = rec_ids
+                self.runs[rid] = run
         return run
 
     def get_run(self, run_id: str) -> ScenarioRun:

@@ -8,6 +8,7 @@ audit log. Dissemination channels accept only approved decisions.
 from __future__ import annotations
 
 import itertools
+import threading
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -70,12 +71,18 @@ class DecisionError(RuntimeError):
 
 
 class DecisionRegister:
-    """Registry of recommendations with an approval workflow backed by an audit log."""
+    """Registry of recommendations with an approval workflow backed by an audit log.
+
+    Safe to share between threads (the API serves requests concurrently): proposing and
+    deciding are serialised, so a recommendation is decided at most once and its audit entry
+    is written in the same critical section.
+    """
 
     def __init__(self, audit: AuditLog | None = None) -> None:
         self.audit = audit or AuditLog()
         self._recs: dict[str, Recommendation] = {}
         self._counter = itertools.count(1)
+        self._lock = threading.RLock()
 
     def __len__(self) -> int:
         return len(self._recs)
@@ -87,16 +94,19 @@ class DecisionRegister:
             raise DecisionError(f"unknown recommendation '{rec_id}'") from exc
 
     def all(self) -> list[Recommendation]:
-        return sorted(self._recs.values(), key=lambda r: (r.kind.value, -r.priority, r.rec_id))
+        with self._lock:
+            recs = list(self._recs.values())
+        return sorted(recs, key=lambda r: (r.kind.value, -r.priority, r.rec_id))
 
     def propose(self, kind: RecommendationKind, title_tr: str, title_en: str, rationale: str,
                 payload: dict, scenario_id: str, priority: float = 0.0) -> Recommendation:
-        rec_id = f"R{next(self._counter):04d}"
-        rec = Recommendation(rec_id, kind, title_tr, title_en, rationale, payload, scenario_id,
-                             priority)
-        self._recs[rec_id] = rec
-        self.audit.append(SYSTEM_ACTOR, "propose", rec_id,
-                          {"kind": kind.value, "title": title_en, "scenario": scenario_id})
+        with self._lock:
+            rec_id = f"R{next(self._counter):04d}"
+            rec = Recommendation(rec_id, kind, title_tr, title_en, rationale, payload,
+                                 scenario_id, priority)
+            self._recs[rec_id] = rec
+            self.audit.append(SYSTEM_ACTOR, "propose", rec_id,
+                              {"kind": kind.value, "title": title_en, "scenario": scenario_id})
         return rec
 
     def _decide(self, rec_id: str, operator: str, status: DecisionStatus, note: str
@@ -105,15 +115,16 @@ class DecisionRegister:
             raise DecisionError("a named human operator is required")
         if operator == SYSTEM_ACTOR:
             raise DecisionError("the engine cannot approve its own recommendations")
-        rec = self.get(rec_id)
-        if rec.status is not DecisionStatus.PROPOSED:
-            raise DecisionError(f"{rec_id} is already {rec.status.value}")
-        rec.status = status
-        rec.decided_by = operator.strip()
-        rec.decided_at = datetime.now(UTC)
-        rec.note = note
-        action = "approve" if status is DecisionStatus.APPROVED else "reject"
-        self.audit.append(rec.decided_by, action, rec_id, {"note": note})
+        with self._lock:
+            rec = self.get(rec_id)
+            if rec.status is not DecisionStatus.PROPOSED:
+                raise DecisionError(f"{rec_id} is already {rec.status.value}")
+            rec.status = status
+            rec.decided_by = operator.strip()
+            rec.decided_at = datetime.now(UTC)
+            rec.note = note
+            action = "approve" if status is DecisionStatus.APPROVED else "reject"
+            self.audit.append(rec.decided_by, action, rec_id, {"note": note})
         return rec
 
     def approve(self, rec_id: str, operator: str, note: str = "") -> Recommendation:
