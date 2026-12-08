@@ -37,7 +37,7 @@ recorded in a SHA-256 audit chain. It recommends and never commands (§7).
 **Measured and synthetic.** The demonstration network, team positions and rainfall replay are
 **synthetic**. The synthetic tests A–E show that the method runs end to end; they are not a skill
 score (§8.1). The Istanbul test (§8.2) uses **measured** totals from 30 AKOM gauges, the real
-OpenStreetMap network (37,995 nodes, 52,135 links), **simulated** rainfall timing and forecast
+OpenStreetMap network (37,780 nodes, 51,865 links), **simulated** rainfall timing and forecast
 (ERA5, ECMWF IFS), **6 reported** flooded points (3 underpasses, 3 streets), each checked against
 an archived source, and **synthetic** teams. Low points come from OSM tags (underpasses) and from
 the Copernicus GLO-30 DEM (sags, torrents; labelled simulated); catchment, curve number, drainage
@@ -460,7 +460,7 @@ scenario, secondary metrics) are those fixed in that file; this section does not
 | 30 AKOM gauge totals, 13 Oct 00:00 – 15 Oct 07:30 TRT | measured | AA quoting AKOM (`rain_stations.csv`, SOURCES.md) |
 | Hourly rainfall timing | simulated (ERA5 reanalysis via Open-Meteo) | `rain_profile_hourly.csv` |
 | Day-ahead forecast for test B | simulated (one ECMWF IFS 0.25° run issued before the forecast cut-off; via Open-Meteo) | `forecast_day1_hourly.csv` |
-| Citywide road network: 37,995 nodes, 52,135 links, 1,050 underpasses, 4,060 DEM sags, 1,133 torrent links, 38 districts (OSM extract of 2026-12-08) | OpenStreetMap (ODbL). Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; simulated); catchment, curve number, drainage and pumps are class defaults | `network-*.json.gz`, shipped with the package |
+| Citywide road network: 37,780 nodes, 51,865 links, 874 underpasses, 4,061 DEM sags, 1,129 torrent links, 38 districts (OSM as of 2026-10-12, the day before the event) | OpenStreetMap (ODbL). Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; simulated); catchment, curve number, drainage and pumps are class defaults | `network-*.json.gz`, shipped with the package |
 | Flooded road points: 6 (IST01–IST03 underpasses, IST04, IST05, IST07 streets) | reported (official statements and news); each checked against an archived source (`verified_by`) | `flooded_points.geojson` |
 | Teams and staging points | synthetic | network package |
 
@@ -478,7 +478,7 @@ published whatever it is (PREREGISTRATION §9).
 each gauge's measured total in its Thiessen zone as preregistered.
 
 **Metrics and baselines.** The primary endpoint is the preregistered hypothesis. recall@k values
-are descriptive operational metrics: on 52,135 links, the top 20 are 0.04 % of the network, so
+are descriptive operational metrics: on 51,865 links, the top 20 are 0.04 % of the network, so
 recall@20 here cannot be compared with the synthetic recall@20 on 296 links (6.8 % of that
 network).
 

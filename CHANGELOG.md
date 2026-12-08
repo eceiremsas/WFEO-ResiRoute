@@ -27,8 +27,8 @@ run pending the preregistration freeze), bilingual dashboard and WFEO submission
   accumulation period, ERA5 hourly profile, one ECMWF IFS 0.25° forecast run issued 2026-10-13
   00:00 UTC (with `issued_at`), 6 reported flooded road points (3 underpasses, 3 streets), each
   checked by hand against an archived source and OSM (`SOURCES.md`), and the road network
-  (OSM extract 2026-12-08, Copernicus GLO-30 DEM: 37,995 nodes, 52,135 links, 1,050 underpasses,
-  4,060 DEM sags, 1,133 torrent links in 38 districts; three gzip shards).
+  (OSM as of 2026-10-12, the day before the event, Copernicus GLO-30 DEM: 37,780 nodes, 51,865 links, 874 underpasses,
+  4,061 DEM sags, 1,129 torrent links in 38 districts; two gzip shards).
 - `scripts/fetch_rain_timing.py` (Open-Meteo ERA5 profile and single-run forecast, with
   `--forecast-run`, `--only` and retries) and `scripts/fill_results.py`, which writes the
   measured results into the documentation from the report JSON (`--check`, `--dry-run`).

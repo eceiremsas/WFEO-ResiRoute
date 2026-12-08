@@ -252,7 +252,7 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | 8 · Green + Resilience wallet | `resiroute.wallet` | ✅ caps, ethics rule, k-anonymity |
 | 10 · Validation tests A–E | `resiroute.validation` | ✅ |
 | OpenStreetMap network import | `resiroute.network.osm` | ✅ optional `osmnx` |
-| Istanbul data set `istanbul-oct2026` | `resiroute.data.istanbul`, `resiroute.network.datasets` | ✅ 52,135 links (OSM + Copernicus GLO-30), 30 gauges, 6 reported flooded points |
+| Istanbul data set `istanbul-oct2026` | `resiroute.data.istanbul`, `resiroute.network.datasets` | ✅ 51,865 links (OSM + Copernicus GLO-30), 30 gauges, 6 reported flooded points |
 | Measured validation, preregistered | `resiroute.validation.measured`, `.observed`, `.metrics` | ✅ code and preregistration draft; the scored run follows the freeze |
 | Live data connectors | — | Not yet: pilot phase 3 |
 | Operator dashboard, API, CLI, serverless demo | `resiroute.web`, `resiroute.api`, `resiroute.cli` | ✅ |

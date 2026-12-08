@@ -47,7 +47,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Claim | Evidence |
 |---|---|
 | Runs on a laptop and offline; core needs only NumPy, NetworkX, pydantic, FastAPI, uvicorn and ReportLab | `pyproject.toml` |
-| OSM import for real cities; the citywide Istanbul network (52,135 links) ships with the package | `network/osm.py`; TECHNICAL_DESIGN §8.2 |
+| OSM import for real cities; the citywide Istanbul network (51,865 links) ships with the package | `network/osm.py`; TECHNICAL_DESIGN §8.2 |
 | Real-event measurement with measured gauges and a frozen protocol | `validation/measured.py`, `data/istanbul/`; primary endpoint, hypothesis against B1 in the top 1 % of links: `{{RESULT:hypothesis_supported}}` (model `{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`); descriptive recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`) |
 | Phased 12-month pilot with roles, exit criteria and acceptance tests | FEASIBILITY §2 |
 | Maintenance plan with frequencies and owners | FEASIBILITY §4 |
