@@ -1,10 +1,14 @@
 /* ResiRoute operator dashboard. Plain JavaScript, no build step. */
 "use strict";
 
-const STATUS_COLOR = { closed: "#c8102e", likely_closed: "#e0a100", no_known_obstruction: "#7d9a86" };
+// Line colours keep >= 3:1 contrast against the map backgrounds (#e9edf0, #dfe6ea); likely
+// closed is also dashed so that it does not rely on colour alone.
+const STATUS_COLOR = { closed: "#c8102e", likely_closed: "#a36f00", no_known_obstruction: "#5f7d68" };
+const TEAM_COLOR = "#6b4fa0";
 const MAP_VEHICLES = ["car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fire_high_water", "bus", "pedestrian"];
 const LADDER_VEHICLES = ["ambulance_2x4", "car", "large_car", "large_suv", "ambulance_4x4", "fire_high_water"];
-const DEMO_LAYERS = ["links", "links-selected", "facilities", "teams"];
+const DEMO_LAYERS = ["links", "links-likely", "links-selected", "facilities", "teams"];
+const LINK_LAYERS = ["links", "links-likely"];
 const IST_LAYERS = ["ist-links", "ist-gauges", "ist-points"];
 
 const state = {
@@ -77,11 +81,15 @@ function initMap() {
     const m = state.map;
     m.addSource("links", { type: "geojson", data: empty() });
     m.addLayer({
-      id: "links", type: "line", source: "links",
+      id: "links", type: "line", source: "links", filter: ["!=", ["get", "status"], "likely_closed"],
       paint: {
-        "line-color": ["match", ["get", "status"], "closed", STATUS_COLOR.closed, "likely_closed", STATUS_COLOR.likely_closed, STATUS_COLOR.no_known_obstruction],
+        "line-color": ["match", ["get", "status"], "closed", STATUS_COLOR.closed, STATUS_COLOR.no_known_obstruction],
         "line-width": ["match", ["get", "status"], "no_known_obstruction", ["match", ["get", "road_class"], "arterial", 3.5, "collector", 2.5, 1.6], 5],
       },
+    });
+    m.addLayer({
+      id: "links-likely", type: "line", source: "links", filter: ["==", ["get", "status"], "likely_closed"],
+      paint: { "line-color": STATUS_COLOR.likely_closed, "line-width": 5, "line-dasharray": [1.6, 0.8] },
     });
     m.addLayer({ id: "links-selected", type: "line", source: "links", filter: ["==", ["get", "link_id"], ""], paint: { "line-color": "#14324a", "line-width": 9, "line-opacity": 0.35 } });
     m.addSource("facilities", { type: "geojson", data: empty() });
@@ -99,12 +107,12 @@ function initMap() {
     m.addLayer({
       id: "teams", type: "circle", source: "teams", filter: ["==", ["get", "kind"], "team"],
       paint: {
-        "circle-radius": 6, "circle-color": "#1f6fa8",
+        "circle-radius": 6, "circle-color": TEAM_COLOR,
         "circle-stroke-color": ["case", ["==", ["get", "moved"], true], "#e0a100", "#ffffff"],
         "circle-stroke-width": ["case", ["==", ["get", "moved"], true], 4, 2],
       },
     });
-    m.on("click", "links", (e) => selectLink(e.features[0].properties.link_id));
+    for (const id of LINK_LAYERS) m.on("click", id, (e) => selectLink(e.features[0].properties.link_id));
     m.on("click", "facilities", (e) => {
       const p = e.features[0].properties;
       const unreachable = p.travel_time_min === "null" || p.travel_time_min == null;
@@ -118,7 +126,7 @@ function initMap() {
       new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
         `<strong>${esc(p.team_id)}</strong><br>${esc(v ? vehicleLabel(v) : p.vehicle_class)}${p.moved === true || p.moved === "true" ? `<br>${esc(t("popup.moved"))}` : ""}`).addTo(m);
     });
-    for (const id of ["links", "facilities", "teams"]) {
+    for (const id of [...LINK_LAYERS, "facilities", "teams"]) {
       m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; });
       m.on("mouseleave", id, () => { m.getCanvas().style.cursor = ""; });
     }
@@ -635,7 +643,7 @@ function loadIstanbulData(src = ISTANBUL_SRC) {
   });
 }
 
-const IST_TIER_COLOR = ["#c8102e", "#e0a100", "#4f6b80", "#8a9aa6"];
+const IST_TIER_COLOR = ["#c8102e", "#a36f00", "#4f6b80", "#8a9aa6"];
 
 function istTier(rank, ist) {
   const k0 = ist.summary.primary_k || 20;
