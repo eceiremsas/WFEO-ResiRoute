@@ -126,8 +126,7 @@ pip install -e ".[dev]"
 resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 216 scenarios)
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
-resiroute validate --dataset istanbul-oct2026   # measured validation; runs once the preregistration is frozen
-resiroute validate --dataset istanbul-oct2026 --draft   # until then: a report labelled DRAFT
+resiroute validate --dataset istanbul-oct2026   # measured validation against the frozen preregistration
 resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
@@ -294,10 +293,13 @@ The table above is the **synthetic** replay; its coverage figures (test B, 78.5 
 from a different scenario than the dashboard's key results above (86.6 % → 76.2 % → 100 %).
 The measured test on the observed 13–15 October 2026 event (30 AKOM gauges, OpenStreetMap network
 with Copernicus DEM, 6 reported flooded points) runs under a
-[preregistration](docs/PREREGISTRATION.md) that is frozen before scoring; its hypothesis test
-compares the model's recall in the top 1 % of links with the underpass-and-rain baseline B1.
-`resiroute validate --dataset istanbul-oct2026` runs once the preregistration is frozen (`--draft` gives a report labelled DRAFT before that). Results are reported in
-[docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026).
+[preregistration](docs/PREREGISTRATION.md), frozen on 2026-12-09 before scoring. It tests the
+model's recall in the top 1 % of links against a random ranking (B0, primary) and against the
+underpass-and-rain baseline B1 (secondary). **Neither hypothesis is supported** by the single
+frozen run: the model finds 1 of 6 points in the top 1 % (B1: 2 of 6), though its one hit is
+ranked 9th of 51,865 links, where B1 needs 160. The result is published as produced, with its
+interpretation, in [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026);
+`resiroute validate --dataset istanbul-oct2026` reproduces it.
 
 ## Design rules
 
@@ -353,7 +355,7 @@ src/resiroute/
 ├── static_demo.py   snapshot builder for the serverless dashboard
 ├── static_istanbul.py  data for the measured Istanbul tab
 └── cli.py           command-line interface
-tests/               about 250 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               about 390 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, preregistration, API, roadmap,
                      contracts, written submission, proposal
 scripts/             network build, rain timing fetch, result filling, screenshot capture
@@ -380,7 +382,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # about 250 tests
+pytest                  # about 390 tests
 ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```
