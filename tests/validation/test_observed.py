@@ -9,6 +9,7 @@ from resiroute.validation.observed import (
     HourlyRain,
     SchemaError,
     forecast_peak_by_zone,
+    hour_end_series,
     load_flooded_points,
     load_hourly,
     load_rain_stations,
@@ -117,9 +118,10 @@ def test_peak_rainfall_matches_hand_calculation(stations):
     peak = peak_rainfall_by_zone(stations, profile, hours=3)
     assert peak.share["FX-USK"] == pytest.approx(12 / 30)
     assert peak.peak_mm["FX-USK"] == pytest.approx(120 * 12 / 30)
-    assert peak.share["FX-BYK"] == pytest.approx(3 / 21)
+    # Hour-end labels: the 20:00 row is the hour before the window, the 17:00 hour is missing.
+    assert peak.share["FX-BYK"] == pytest.approx(3 / 20)
     # zero profile -> median of the other shares, with a note
-    assert peak.share["FX-CKM"] == pytest.approx((12 / 30 + 3 / 21) / 2)
+    assert peak.share["FX-CKM"] == pytest.approx((12 / 30 + 3 / 20) / 2)
     assert any("FX-CKM" in n for n in peak.notes)
 
 
@@ -133,10 +135,36 @@ def test_forecast_peak_fills_missing_gauges(stations):
     start = datetime(2026, 10, 13, 20, tzinfo=UTC)
     fc = [HourlyRain("FX-USK", start + timedelta(hours=h), mm, "u", "simulated")
           for h, mm in enumerate([1, 9, 9, 9, 1])]
-    fc.append(HourlyRain("FX-BYK", start, 4.0, "u", "simulated"))
+    fc.append(HourlyRain("FX-BYK", start + timedelta(hours=1), 4.0, "u", "simulated"))
+    # The row labelled 20:00 holds 19:00-20:00 rain, before the window: FX-CKM has no rows.
+    fc.append(HourlyRain("FX-CKM", start, 99.0, "u", "simulated"))
     out = forecast_peak_by_zone(stations, fc, start, start + timedelta(hours=21), hours=3)
     assert out["FX-USK"] == 27 and out["FX-BYK"] == 4
     assert out["FX-CKM"] == pytest.approx(15.5)
+
+
+def _rows(start, values):
+    return [HourlyRain("S", start + timedelta(hours=h), mm, "u", "simulated")
+            for h, mm in enumerate(values)]
+
+
+def test_hour_end_labels_cover_the_preceding_hour():
+    t0 = datetime(2026, 10, 14, 0, tzinfo=UTC)
+    rows = _rows(t0, [1, 2, 4, 8])  # labels 00:00 .. 03:00
+    # [00:00, 03:00) is covered by the rows labelled 01:00, 02:00 and 03:00.
+    assert hour_end_series(rows, t0, t0 + timedelta(hours=3)) == [2, 4, 8]
+
+
+def test_partial_hours_are_weighted_not_truncated():
+    t0 = datetime(2026, 10, 12, 21, tzinfo=UTC)
+    rows = _rows(t0, [100] + [2] * 60)
+    end = t0 + timedelta(hours=55, minutes=30)  # 21:00 -> 04:30 two days later
+    series = hour_end_series(rows, t0, end)
+    assert len(series) == 56 and series[-1] == pytest.approx(1.0)
+    assert sum(series) == pytest.approx(2 * 55.5)
+    # A window starting mid-hour takes the matching fraction of the first labelled hour.
+    assert hour_end_series(rows, t0 + timedelta(minutes=45), t0 + timedelta(hours=2)) == [
+        pytest.approx(0.5), 2]
 
 
 def test_forecast_issue_time_is_read():

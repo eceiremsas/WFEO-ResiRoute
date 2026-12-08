@@ -272,8 +272,32 @@ def thiessen_zones(network: RoadNetwork, stations: Sequence[RainStation]) -> Roa
 
 
 # --------------------------------------------------------------------------------- rainfall
-def _window(rows: Iterable[HourlyRain], start: datetime, end: datetime) -> list[HourlyRain]:
-    return sorted((r for r in rows if start <= r.time < end), key=lambda r: r.time)
+HOUR = timedelta(hours=1)
+
+
+def hour_end_series(rows: Iterable[HourlyRain], start: datetime, end: datetime) -> list[float]:
+    """Hourly rainfall inside ``[start, end)`` from rows labelled at the END of their hour.
+
+    Open-Meteo (ERA5 reanalysis and ECMWF single runs) reports hourly precipitation as the sum over
+    the PRECEDING hour: the row labelled ``T`` holds the rain of ``(T - 1 h, T]``. Each labelled
+    hour that overlaps the window contributes its value weighted by the fraction of the hour that
+    lies inside the window, so a window ending at 04:30 takes half of the 05:00 row and nothing is
+    lost to truncation. Missing hours count as 0. Values are returned in time order.
+    """
+    by_label = {r.time: r.precipitation_mm for r in rows}
+    t = start.replace(minute=0, second=0, microsecond=0) + HOUR
+    out: list[float] = []
+    while t - HOUR < end:
+        weight = (min(t, end) - max(t - HOUR, start)) / HOUR
+        if weight > 0:
+            out.append(by_label.get(t, 0.0) * weight)
+        t += HOUR
+    return out
+
+
+def _overlaps(row: HourlyRain, start: datetime, end: datetime) -> bool:
+    """Whether the hour ending at ``row.time`` overlaps ``[start, end)``."""
+    return row.time > start and row.time - HOUR < end
 
 
 def peak_sum(values: Sequence[float], hours: int) -> float:
@@ -283,13 +307,6 @@ def peak_sum(values: Sequence[float], hours: int) -> float:
     if len(values) <= hours:
         return float(sum(values))
     return float(max(sum(values[i:i + hours]) for i in range(len(values) - hours + 1)))
-
-
-def _hourly_series(rows: Sequence[HourlyRain], start: datetime, end: datetime) -> list[float]:
-    """Hourly values on a complete grid from ``start`` to ``end`` (missing hours count as 0)."""
-    by_hour = {r.time: r.precipitation_mm for r in rows}
-    n = int((end - start) / timedelta(hours=1))
-    return [by_hour.get(start + timedelta(hours=i), 0.0) for i in range(n)]
 
 
 @dataclass
@@ -307,6 +324,9 @@ def peak_rainfall_by_zone(
 ) -> PeakRainfall:
     """Peak ``hours`` rainfall per gauge: measured total times the profile's peak share.
 
+    The profile is read with the hour-end convention of :func:`hour_end_series` over the gauge's
+    own accumulation window.
+
     ``fixed_share`` replaces the profile-derived share (sensitivity runs). A gauge whose profile
     sums to zero takes the median share of the other gauges, and a note records it.
     """
@@ -315,9 +335,8 @@ def peak_rainfall_by_zone(
         if fixed_share is not None:
             shares[s.station_id] = fixed_share
             continue
-        rows = _window((r for r in profile if r.station_id == s.station_id), s.window_start,
-                       s.window_end)
-        series = _hourly_series(rows, s.window_start, s.window_end)
+        rows = [r for r in profile if r.station_id == s.station_id]
+        series = hour_end_series(rows, s.window_start, s.window_end)
         total = sum(series)
         shares[s.station_id] = peak_sum(series, hours) / total if total > 0 else None
     known = [v for v in shares.values() if v is not None]
@@ -340,14 +359,14 @@ def forecast_peak_by_zone(
     end: datetime,
     hours: int = 3,
 ) -> dict[str, float]:
-    """Peak ``hours`` forecast rainfall per gauge within ``[start, end)``.
+    """Peak ``hours`` forecast rainfall per gauge within ``[start, end)`` (hour-end labels).
 
     Gauges without forecast rows take the median of the others.
     """
     out: dict[str, float | None] = {}
     for s in stations:
-        rows = _window((r for r in forecast if r.station_id == s.station_id), start, end)
-        out[s.station_id] = peak_sum(_hourly_series(rows, start, end), hours) if rows else None
+        rows = [r for r in forecast if r.station_id == s.station_id and _overlaps(r, start, end)]
+        out[s.station_id] = peak_sum(hour_end_series(rows, start, end), hours) if rows else None
     known = [v for v in out.values() if v is not None]
     fallback = statistics.median(known) if known else 0.0
     return {k: (fallback if v is None else float(v)) for k, v in out.items()}
