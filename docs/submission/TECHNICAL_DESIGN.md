@@ -4,6 +4,55 @@
 Territorial Transport Systems.** Written submission, part 1 of 2 (part 2:
 [FEASIBILITY.md](FEASIBILITY.md)). Software version 1.2.0 (`pyproject.toml`).
 
+## Executive summary
+
+**Problem.** In a flash flood a road network does not close for everyone at once. Still water of
+0.20 m stops a 2x4 panel-van ambulance; a fire or high-water vehicle can still pass 0.76 m (§1). A
+map with one threshold per road either sends ambulances into water they cannot wade or gives up
+roads that 4x4 ambulances and fire vehicles could still use. On 13–15 October 2026 AKOM gauges in
+Istanbul recorded up to 269.5 mm; underpasses and roads flooded through the night, and on 14
+October alone AFAD and 112 received 2,518 calls between 06:00 and 20:00 (SOURCES.md, row 6).
+
+**Solution.** ResiRoute is open-source decision-support software for a city's disaster
+coordination centre (AKOM in Istanbul). For every road link and each of 8 vehicle classes it
+estimates the probability that the link is impassable. Free satellite rainfall and forecasts
+select one of 216 pre-computed flood scenarios; a Monte Carlo run turns it into depths. ResiRoute
+then measures which dialysis centres, care homes, maternity units, schools and residents lose
+ambulance or fire access within the response-time threshold, and proposes corridors, closures and at most three team moves. Only after a named operator
+approves does it write CAP 1.2 alerts (Turkish, English, Arabic, Persian), Waze closure feeds and
+SMS; a printed decision book covers power and network loss. Every proposal and decision is
+recorded in a SHA-256 audit chain. It recommends and never commands (§7).
+
+**Measured and synthetic.** The demonstration network, team positions and rainfall replay are
+**synthetic**. The synthetic tests A–E show that the method runs end to end; they are not a skill
+score (§8.1). The Istanbul test (§8.2) uses **measured** totals from 30 AKOM gauges, the real
+OpenStreetMap network with default hydrological attributes, **simulated** rainfall timing and
+forecast (ERA5, ECMWF IFS), **7 reported** flooded points and **synthetic** teams. It is a
+preregistered small-sample pilot: with 7 points one hit moves recall by about 14 points.
+
+**Key results (frozen run, status `{{RESULT:labels.status}}`).** recall@20
+`{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`). Hypothesis "model beats
+baseline B1 in the top 1 % of links": `{{RESULT:hypothesis_supported}}` (model
+`{{RESULT:A.hypothesis.model}}`, B1 `{{RESULT:A.hypothesis.baseline_value}}`). Test B, ambulance
+coverage without → with forecast-only team moves (synthetic teams): `{{RESULT:B.coverage_without_moves}}`
+→ `{{RESULT:B.coverage_with_moves}}`. **We expected, before freezing, that the model may not beat
+B1.** OpenStreetMap gives no underpass depth or pump capacity, so every underpass carries the same
+defaults and the model ranks them mostly by rainfall, as B1 does (§8.2; PREREGISTRATION §3b). The
+result is published whatever it is.
+
+**Cost.** Pilot year €55,206, then about €17,601 a year; 5-year total cost of ownership about
+€125,600, of which staff time is 88–94 % (estimate). Data licences cost nothing; infrastructure and
+SMS cost under €2,200 a year at published prices. Break-even: the system pays for itself within
+five years if, from year 2, the approved closures keep about 4 vehicles a year out of flood water
+(range about 3–10), or save about 34,300 person-hours of delay a year; every unit value is an
+assumption (FEASIBILITY §10).
+
+**Readiness.** Version 1.2.0 runs end to end (241 tests, CI on Python 3.11–3.13) and a live
+dashboard runs on a snapshot computed by the real engine (§9). Not yet done: no partner agreement,
+IDF curves, drainage values and vehicle thresholds still illustrative or conservative,
+city-scale latency not measured, no skill shown on measured data. The next step is a 12-month
+shadow-mode pilot with AKOM that publishes nothing (FEASIBILITY §2).
+
 > **How to read this document.** Every claim points to the code module, data file or external
 > source that supports it. Values are labelled **measured**, **simulated**, **synthetic** or
 > **estimated**, following the convention used in the software itself (`resiroute.provenance`).
