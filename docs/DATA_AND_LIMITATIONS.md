@@ -12,7 +12,7 @@
 | Post-event | Copernicus GFM, NASA OPERA DSWx, NASA Black Marble | hours | link sets |
 | Road network | OpenStreetMap (ODbL) | — | `network_from_osmnx_graph` |
 
-## 2. What is synthetic in this repository
+## 2. What is synthetic in the demonstration
 
 | Item | Where | Why |
 |---|---|---|
@@ -29,11 +29,43 @@ names are used for orientation; the lattice does not reproduce real streets.
 The synthetic team positions are not optimised (two teams share a station), so part of the
 relocation gain reflects the initial layout, not only the hazard.
 
-## 3. Known limits (proposal, section 12)
+## 3. Measured data: Istanbul, 13–15 October 2026
+
+The measured validation ([VALIDATION.md](VALIDATION.md#measured-istanbul-1315-october-2026),
+[PREREGISTRATION.md](PREREGISTRATION.md)) uses the data set `istanbul-oct2026` in
+`src/resiroute/data/istanbul/`. Every source, quote, archive link and access date is listed in
+[`SOURCES.md`](../src/resiroute/data/istanbul/SOURCES.md).
+
+| Input | Label | File | Source |
+|---|---|---|---|
+| Event totals of 30 AKOM rain gauges, one stated accumulation period (13 Oct 00:00 – 15 Oct 07:30 TRT) | **measured** | `rain_stations.csv` | İBB AKOM release as quoted by Anadolu Ajansı; coordinates from İBB open data or OpenStreetMap (basis noted per row) |
+| Hourly profile at each gauge, used only for the share of the total in the wettest 3 h | **simulated** | `rain_profile_hourly.csv` | ECMWF ERA5 reanalysis (about 25 km) via the Open-Meteo Historical Weather API |
+| Day-ahead forecast for test B | **simulated** | `forecast_day1_hourly.csv` | One ECMWF IFS 0.25° run issued 2026-10-13 00:00 UTC (before the 12:00 UTC cut-off), via the Open-Meteo Single Runs API; `issued_at` on every row |
+| Road network | **OpenStreetMap** (ODbL), real geometry | network data set | loaded through `resiroute.network.datasets`; see the network documentation for extraction, attributes and fingerprint |
+| Flooded road points (7) | **reported** | `flooded_points.geojson` | Official statements and news reports; each point to be checked by hand against an archived source before the freeze (`verified_by`; the loader rejects PENDING) |
+| Preregistration | fixed protocol | `preregistration.json` | Canonical JSON; its SHA-256 is embedded in the report |
+
+The network is documented with its loader, not here; this section only states how it is labelled.
+
+## 4. What is still synthetic or assumed in the measured validation
+
+| Item | Label | Consequence |
+|---|---|---|
+| Ambulance teams and staging points (tests B and D) | **synthetic** | Coverage gains show how the decision rule behaves, not the gain for the real 112 fleet. |
+| Hydrological attributes of OSM links (low points, catchments, drainage) | **default** (derived from OSM tags) | Not calibrated against İSKİ inventories; see §6. |
+| Peak share of each gauge total | **simulated** (ERA5) | Reanalysis smooths convective peaks (shares 0.16–0.23); fixed shares 0.3, 0.5, 0.7 are sensitivity runs. |
+| IDF curve, drainage capacity, runoff parameters | proposal defaults | See §6. |
+| DEM for the network and test C | **measured** surface model (Copernicus GLO-30) | GLO-30 includes buildings; some DEM-derived sags may be artefacts of dense blocks. Test C runs (`dem_available: true`). |
+| Test E (transfer) | **synthetic** only | Reported by the synthetic replay. |
+
+## 5. Known limits (proposal, section 12)
 
 * The system recommends and never commands; every decision is human-approved and logged.
 * Under uncertainty a link counts as closed; the system never says "safe".
 * Measured, simulated, synthetic and estimated values are labelled separately in every output.
+  Every hazard plug-in takes the provenance of its input as a constructor argument; plug-ins
+  whose input can be synthetic default to `synthetic`, so a real feed must be declared
+  `measured` explicitly. The demonstration service labels all of its inputs `synthetic`.
 * The ambulance threshold rests on one manufacturer's manual; the Turkish fleet mix could not be
   found, so the conservative value is used.
 * The accuracy of fill-and-spill at underpasses has not been measured in the literature; test A
@@ -42,10 +74,11 @@ relocation gain reflects the initial layout, not only the hazard.
   a single building's power status.
 * Infrared satellite rainfall can underestimate short convective bursts; it selects a scenario
   instead of providing millimetres.
-* The flooded-point list compiled from news may be biased; the underpass inventory is prepared
-  independently of it.
+* The flooded-point list compiled from news may be biased toward prominent and central places;
+  the underpass inventory is prepared independently of it. The measured list has only 7 points,
+  so its bootstrap interval is wide.
 
-## 4. Parameters requiring calibration before operational use
+## 6. Parameters requiring calibration before operational use
 
 IDF coefficients (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic
 counts), emission factors (official national factors), drainage capacities and pump inventory

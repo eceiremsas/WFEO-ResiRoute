@@ -44,6 +44,7 @@ from resiroute.flood.selection import select_scenario
 from resiroute.hazards.flood import FloodPlugin
 from resiroute.hazards.wildfire import WildfirePlugin
 from resiroute.network.model import RoadNetwork
+from resiroute.provenance import Provenance
 
 TOP_K = 20
 
@@ -207,7 +208,8 @@ def run_validation(network: RoadNetwork, library: ScenarioLibrary | None = None,
     plan = plan_relocation(network, fc_pass, "ambulance", max_moves=3)
 
     obs_flood = FloodPlugin(replay, now - timedelta(minutes=10), n_samples=n_samples,
-                            rainfall_override_mm=OBSERVED_3H_MM_2026_10_14).assess(network, now)
+                            rainfall_override_mm=OBSERVED_3H_MM_2026_10_14,
+                            provenance=Provenance.SYNTHETIC).assess(network, now)
     obs_pass = assess_passability(network, [obs_flood], now)
     cache = GraphCache(network, obs_pass)
     demand = demand_points(network)
@@ -232,7 +234,8 @@ def run_validation(network: RoadNetwork, library: ScenarioLibrary | None = None,
 
     # --- E: transfer -----------------------------------------------------------------------
     started = time.perf_counter()
-    fire = WildfirePlugin(demo_wildfire_hotspots(network, now)).assess(network, now)
+    fire = WildfirePlugin(demo_wildfire_hotspots(network, now),
+                          provenance=Provenance.SYNTHETIC).assess(network, now)
     fire_pass = assess_passability(network, [fire], now)
     fire_plan = plan_relocation(network, fire_pass, "ambulance", max_moves=2)
     runtime = time.perf_counter() - started

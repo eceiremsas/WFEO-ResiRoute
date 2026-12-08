@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "resiroute"
-version = "1.1.0"
+version = "1.2.0"
 description = "Vehicle-class-aware transport access decision support for disasters, built on satellite and open data."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -54,7 +54,10 @@ resiroute = "resiroute.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-resiroute = ["data/demo/*.json", "data/demo/*.csv", "web/*", "web/**/*"]
+resiroute = [
+    "data/istanbul/*.csv", "data/istanbul/*.geojson", "data/istanbul/*.json",
+    "data/istanbul/*.json.gz", "data/istanbul/*.md", "data/**/*", "web/*", "web/**/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

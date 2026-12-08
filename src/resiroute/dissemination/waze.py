@@ -26,30 +26,41 @@ def build_cifs_incidents(
     duration: timedelta = timedelta(hours=6),
 ) -> list[dict]:
     require_approved(closures)
-    incidents = []
-    for rec in closures:
-        if rec.kind is not RecommendationKind.CIVIL_CLOSURE:
-            raise ValueError(f"{rec.rec_id} is not a civil closure")
-        lid = rec.payload["link_id"]
-        link = network.links[lid]
-        reason = rec.payload.get("reason", "safety")
-        incidents.append({
-            "id": f"resiroute-{rec.scenario_id}-{lid}",
-            "type": "ROAD_CLOSED",
-            "subtype": "ROAD_CLOSED_HAZARD",
-            "polyline": _polyline(network, lid),
-            "street": link.name,
-            "direction": "BOTH_DIRECTIONS",
-            "starttime": start.replace(microsecond=0).isoformat(),
-            "endtime": (start + duration).replace(microsecond=0).isoformat(),
-            "description": (
-                "Sel riski nedeniyle kapalı / Closed due to flood risk"
-                if reason == "safety"
-                else "Acil koridor: sivil trafiğe kapalı / Emergency corridor: closed to civil traffic"
-            ),
-            "reference": rec.rec_id,
-        })
-    return incidents
+    return [cifs_incident_draft(rec, network, start, duration) for rec in closures]
+
+
+def cifs_incident_draft(
+    rec: Recommendation,
+    network: RoadNetwork,
+    start: datetime,
+    duration: timedelta = timedelta(hours=6),
+) -> dict:
+    """One CIFS incident for a closure, without the approval check.
+
+    Only for a client that applies the approval itself and publishes the incident once the
+    closure is approved (static dashboard). Dissemination uses :func:`build_cifs_incidents`.
+    """
+    if rec.kind is not RecommendationKind.CIVIL_CLOSURE:
+        raise ValueError(f"{rec.rec_id} is not a civil closure")
+    lid = rec.payload["link_id"]
+    link = network.links[lid]
+    reason = rec.payload.get("reason", "safety")
+    return {
+        "id": f"resiroute-{rec.scenario_id}-{lid}",
+        "type": "ROAD_CLOSED",
+        "subtype": "ROAD_CLOSED_HAZARD",
+        "polyline": _polyline(network, lid),
+        "street": link.name,
+        "direction": "BOTH_DIRECTIONS",
+        "starttime": start.replace(microsecond=0).isoformat(),
+        "endtime": (start + duration).replace(microsecond=0).isoformat(),
+        "description": (
+            "Sel riski nedeniyle kapalı / Closed due to flood risk"
+            if reason == "safety"
+            else "Acil koridor: sivil trafiğe kapalı / Emergency corridor: closed to civil traffic"
+        ),
+        "reference": rec.rec_id,
+    }
 
 
 def build_cifs_json(closures: list[Recommendation], network: RoadNetwork, start: datetime,
@@ -60,8 +71,13 @@ def build_cifs_json(closures: list[Recommendation], network: RoadNetwork, start:
 
 def build_cifs_xml(closures: list[Recommendation], network: RoadNetwork, start: datetime,
                    duration: timedelta = timedelta(hours=6)) -> str:
+    return incidents_to_xml(build_cifs_incidents(closures, network, start, duration))
+
+
+def incidents_to_xml(incidents: list[dict]) -> str:
+    """Serialise CIFS incident dictionaries as a CIFS XML document."""
     root = ET.Element("incidents")
-    for inc in build_cifs_incidents(closures, network, start, duration):
+    for inc in incidents:
         el = ET.SubElement(root, "incident", id=inc["id"])
         for key in ("type", "subtype", "description", "street", "reference"):
             ET.SubElement(el, key).text = inc[key]

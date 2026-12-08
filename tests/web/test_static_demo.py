@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from resiroute.dissemination.cap import validate_cap
 from resiroute.static_demo import STATUS_CODES, build_snapshot, write_static_demo
 
 WEB = Path(__file__).resolve().parents[2] / "src" / "resiroute" / "web"
@@ -47,11 +48,50 @@ def test_outputs_are_split_per_recommendation(snapshot):
         closures = [r["id"] for r in run["recommendations"] if r["kind"] == "civil_closure"]
         assert set(run["outputs"]["closures"]) == set(closures)
         if "public_alert" in kinds:
-            assert run["outputs"]["cap_xml"].startswith("<?xml")
+            out = run["outputs"]
+            assert out["cap_alert_id"] == kinds["public_alert"]["id"]
+            assert set(out["cap_closed_links"]) <= {
+                c["link_id"] for c in out["closures"].values()}
         # Nothing in the snapshot is pre-approved.
         assert all(r["status"] == "proposed" for r in run["recommendations"])
     assert {e["action"] for e in snap["audit"]} == {"propose"}
 
+
+def test_snapshot_carries_cap_template_and_no_prebuilt_cap(snapshot):
+    """Contract C10: CAP is built in the browser from approved items only."""
+    snap, _ = snapshot
+    text = json.dumps(snap, ensure_ascii=False)
+    assert "static-demo-build" not in text
+    assert "Approved by " not in text.replace("Approved by {{operator}}", "")
+    with_alert = [r for r in snap["runs"].values()
+                  if any(x["kind"] == "public_alert" for x in r["recommendations"])]
+    assert with_alert
+    for run in snap["runs"].values():
+        assert "cap_xml" not in run["outputs"]
+    for run in with_alert:
+        template = run["outputs"]["cap_template"]
+        for placeholder in ("{{operator}}", "{{n}}", "{{districts}}"):
+            assert placeholder in template
+        filled = (template.replace("{{operator}}", "Op").replace("{{n}}", "1")
+                  .replace("{{districts}}", "Beykoz"))
+        assert validate_cap(filled) == []
+        assert "{{" not in filled
+
+
+
+def test_public_sms_counts_only_approved_closures(snapshot):
+    """The public SMS is a template; no pre-rendered count of unapproved closures ships."""
+    from resiroute.dissemination.sms import SMS_LIMIT, gsm7_length
+
+    snap, _ = snapshot
+    with_alert = [r for r in snap["runs"].values() if "cap_template" in r["outputs"]]
+    assert with_alert
+    for run in with_alert:
+        out = run["outputs"]
+        assert "sms_public" not in out
+        assert "{{n}} yol kapali" in out["sms_public_template"]
+        assert gsm7_length(out["sms_public_template"].replace("{{n}}", "999")) <= SMS_LIMIT
+        assert set(out["cap_closed_links"]) <= {c["link_id"] for c in out["closures"].values()}
 
 def test_write_static_demo_creates_script_and_book(tmp_path):
     path = write_static_demo(tmp_path, n_samples=40)

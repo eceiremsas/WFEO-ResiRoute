@@ -61,3 +61,21 @@ def test_recommendations_wait_for_approval(run):
     assert RecommendationKind.PUBLIC_ALERT in kinds
     assert all(r.status is DecisionStatus.PROPOSED for r in recs)
     assert reg.audit.verify() is None
+
+
+def test_demo_service_never_labels_synthetic_inputs_as_measured():
+    """Contract C6: demonstration inputs are synthetic in every run of the demo service."""
+    from resiroute.service import AVAILABLE_HAZARDS, ResiRouteService
+
+    svc = ResiRouteService(n_samples=20)
+    sid = svc.live_selection()["selected"]
+    run = svc.run(sid, AVAILABLE_HAZARDS)
+    brief = run.brief()
+    assert {h["plugin"] for h in brief["hazards"]} == set(AVAILABLE_HAZARDS)
+    for hazard in brief["hazards"]:
+        assert hazard["provenance"] == "synthetic", hazard["plugin"]
+    assert brief["provenance"] == "synthetic"
+    assert svc.live_selection()["observed_provenance"] == "synthetic"
+    wallet = svc.wallet_demo()
+    assert "measured" not in wallet["aggregate"]["provenance"]
+    assert "measured" not in json.dumps(brief)

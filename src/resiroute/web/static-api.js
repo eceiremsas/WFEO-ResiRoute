@@ -8,6 +8,8 @@
 "use strict";
 
 window.ResiStatic = (() => {
+  // Interface text comes from i18n.js when loaded (the browser); bare keys elsewhere (Node tests).
+  const T = (key, vars) => (window.ResiI18n ? window.ResiI18n.t(key, vars) : key);
   let S = null;
   const decisions = {};          // rec_id -> {status, decided_by, decided_at, note}
   let audit = [];
@@ -27,7 +29,7 @@ window.ResiStatic = (() => {
       const el = document.createElement("script");
       el.src = src;
       el.onload = done;
-      el.onerror = () => reject(new Error("Demo verisi (demo/snapshot.js) yüklenemedi."));
+      el.onerror = () => reject(new Error(T("static.load_failed")));
       document.head.appendChild(el);
     });
   }
@@ -109,7 +111,7 @@ window.ResiStatic = (() => {
   const runIdOf = (scenarioId, hazards) => `${scenarioId}+${[...new Set(hazards)].sort().join("+")}`;
   function runOr404(rid) {
     const r = S.runs[rid];
-    if (!r) throw new Error(`Bilinmeyen çalıştırma: ${rid}`);
+    if (!r) throw new Error(T("static.unknown_run", { id: rid }));
     return r;
   }
   const withDecision = (rec) => ({ ...rec, ...(decisions[rec.id] || {}) });
@@ -120,7 +122,7 @@ window.ResiStatic = (() => {
     const key = `${rid}|${vehicle}`;
     if (linkCache[key]) return linkCache[key];
     const rows = runOr404(rid).links[vehicle];
-    if (!rows) throw new Error(`Bilinmeyen araç sınıfı: ${vehicle}`);
+    if (!rows) throw new Error(T("static.unknown_vehicle", { id: vehicle }));
     const features = S.geometry.map((g, i) => {
       const [st, p, d50, d90, v50, cur, drivers] = rows[i];
       return {
@@ -139,10 +141,25 @@ window.ResiStatic = (() => {
     return linkCache[key];
   }
 
+  // Approved civil closures that the public alert lists as safety closures (cap_closed_links);
+  // older snapshots without that key count every approved closure.
+  function safetyClosures(rid) {
+    const out = runOr404(rid).outputs;
+    const approved = approvedOf(rid, "civil_closure");
+    if (!Array.isArray(out.cap_closed_links)) return approved;
+    const safe = new Set(out.cap_closed_links);
+    return approved.filter((r) => safe.has(out.closures[r.id] && out.closures[r.id].link_id));
+  }
+
   function sms(rid) {
     const out = runOr404(rid).outputs;
     const res = { teams: [] };
-    if (approvedOf(rid, "public_alert").length && out.sms_public) res.public = out.sms_public;
+    // Public text counts approved safety closures only (template from the snapshot).
+    if (approvedOf(rid, "public_alert").length && out.sms_public_template) {
+      res.public = out.sms_public_template.replace("{{n}}", String(safetyClosures(rid).length));
+    } else if (approvedOf(rid, "public_alert").length && out.sms_public) {
+      res.public = out.sms_public;
+    }
     const closures = approvedOf(rid, "civil_closure");
     if (closures.length) {
       // Same text as resiroute.dissemination.sms.closure_sms (link ids are GSM-7 safe).
@@ -156,12 +173,12 @@ window.ResiStatic = (() => {
 
   function decide(recId, act, body) {
     const operator = (body.operator || "").trim();
-    if (operator.length < 2) throw new Error("Onay için adı belirtilmiş bir operatör gerekir.");
+    if (operator.length < 2) throw new Error(T("static.need_operator"));
     let rec = null;
     for (const r of Object.values(S.runs)) rec = rec || r.recommendations.find((x) => x.id === recId);
-    if (!rec) throw new Error(`Bilinmeyen öneri: ${recId}`);
+    if (!rec) throw new Error(T("static.unknown_rec", { id: recId }));
     const cur = withDecision(rec);
-    if (cur.status !== "proposed") throw new Error(`${recId} zaten ${cur.status === "approved" ? "onaylandı" : "reddedildi"}.`);
+    if (cur.status !== "proposed") throw new Error(T(cur.status === "approved" ? "static.already_approved" : "static.already_rejected", { id: recId }));
     decisions[recId] = {
       status: act === "approve" ? "approved" : "rejected",
       decided_by: operator, decided_at: new Date().toISOString(), note: body.note || "",
@@ -194,8 +211,8 @@ window.ResiStatic = (() => {
       let note = null;
       if (!S.runs[rid]) {
         const fallback = runIdOf(scenarioId, ["flood", "field_reports"]);
-        if (!S.runs[fallback]) throw new Error("Bu senaryo statik demoda önceden hesaplanmadı. Tam motor için: resiroute serve");
-        note = "Bu tehlike birleşimi statik demoda yalnızca seçilen senaryo için hesaplandı; sel + saha raporları gösteriliyor.";
+        if (!S.runs[fallback]) throw new Error(T("static.not_precomputed"));
+        note = T("static.hazard_fallback");
         rid = fallback;
       }
       return { run_id: rid, brief: S.runs[rid].brief, static_note: note };
@@ -211,7 +228,7 @@ window.ResiStatic = (() => {
     if ((m = p.match(/^\/api\/recommendations\/([^/]+)\/(approve|reject)$/)) && method === "POST") {
       return decide(decodeURIComponent(m[1]), m[2], body);
     }
-    throw new Error(`Statik demoda desteklenmeyen istek: ${method} ${p}`);
+    throw new Error(T("static.unsupported", { req: `${method} ${p}` }));
   }
 
   /* --------------------------------------------------- downloadable files */
@@ -237,8 +254,44 @@ window.ResiStatic = (() => {
     return null;
   }
 
+  /* ------------------------------------------- CAP from approved items */
+  // Snapshots with outputs.cap_template build the CAP message in the browser from the approved
+  // closures the operator ticked; placeholders {{operator}}, {{n}} and {{districts}}.
+  const xmlEsc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
+  function capTemplate(rid) {
+    const r = S && S.runs[rid];
+    return (r && r.outputs && r.outputs.cap_template) || null;
+  }
+  function capItems(rid, recIds, operator) {
+    const name = (operator || "").trim();
+    if (name.length < 2) throw new Error(T("static.need_operator"));
+    if (!approvedOf(rid, "public_alert").length) throw new Error(T("cap.status_blocked"));
+    const approved = safetyClosures(rid);
+    const items = [...new Set(recIds)].map((id) => approved.find((r) => r.id === id));
+    if (!items.length || items.some((r) => !r)) throw new Error(T("static.cap_unapproved"));
+    return { name, items };
+  }
+  function capClosedLinks(rid) {
+    const r = S && S.runs[rid];
+    const links = r && r.outputs && r.outputs.cap_closed_links;
+    return Array.isArray(links) ? links : null;
+  }
+  function renderCap(rid, recIds, operator) {
+    const template = capTemplate(rid);
+    if (!template) throw new Error(T("static.cap_no_template"));
+    const { name, items } = capItems(rid, recIds, operator);
+    const districts = [...new Set(items.map((r) => r.payload.district).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, "tr")).join(", ");
+    const values = { operator: xmlEsc(name), n: String(items.length), districts: xmlEsc(districts) };
+    return template.replace(/\{\{(operator|n|districts)\}\}/g, (_, k) => values[k]);
+  }
+  function logCap(rid, recIds, operator) {
+    const { name, items } = capItems(rid, recIds, operator);
+    appendAudit(name, "issue_cap", rid, { recommendations: items.map((r) => r.id) });
+  }
+
   return {
-    load, request, outputUrl,
+    load, request, outputUrl, capTemplate, renderCap, logCap, blobUrl, capClosedLinks,
     runCount: () => (S ? Object.keys(S.runs).length : 0),
     _internals: { sha256, pyJson, verifyAudit },
   };

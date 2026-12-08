@@ -19,10 +19,11 @@ from pathlib import Path
 
 from resiroute import __version__
 from resiroute.decision.workflow import RecommendationKind
+from resiroute.dissemination.cap import build_cap_template
 from resiroute.dissemination.decision_book import build_decision_book
 from resiroute.dissemination.geojson import facilities_layer, links_layer, stations_layer
-from resiroute.dissemination.sms import public_alert_sms, team_move_sms
-from resiroute.dissemination.waze import build_cifs_incidents, build_cifs_xml
+from resiroute.dissemination.sms import public_sms_template, team_move_text
+from resiroute.dissemination.waze import cifs_incident_draft, incidents_to_xml
 from resiroute.service import ResiRouteService
 
 WEB_DEMO_DIR = Path(__file__).resolve().parent / "web" / "demo"
@@ -101,27 +102,32 @@ def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
     # Audit trail as the engine left it: proposals only, no decisions yet.
     audit = copy.deepcopy(svc.register.audit.to_list())
 
-    # Outputs are prepared for the case "every recommendation approved"; the browser only
-    # reveals the parts whose recommendations the operator has actually approved.
+    # Nothing is approved here. Outputs are per-recommendation drafts and a CAP template; the
+    # browser publishes only the parts whose recommendations the operator has approved and
+    # fills the CAP placeholders {{operator}}, {{n}} and {{districts}} from them (contract C10).
     for rid, data in runs.items():
         recs = svc.recommendations(rid)
-        for r in recs:
-            svc.register.approve(r.rec_id, "static-demo-build", "pre-computed output")
         by_kind = {k: [r for r in recs if r.kind is k] for k in RecommendationKind}
         out: dict[str, object] = {"team_sms": {}}
         if by_kind[RecommendationKind.PUBLIC_ALERT]:
-            out["cap_xml"] = svc.cap_xml(rid)
-            out["sms_public"] = public_alert_sms(by_kind[RecommendationKind.PUBLIC_ALERT][0])
+            alert = by_kind[RecommendationKind.PUBLIC_ALERT][0]
+            out["cap_template"] = build_cap_template(alert, svc.network, svc.now)
+            out["cap_alert_id"] = alert.rec_id
+            out["cap_closed_links"] = list(alert.payload.get("closed_links", []))
+            # Public SMS as a template: {{n}} becomes the number of approved safety closures,
+            # so the text never announces a closure nobody approved.
+            out["sms_public_template"] = public_sms_template(alert)
         # One Waze CIFS incident per closure, so the browser can publish exactly the approved set.
         out["closures"] = {}
         for c in by_kind[RecommendationKind.CIVIL_CLOSURE]:
-            incident = build_cifs_incidents([c], svc.network, svc.now)[0]
-            xml = build_cifs_xml([c], svc.network, svc.now)
+            incident = cifs_incident_draft(c, svc.network, svc.now)
+            xml = incidents_to_xml([incident])
             block = xml.split("<incidents>\n", 1)[1].rsplit("</incidents>", 1)[0]
-            out["closures"][c.rec_id] = {"link_id": c.payload["link_id"], "cifs": incident,
-                                         "cifs_xml": block}
+            out["closures"][c.rec_id] = {"link_id": c.payload["link_id"],
+                                         "district": c.payload.get("district"),
+                                         "cifs": incident, "cifs_xml": block}
         for m in by_kind[RecommendationKind.TEAM_MOVE]:
-            out["team_sms"][m.rec_id] = team_move_sms(m)
+            out["team_sms"][m.rec_id] = team_move_text(m)
         data["outputs"] = out
 
     first_vehicle = links_layer(svc.network, run_objects[next(iter(runs))].passability,

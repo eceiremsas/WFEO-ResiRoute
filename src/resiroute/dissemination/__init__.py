@@ -3,7 +3,7 @@
 Every channel accepts approved decisions only.
 """
 
-from resiroute.dissemination.cap import build_cap_alert, validate_cap
+from resiroute.dissemination.cap import build_cap_alert, build_cap_template, validate_cap
 from resiroute.dissemination.decision_book import build_decision_book
 from resiroute.dissemination.geojson import (
     facilities_layer,
@@ -16,6 +16,7 @@ from resiroute.dissemination.waze import build_cifs_json, build_cifs_xml
 
 __all__ = [
     "build_cap_alert",
+    "build_cap_template",
     "build_cifs_json",
     "build_cifs_xml",
     "build_decision_book",

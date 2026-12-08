@@ -7,6 +7,8 @@ transliterated to the GSM-7 alphabet so that a full 160-character segment is ava
 
 from __future__ import annotations
 
+import dataclasses
+
 from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
 
 SMS_LIMIT = 160
@@ -45,6 +47,11 @@ def fit(text: str, limit: int = SMS_LIMIT) -> str:
 
 def public_alert_sms(alert: Recommendation) -> str:
     require_approved([alert])
+    return public_alert_text(alert)
+
+
+def public_alert_text(alert: Recommendation) -> str:
+    """Public SMS text without the approval check (draft for a client that applies it)."""
     if alert.kind is not RecommendationKind.PUBLIC_ALERT:
         raise ValueError("public SMS requires a public-alert recommendation")
     districts = ", ".join(alert.payload.get("districts", [])) or "ilceniz"
@@ -55,8 +62,24 @@ def public_alert_sms(alert: Recommendation) -> str:
     )
 
 
+def public_sms_template(alert: Recommendation) -> str:
+    """Public SMS draft with ``{{n}}`` in place of the closure count (filled by the browser).
+
+    The count is filled from the approved closures only; the text is otherwise identical to
+    :func:`public_alert_text`.
+    """
+    # Rendered with a three-digit count so that any filled-in count still fits the SMS limit.
+    draft = dataclasses.replace(alert, payload={**alert.payload, "closed_links": [""] * 100})
+    return public_alert_text(draft).replace(" 100 yol kapali", " {{n}} yol kapali", 1)
+
+
 def team_move_sms(move: Recommendation) -> str:
     require_approved([move])
+    return team_move_text(move)
+
+
+def team_move_text(move: Recommendation) -> str:
+    """Team SMS text without the approval check (draft for a client that applies it)."""
     if move.kind is not RecommendationKind.TEAM_MOVE:
         raise ValueError("team SMS requires a team-move recommendation")
     p = move.payload

@@ -1,0 +1,79 @@
+# Submission checklist: WFEO Hackathon 2027, Challenge 4
+
+**Deadline: 12 December 2026, 23:59 UTC** (hackathon page and information kit). That is
+13 December 2026, 02:59 in Turkey (TRT, UTC+3). **Internal target: upload complete by
+11 December 2026, 21:00 UTC**, which leaves a day of margin.
+
+Sources, accessed 2026-12-08:
+[hackathon page](https://worldengineeringday.net/hackathon/) ·
+[Challenge 4 page](https://worldengineeringday.net/hackathon/2027-challenge-4/) ·
+[information kit (English PDF)](https://drive.google.com/uc?export=download&id=1m5S2dHJeK7frlbzJ6c-nEWQDwMUg9jVp) ·
+[Zealous submission page](https://zealous.co/worldfederationofengineeringorganizations/opportunity/wfeo-hackathon-2027/).
+
+> **Unknown until login.** The official pages do not give file formats, size limits, page or word
+> limits, or team-photo specifications. They refer to the Zealous submission requirements. The
+> Zealous page shows only "Loading..." to an anonymous client, so we could not read it. **The
+> Submission lead must log in, copy the actual form fields and limits into §2, and adjust the files
+> before 10 December.** Rows marked *TBC (Zealous)* are not official until then.
+
+Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**, **Video lead**,
+**Technical lead**, **Reviewer** (someone who did not write the documents).
+
+## 1. Eligibility (official)
+
+| # | Requirement | Official wording / source | Owner | Done |
+|---|---|---|---|---|
+| E1 | Team of 3 to 5 participants | "Create a team of 3 to 5 participants" (hackathon page) | Team lead | ☐ |
+| E2 | Team led by an engineering student or a young engineer under 30 | "must be led by an engineering student or a young engineer (under 30)" (hackathon page). The information kit FAQ says "up to 30 (at the date and time of your submission)". Check the leader's age against **both** readings | Team lead | ☐ |
+| E3 | Members under 18 need a parent/guardian consent form, submitted during application | hackathon page | Team lead | ☐ |
+| E4 | Every member registered (Humanitix registration) | <https://events.humanitix.com/wfeo-hackathon-2027> | Each member | ☐ |
+| E5 | Challenge selected: Challenge 4, "Resilient Urban and Territorial Transport Systems" | Challenge 4 page | Submission lead | ☐ |
+
+## 2. Upload items
+
+| # | Item | Requirement | Our file | Owner | Done |
+|---|---|---|---|---|---|
+| U1 | **Video** | 5 minutes (official). English subtitles required if any language other than English is used; we narrate in English **and** subtitle anyway. Format, size and hosting (upload or link): *TBC (Zealous)* | Recorded from [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md); subtitles [video_subtitles_en.srt](video_subtitles_en.srt). Export MP4 (H.264/AAC, 1080p) and burn the subtitles in, so they show whatever player the jury uses | Video lead | ☐ |
+| U2 | Video length check | **≤ 5:00** including titles and credits | — | Reviewer | ☐ |
+| U3 | **Team photo** | Required (official). Specifications: *TBC (Zealous)*. WFEO may "use and modify submitted photographs" for promotion, so every person in the photo must agree | JPG, all members visible, neutral background | Team lead | ☐ |
+| U4 | **Written submission** | In English (official). Format and page/word limit: *TBC (Zealous)* | A single PDF built from [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) + [FEASIBILITY.md](FEASIBILITY.md), with a cover page, team, repository and demo links. If there is a page limit, cut in this order: §6 trade-offs table → §10 limitations (keep the summary) → §9 sustainability | Submission lead | ☐ |
+| U5 | Technical Design (Challenge 4 output 1) | "A clear engineering design showing how the solution works and its main components" | TECHNICAL_DESIGN.md | Technical lead | ☐ |
+| U6 | Feasibility Study (output 2) | "technical feasibility, estimated costs, maintenance, and practical implementation" | FEASIBILITY.md §1, §3, §4, §2 | Technical lead | ☐ |
+| U7 | Small Prototype (output 3) | "A simple physical or digital model showing how the proposed solution works" | Live demo URL + repository URL in the PDF and in the video; also shown in the video | Technical lead | ☐ |
+| U8 | Any extra fields (abstract, team members, country, university) | *TBC (Zealous)* | Prepare a 150-word abstract in advance | Submission lead | ☐ |
+
+## 3. Content checks before upload
+
+| # | Check | Owner | Done |
+|---|---|---|---|
+| C1 | Every result placeholder is either replaced from `docs/validation/istanbul-oct2026.json` by `python scripts/fill_results.py` (after the freeze commit) or the sentence is switched to the "pending" wording. `python scripts/fill_results.py --check` must report 0 unresolved, and the uploaded PDF and SRT must contain no `RESULT:` text | Technical lead | ☐ |
+| C2 | Preregistration frozen (`network_sha256` filled), freeze commit recorded in docs/VALIDATION.md **before** the scoring commit | Technical lead | ☐ |
+| C3 | If the measured run is not ready: use the video fallback cues 44–45 (VIDEO_SCRIPT §3) and say "pending" in the PDF | Video lead | ☐ |
+| C4 | Every number in the video matches the documents (VIDEO_SCRIPT traceability table) | Reviewer | ☐ |
+| C5 | Synthetic / simulated / measured / estimated labels present wherever numbers appear | Reviewer | ☐ |
+| C6 | AI rule: nothing "unrealistic" or misleading; no AI-generated footage presented as the product | Reviewer | ☐ |
+| C7 | Third-party material: music copyright-free (record track and licence here: ________); news material shown only as cited text cards or with permission | Video lead | ☐ |
+| C8 | No personal data of third parties in the video or PDF (no phone numbers, no faces of bystanders) | Reviewer | ☐ |
+| C9 | Live demo opens on a clean browser profile; the deep links in JURY_GUIDE.md work | Technical lead | ☐ |
+| C10 | Repository is public, the README links the submission docs, and the default branch builds in CI | Technical lead | ☐ |
+| C11 | Cost figures recomputed if the ECB rate moves by more than 5 % from 55.4345 TRY/EUR | Submission lead | ☐ |
+
+## 4. Upload day
+
+| # | Step | Owner | Done |
+|---|---|---|---|
+| D1 | Log in to Zealous with the team lead's account; confirm the form fields match §2 | Submission lead | ☐ |
+| D2 | Upload video, photo and PDF; check each preview plays or opens | Submission lead | ☐ |
+| D3 | Submit; save the confirmation e-mail or screenshot | Submission lead | ☐ |
+| D4 | Tag the repository commit that matches the submission (e.g. `wfeo-2027-submission`) | Technical lead | ☐ |
+
+## 5. Differences between the brief we were given and the official pages
+
+| Topic | Team brief | Official pages | We follow |
+|---|---|---|---|
+| Event name | "WFEO 2027 engineering competition" | "2027 WFEO Hackathon on Sustainable Transport Engineering" | Official name |
+| Team leader | Engineering student or young engineer under 30 | Hackathon page: "an engineering student or a young engineer (under 30)". Information kit FAQ: "up to 30 (at the date and time of your submission)". A search-engine summary of the hackathon page says "must be led by an engineering student", but the page text we read says either | Strictest reading: leader under 30 at submission time |
+| Formats and limits | — | Not stated; deferred to Zealous (not readable without login) | To be confirmed (§2) |
+| Under-18 members | — | Consent form required | E3 |
+| Rights | — | WFEO may use and modify photos, videos and written content | U3 consent |
+| Winners | — | Announced 4 March 2027 in Rome | — |
