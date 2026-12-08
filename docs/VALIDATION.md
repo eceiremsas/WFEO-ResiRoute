@@ -133,7 +133,7 @@ The same report is served at `GET /api/validation` (JSON) and `GET /api/validati
 | Test | Question | Metric | Result |
 |---|---|---|---|
 | A. Model | Does the model find the points that actually flooded? | recall@20 of 16 flooded points | 50 % (8/16) |
-| B. Decision | Would a decision based only on the 13 October forecast have helped? | critical access protected | +21.5 points (78.5 % → 100 %) |
+| B. Decision | Would a decision based only on the 13 October forecast have helped? | critical access protected | +21.5 points (78.5 % → 100 %), scored on the matched 25-year flood-only replay |
 | C. DEM correction | Does the OSM tunnel/bridge correction help? | recall@20 with vs without | 50 % vs 44 % (Δ +6 points) |
 | D. Sensitivity | Are recommendations robust to weights ±50 % and thresholds ±20 %? | identical recommendation share | 88 %; first move stable in 100 %; mean Jaccard 0.93 |
 | E. Transfer | Does the same engine run a second hazard? | links closed + likely closed; runtime | wildfire: 1 + 13 (car), 2 team moves, 0.02 s |
@@ -160,7 +160,9 @@ Using only the 13 October forecast, live selection picks the nearest scenario
 (`T005-D180-north_convective-working-wet`, RMSE 2.8 mm), flags the infrared observation as
 uncertain and steps up to `T010-D180-north_convective-working-wet`. The relocation chosen there
 (T-UMR-2 → n0909, T-CKM-1 → n0310, T-USK-1 → n0901) is then evaluated against the event scenario:
-ambulance coverage rises from 78.5 % to 100 %.
+ambulance coverage rises from 78.5 % to 100 %. The event scenario here is the matched 25-year,
+180-minute replay with the flood hazard only; the dashboard's key results (86.6 % → 76.2 % →
+100 %) use the stepped-up 50-year scenario with field reports, so the two sets of figures differ.
 
 ### C. DEM correction (synthetic)
 

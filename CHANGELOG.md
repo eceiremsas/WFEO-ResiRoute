@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
-## [1.2.0] - 2026-12-10
+## [1.2.0] — 2026-12-10
 
 Draft. Measured validation on the Istanbul flood of 13–15 October 2026 (protocol ready, scoring
 run pending the preregistration freeze), bilingual dashboard and WFEO submission documents.
@@ -25,8 +25,10 @@ run pending the preregistration freeze), bilingual dashboard and WFEO submission
   (`network_sha256`) and input file hashes (`inputs_sha256`).
 - Data set `istanbul-oct2026`: event window sources, 30 AKOM gauge totals for one stated
   accumulation period, ERA5 hourly profile, one ECMWF IFS 0.25° forecast run issued 2026-10-13
-  00:00 UTC (with `issued_at`), 7 reported flooded road points with archived sources
-  (`SOURCES.md`).
+  00:00 UTC (with `issued_at`), 6 reported flooded road points (3 underpasses, 3 streets), each
+  checked by hand against an archived source and OSM (`SOURCES.md`), and the road network
+  (OSM extract 2026-12-08, Copernicus GLO-30 DEM: 37,995 nodes, 52,135 links, 1,050 underpasses,
+  4,060 DEM sags, 1,133 torrent links in 38 districts; three gzip shards).
 - `scripts/fetch_rain_timing.py` (Open-Meteo ERA5 profile and single-run forecast, with
   `--forecast-run`, `--only` and retries) and `scripts/fill_results.py`, which writes the
   measured results into the documentation from the report JSON (`--check`, `--dry-run`).
@@ -47,7 +49,8 @@ run pending the preregistration freeze), bilingual dashboard and WFEO submission
 - WFEO Challenge 4 submission: technical design, feasibility study with sourced costs and 5-year
   TCO, criteria map, video script with English subtitles and submission checklist
   (`docs/submission/`).
-- Data and limitations: measured Istanbul inputs and what remains synthetic.
+- Data and limitations: measured Istanbul inputs, what remains synthetic, and one definition of
+  the provenance labels.
 
 ### Changed
 

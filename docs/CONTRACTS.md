@@ -1,7 +1,11 @@
 # Module contracts (release 1.2.0)
 
-These interfaces are frozen for the 1.2.0 work so that every work package can proceed
-independently. A contract changes only through a pull request approved by the technical lead.
+These interfaces are stable for the 1.2.0 work so that every work package can proceed
+independently ("frozen" is reserved for the preregistration).
+Work packages: **P1** network data (network, loader, facilities), **P2** engine and command line
+(plug-ins, scenarios, CLI), **P3** dashboard (static demo, interface language); "validation" is the
+measured-validation package. These labels are unrelated to the pilot acceptance criteria P1–P5 of
+the feasibility study. A contract changes only through a pull request approved by the technical lead.
 Until a producer delivers, consumers develop against small fixtures in `tests/fixtures/` that
 follow the schema below.
 
@@ -25,8 +29,10 @@ All data files live under `src/resiroute/data/istanbul/` and must be listed in t
 
 ## C1 — Real road network data set
 
-* `network.json.gz`: gzip of `json.dumps(RoadNetwork.to_dict())`, read back with
-  `RoadNetwork.from_dict`.
+* `network-00.json.gz`, `network-01.json.gz`, … (or a single `network.json.gz`): gzip shards,
+  each a compact JSON fragment of `RoadNetwork.to_dict()`, listed in `metadata.json`; the loader
+  merges them (lists concatenated) and reads the result with `RoadNetwork.from_dict`. The
+  `istanbul-oct2026` network has three shards, each below the 2.4 MB limit.
 * `metadata.json`:
 
 ```json
@@ -37,7 +43,8 @@ All data files live under `src/resiroute/data/istanbul/` and must be listed in t
   "counts": {"nodes": 0, "links": 0, "facilities": 0, "stations": 0, "teams": 0},
   "licence": "ODbL (OpenStreetMap); Copernicus GLO-30 where used",
   "sources": ["..."],
-  "sha256": "<sha256 of network.json.gz>"
+  "files": [{"name": "network-00.json.gz", "sha256": "<sha256 of the shard>", "bytes": 0}],
+  "sha256": "<sha256 of the concatenated shard bytes, in the order of files>"
 }
 ```
 
@@ -66,7 +73,7 @@ existing network and test valid.
 
 | Property | Type | Notes |
 |---|---|---|
-| `id` | str | `FP-001`, … |
+| `id` | str | `IST01`, … (an id is never reused) |
 | `name` | str | place name as reported |
 | `kind` | str | `underpass`, `sag`, `street` or `unknown` |
 | `reported_at` | str | ISO 8601 with offset |
@@ -74,7 +81,7 @@ existing network and test valid.
 | `archive_url` | str | web.archive.org snapshot |
 | `publisher` | str | |
 | `location_precision_m` | number | ≤ 250 for inclusion |
-| `verified_by` | str | person who checked the location against the source |
+| `verified_by` | str | role or name of the checker who compared the location with the archived source |
 | `link_id` | str or null | filled by code at run time, never by hand |
 
 ## C5 — Station rainfall
@@ -86,13 +93,19 @@ station_id,name,lat,lon,district,window_start,window_end,total_mm,source_url,pro
 ```
 
 `window_*` are ISO 8601 with offset; `provenance` is `measured` for gauge totals.
-Hourly temporal profiles and the day-ahead forecast use:
+Hourly temporal profiles (`rain_profile_hourly.csv`) use:
 
 ```
 station_id,time,precipitation_mm,source_url,provenance
 ```
 
-(`rain_profile_hourly.csv`, `forecast_day1_hourly.csv`; `provenance` is `simulated`).
+The day-ahead forecast (`forecast_day1_hourly.csv`) adds the issue time of the forecast run:
+
+```
+station_id,time,precipitation_mm,source_url,provenance,issued_at
+```
+
+`provenance` is `simulated` in both files.
 
 ## C6 — Plug-in provenance
 
