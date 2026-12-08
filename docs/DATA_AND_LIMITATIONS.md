@@ -116,6 +116,8 @@ preregistration and every default or simulated attribute.
   a single building's power status.
 * Infrared satellite rainfall can underestimate short convective bursts; it selects a scenario
   instead of providing millimetres.
+* On networks with more than 2,000 links the corridor-priority ranking evaluates at most 200
+  screened candidates exactly, so it is an approximation there (METHODOLOGY §9).
 * The flooded-point list compiled from news may be biased toward prominent and central places;
   the underpass inventory is prepared independently of it. The measured list has only 6 points
   (3 underpasses, 3 streets), so one hit moves recall by about 17 percentage points and the

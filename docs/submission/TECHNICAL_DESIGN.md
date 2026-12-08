@@ -340,9 +340,13 @@ scale (§6).
 
 * **Emergency corridor:** closed or likely closed for cars, but with no known obstruction for at
   least one emergency class. These links can be reserved for emergency vehicles.
-* **Safety closure:** car status closed or likely closed, ranked by `P_block`.
+* **Safety closure:** car status closed or likely closed; closed links first, then by `P_block`,
+  links without flood data last.
 * **Corridor-priority closure:** links ranked by the emergency coverage gained if civilian traffic
   were removed. The congestion factor 1.8 is an assumption to be calibrated with traffic counts.
+  A travel-time lower bound screens out links that cannot add coverage before the exact
+  evaluation; on networks with more than 2,000 links at most 200 screened candidates are
+  evaluated, so the citywide ranking is an approximation (METHODOLOGY §9).
 
 ### 4.6 Other hazards (transfer)
 
