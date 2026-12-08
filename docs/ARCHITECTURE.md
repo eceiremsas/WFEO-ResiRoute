@@ -55,7 +55,7 @@ situation and planning products: links_layer, facilities_layer, build_decision_b
 | Plug-in interface with two output kinds (depth sample, blockage probability) | New hazards are added without touching the engine (proposal, section 2). |
 | Independent-mechanism combination `1 - Π(1 - p_i)` | Transparent and conservative; documented in the methodology. |
 | Status classification in one function (`classify_status`) | A single place guarantees that missing/stale data never yields "no known obstruction". |
-| One routing graph per vehicle class | Mirrors proposal section 5; the same weights can be exported to OSRM/pgRouting. |
+| One routing graph per vehicle class | Mirrors proposal section 5; the same weights could be exported to OSRM/pgRouting (exporter not yet implemented). |
 | `GraphCache` of single-source Dijkstra trees | Greedy MCLP and closure ranking evaluate thousands of configurations in milliseconds. |
 | `require_approved` guard in every channel that publishes a decision (CAP, Waze CIFS, SMS) | Makes "recommends, never commands" a property of the code, not of the UI. GeoJSON status layers and the printed decision book are situation and planning products, not decisions, and are not guarded. Draft helpers without the guard (`build_cap_template`, `cifs_incident_draft`, `team_move_text`, `public_alert_text`) exist only for the static dashboard, which applies the approval in the browser. |
 | Hash-chained JSON Lines audit log | Tamper evidence without external infrastructure. |
@@ -77,9 +77,10 @@ relocation run (sub-second on the demo network).
 
 ## 5. Interfaces
 
-* **CLI** — `resiroute demo | serve | validate | decision-book | export`.
-* **REST API** — FastAPI; OpenAPI documentation at `/docs`. Outputs return HTTP 409 until the
-  corresponding decision is approved.
+* **CLI** — `resiroute demo | serve | validate | decision-book | export | static-demo`.
+* **REST API** — FastAPI; OpenAPI documentation at `/docs`. Only approved items are published:
+  CAP and Waze return HTTP 409 while nothing they would carry is approved, SMS returns only the
+  approved items, and the decision book is an unguarded planning product ([API.md](API.md)).
 * **Dashboard** — static page at `/`, no build step.
 * **Serverless dashboard** — the same page opened from disk or from GitHub Pages. `static-api.js`
   detects that no API answers and serves the same endpoints from `demo/snapshot.js`, written by
@@ -115,13 +116,16 @@ Generated files are committed only on the release branch. On `release/x.y.z`, wi
 
 ```bash
 python -m resiroute.validation.measured --out docs/validation   # measured report (reused below)
+python scripts/fill_results.py                                   # fill {{RESULT:...}} from the report
+python scripts/fill_results.py --check                           # must exit 0: no placeholder left
 python -m resiroute.static_istanbul \
     --report docs/validation/istanbul-oct2026.json \
     --out src/resiroute/web/demo                                 # writes istanbul.js (<= 2.4 MB)
 git add src/resiroute/web/demo/istanbul.js
 ```
 
-Without `--report` the generator reruns the measured validation itself; `--network PATH` uses a
+Do not tag a release while `fill_results.py --check` exits 1: the documents would ship
+unresolved `{{RESULT:...}}` placeholders. Without `--report` the generator reruns the measured validation itself; `--network PATH` uses a
 network file instead of `load_dataset("istanbul-oct2026")` and checks its SHA-256 against the
 preregistration. The Pages workflow copies the file when it exists:
 
