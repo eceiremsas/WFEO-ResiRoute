@@ -463,7 +463,7 @@ gauge's measured total is multiplied by its 3-hour peak share and applied to its
 | Missed points by reason code | `{{RESULT:A.missed_by_reason}}` |
 | Sensitivity: pump failure / dry soil / fixed peak share 0.3, 0.5, 0.7 | `{{RESULT:A.sensitivity}}` |
 | **Test B:** ambulance coverage without → with forecast-only moves (synthetic teams) | `{{RESULT:B.coverage_without_moves}}` → `{{RESULT:B.coverage_with_moves}}` (protected: `{{RESULT:B.protected_coverage}}`), or `{{RESULT:B.status}}` if not run |
-| Test C (DEM correction) | `not_run_no_dem` unless a DEM-derived network arrives before freezing (`dem_available: false`) |
+| Test C (DEM correction) | Runs: the network is DEM-derived (Copernicus GLO-30, `dem_available: true`) |
 | Test D (stability on observed passability) | `{{RESULT:D.identical_share}}`, mean Jaccard `{{RESULT:D.mean_jaccard}}` |
 | Test E | `not_run_synthetic_only` (by design) |
 | Preregistration SHA-256 / freezing commit | `{{RESULT:preregistration_sha256}}` / `{{RESULT:freeze_commit}}` |

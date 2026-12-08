@@ -55,7 +55,7 @@ The network is documented with its loader, not here; this section only states ho
 | Hydrological attributes of OSM links (low points, catchments, drainage) | **default** (derived from OSM tags) | Not calibrated against İSKİ inventories; see §6. |
 | Peak share of each gauge total | **simulated** (ERA5) | Reanalysis smooths convective peaks (shares 0.16–0.23); fixed shares 0.3, 0.5, 0.7 are sensitivity runs. |
 | IDF curve, drainage capacity, runoff parameters | proposal defaults | See §6. |
-| DEM-derived network for test C | not available | Test C reports `not_run_no_dem` unless the preregistration says otherwise. |
+| DEM for the network and test C | **measured** surface model (Copernicus GLO-30) | GLO-30 includes buildings; some DEM-derived sags may be artefacts of dense blocks. Test C runs (`dem_available: true`). |
 | Test E (transfer) | **synthetic** only | Reported by the synthetic replay. |
 
 ## 5. Known limits (proposal, section 12)

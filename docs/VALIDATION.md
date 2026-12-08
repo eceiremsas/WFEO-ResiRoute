@@ -86,8 +86,8 @@ Status: `{{RESULT:B.status}}`. The forecast is one ECMWF IFS 0.25° run issued
 
 Status: `{{RESULT:C.status}}`. recall@20 with the OSM tunnel/bridge correction
 {{RESULT:C.recall_with_correction}}, without {{RESULT:C.recall_without_correction}}
-({{RESULT:C.contribution}}). Without a DEM-derived network (`dem_available: false`) the test is
-not run.
+({{RESULT:C.contribution}}). The network is built with Copernicus GLO-30, so the preregistration
+sets `dem_available: true` and the test runs.
 
 ### D. Sensitivity of the recommendation
 
