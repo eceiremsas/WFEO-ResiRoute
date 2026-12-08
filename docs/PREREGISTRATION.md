@@ -83,6 +83,19 @@ within 150 m stays in the denominator as a miss (`not_on_network`).
 | Gauge totals | One AKOM report with a single stated accumulation period for every gauge | Totals quoted in the press differ with the period (Beykoz 242–273 mm); mixing periods would make zones incomparable. The peak share is computed over the same accumulation period. |
 | Primary sources | Official statements as quoted by Anadolu Ajansı and national media | No readable statement survives on the AKOM, Valilik or MGM sites; every quote is archived (see `data/istanbul/SOURCES.md`) and the limitation is reported. |
 
+## 3b. Expected weakness, recorded before freezing
+
+The `istanbul-oct2026` network (52,135 links) has 1,050 underpasses. OSM gives neither their depth
+nor their pump or drain capacity, so every underpass carries the same class defaults (listed in
+the network's `metadata.json` under `assumptions`). Within the underpasses the model's order is
+therefore set mainly by the zone peak rainfall, with Monte Carlo noise and link geometry breaking
+ties, which is close to the order of baseline B1. The top 1 % (k = 522) lies inside B1's
+underpass block, and the model is likely to place mostly underpasses there too. **We therefore expect the model and B1 to score about the same,
+and the hypothesis of §7 may well not be supported.** The defaults are not tuned to change this:
+any tuning now, with the event known, would be calibration on the test data (§9). If the
+hypothesis is not supported, the result is published unchanged, with this explanation and with
+the data the model would need (underpass depth and pump records from İSKİ) named in the report.
+
 ## 4. Rainfall
 
 Gauges (AKOM) report event totals only; feeding a ~20 h total into the 180 min ponding model would
