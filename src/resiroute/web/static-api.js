@@ -155,10 +155,12 @@ window.ResiStatic = (() => {
     const out = runOr404(rid).outputs;
     const res = { teams: [] };
     // Public text counts approved safety closures only (template from the snapshot). With no
-    // approved safety closure, or a snapshot without the template, there is no public text.
-    const safe = safetyClosures(rid).length;
-    if (approvedOf(rid, "public_alert").length && out.sms_public_template && safe) {
-      res.public = out.sms_public_template.replace("{{n}}", String(safe));
+    // approved safety closure there is nothing to announce (public_blocked); a snapshot without
+    // the template has no public text at all.
+    if (approvedOf(rid, "public_alert").length && out.sms_public_template) {
+      const n = safetyClosures(rid).length;
+      if (n) res.public = out.sms_public_template.replace("{{n}}", String(n));
+      else res.public_blocked = true;
     }
     const closures = approvedOf(rid, "civil_closure");
     if (closures.length) {
@@ -295,6 +297,9 @@ window.ResiStatic = (() => {
   return {
     load, request, outputUrl, capTemplate, renderCap, logCap, blobUrl, capClosedLinks,
     runCount: () => (S ? Object.keys(S.runs).length : 0),
+    // Hazards that appear in at least one pre-computed run of this scenario.
+    hazardsFor: (scenarioId) => (S ? [...new Set(Object.values(S.runs)
+      .filter((r) => r.scenario_id === scenarioId).flatMap((r) => r.hazards))] : null),
     _internals: { sha256, pyJson, verifyAudit },
   };
 })();

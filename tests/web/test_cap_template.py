@@ -24,11 +24,14 @@ vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
   const tryCap = (ids, name) => { try { return ResiStatic.renderCap(rid, ids, name); }
                                   catch (e) { return "ERR"; } };
   out.beforeApproval = tryCap(["R2"], "Ada <Lovelace>");
-  for (const id of ["R1", "R2", "R3"]) await ResiStatic.request(`/api/recommendations/${id}/approve`,
+  await ResiStatic.request("/api/recommendations/R1/approve", { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+  out.smsNoClosure = await ResiStatic.request(`/api/runs/${encodeURIComponent(rid)}/outputs/sms`);
+  for (const id of ["R2", "R3"]) await ResiStatic.request(`/api/recommendations/${id}/approve`,
     { method: "POST", body: JSON.stringify({ operator: "Op" }) });
   out.noName = tryCap(["R2"], " ");
   out.notApproved = tryCap(["R4"], "Ada");
   out.ok = tryCap(["R2", "R3"], "Ada <Lovelace>");
+  out.smsTwo = (await ResiStatic.request(`/api/runs/${encodeURIComponent(rid)}/outputs/sms`)).public;
   ResiStatic.logCap(rid, ["R2"], "Ada");
   const audit = await ResiStatic.request("/api/audit");
   out.intact = audit.intact;
@@ -48,8 +51,10 @@ def _snapshot() -> dict:
         {**rec, "id": "R4", "kind": "civil_closure", "payload": {"district": "Ümraniye"}},
     ]
     return {"version": "x", "audit": [], "runs": {"R+flood": {
-        "recommendations": recs, "outputs": {"cap_template": TEMPLATE, "closures": {},
-                                             "team_sms": {}}}}}
+        "recommendations": recs, "outputs": {"cap_template": TEMPLATE, "team_sms": {},
+                                             "sms_public_template": "TATBIKAT {{n}} yol",
+                                             "closures": {f"R{i}": {"link_id": f"L{i}"}
+                                                          for i in (2, 3, 4)}}}}}
 
 
 def test_static_backend_exposes_cap_from_template():
@@ -69,6 +74,8 @@ def test_cap_is_built_only_from_ticked_approved_items(tmp_path):
                          capture_output=True, text=True, check=True, timeout=60)
     r = json.loads(out.stdout)
     assert r["beforeApproval"] == "ERR"
+    assert "public" not in r["smsNoClosure"] and r["smsNoClosure"]["public_blocked"] is True
+    assert r["smsTwo"] == "TATBIKAT 2 yol"
     assert r["noName"] == "ERR"
     assert r["notApproved"] == "ERR"
     assert "Approved by Ada &lt;Lovelace&gt;" in r["ok"]

@@ -180,3 +180,45 @@ def test_decision_book_sms_is_the_public_alert_text(ctx):
         {"district": f"Ilce{i:02d}", "link_id": f"L{i}"} for i in range(30)]}
     text = draft_public_sms(many)
     assert gsm7_length(text) <= 160 and "30 yol kapali" in text and text.endswith("Acil: 112")
+
+
+def test_public_texts_are_marked_as_an_exercise_and_name_no_agency(ctx):
+    """A demonstrator must not impersonate an authority (e.g. AFAD) in public texts."""
+    import dataclasses
+
+    from resiroute.dissemination.sms import public_alert_text, public_sms_template
+
+    net, _, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    if alert.status.value == "proposed":
+        reg.approve(alert.rec_id, "operator-1")
+    for text in (public_alert_text(alert), public_sms_template(alert)):
+        assert text.startswith("TATBIKAT - ResiRoute: ")
+        assert "AFAD" not in text and text == to_gsm7(text)
+    long = dataclasses.replace(alert, payload={**alert.payload, "closed_links": ["x"] * 999,
+                                               "districts": [f"Ilce{i:02d}" for i in range(30)]})
+    assert gsm7_length(public_alert_text(long)) <= 160
+
+    xml = build_cap_alert(alert, net, EVENT_TIME)
+    assert "AFAD" not in xml and "afad" not in xml
+    root = ET.fromstring(xml.split("?>", 1)[1])
+    ns = {"cap": CAP_NS}
+    assert root.findtext("cap:sender", namespaces=ns) == "resiroute-demo@example.org"
+    assert root.findtext("cap:status", namespaces=ns) == "Exercise"
+    names = [i.findtext("cap:senderName", namespaces=ns) for i in root.findall("cap:info", ns)]
+    assert names[0] == "İl Afet ve Acil Durum Müdürlüğü (tatbikat, örnek)"
+    assert names[1] == "Provincial Disaster and Emergency Directorate (exercise, example)"
+    assert all(n.endswith(")") for n in names)
+
+
+def test_team_sms_names_vehicle_and_districts(ctx):
+    from resiroute.dissemination.sms import team_move_text
+
+    _, _, reg = ctx
+    move = _first(reg, RecommendationKind.TEAM_MOVE)
+    p = move.payload
+    text = team_move_text(move)
+    assert gsm7_length(text) <= 160 and text == to_gsm7(text)
+    assert "_" not in text.split(":")[0]                     # no raw vehicle key
+    assert to_gsm7(p["from_district"]) in text and to_gsm7(p["to_district"]) in text
+    assert f"kavsak {p['to_node']}" in text and move.rec_id in text

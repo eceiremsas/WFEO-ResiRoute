@@ -103,3 +103,12 @@ def test_language_toggle_and_script_order():
         'src="app.js"')
     js = (WEB / "i18n.js").read_text(encoding="utf-8")
     assert 'get("lang")' in js and 'startsWith("tr")' in js
+
+
+def test_synthetic_validation_does_not_name_the_measured_event(d):
+    """The synthetic Validation tab must not borrow the date of the measured Istanbul case."""
+    for lang in ("tr", "en"):
+        for key in ("validation.a_metric", "validation.b_metric", "validation.c_metric",
+                    "validation.d_metric", "validation.e_metric"):
+            assert not re.search(r"13|Ekim|October", d[lang][key]), (lang, key)
+    assert "synthetic replay" in d["en"]["validation.b_metric"]
