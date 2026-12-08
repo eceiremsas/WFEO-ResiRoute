@@ -69,17 +69,19 @@ window; location determinable to 250 m or better; at least one source with a pub
 Excluded: metro stations, buildings and basements, squares, landslides, road collapses,
 neighbourhood-only reports and long streets whose flooded section is unknown. `reported_at` is the
 publication time of the earliest timestamped report (an upper bound on when flooding began).
-Coordinates are placed on the OSM object named in the note. Every row is checked by hand against its
-source by the technical lead before freezing (`verified_by`).
+Coordinates are placed on the OSM object named in the note. Every row was checked before freezing
+(`verified_by`): the archived copy was read for the quoted sentence and the event date, and the
+coordinate was checked against OSM (Overpass, Nominatim reverse). The technical lead delegated this
+check to Claude (AI assistant) on 2026-12-08; `verified_by` records that, and the check notes are
+summarised in the table.
 
 | id | Source note |
 |---|---|
-| IST01 | Source of record: AA (archived), 14 Oct: "Nispetiye Caddesi'nde suyla dolan alt geçitte mahsur kalan aracın kurtarılması için çalışma başlatıldı" and "Etiler-Zincirlikuyu güzergahında … bir kamyonet alt geçitte mahsur kaldı, yol trafiğe kapandı". `reported_at` from the earlier Net Haber report (Net Haber blocks web archiving), 14 Oct 17:24 TRT: "Beşiktaş Zincirlikuyu'daki alt geçit suyla doldu", road closed both ways; AA 14 Oct reports a flooded underpass on Nispetiye Caddesi. OSM way 122154356 (Barbaros Kavşağı tunnel link). Zincirlikuyu also flooded on 27–28 Sep and 4 Nov; only 14 Oct reports are used. |
+| IST01 | Source of record: AA (archived), 14 Oct: "Nispetiye Caddesi'nde suyla dolan alt geçitte mahsur kalan aracın kurtarılması için çalışma başlatıldı" and "Etiler-Zincirlikuyu güzergahında … bir kamyonet alt geçitte mahsur kaldı, yol trafiğe kapandı". `reported_at` is the publication time of the archived AA copy (14 Oct 20:45 TRT = 17:45Z); an earlier Net Haber report (17:24 TRT, "Beşiktaş Zincirlikuyu'daki alt geçit suyla doldu") could not be archived and is not used. Precision widened from 100 m to 150 m because the sources do not say which of the adjacent Zincirlikuyu underpasses flooded. OSM way 122154356 (Barbaros Kavşağı tunnel link). Zincirlikuyu also flooded on 27–28 Sep and 4 Nov; only 14 Oct reports are used. |
 | IST02 | AA: "Bahçelievler'de İncirli Köprüsü'nün altındaki yol suyla doldu" (time from the AA wire on Foreks, 14 Oct 20:47 TRT). OSM way 875501178 under D-100. |
-| IST03 | İHA via Net Haber, 14 Oct 12:15 TRT: underpass "Selçuklu Bulvarı üzerinde" filled with water; AA/Evrensel: Cebeci Mahallesi underpass. Only road underpass on Selçuklu Bulvarı in OSM: Mahmutbey Cad. under Eski Edirne Asfaltı (ways 397789954/5). |
+| IST03 | Source of record: İHA via Ensonhaber (archived 15 Oct), published 14 Oct 11:06 TRT (08:06Z): "Selçuklu Bulvarı ve Malkoçoğlu Mahallesi’ndeki alt geçitlerde biriken sular nedeniyle araçlar mahsur kalırken…" and "Selçuklu Bulvarı’ndaki alt geçitte de su birikintileri oluştu". Net Haber (12:15 TRT) could not be archived and is not used. Habertürk (archived) and Aksiyon/TGRT (archived) report the Malkoçoğlu underpass. The coordinate is on Mahmutbey Cad. under Eski Edirne Asfaltı (ways 397789954/5), where Selçuklu Bulvarı begins (117 m) at the Malkoçoğlu boundary; it is the only grade separation within 500 m in OSM. The text names two underpasses, so the identification is uncertain and the precision is 150 m. |
 | IST04 | AA (Foreks copy 20:47 TRT): on Azerbaycan Caddesi, in front of a flooded shopping mall, vehicles were trapped in water. OSM way 1194307731, Ayazağa. |
-| IST05 | Gazete Oksijen timeline, 15 Oct 01:52 TRT: a person fell into floodwater on Dereboyu Caddesi, Ayazağa, and died; also AA and Evrensel. Between OSM ways 537275456 and 231050511. Weaker evidence of road flooding (pedestrian). |
-| IST06 | Evrensel live report, 14 Oct 21:11 TRT: "Selanik Bulvarı'nda sel sularında kalan midibüsün sürücüsü araçta mahsur kaldı"; Aydınlık places it in Mithatpaşa, Eyüpsultan (Kemerburgaz). Centroid of OSM ways 984938634, 1569117968, 1569117967. |
+| IST05 | Gazete Oksijen timeline, 15 Oct 01:52 TRT: a person fell into floodwater on Dereboyu Caddesi, Ayazağa, and died; also AA and Evrensel. Between OSM ways 537275456 and 231050511. Weaker evidence of road flooding (pedestrian: "Yoldaki su birikintisinden çıkamayan S.Y."). The street is 470 m long and the guesthouse is not located, so the precision is 250 m. |
 | IST07 | DHA via Posta, 14 Oct 22:09 TRT: water on Şile Yolu, vehicles trapped "Nevzat Demir Tesisleri'nin önü". Nearest point on Şile Otoyolu (OSM ways 692815667/692815671). |
 
 An independent second search (2026-12-08) found no further qualifying point. It added a second
@@ -87,8 +89,13 @@ source for IST02 (İHA via yenikonya.com.tr, 14 Oct 22:04 TRT: "İncirli Caddesi
 geçidi su bastı"; the only road underpass on İncirli Caddesi in OSM is way 875501178) and examined
 Ulubatlı Alt Geçidi (AA, 14 Oct ~20:45 TRT), which is excluded: the only OSM object of that name is a
 pedestrian metro underpass (way 836888777, highway=footway) and no source mentions vehicles. The
-final list therefore has **7 points**; with so few points the bootstrap interval is wide and the
+final list therefore has **6 points** (IST06 was removed at verification, see below); with so few points the bootstrap interval is wide and the
 result is reported as a small-sample pilot test.
+
+**Removed at verification (2026-12-08): former IST06, Selanik Bulvarı.** Evrensel and AA (archived)
+say only "Sarıyer Selanik Bulvarı'nda sel sularında kalan midibüsün sürücüsü araçta mahsur kaldı";
+the boulevard is about 5 km long and no archived source places the midibus, so the 250 m location
+rule fails. The id IST06 is not reused.
 
 Notable exclusions: Kağıthane–Piyalepaşa tunnel (closed after Kağıthane Deresi overflowed, but the
 flooded section of the 1.6 km tunnel is not reported); unnamed underpasses (Yenikapı, Samatya,
