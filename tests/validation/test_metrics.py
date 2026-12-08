@@ -104,3 +104,24 @@ def test_paired_permutation_median_is_exact_and_deterministic():
     assert many == again and "300 random" in many["method"]
     with pytest.raises(ValueError):
         paired_permutation_median([1], [1, 2])
+
+
+def test_poisson_binomial_sf_matches_binomial_and_edges():
+    import math
+
+    from resiroute.validation.metrics import poisson_binomial_sf
+
+    p, n = 0.3, 6
+    for x in range(n + 1):
+        exact = sum(math.comb(n, i) * p**i * (1 - p) ** (n - i) for i in range(x, n + 1))
+        assert abs(poisson_binomial_sf([p] * n, x) - exact) < 1e-12
+    assert poisson_binomial_sf([0.01, 0.02], 0) == 1.0
+    assert poisson_binomial_sf([0.0, 0.0], 1) == 0.0
+    assert abs(poisson_binomial_sf([0.1, 0.5], 2) - 0.05) < 1e-12
+
+
+def test_hit_probabilities_follow_candidate_counts():
+    from resiroute.validation.metrics import hit_probabilities
+
+    pr = hit_probabilities(100, {"a": ["x"], "b": ["x", "y"], "c": []}, 10)
+    assert abs(pr["a"] - 0.1) < 1e-12 and pr["b"] > pr["a"] and pr["c"] == 0.0

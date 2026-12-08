@@ -134,6 +134,34 @@ def mcnemar_exact_one_sided(model_only: int, baseline_only: int) -> float:
     return sum(math.comb(n, i) for i in range(model_only, n + 1)) / 2 ** n
 
 
+def hit_probabilities(
+    n_links: int, candidates: Mapping[str, Sequence[str]], k: int
+) -> dict[str, float]:
+    """Per-point probability that a uniformly random ranking puts a candidate in the top ``k``."""
+    return {pid: _hit_probability(n_links, len(set(links)), k)
+            for pid, links in candidates.items()}
+
+
+def poisson_binomial_sf(probs: Sequence[float], hits: int) -> float:
+    """Exact ``P(X >= hits)`` for a sum ``X`` of independent Bernoulli(p_i) variables.
+
+    The one-sided test of the model against the random baseline B0: under H0 each point is hit
+    with its own B0 probability, which depends on its number of candidate links.
+    """
+    if hits <= 0:
+        return 1.0
+    dist = [1.0]
+    for p in probs:
+        if not 0.0 <= p <= 1.0:
+            raise ValueError(f"probability out of range: {p!r}")
+        nxt = [0.0] * (len(dist) + 1)
+        for i, q in enumerate(dist):
+            nxt[i] += q * (1.0 - p)
+            nxt[i + 1] += q * p
+        dist = nxt
+    return min(1.0, math.fsum(dist[hits:]))
+
+
 EXACT_PERMUTATION_MAX = 16
 
 
