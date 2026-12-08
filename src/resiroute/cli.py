@@ -33,6 +33,16 @@ def _service(args, write_audit: bool = True):
     return ResiRouteService(n_samples=args.samples, audit=audit)
 
 
+def _unknown_scenarios(svc, ids) -> bool:
+    """Report scenario ids missing from the library on stderr; True if any is missing."""
+    known = {s.scenario_id for s in svc.library}
+    missing = [sid for sid in ids if sid not in known]
+    if missing:
+        print(f"error: unknown scenario id(s) {', '.join(missing)}; list them with "
+              "GET /api/scenarios or see the decision book.", file=sys.stderr)
+    return bool(missing)
+
+
 def cmd_demo(args) -> int:
     svc = _service(args)
     sel = svc.live_selection()
@@ -121,6 +131,8 @@ def cmd_decision_book(args) -> int:
         s.scenario_id for s in lib
         if s.duration_min == 180 and s.soil == "wet" and s.return_period_years in (10, 50, 100)
     ]
+    if _unknown_scenarios(svc, ids):
+        return 2
     briefs = []
     for sid in ids:
         run = svc.run(sid, ("flood",), max_moves=args.max_moves)
@@ -138,6 +150,12 @@ def cmd_export(args) -> int:
         print("Refusing to export: dissemination requires a named approving operator "
               "(--approve-as NAME).", file=sys.stderr)
         return 2
+    from resiroute.decision.workflow import SYSTEM_ACTOR, DecisionError
+
+    if args.approve_as.strip() == SYSTEM_ACTOR:
+        print(f"Refusing to export: '{SYSTEM_ACTOR}' is the engine; a human operator must "
+              "approve (--approve-as NAME).", file=sys.stderr)
+        return 2
     requested = list(dict.fromkeys(args.approve or []))
     if requested and not args.run_fingerprint:
         print("Refusing to approve: recommendation ids are positional and change with the "
@@ -147,6 +165,8 @@ def cmd_export(args) -> int:
     # The audit file (--audit-path) is extended only once the approvals below have passed
     # every check, so a refused or listing-only call leaves it, and the ids, unchanged.
     svc = _service(args, write_audit=False)
+    if args.scenario and _unknown_scenarios(svc, [args.scenario]):
+        return 2
     sel = svc.live_selection()
     run = svc.run(args.scenario or sel["selected"], ("flood", "field_reports"))
     rid = run.scenario_meta["run_id"]
@@ -165,8 +185,12 @@ def cmd_export(args) -> int:
               file=sys.stderr)
         return 2
     # No bulk approval: only the listed recommendations are approved, one audit entry each.
-    for rec_id in requested:
-        svc.register.approve(rec_id, args.approve_as, "approved via CLI export")
+    try:
+        for rec_id in requested:
+            svc.register.approve(rec_id, args.approve_as, "approved via CLI export")
+    except DecisionError as exc:
+        print(f"Refusing to export: {exc}. Nothing was written.", file=sys.stderr)
+        return 2
     if requested:
         svc.register.audit.save()
 

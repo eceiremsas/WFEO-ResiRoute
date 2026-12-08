@@ -203,3 +203,16 @@ def test_serve_reports_whether_decisions_need_a_token(capsys, monkeypatch):
     monkeypatch.setenv("RESIROUTE_API_TOKEN", "t")
     assert main(["--samples", "20", "serve"]) == 0
     assert "Bearer" in capsys.readouterr().out
+
+
+def test_cli_errors_are_clean_messages(capsys, tmp_path):
+    assert main(["--samples", "20", "decision-book", "--out", str(tmp_path),
+                 "--scenarios", "bogus"]) == 2
+    assert "unknown scenario id(s) bogus" in capsys.readouterr().err
+    assert main(["--samples", "20", "export", "--approve-as", "Op", "--scenario", "bogus",
+                 "--out", str(tmp_path / "s")]) == 2
+    assert "bogus" in capsys.readouterr().err
+    assert main(["--samples", "20", "export", "--approve-as", "resiroute-engine", "--approve",
+                 "R0001", "--run-fingerprint", "0" * 12, "--out", str(tmp_path / "e")]) == 2
+    assert "human operator" in capsys.readouterr().err
+    assert not any(tmp_path.iterdir())
