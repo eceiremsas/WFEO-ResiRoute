@@ -55,12 +55,15 @@ class ResiRouteService:
         now: datetime = EVENT_TIME,
         audit_path: str | Path | None = None,
         n_samples: int = 400,
+        audit: AuditLog | None = None,
     ) -> None:
+        """``audit_path`` persists the audit log as JSON Lines (loaded and verified if it
+        exists); alternatively pass a ready ``audit`` log."""
         self.network = network or build_demo_network()
         self.library = demo_library()
         self.now = now
         self.n_samples = n_samples
-        self.register = DecisionRegister(AuditLog(audit_path))
+        self.register = DecisionRegister(audit if audit is not None else AuditLog(audit_path))
         self.runs: dict[str, ScenarioRun] = {}
         self.run_recs: dict[str, list[str]] = {}
         # Guards runs/run_recs/_run_locks; one further lock per run id makes concurrent

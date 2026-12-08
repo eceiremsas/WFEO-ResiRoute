@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from resiroute.decision.audit import AuditLog
+from resiroute.decision.audit import AuditChainError, AuditLog
 from resiroute.service import ResiRouteService
 
 
@@ -74,3 +74,37 @@ def test_concurrent_approvals_keep_the_audit_chain_intact(tmp_path, sid):
     assert [e.sequence for e in audit.entries] == list(range(len(audit)))
     assert sum(e.action == "approve" for e in audit.entries) == len(recs)
     assert AuditLog(tmp_path / "audit.jsonl").verify() is None
+
+
+def test_audit_path_round_trip(tmp_path, sid):
+    path = tmp_path / "audit.jsonl"
+    first = ResiRouteService(n_samples=20, audit_path=path)
+    recs = first.recommendations(first.run(sid).scenario_meta["run_id"])
+    first.register.approve(recs[0].rec_id, "AFAD op")
+    assert path.exists()
+    n = len(first.register.audit)
+
+    second = ResiRouteService(n_samples=20, audit_path=path)
+    assert len(second.register.audit) == n and second.register.audit.verify() is None
+    again = second.recommendations(second.run(sid).scenario_meta["run_id"])
+    old_ids = {r.rec_id for r in recs}
+    assert not old_ids & {r.rec_id for r in again}      # numbering continues, no reuse
+    assert min(r.rec_id for r in again) == f"R{len(recs) + 1:04d}"
+    assert AuditLog(path).verify() is None and len(AuditLog(path)) > n
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    lines[1] = lines[1].replace('"propose"', '"approve"')
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    with pytest.raises(AuditChainError, match="entry 1"):
+        ResiRouteService(n_samples=20, audit_path=path)
+
+
+def test_empty_audit_log_with_a_path_is_not_replaced(tmp_path):
+    from resiroute.decision import DecisionRegister, RecommendationKind
+
+    log = AuditLog(tmp_path / "a.jsonl")
+    assert len(log) == 0
+    reg = DecisionRegister(log)
+    assert reg.audit is log
+    reg.propose(RecommendationKind.TEAM_MOVE, "a", "a", "", {}, "S")
+    assert len(AuditLog(tmp_path / "a.jsonl")) == 1

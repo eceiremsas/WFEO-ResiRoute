@@ -1,6 +1,6 @@
 """Decision layer: recommendations, human approval workflow and audit log."""
 
-from resiroute.decision.audit import AuditEntry, AuditLog
+from resiroute.decision.audit import AuditChainError, AuditEntry, AuditLog
 from resiroute.decision.recommendations import (
     corridor_priority_closures,
     emergency_corridors,
@@ -17,6 +17,7 @@ from resiroute.decision.workflow import (
 )
 
 __all__ = [
+    "AuditChainError",
     "AuditEntry",
     "AuditLog",
     "DecisionError",

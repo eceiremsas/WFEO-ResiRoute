@@ -137,3 +137,26 @@ def test_validate_without_dataset_runs_synthetic_suite(monkeypatch, tmp_path):
     assert main(["--samples", "30", "validate", "--out", str(tmp_path)]) == 0
     assert calls == [30]
     assert (tmp_path / "validation.md").read_text(encoding="utf-8") == "# synthetic"
+
+
+def test_export_audit_path_persists_and_listing_keeps_ids(capsys, tmp_path):
+    log = tmp_path / "audit.jsonl"
+    base = ["--samples", "40", "export", "--approve-as", "Op", "--audit-path", str(log)]
+    assert main([*base, "--out", str(tmp_path / "a")]) == 0
+    assert not log.exists()                             # a listing does not write the log
+    listed = _recs(tmp_path / "a")
+    alert = next(r for r in listed.values() if r["kind"] == "public_alert")
+    capsys.readouterr()
+    assert main([*base, "--approve", alert["id"], "--out", str(tmp_path / "b")]) == 0
+    assert _recs(tmp_path / "b")[alert["id"]]["kind"] == "public_alert"
+    entries = AuditLog(log).entries
+    assert entries[-1].action == "approve" and entries[-1].subject == alert["id"]
+
+    log.write_text(log.read_text(encoding="utf-8").replace('"Op"', '"Eve"'), encoding="utf-8")
+    assert main([*base, "--out", str(tmp_path / "c")]) == 2
+    assert "chain broken" in capsys.readouterr().err
+
+
+def test_serve_accepts_audit_path():
+    args = build_parser().parse_args(["serve", "--audit-path", "x.jsonl"])
+    assert args.audit_path == "x.jsonl"

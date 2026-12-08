@@ -2,7 +2,8 @@
 
 Every recommendation, approval and rejection is appended to a log whose entries are chained with
 SHA-256: each entry stores the hash of the previous entry, so any later modification breaks the
-chain and is detected by :meth:`AuditLog.verify`. The log can be persisted as JSON Lines.
+chain and is detected by :meth:`AuditLog.verify`. The log can be persisted as JSON Lines; a
+persisted log is verified when it is loaded and a broken one is refused.
 """
 
 from __future__ import annotations
@@ -15,6 +16,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 GENESIS_HASH = "0" * 64
+
+
+class AuditChainError(ValueError):
+    """A persisted audit log is unreadable or its hash chain is broken."""
 
 
 @dataclass(frozen=True)
@@ -41,14 +46,29 @@ class AuditEntry:
 class AuditLog:
     """Append-only, hash-chained log. Safe to share between threads."""
 
-    def __init__(self, path: str | Path | None = None) -> None:
+    def __init__(self, path: str | Path | None = None, write: bool = True) -> None:
+        """Open the log, loading and verifying ``path`` if it exists.
+
+        With ``write=False`` an existing file is read but new entries stay in memory (used
+        for previews that approve nothing). Raises :class:`AuditChainError` when the file
+        cannot be parsed or its chain does not verify, so a tampered log is never extended.
+        """
         self.path = Path(path) if path else None
+        self.write = write
         self._entries: list[AuditEntry] = []
         self._lock = threading.Lock()
         if self.path and self.path.exists():
-            for line in self.path.read_text(encoding="utf-8").splitlines():
+            for n, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
                 if line.strip():
-                    self._entries.append(AuditEntry(**json.loads(line)))
+                    try:
+                        self._entries.append(AuditEntry(**json.loads(line)))
+                    except (ValueError, TypeError) as exc:
+                        raise AuditChainError(
+                            f"audit log {self.path}: line {n} is not an audit entry") from exc
+            broken = self.verify()
+            if broken is not None:
+                raise AuditChainError(
+                    f"audit log {self.path}: hash chain broken at entry {broken}")
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -72,7 +92,7 @@ class AuditLog:
             h = AuditEntry.compute_hash(seq, ts, actor, action, subject, details, prev)
             entry = AuditEntry(seq, ts, actor, action, subject, details, prev, h)
             self._entries.append(entry)
-            if self.path:
+            if self.path and self.write:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 with self.path.open("a", encoding="utf-8") as fh:
                     fh.write(json.dumps(asdict(entry), ensure_ascii=False, default=str) + "\n")

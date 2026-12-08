@@ -8,6 +8,7 @@ audit log. Dissemination channels accept only approved decisions.
 from __future__ import annotations
 
 import itertools
+import re
 import threading
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -16,6 +17,7 @@ from enum import StrEnum
 from resiroute.decision.audit import AuditLog
 
 SYSTEM_ACTOR = "resiroute-engine"
+_REC_ID = re.compile(r"R(\d+)")
 
 
 class DecisionStatus(StrEnum):
@@ -79,9 +81,15 @@ class DecisionRegister:
     """
 
     def __init__(self, audit: AuditLog | None = None) -> None:
-        self.audit = audit or AuditLog()
+        # ``is None``, not ``or``: an empty AuditLog is falsy (len 0), and replacing it would
+        # silently drop its file path and with it every persisted entry.
+        self.audit = audit if audit is not None else AuditLog()
         self._recs: dict[str, Recommendation] = {}
-        self._counter = itertools.count(1)
+        # A reloaded log continues numbering after its highest id, so an id in the log
+        # never names two different recommendations.
+        used = [int(m.group(1)) for e in self.audit.entries
+                if (m := _REC_ID.fullmatch(e.subject))]
+        self._counter = itertools.count(max(used, default=0) + 1)
         self._lock = threading.RLock()
 
     def __len__(self) -> int:

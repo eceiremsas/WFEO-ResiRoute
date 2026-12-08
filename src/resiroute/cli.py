@@ -19,12 +19,17 @@ from pathlib import Path
 from resiroute import __version__
 
 DEFAULT_OUT = Path("outputs")
+AUDIT_PATH_HELP = ("persist the SHA-256 audit log as JSON Lines in this file; an existing file "
+                   "is verified and extended, a broken chain is refused (default: in memory)")
 
 
-def _service(args):
+def _service(args, write_audit: bool = True):
+    """The service; ``--audit-path`` (serve, export) loads, verifies and extends that log."""
+    from resiroute.decision.audit import AuditLog
     from resiroute.service import ResiRouteService
 
-    return ResiRouteService(n_samples=args.samples)
+    audit = AuditLog(getattr(args, "audit_path", None), write=write_audit)
+    return ResiRouteService(n_samples=args.samples, audit=audit)
 
 
 def cmd_demo(args) -> int:
@@ -62,7 +67,12 @@ def cmd_serve(args) -> int:
 
     from resiroute.api import create_app
 
-    uvicorn.run(create_app(_service(args)), host=args.host, port=args.port)
+    svc = _service(args)
+    if args.audit_path:
+        print(f"Audit log: {args.audit_path} ({len(svc.register.audit)} entries, chain intact)")
+    else:
+        print("Audit log kept in memory only; pass --audit-path FILE to persist it.")
+    uvicorn.run(create_app(svc), host=args.host, port=args.port)
     return 0
 
 
@@ -121,13 +131,15 @@ def cmd_export(args) -> int:
         print("Refusing to export: dissemination requires a named approving operator "
               "(--approve-as NAME).", file=sys.stderr)
         return 2
-    svc = _service(args)
+    requested = list(dict.fromkeys(args.approve or []))
+    # A listing that approves nothing reads --audit-path but does not extend it, so the
+    # ids it prints are the ids the approving call will see.
+    svc = _service(args, write_audit=bool(requested))
     sel = svc.live_selection()
     run = svc.run(args.scenario or sel["selected"], ("flood", "field_reports"))
     rid = run.scenario_meta["run_id"]
     recs = svc.recommendations(rid)
     known = {r.rec_id for r in recs}
-    requested = list(dict.fromkeys(args.approve or []))
     unknown = [r for r in requested if r not in known]
     if unknown:
         print(f"Refusing to export: unknown recommendation id(s) {', '.join(unknown)} for run "
@@ -200,6 +212,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("serve", help="start API and dashboard")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
+    s.add_argument("--audit-path", help=AUDIT_PATH_HELP)
     s.set_defaults(func=cmd_serve)
 
     v = sub.add_parser("validate", help="run validation tests A-E (synthetic or --dataset)")
@@ -225,6 +238,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="recommendation ids to approve (e.g. R0001 R0004); nothing is approved "
                         "without this option")
     e.add_argument("--scenario")
+    e.add_argument("--audit-path", help=AUDIT_PATH_HELP + " (a listing without --approve "
+                                                          "reads it but does not write it)")
     e.add_argument("--out", default=str(DEFAULT_OUT / "export"))
     e.set_defaults(func=cmd_export)
 
@@ -236,8 +251,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from resiroute.decision.audit import AuditChainError
+
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except AuditChainError as exc:
+        print(f"error: {exc}; refusing to extend it.", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":  # pragma: no cover
