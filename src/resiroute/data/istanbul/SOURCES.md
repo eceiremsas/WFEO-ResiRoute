@@ -74,7 +74,7 @@ source by the technical lead before freezing (`verified_by`).
 
 | id | Source note |
 |---|---|
-| IST01 | Net Haber, 14 Oct 17:24 TRT: "Beşiktaş Zincirlikuyu'daki alt geçit suyla doldu", road closed both ways; AA 14 Oct reports a flooded underpass on Nispetiye Caddesi. OSM way 122154356 (Barbaros Kavşağı tunnel link). Zincirlikuyu also flooded on 27–28 Sep and 4 Nov; only 14 Oct reports are used. |
+| IST01 | Source of record: AA (archived), 14 Oct: "Nispetiye Caddesi'nde suyla dolan alt geçitte mahsur kalan aracın kurtarılması için çalışma başlatıldı" and "Etiler-Zincirlikuyu güzergahında … bir kamyonet alt geçitte mahsur kaldı, yol trafiğe kapandı". `reported_at` from the earlier Net Haber report (Net Haber blocks web archiving), 14 Oct 17:24 TRT: "Beşiktaş Zincirlikuyu'daki alt geçit suyla doldu", road closed both ways; AA 14 Oct reports a flooded underpass on Nispetiye Caddesi. OSM way 122154356 (Barbaros Kavşağı tunnel link). Zincirlikuyu also flooded on 27–28 Sep and 4 Nov; only 14 Oct reports are used. |
 | IST02 | AA: "Bahçelievler'de İncirli Köprüsü'nün altındaki yol suyla doldu" (time from the AA wire on Foreks, 14 Oct 20:47 TRT). OSM way 875501178 under D-100. |
 | IST03 | İHA via Net Haber, 14 Oct 12:15 TRT: underpass "Selçuklu Bulvarı üzerinde" filled with water; AA/Evrensel: Cebeci Mahallesi underpass. Only road underpass on Selçuklu Bulvarı in OSM: Mahmutbey Cad. under Eski Edirne Asfaltı (ways 397789954/5). |
 | IST04 | AA (Foreks copy 20:47 TRT): on Azerbaycan Caddesi, in front of a flooded shopping mall, vehicles were trapped in water. OSM way 1194307731, Ayazağa. |
@@ -139,18 +139,23 @@ Thiessen zones this moves zone boundaries, not the measured totals.
 
 ## Hourly profile and forecast
 
-Produced by `scripts/fetch_rain_timing.py --start 2026-10-12 --end 2026-10-15` on 2026-12-07 at the
-gauge coordinates; the exact request URL is stored on every row (`source_url`), provenance
+Produced by `scripts/fetch_rain_timing.py` at the gauge coordinates: profile with `--start 2026-10-12
+--end 2026-10-15` on 2026-12-07; forecast with `--only forecast --forecast-run 2026-10-13T00:00
+--start 2026-10-13 --end 2026-10-15` on 2026-12-08. The
+exact request URL is stored on every row (`source_url`), provenance
 `simulated`.
 
 | File | Source | Use |
 |---|---|---|
 | `rain_profile_hourly.csv` | Open-Meteo Historical Weather API, `hourly=precipitation`, `models=era5` (ECMWF ERA5 reanalysis, about 25 km) | Temporal shape only: share of the gauge total falling in the wettest 3 hours |
-| `forecast_day1_hourly.csv` | Open-Meteo Previous Runs API, `hourly=precipitation_previous_day1`, `models=ecmwf_ifs025` | Test B: rainfall forecast by the run issued about one day before each valid hour |
+| `forecast_day1_hourly.csv` | Open-Meteo Single Runs API, `hourly=precipitation`, `models=ecmwf_ifs025`, `run=2026-10-13T00:00` (one ECMWF IFS 0.25° run; `issued_at` on every row) | Test B: the forecast as known before the cut-off (2026-10-13T12:00Z) |
 
 **Limits.** ERA5 sums over the accumulation period are 2 to 4 times smaller than the gauge totals
 and neighbouring gauges share grid cells, so the profile smooths the convective peak; the resulting
 peak shares are 0.16 to 0.23. The preregistered sensitivity runs with fixed shares 0.3, 0.5 and 0.7
-test this upward uncertainty. `previous_day1` is a model run about 24 to 48 hours before the valid
-hour, not an archived official bulletin; IFS 0.25° is 3-hourly at these lead times and Open-Meteo
+test this upward uncertainty. The forecast is the ECMWF IFS run initialised 2026-10-13 00:00 UTC (open data are published
+about 7–9 hours after initialisation, i.e. before the 12:00 UTC cut-off). It replaced an earlier
+`precipitation_previous_day1` series because, for valid hours late on 14 October, that series
+comes from runs started after the cut-off and would leak event information into Test B. It is a
+model run, not an archived official bulletin; IFS 0.25° is 3-hourly at these lead times and Open-Meteo
 spreads each 3-hour total evenly.

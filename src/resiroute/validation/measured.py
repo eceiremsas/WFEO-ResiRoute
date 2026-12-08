@@ -56,6 +56,7 @@ from resiroute.validation.metrics import (
     first_hit_rank,
     hits_at_k,
     k_for_share,
+    paired_bootstrap_diff,
     random_expected_recall,
     recall_at_k,
 )
@@ -80,8 +81,10 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "istanbul"
 PREREG_REQUIRED = (
     "version", "dataset", "event_window", "forecast_cutoff", "network_sha256", "snap_radius_m",
     "peak_hours", "scenario", "monte_carlo", "ranking_vehicle", "metrics", "bootstrap",
-    "sensitivity", "relocation", "dem_available", "hypothesis",
+    "sensitivity", "relocation", "dem_available", "hypothesis", "hypothesis_test", "inputs_sha256",
 )
+INPUT_FILES = ("flooded_points.geojson", "rain_stations.csv", "rain_profile_hourly.csv",
+               "forecast_day1_hourly.csv")
 
 REASONS = {
     **MISS_REASONS,
@@ -100,6 +103,16 @@ def preregistration_sha256(prereg: Mapping) -> str:
     return hashlib.sha256(canonical_json(prereg)).hexdigest()
 
 
+def network_fingerprint(network: RoadNetwork) -> str:
+    """SHA-256 of the network content (canonical JSON), independent of file packaging."""
+    raw = json.dumps(network.to_dict(), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
 def validate_preregistration(prereg: Mapping) -> None:
     missing = [k for k in PREREG_REQUIRED if k not in prereg]
     if missing:
@@ -107,12 +120,25 @@ def validate_preregistration(prereg: Mapping) -> None:
     if prereg["scenario"].get("duration_min") != prereg["peak_hours"] * 60:
         raise SchemaError("preregistration: scenario.duration_min must equal peak_hours * 60")
     _window(prereg)
+    ht = prereg["hypothesis_test"]
+    if ht.get("metric") != "recall_at_share" or ht.get("baseline") not in (
+            "B0_random", "B1_underpass_rain") or ht.get("share") not in prereg["metrics"]["shares"]:
+        raise SchemaError("preregistration: hypothesis_test needs metric 'recall_at_share', a share "
+                          "listed in metrics.shares and baseline B0_random or B1_underpass_rain")
+
+
+def _utc(value: str, what: str) -> datetime:
+    dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        raise SchemaError(f"preregistration: {what} {value!r} has no UTC offset")
+    return dt
 
 
 def _window(prereg: Mapping) -> tuple[datetime, datetime]:
+    """Event window. Points count when reported in [start, end]; hourly rain uses [start, end)."""
     w = prereg["event_window"]
-    start = datetime.fromisoformat(w["start"].replace("Z", "+00:00"))
-    end = datetime.fromisoformat(w["end"].replace("Z", "+00:00"))
+    start, end = _utc(w["start"], "event_window.start"), _utc(w["end"], "event_window.end")
+    _utc(prereg["forecast_cutoff"], "forecast_cutoff")
     if end <= start:
         raise SchemaError("preregistration: event_window end must be after start")
     return start, end
@@ -148,7 +174,8 @@ class MeasuredValidationReport:
             f"# ResiRoute measured validation: {self.labels['dataset']}",
             "",
             f"> Data labels: {self.labels['data']}",
-            f"> Preregistration SHA-256: `{self.preregistration_sha256}`",
+            f"> Preregistration SHA-256: `{self.preregistration_sha256}`"
+            + (f" — **{self.labels['status']}**" if self.labels.get("status") else ""),
             "",
             "## A. Model",
             "",
@@ -167,7 +194,13 @@ class MeasuredValidationReport:
                          f"{b1['recall_at_share'][key]['recall']:.0%} |")
         lo, hi = a["ci95"]
         lines += ["", f"recall@{k0} = {a['recall_at_k'][str(k0)]:.0%} "
-                      f"(95 % bootstrap interval {lo:.0%}–{hi:.0%}).", "",
+                      f"(95 % bootstrap interval {lo:.0%}–{hi:.0%}).", ""]
+        h = a["hypothesis"]
+        diff = h["difference_ci95"]
+        lines += [f"**Hypothesis** ({h['metric']}): model {h['model']:.0%} vs {h['baseline']} "
+                  f"{h['baseline_value']:.0%}, difference {h['difference']:+.0%}"
+                  + (f" (paired 95 % interval {diff[0]:+.0%} to {diff[1]:+.0%})" if diff else "")
+                  + f" — **{'supported' if h['supported'] else 'not supported'}**.", "",
                   "### Missed points", ""]
         lines += [f"- {m['id']} {m['name']} ({m['kind']}): {m['reason']}" for m in a["missed"]] or [
             "- none"]
@@ -332,6 +365,31 @@ def run_validation_measured(
         "B1_underpass_rain": {"recall_at_k": b1_k, "recall_at_share": b1_share},
     }
 
+    # Preregistered hypothesis: model recall in the top share beats the baseline (strictly).
+    ht = prereg["hypothesis_test"]
+    k_h = k_for_share(len(ranked), ht["share"])
+    model_hit = set(hits_at_k(ranked, candidates, k_h))
+    if ht["baseline"] == "B1_underpass_rain":
+        base_hit = set(hits_at_k(b1_rank, candidates, k_h))
+        base_value = len(base_hit) / len(order) if order else 0.0
+        diff_ci: list[float] | None = list(paired_bootstrap_diff(
+            [p in model_hit for p in order], [p in base_hit for p in order], bs["n_boot"],
+            bs["seed"], bs["level"]))
+    else:
+        base_value = random_expected_recall(len(ranked), in_model, k_h)
+        diff_ci = None
+    model_value = len(model_hit) / len(order) if order else 0.0
+    hypothesis = {
+        "statement": prereg["hypothesis"],
+        "metric": f"recall in the top {ht['share']:.0%} of modelled links (k = {k_h})",
+        "model": round(model_value, 4),
+        "baseline": ht["baseline"],
+        "baseline_value": round(base_value, 4),
+        "difference": round(model_value - base_value, 4),
+        "difference_ci95": diff_ci,
+        "supported": model_value > base_value,
+    }
+
     sensitivity = {}
     sens = prereg["sensitivity"]
     for drainage in sens.get("drainage", []):
@@ -362,6 +420,10 @@ def run_validation_measured(
         "baseline": baseline,
         "hits": [pid for pid in order if pid in hit_ids],
         "missed": missed,
+        "missed_by_reason": {code: sum(m["reason_code"] == code for m in missed)
+                             for code in sorted({m["reason_code"] for m in missed})},
+        "excluded_count": len(flooded) - len(points),
+        "hypothesis": hypothesis,
         "points": point_rows,
         "top": ranked[:k0],
         "sensitivity": sensitivity,
@@ -397,9 +459,17 @@ def run_validation_measured(
 
     if not has_teams:
         report.test_b = {"status": "not_run_no_teams"}
-    elif not forecast:
-        report.test_b = {"status": "not_run_no_forecast"}
     else:
+        cutoff = _utc(prereg["forecast_cutoff"], "forecast_cutoff")
+        forecast = list(forecast or [])
+        issue_verified = bool(forecast) and all(r.issued_at is not None for r in forecast)
+        late = [r for r in forecast if r.issued_at is not None and r.issued_at > cutoff]
+        forecast = [r for r in forecast if r not in late]
+        if late:
+            notes.append(f"Test B: {len(late)} forecast rows issued after the cut-off were dropped")
+    if has_teams and not forecast:
+        report.test_b = {"status": "not_run_no_forecast"}
+    elif has_teams:
         fc_peak = forecast_peak_by_zone(rain, forecast, start, end, hours)
         t_zone = {sid: _forecast_return_period(mm, duration) for sid, mm in fc_peak.items()}
         stepped = {}
@@ -426,7 +496,13 @@ def run_validation_measured(
             threshold)
         report.test_b = {
             "status": "ok",
-            "label": f"forecast issued no later than {prereg['forecast_cutoff']}; teams synthetic",
+            "label": (f"forecast issued no later than {prereg['forecast_cutoff']}; teams synthetic"
+                      if issue_verified else
+                      "day-ahead model forecast, issue time NOT verified against the cut-off; "
+                      "teams synthetic"),
+            "forecast_issue_verified": issue_verified,
+            "forecast_issued_at": sorted({r.issued_at.isoformat() for r in forecast
+                                          if r.issued_at is not None}),
             "forecast_peak_mm": {k: round(v, 2) for k, v in fc_peak.items()},
             "forecast_return_period_by_zone": t_zone,
             "forecast_scenario": fc_scenario.scenario_id,
@@ -465,7 +541,54 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--network", type=Path, default=None,
                    help="network JSON (optionally .gz); default: load_dataset(--dataset)")
     p.add_argument("--out", type=Path, default=None, help="directory for <dataset>.json and .md")
+    p.add_argument("--draft", action="store_true",
+                   help="allow an unfrozen preregistration (empty hashes); the report says DRAFT")
     return p
+
+
+def _git_commit(path: Path) -> str:
+    import subprocess
+
+    try:
+        out = subprocess.run(["git", "-C", str(path), "rev-parse", "--short", "HEAD"],
+                             capture_output=True, text=True, timeout=10, check=True)
+        dirty = subprocess.run(["git", "-C", str(path), "status", "--porcelain"],
+                               capture_output=True, text=True, timeout=10, check=True).stdout
+        return out.stdout.strip() + ("-dirty" if dirty.strip() else "")
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def check_frozen(prereg: Mapping, network: RoadNetwork, data_dir: Path, draft: bool) -> list[str]:
+    """Verify the network and input files against the preregistration.
+
+    Returns notes for the report. Raises ``SchemaError`` on a mismatch, and on missing hashes
+    unless ``draft`` is set.
+    """
+    notes = []
+    expected = prereg["network_sha256"]
+    actual = network_fingerprint(network)
+    if not expected:
+        if not draft:
+            raise SchemaError("preregistration not frozen: network_sha256 is empty (use --draft "
+                              "for a labelled draft run)")
+        notes.append(f"DRAFT: network not preregistered (fingerprint {actual})")
+    elif expected != actual:
+        raise SchemaError(f"network fingerprint {actual} differs from the preregistered {expected}")
+    hashes = prereg["inputs_sha256"]
+    for name in INPUT_FILES:
+        path = data_dir / name
+        if not path.exists():
+            continue
+        digest = file_sha256(path)
+        if name not in hashes:
+            if not draft:
+                raise SchemaError(f"preregistration not frozen: no hash for {name} (use --draft)")
+            notes.append(f"DRAFT: {name} not preregistered (sha256 {digest})")
+        elif hashes[name] != digest:
+            raise SchemaError(f"{path}: SHA-256 {digest} differs from the preregistered "
+                              f"{hashes[name]}")
+    return notes
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -481,18 +604,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         if prereg.get("dataset") != args.dataset:
             raise SchemaError(f"{prereg_path}: dataset {prereg.get('dataset')!r} != "
                               f"{args.dataset!r}")
+        validate_preregistration(prereg)
         if args.network is not None:
-            net_path = args.network
-            network = _load_network(net_path)
+            network = _load_network(args.network)
         else:
             from resiroute.network.datasets import load_dataset  # contract C2
             network = load_dataset(args.dataset)
-            net_path = None
-        if net_path is not None and prereg["network_sha256"]:
-            digest = hashlib.sha256(net_path.read_bytes()).hexdigest()
-            if digest != prereg["network_sha256"]:
-                raise SchemaError(f"{net_path}: SHA-256 {digest} differs from the preregistered "
-                                  f"{prereg['network_sha256']}")
+        frozen_notes = check_frozen(prereg, network, d, args.draft)
         forecast_path = d / "forecast_day1_hourly.csv"
         report = run_validation_measured(
             network,
@@ -502,6 +620,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             load_hourly(forecast_path) if forecast_path.exists() else None,
             prereg,
         )
+        report.labels["status"] = "DRAFT (preregistration not frozen)" if args.draft else "frozen"
+        report.labels["code_commit"] = _git_commit(Path(__file__).resolve().parent)
+        report.labels["network_fingerprint"] = network_fingerprint(network)
+        report.test_a["notes"] = frozen_notes + report.test_a["notes"]
     except (OSError, SchemaError, ImportError, KeyError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

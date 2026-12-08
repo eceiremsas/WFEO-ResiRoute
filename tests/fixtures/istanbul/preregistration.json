@@ -12,6 +12,12 @@
   },
   "forecast_cutoff": "2026-10-13T12:00:00Z",
   "hypothesis": "fixture only: not a real hypothesis",
+  "hypothesis_test": {
+    "baseline": "B1_underpass_rain",
+    "metric": "recall_at_share",
+    "share": 0.01
+  },
+  "inputs_sha256": {},
   "metrics": {
     "k": [
       20,
