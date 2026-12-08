@@ -1,20 +1,29 @@
-# Jury guide — ResiRoute in five minutes
+# Jury guide — ResiRoute in six minutes
 
 No installation is needed: everything below runs in the browser on the
-[live demo](https://eceiremsas.github.io/WFEO-ResiRoute/).
+[live demo](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en).
+
+**Language.** The links below open the dashboard in English (`#lang=en`). The **TR / EN** switch
+in the top bar changes the language at any time and keeps the rest of the view; without a
+`lang` setting the dashboard follows the browser language.
 
 | Minute | Look at | What it shows |
 |---|---|---|
-| 1 | [Ambulance view of the sag in Beykoz](https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=ambulance_2x4&link=L0707h) | The **depth ladder**: 0.34 m of water closes the road to a 2x4 panel-van ambulance (0.20 m), makes it likely closed for a car and leaves it open for a large SUV. |
-| 2 | [Same road, car view](https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=car&link=L0707h) and the red box top right | 14 links are open for an SUV but closed for the ambulance. A navigation app built for cars would send the ambulance into them. |
-| 3 | *Karar* tab | Ambulance coverage of critical facilities drops from 86.6 % to 76.2 %; three proposed team moves restore 100 %. Access loss is concentrated in Beykoz (Gini 0.75). |
-| 4 | *Onay kuyruğu*: type a name, approve the public alert and one closure, then open *Dağıtım* | Nothing is published before a named person approves it. CAP 1.2, Waze and SMS appear only for what was approved; each decision is appended to a SHA-256 hash chain. |
-| 5 | [*Doğrulama* tab](https://eceiremsas.github.io/WFEO-ResiRoute/#tab=validation) | Tests A–E with every missed point explained. The same engine runs a wildfire scenario (test E). |
+| 1 | [Ambulance view of the sag in Beykoz](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&vehicle=ambulance_2x4&link=L0707h) | The **depth ladder**: 0.34 m of water closes the road to a 2x4 panel-van ambulance (0.20 m), makes it likely closed for a car and leaves it open for a large SUV. |
+| 2 | [Same road, car view](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&vehicle=car&link=L0707h) and the red box at the top of the *Decision* tab | 14 links are open for an SUV but closed for the ambulance. A navigation app built for cars would send the ambulance into them. |
+| 3 | *Decision* tab | Ambulance coverage of critical facilities drops from 86.6 % to 76.2 %; three proposed team moves restore 100 %. Access loss is concentrated in Beykoz (Gini 0.75). |
+| 4 | *Approval queue*: type a name, approve the public alert and one closure, then open *Outputs*. Under *Public alert (CAP) from approved items*, tick the closure and type the name of the person issuing the alert | Nothing is published before a named person approves it. The CAP 1.2 message is built only from the closures you tick, and only once the issuer is named; Waze and SMS likewise carry only what was approved. Each decision is appended to a SHA-256 hash chain. |
+| 5 | [*Validation* tab](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&tab=validation) | Synthetic tests A–E with every missed point explained. The same engine runs a wildfire scenario (test E). |
+| 6 | [*Measured: Istanbul* tab](https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&tab=istanbul) | The real event of 13–15 October 2026. The map shows the modelled links coloured by rank (red: top 20), every reported flooded point (filled: caught, red ring: missed, with the reason) and the rain gauges with their measured totals. The panel compares recall with a random ranking (B0) and an "underpass + rain" rule (B1), with a 95 % bootstrap interval, and reports test B (team moves planned from the day-ahead forecast only). The yellow box labels every layer as measured, simulated or synthetic, and the SHA-256 identifies the preregistration frozen before the flooded points met the model. |
+
+If the *Measured: Istanbul* tab is missing, the deployed build predates the release that adds the
+measured case; the other five steps are unaffected.
 
 ## Questions juries usually ask
 
-**Is this real data?** No. The road network, team positions and the rainfall replay are synthetic
-and labelled as such on every screen and output. Thresholds, equations and the validation design
+**Is this real data?** Steps 1–5 use a synthetic road network, team positions and rainfall
+replay, labelled as such on every screen and output. Step 6 uses observed data (gauge totals,
+reported flooded points) and labels each layer separately; team positions remain synthetic. Thresholds, equations and the validation design
 are those of the technical proposal; [`DATA_AND_LIMITATIONS.md`](DATA_AND_LIMITATIONS.md) lists
 what must be calibrated before operational use.
 
@@ -22,7 +31,7 @@ what must be calibrated before operational use.
 underpass. ResiRoute uses satellite rainfall to select a pre-computed scenario and expresses the
 remaining uncertainty as P(blocked); under doubt a road counts as closed and is never called safe.
 
-**What happens without power or internet?** The printed decision book (on the *Dağıtım* tab)
+**What happens without power or internet?** The printed decision book (on the *Outputs* tab)
 holds the closures and team moves for 18 scenarios in advance; SMS fall-backs are 160 GSM-7
 characters.
 

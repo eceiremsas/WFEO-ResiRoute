@@ -128,10 +128,12 @@ resiroute decision-book                # printed decision book, 18 scenarios -> 
 resiroute export --approve-as "Name"   # list proposals; nothing is approved
 resiroute export --approve-as "Name" --approve R0001 R0004   # publish only these (CAP/Waze/SMS)
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
+python -m resiroute.static_istanbul    # measured Istanbul tab (release branch only, see ARCHITECTURE)
 ```
 
 Opening `src/resiroute/web/index.html` directly from disk also works: the dashboard switches to
-the bundled snapshot when no server answers.
+the bundled snapshot when no server answers. The interface is in Turkish and English: add
+`#lang=en` or `#lang=tr` to the address, or use the TR/EN switch in the top bar.
 
 ### With Docker
 
