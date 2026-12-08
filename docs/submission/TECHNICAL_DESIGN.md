@@ -2,14 +2,14 @@
 
 **WFEO Hackathon 2027 on Sustainable Transport Engineering, Challenge 4: Resilient Urban and
 Territorial Transport Systems.** Written submission, part 1 of 2 (part 2:
-[FEASIBILITY.md](FEASIBILITY.md)). Software version 1.1.0 (`pyproject.toml`).
+[FEASIBILITY.md](FEASIBILITY.md)). Software version 1.2.0 (`pyproject.toml`).
 
 > **How to read this document.** Every claim points to the code module, data file or external
 > source that supports it. Values are labelled **measured**, **simulated**, **synthetic** or
 > **estimated**, following the convention used in the software itself (`resiroute.provenance`).
-> Numbers from the measured Istanbul validation are not yet produced; they appear as
-> `{{RESULT:...}}` placeholders and are filled from `docs/validation/istanbul-oct2026.json` after
-> the frozen run. No placeholder is replaced by anything other than that file's content.
+> Numbers from the measured Istanbul validation are written into this document by
+> `scripts/fill_results.py` from `docs/validation/istanbul-oct2026.json`, the report of the frozen
+> run (preregistration SHA-256 `{{RESULT:preregistration_sha256}}`). No result is typed by hand.
 
 ---
 

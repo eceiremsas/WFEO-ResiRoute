@@ -48,7 +48,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 |---|---|
 | Runs on a laptop and offline; core needs only NumPy, NetworkX, FastAPI and ReportLab | `pyproject.toml` |
 | OSM import for real cities | `network/osm.py` |
-| Real-event measurement with measured gauges and a frozen protocol | `validation/measured.py`, `data/istanbul/`; results `{{RESULT:...}}` |
+| Real-event measurement with measured gauges and a frozen protocol | `validation/measured.py`, `data/istanbul/`; recall@20 `{{RESULT:A.recall_at_k.20}}` (95 % interval `{{RESULT:A.ci95}}`), hypothesis against B1 `{{RESULT:hypothesis_supported}}` |
 | Phased 12-month pilot with roles, exit criteria and acceptance tests | FEASIBILITY §2 |
 | Maintenance plan with frequencies and owners | FEASIBILITY §4 |
 | Risks and mitigations | FEASIBILITY §5 |
@@ -102,7 +102,8 @@ prediction.
 1. **"Everything in the demo is synthetic."** True for the network, teams and rainfall replay.
    *Response:* the measured Istanbul test uses 30 measured gauges, the real OSM network and archived
    flood reports, under a preregistration frozen before scoring. We publish the result whatever it
-   is (TECHNICAL_DESIGN §8.2). We do not claim skill until `{{RESULT:A.recall_at_k.20}}` exists.
+   is (TECHNICAL_DESIGN §8.2). We claim skill only if the preregistered hypothesis against B1 is
+   supported; the frozen run's verdict: `{{RESULT:hypothesis_supported}}`.
 2. **"Your hydrology may be no better than checking underpasses where it rained most."** This is
    the right question. *Response:* B1 is exactly that baseline, and the hypothesis is stated
    against it. On OSM defaults without İSKİ inventories the model may tie with B1. The pilot's

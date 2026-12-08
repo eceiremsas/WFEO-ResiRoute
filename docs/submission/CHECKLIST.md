@@ -46,7 +46,7 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 
 | # | Check | Owner | Done |
 |---|---|---|---|
-| C1 | Every `{{RESULT:...}}` placeholder is either replaced from `docs/validation/istanbul-oct2026.json` (after the freeze commit) or the sentence is switched to the "pending" wording. `grep -rn "{{RESULT" docs/submission` must return nothing in the uploaded PDF and SRT | Technical lead | ☐ |
+| C1 | Every result placeholder is either replaced from `docs/validation/istanbul-oct2026.json` by `python scripts/fill_results.py` (after the freeze commit) or the sentence is switched to the "pending" wording. `python scripts/fill_results.py --check` must report 0 unresolved, and the uploaded PDF and SRT must contain no `RESULT:` text | Technical lead | ☐ |
 | C2 | Preregistration frozen (`network_sha256` filled), freeze commit recorded in docs/VALIDATION.md **before** the scoring commit | Technical lead | ☐ |
 | C3 | If the measured run is not ready: use the video fallback cues 44–45 (VIDEO_SCRIPT §3) and say "pending" in the PDF | Video lead | ☐ |
 | C4 | Every number in the video matches the documents (VIDEO_SCRIPT traceability table) | Reviewer | ☐ |
