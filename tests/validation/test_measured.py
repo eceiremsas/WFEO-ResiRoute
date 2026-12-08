@@ -119,7 +119,9 @@ def test_missing_dem_and_forecast_are_reported_not_hidden(prereg, inputs):
     r = run_validation_measured(build_demo_network(), flooded, rain, profile, None,
                                 {**prereg, "dem_available": False,
                                  "sensitivity": {}, "monte_carlo": {"n_samples": 30, "seed": 1}})
-    assert r.test_c == {"status": "not_run_no_dem"}
+    assert r.test_c["status"] == "not_run_no_dem"
+    assert r.test_c["label"] == "sensitivity to the OSM tunnel/bridge correction"
+    assert r.test_c["status_text"].startswith("not run")
     assert r.test_b == {"status": "not_run_no_forecast"}
 
 
@@ -468,3 +470,10 @@ def test_flow_floor_only_lowers_the_ranking_probabilities(prereg, inputs):
     assert lowered and all(net.links[lid].hydro.kind == "torrent" for lid in lowered)
     r = run_validation_measured(net, flooded, rain, profile, forecast, floored)
     assert r.labels["flow_hazard_floor_m"] == 0.25 and r.test_b["status"] == "ok"
+
+
+def test_test_c_is_labelled_as_a_sensitivity(report):
+    c = report.test_c
+    assert c["status"] == "ok" and c["label"] == report.labels["test_c"]
+    assert c["label"] == "sensitivity to the OSM tunnel/bridge correction" and c["label_tr"]
+    assert "## C. Sensitivity to the OSM tunnel/bridge correction" in report.to_markdown()

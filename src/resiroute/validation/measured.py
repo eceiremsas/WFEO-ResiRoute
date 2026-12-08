@@ -8,7 +8,7 @@ Runs validation tests A-E of the proposal with observed data instead of the synt
 * **B. Decision** (forecast plan vs hindcast-model plan, a model-consistency check) — plan team
   relocation using only the day-ahead forecast; evaluate the plan on the passability the model
   computes from the gauge peaks (not on observed road closures).
-* **C. DEM correction** — test A without the OSM tunnel/bridge correction (needs a DEM-derived
+* **C. Sensitivity to the OSM tunnel/bridge correction** (key ``C_dem_correction``) — test A without the OSM tunnel/bridge correction (needs a DEM-derived
   network; otherwise ``not_run_no_dem``).
 * **D. Sensitivity** — stability of the relocation recommendation on observed passability.
 * **E. Transfer** — not part of the measured event (``not_run_synthetic_only``).
@@ -106,6 +106,8 @@ HYPOTHESIS_RULES = ("strictly_greater", "mcnemar_one_sided")
 SNAP_RULES = ("fixed", "point_precision")
 SNAP_KEYS = ("radius_rule", "min_radius_m", "max_radius_m")
 PASSABILITY_KEYS = ("flow_hazard_floor_m",)
+TEST_C_LABEL = ("sensitivity to the OSM tunnel/bridge correction",
+                "OSM tünel/köprü düzeltmesine duyarlılık")
 TEST_B_FRAMING = (
     "forecast plan vs hindcast-model plan (model consistency): the reference passability is the "
     "model driven by the gauge peaks, not observed road closures",
@@ -488,7 +490,7 @@ class MeasuredValidationReport:
                       f"{b['coverage_with_moves']:.1%} ({b['protected_coverage']:+.1%})"]
         else:
             lines.append(f"- {b.get('status')}")
-        lines += ["", "## C. DEM correction", ""]
+        lines += ["", f"## C. {TEST_C_LABEL[0][0].upper()}{TEST_C_LABEL[0][1:]}", ""]
         if c.get("status") == "ok":
             lines.append(f"- recall@{k0} with vs without: {c['recall_with_correction']:.0%} vs "
                          f"{c['recall_without_correction']:.0%}")
@@ -611,6 +613,8 @@ def run_validation_measured(
             "flow_hazard_floor_m": flow_hazard_floor(prereg),
             "test_b": TEST_B_FRAMING[0],
             "test_b_tr": TEST_B_FRAMING[1],
+            "test_c": TEST_C_LABEL[0],
+            "test_c_tr": TEST_C_LABEL[1],
             "code_sha256": code_fingerprint(),
             "network": network.provenance.value,
             "event_window": prereg["event_window"],
@@ -815,13 +819,16 @@ def run_validation_measured(
         "notes": notes,
     }
 
-    # --- C: DEM correction ------------------------------------------------------------------
+    # --- C: sensitivity to the OSM tunnel/bridge correction ---------------------------------
+    c_label = {"label": TEST_C_LABEL[0], "label_tr": TEST_C_LABEL[1]}
     if prereg["dem_available"]:
         ranked_raw = _rank(zoned, scenario, peak.peak_mm, False, prereg)
         with_c = recall_at_k(ranked, candidates, k0)
         without_c = recall_at_k(ranked_raw, candidates, k0)
         report.test_c = {
             "status": "ok",
+            **c_label,
+            "status_text": f"ran: {TEST_C_LABEL[0]} (recall@{k0} with and without the correction)",
             "recall_with_correction": round(with_c, 4),
             "recall_without_correction": round(without_c, 4),
             "contribution": round(with_c - without_c, 4),
@@ -829,7 +836,8 @@ def run_validation_measured(
                                                                         k0))),
         }
     else:
-        report.test_c = {"status": "not_run_no_dem"}
+        report.test_c = {"status": "not_run_no_dem", **c_label,
+                         "status_text": f"not run: {TEST_C_LABEL[0]} needs a DEM-derived network"}
 
     # --- B: decision with the day-ahead forecast only ---------------------------------------
     reloc = prereg["relocation"]
