@@ -50,8 +50,10 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Runs on a laptop and offline; core needs only NumPy, NetworkX, pydantic, FastAPI, uvicorn and ReportLab | `pyproject.toml` |
 | OSM import for real cities; the citywide Istanbul network (51,865 links) ships with the package | `network/osm.py`; TECHNICAL_DESIGN §8.2 |
 | Real-event measurement with measured gauges and a frozen protocol; the result is negative and published | `validation/measured.py`, `data/istanbul/`; primary endpoint, model against a random ranking (B0) in the top 1 % of links: not supported (p = 0.763); secondary endpoint, against B1: not supported (model 17 %, B1 33 %); descriptive recall@20 17 % (95 % interval 0–50 %; the one hit at rank 9 of 51,865, B1 0 %) |
-| Phased 12-month pilot with roles, exit criteria and acceptance tests | FEASIBILITY §2 |
-| Maintenance plan with frequencies and owners | FEASIBILITY §4 |
+| Each output approved by its competent authority in Türkiye (health command-control, İBB İtfaiye, İBB Ulaşım with the police, KGM, AFAD/Valilik), grounded in TAMP, Presidential Decrees No. 4 and 201 and Law 5216; AKOM coordinates | FEASIBILITY §2.1 |
+| Phased pilot with a realistic 3–9-month phase 0, exit criteria, acceptance tests with pass thresholds and a go/no-go matrix | FEASIBILITY §2.2–2.3 |
+| Named payer and procurement route: GovTech İstanbul (İSTKA) or TÜBİTAK 1001 for year 1, a technopark company as contractor, İBB under Law 4734 Art. 21(f) from year 2 | FEASIBILITY §2.5 |
+| Maintenance plan with frequencies and owners; paid two-person on-call rota during weather warnings | FEASIBILITY §3.5, §4 |
 | Risks and mitigations | FEASIBILITY §5 |
 
 ### Affordability and Sustainability (15 %)
@@ -59,12 +61,12 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Claim | Evidence |
 |---|---|
 | Zero licence cost for every hazard input (ECMWF CC-BY-4.0, H SAF free, Copernicus DEM free licence, OSM ODbL) | FEASIBILITY §3.2 with URLs |
-| Infrastructure and SMS < €2,200 per year at published prices | FEASIBILITY §3.1, §3.5 |
-| Practical for areas with limited resources: free data, laptop, offline decision book and SMS | TECHNICAL_DESIGN executive summary; FEASIBILITY §7, §7.1 |
-| 5-year TCO ≈ €126k (estimate; staff 88–94 %), with sensitivity | FEASIBILITY §3.6 |
-| Break-even: the system pays for itself within five years if approved closures keep about 4 vehicles a year out of flood water from year 2 (range 3–10), or save about 34,300 person-hours of delay a year (estimate; every unit value an assumption) | FEASIBILITY §10 |
+| All-in running cost about €55,200 a year (3.06 M TRY incl. 20 % KDV, overhead, contingency, domestic hosting, on-call, security testing); pilot year about €126,200, go-live year about €97,300 (estimate) | FEASIBILITY §3 |
+| Practical for areas with limited resources: costed tiers from a printed decision book with the B1 list (Tier 0) to the full system; for Accra at local wages, Tier 0 costs about €1,400 a year (€25 per 100,000 residents) | FEASIBILITY §7.2 |
+| 5-year TCO ≈ €389,200 (estimate; staff about three quarters), range €332k–524k | FEASIBILITY §3.6 |
+| Economic CBA against the free B1 rule: ResiRoute pays for itself within five years only if its vehicle-class closures keep about 10 vehicles a year out of flood water that B1 would not have stopped (range 9–28; about 6 at steady state); nothing is credited to the flood ranking (estimate) | FEASIBILITY §10 |
 | No field hardware to install or maintain | TECHNICAL_DESIGN §6 |
-| Compared with sensor networks (NYC FloodNet programme rate, Ankara underpass system) | FEASIBILITY §8 |
+| Compared with sensor networks (NYC FloodNet programme rate, planned Ankara underpass system, İSKİ's existing SCADA at 62 underpasses) | FEASIBILITY §8 |
 
 ### Inclusiveness, Scalability and Societal Impact (20 %)
 
@@ -113,8 +115,9 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
    and flagged. Phase 1 of the pilot collects the 112 fleet mix and wading depths. Thresholds are
    data in `core/vehicles.py`, not code.
 5. **"No one has agreed to use it."** *Response:* the pilot is shadow-only, publishes nothing and
-   asks partners only for data they already hold. The acceptance criteria (FEASIBILITY §2.3) let
-   İBB stop at month 12 with little sunk cost.
+   asks partners only for data they already hold. Each output goes to the body competent to approve
+   it (FEASIBILITY §2.1), and the go/no-go matrix (§2.3) lets İBB stop at the gate; the pilot year
+   can be grant-funded (§2.5), so İBB's sunk cost is staff time and data.
 6. **"City-scale performance is unproven."** *Response:* the pre-event/in-event split keeps the
    in-event work small, and routing moves to OSRM/pgRouting at city scale. P2 (< 60 s) is a pilot
    acceptance test, and we do not claim it now.
@@ -125,7 +128,8 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
    switch in the top bar shows the whole interface in English; the video is recorded in English;
    CAP output includes an English `info` block.
 9. **"Who maintains it after the students leave?"** *Response:* MIT licence, CI, full
-   documentation, and İBB IT co-maintaining from pilot phase 2 (FEASIBILITY §5).
+   documentation, a named İBB Bilgi İşlem counterpart from month 3, a costed knowledge transfer
+   and a paid two-person on-call rota (FEASIBILITY §3.5, §5), and an exit plan if İBB declines.
 10. **"Credits wallet looks like scope creep."** *Response:* it is decoupled by design (the package
     does not import the engine, and a test checks this). It is excluded from the pilot and
     presented only as future work.
