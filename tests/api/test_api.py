@@ -147,3 +147,9 @@ def test_decisions_require_bearer_token_when_configured(monkeypatch):
     ok = c.post(url, json=body, headers={"Authorization": "Bearer s3cret-token"})
     assert ok.status_code == 200 and ok.json()["status"] == "approved"
     assert c.get("/api/health").json()["decisions_require_token"] is True
+
+
+def test_route_with_unknown_vehicle_is_a_client_error(client, run_id):
+    r = client.get(f"/api/runs/{run_id}/route",
+                   params={"origin": "n0207", "destination": "n0202", "vehicle": "tank"})
+    assert r.status_code == 400 and "tank" in r.json()["detail"]

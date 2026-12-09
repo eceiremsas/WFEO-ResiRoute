@@ -148,6 +148,8 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         from resiroute.engine.routing import vehicle_graph
 
         run = run_or_404(run_id)
+        if vehicle not in run.passability.states:
+            raise HTTPException(400, f"unknown vehicle '{vehicle}'")
         g = vehicle_graph(svc.network, vehicle, run.passability)
         r = shortest_route(svc.network, g, origin, destination)
         if r is None:
