@@ -174,7 +174,7 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
 
     @app.get("/api/recommendations")
     def recommendations(run_id: str | None = None) -> list[dict]:
-        return [r.to_dict() for r in svc.recommendations(run_id)]
+        return svc.recommendation_dicts(run_id)
 
     def decide(rec_id: str, req: DecisionRequest, approve: bool) -> dict:
         try:

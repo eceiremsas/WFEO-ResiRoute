@@ -14,15 +14,22 @@ from __future__ import annotations
 
 import copy
 import json
+from datetime import UTC, datetime
 from itertools import combinations
 from pathlib import Path
 
 from resiroute import __version__
 from resiroute.decision.workflow import RecommendationKind
-from resiroute.dissemination.cap import build_cap_template
+from resiroute.dissemination.cap import MESSAGE_KINDS, build_cap_template, district_polygons
 from resiroute.dissemination.decision_book import build_decision_book
 from resiroute.dissemination.geojson import facilities_layer, links_layer, stations_layer
-from resiroute.dissemination.sms import public_sms_template, sms_district, team_move_text
+from resiroute.dissemination.places import link_place
+from resiroute.dissemination.sms import (
+    closure_text,
+    public_sms_template,
+    sms_district,
+    team_move_text,
+)
 from resiroute.dissemination.waze import cifs_incident_draft, incidents_to_xml
 from resiroute.service import ResiRouteService
 
@@ -96,7 +103,7 @@ def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
             "teams": stations_layer(svc.network, positions_after),
             "links": {v: _compact_links(links_layer(svc.network, run.passability, v))
                       for v in vehicle_keys},
-            "recommendations": [r.to_dict() for r in svc.recommendations(rid)],
+            "recommendations": svc.recommendation_dicts(rid),
         }
 
     # Audit trail as the engine left it: proposals only, no decisions yet.
@@ -111,9 +118,15 @@ def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
         out: dict[str, object] = {"team_sms": {}}
         if by_kind[RecommendationKind.PUBLIC_ALERT]:
             alert = by_kind[RecommendationKind.PUBLIC_ALERT][0]
-            out["cap_template"] = build_cap_template(alert, svc.network, svc.now)
+            # One template per CAP message kind (alert, update, all clear, cancel); the
+            # browser fills sent/expires/references from the issue it logs.
+            out["cap_templates"] = {k: build_cap_template(alert, svc.network, kind=k)
+                                    for k in MESSAGE_KINDS}
+            out["cap_template"] = out["cap_templates"]["alert"]
             out["cap_alert_id"] = alert.rec_id
             out["cap_closed_links"] = list(alert.payload.get("closed_links", []))
+            out["cap_areas"] = district_polygons(svc.network,
+                                                 list(alert.payload.get("districts", [])))
             # Public SMS as a template: {{n}} and {{districts}} are filled from the approved
             # safety closures only, so the text never announces a closure or names a district
             # nobody approved. sms_districts lists [district, GSM-7 name] in the server's order.
@@ -122,17 +135,24 @@ def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
             names = sorted({c.payload["district"] for c in by_kind[RecommendationKind.CIVIL_CLOSURE]
                             if c.payload.get("link_id") in safety and c.payload.get("district")})
             out["sms_districts"] = [[d, sms_district(d)] for d in names]
+            # [link id, GSM-7 street name]: the browser names approved closures only.
+            out["sms_roads"] = [[lid, sms_district(link_place(svc.network, lid)["name"])]
+                                for lid in out["cap_closed_links"] if lid in svc.network.links]
         # One Waze CIFS incident per closure, so the browser can publish exactly the approved set.
         out["closures"] = {}
         for c in by_kind[RecommendationKind.CIVIL_CLOSURE]:
             incident = cifs_incident_draft(c, svc.network, svc.now)
             xml = incidents_to_xml([incident])
             block = xml.split("<incidents>\n", 1)[1].rsplit("</incidents>", 1)[0]
+            # Barrier-crew SMS; the browser numbers the approved ones ({{i}}/{{n}}).
+            sms = closure_text(c, svc.network).replace("KAPATMA 1/1 ", "KAPATMA {{i}}/{{n}} ", 1)
             out["closures"][c.rec_id] = {"link_id": c.payload["link_id"],
                                          "district": c.payload.get("district"),
-                                         "cifs": incident, "cifs_xml": block}
+                                         "name": link_place(svc.network, c.payload["link_id"])
+                                         ["name"],
+                                         "cifs": incident, "cifs_xml": block, "sms": sms}
         for m in by_kind[RecommendationKind.TEAM_MOVE]:
-            out["team_sms"][m.rec_id] = team_move_text(m)
+            out["team_sms"][m.rec_id] = team_move_text(m, svc.network)
         data["outputs"] = out
 
     first_vehicle = links_layer(svc.network, run_objects[next(iter(runs))].passability,
@@ -146,6 +166,8 @@ def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
     offered = {sid for sid, _ in plan}
     snapshot = {
         "version": __version__,
+        # When this snapshot was computed; the dashboard labels it as such (not live data).
+        "generated_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
         "provenance": "synthetic demonstration inputs; computed with the ResiRoute engine",
         "status_codes": list(STATUS_CODES),
         "meta": svc.meta(),

@@ -134,7 +134,7 @@ def test_public_sms_is_blocked_with_a_reason_until_a_safety_closure_is_approved(
                  and r.payload["link_id"] in safety)
     svc.register.approve(first.rec_id, "op")
     out = svc.sms(rid)
-    assert " 1 yol kapali" in out["public"] and "public_blocked" not in out
+    assert "Kapali: " in out["public"] and "public_blocked" not in out
 
 
 def test_invalid_runs_leave_no_state_behind(sid):

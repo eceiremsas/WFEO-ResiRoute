@@ -28,6 +28,7 @@ from resiroute.demo_data import (
     demo_wildfire_hotspots,
 )
 from resiroute.dissemination.cap import build_cap_alert
+from resiroute.dissemination.places import link_place, link_text, node_place, node_text
 from resiroute.dissemination.sms import closure_sms, public_alert_sms, team_move_sms
 from resiroute.dissemination.waze import build_cifs_json, build_cifs_xml
 from resiroute.flood.selection import determine_mode, select_scenario
@@ -83,8 +84,10 @@ class ResiRouteService:
             "network": self.network.summary(),
             "bounds": self.network.bounds(),
             "now": self.now.isoformat(),
+            # Turkish and European usage is 4x2 (wheels x driven wheels), not "2x4".
             "vehicles": [
-                {"key": v.key, "label_tr": v.label_tr, "label_en": v.label_en,
+                {"key": v.key, "label_tr": v.label_tr.replace("2x4", "4x2"),
+                 "label_en": v.label_en.replace("2x4", "4x2"),
                  "still_depth_m": v.still_depth_m, "flow_depth_m": v.flow_depth_m,
                  "flow_dv_m2s": v.flow_dv_m2s, "emergency": v.emergency, "source": v.source,
                  "assumption": v.assumption, "notes": list(v.notes)}
@@ -95,6 +98,12 @@ class ResiRouteService:
             "patterns": {k: p.description for k, p in self.library.patterns.items()},
             "return_periods": list(self.library.return_periods),
             "durations": list(self.library.durations),
+            "field_reports": [
+                {"report_id": r.report_id, "link_id": r.link_id, "kind": r.kind,
+                 "reported_at": r.reported_at.isoformat(), "source": r.source,
+                 "verified": r.verified_at is not None}
+                for r in demo_field_reports(self.network, self.now)
+            ],
         }
 
     def scenarios(self) -> list[dict]:
@@ -189,6 +198,32 @@ class ResiRouteService:
         ids = set(self.run_recs.get(run_id, []))
         return [r for r in self.register.all() if r.rec_id in ids]
 
+    def place_of(self, rec: Recommendation) -> dict | None:
+        """Names a crew can act on for a recommendation (street or junction, district,
+        landmark; TR and EN texts), or ``None`` when it has no single place."""
+        p = rec.payload
+        if rec.kind is RecommendationKind.TEAM_MOVE and p.get("to_node") in self.network.nodes:
+            place = node_place(self.network, p["to_node"])
+            return place | {"text_tr": node_text(place, "tr"),
+                            "text_en": node_text(node_place(self.network, p["to_node"], "en"),
+                                                 "en")}
+        if p.get("link_id") in self.network.links:
+            place = link_place(self.network, p["link_id"])
+            en = link_place(self.network, p["link_id"], "en")
+            return place | {"text_tr": link_text(place, "tr"), "text_en": link_text(en, "en")}
+        return None
+
+    def recommendation_dicts(self, run_id: str | None = None) -> list[dict]:
+        """Recommendations as the dashboard reads them: with ``place`` (see :meth:`place_of`)."""
+        out = []
+        for r in self.recommendations(run_id):
+            d = r.to_dict()
+            place = self.place_of(r)
+            if place is not None:
+                d["place"] = place
+            out.append(d)
+        return out
+
     def fingerprint(self, run_id: str) -> str:
         """Fingerprint of the run's recommendations (see :func:`run_fingerprint`)."""
         return run_fingerprint(self.recommendations(run_id))
@@ -225,7 +260,8 @@ class ResiRouteService:
         return dataclasses.replace(alert, payload=payload)
 
     def cap_xml(self, run_id: str) -> str:
-        return build_cap_alert(self._approved_alert(run_id), self.network, self.now)
+        """CAP of the approved alert; ``sent`` is the approval time (in +03:00)."""
+        return build_cap_alert(self._approved_alert(run_id), self.network)
 
     def waze(self, run_id: str, fmt: str = "json") -> str:
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
@@ -244,14 +280,14 @@ class ResiRouteService:
         out: dict[str, object] = {}
         if self._approved(run_id, RecommendationKind.PUBLIC_ALERT):
             try:
-                out["public"] = public_alert_sms(self._approved_alert(run_id))
+                out["public"] = public_alert_sms(self._approved_alert(run_id), self.network)
             except LookupError as exc:
                 out["public_blocked"] = True
                 out["public_blocked_reason"] = str(exc)
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
         if closures:
-            out["closures"] = closure_sms(closures)
-        out["teams"] = [team_move_sms(m) for m in
+            out["closures"] = closure_sms(closures, self.network)
+        out["teams"] = [team_move_sms(m, self.network) for m in
                         self._approved(run_id, RecommendationKind.TEAM_MOVE)]
         return out
 

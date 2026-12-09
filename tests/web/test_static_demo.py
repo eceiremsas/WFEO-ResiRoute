@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from resiroute.dissemination.cap import validate_cap
+from resiroute.dissemination.cap import area_xml, validate_cap
 from resiroute.static_demo import STATUS_CODES, build_snapshot, write_static_demo
 
 WEB = Path(__file__).resolve().parents[2] / "src" / "resiroute" / "web"
@@ -28,6 +28,7 @@ def test_snapshot_covers_live_selection_and_all_hazard_sets(snapshot):
     assert all("flood" in h for h in hazard_sets)
     assert {s["id"] for s in snap["scenarios"]} == {r["scenario_id"] for r in snap["runs"].values()}
     assert len(briefs) == 5
+    assert snap["generated_at"].endswith("+00:00")
 
 
 def test_compact_links_align_with_geometry(snapshot):
@@ -69,19 +70,26 @@ def test_snapshot_carries_cap_template_and_no_prebuilt_cap(snapshot):
     for run in snap["runs"].values():
         assert "cap_xml" not in run["outputs"]
     for run in with_alert:
-        template = run["outputs"]["cap_template"]
-        for placeholder in ("{{operator}}", "{{n}}", "{{districts}}"):
-            assert placeholder in template
-        filled = (template.replace("{{operator}}", "Op").replace("{{n}}", "1")
-                  .replace("{{districts}}", "Beykoz"))
-        assert validate_cap(filled) == []
-        assert "{{" not in filled
+        out = run["outputs"]
+        assert out["cap_template"] == out["cap_templates"]["alert"]
+        for kind, template in out["cap_templates"].items():
+            for placeholder in ("{{operator}}", "{{districts}}",
+                                "{{sent}}", "{{areas}}", "{{identifier}}"):
+                assert placeholder in template, (kind, placeholder)
+            areas = "".join(area_xml(d, poly) + "\n" for d, poly in out["cap_areas"].items())
+            filled = (template.replace("{{operator}}", "Op").replace("{{n}}", "1")
+                      .replace("{{districts}}", "Beykoz").replace("{{roads}}", "Demo Sokak")
+                      .replace("{{sent}}", "2026-10-14T09:00:00+03:00")
+                      .replace("{{expires}}", "2026-10-14T15:00:00+03:00")
+                      .replace("{{identifier}}", "X").replace("{{references}}", "a,b,c")
+                      .replace("{{areas}}\n", areas))
+            assert validate_cap(filled) == [], kind
+            assert "{{" not in filled
 
 
-
-def test_public_sms_counts_only_approved_closures(snapshot):
-    """The public SMS is a template; no pre-rendered count of unapproved closures ships."""
-    from resiroute.dissemination.sms import SMS_LIMIT, gsm7_length
+def test_public_sms_names_only_approved_closures(snapshot):
+    """The public SMS is a template; no pre-rendered list of unapproved closures ships."""
+    from resiroute.dissemination.sms import SMS_LIMIT, gsm7_length, public_sms_template
 
     snap, _ = snapshot
     with_alert = [r for r in snap["runs"].values() if "cap_template" in r["outputs"]]
@@ -89,26 +97,34 @@ def test_public_sms_counts_only_approved_closures(snapshot):
     for run in with_alert:
         out = run["outputs"]
         assert "sms_public" not in out
-        assert "{{n}} yol kapali" in out["sms_public_template"]
-        assert gsm7_length(out["sms_public_template"].replace("{{n}}", "999")) <= SMS_LIMIT
+        assert "{{roads}}" in out["sms_public_template"]
+        assert "metro" not in out["sms_public_template"].lower()
+        shortest = (out["sms_public_template"].replace("{{time}}", "00:00")
+                    .replace("{{hours}}", "24").replace("{{districts}}", "ilceniz")
+                    .replace("{{roads}}", "bolgedeki yollar"))
+        assert gsm7_length(shortest) <= SMS_LIMIT
         assert set(out["cap_closed_links"]) <= {c["link_id"] for c in out["closures"].values()}
+        assert [lid for lid, _ in out["sms_roads"]] == out["cap_closed_links"]
+        assert public_sms_template  # imported for the server rule it mirrors
 
 
-def test_public_sms_template_names_only_districts_filled_in_the_browser(snapshot):
-    """No district of an unapproved closure ships in the public SMS; the browser fills them."""
+def test_public_sms_template_is_filled_like_the_server_text(snapshot):
+    """No district or road of an unapproved closure ships; the browser fills them."""
     from resiroute.decision.workflow import Recommendation, RecommendationKind
     from resiroute.dissemination.sms import (
         PUBLIC_SMS_TEMPLATE,
         fill_public_sms,
         public_alert_text,
         sms_district,
+        unique,
     )
+    from resiroute.network.demo import build_demo_network
 
+    net = build_demo_network()
     snap, _ = snapshot
     for run in (r for r in snap["runs"].values() if "cap_template" in r["outputs"]):
         out = run["outputs"]
         assert out["sms_public_template"] == PUBLIC_SMS_TEMPLATE
-        assert "{{districts}} bolgesinde" in out["sms_public_template"]
         safety = {c["district"] for c in out["closures"].values()
                   if c["link_id"] in out["cap_closed_links"] and c["district"]}
         assert [d for d, _ in out["sms_districts"]] == sorted(safety)
@@ -118,11 +134,28 @@ def test_public_sms_template_names_only_districts_filled_in_the_browser(snapshot
         server = public_alert_text(Recommendation(
             rec_id=alert["id"], kind=RecommendationKind.PUBLIC_ALERT, title_tr="", title_en="",
             rationale="", scenario_id=run["scenario_id"],
-            payload={"districts": sorted(safety), "closed_links": out["cap_closed_links"]}))
+            payload={"districts": sorted(safety), "closed_links": out["cap_closed_links"]}),
+            net, time_text="09:00")
         browser = fill_public_sms(out["sms_public_template"],
                                   [s for _, s in out["sms_districts"]],
-                                  len(out["cap_closed_links"]))
+                                  unique([s for _, s in out["sms_roads"]]), "09:00")
         assert browser == server
+
+
+def test_snapshot_names_places_for_crews(snapshot):
+    from resiroute.dissemination.sms import to_gsm7
+
+    snap, _ = snapshot
+    for run in snap["runs"].values():
+        for r in run["recommendations"]:
+            if r["kind"] in ("team_move", "civil_closure", "emergency_corridor"):
+                assert r["place"]["text_tr"] and r["place"]["text_en"], r["id"]
+        for c in run["outputs"]["closures"].values():
+            assert c["sms"].startswith("KAPATMA {{i}}/{{n}} ")
+            assert to_gsm7(c["name"]) in c["sms"]
+        for text in run["outputs"]["team_sms"].values():
+            assert " kavsak n" not in text and "2x4" not in text
+
 
 def test_write_static_demo_creates_script_and_book(tmp_path):
     path = write_static_demo(tmp_path, n_samples=40)
@@ -172,7 +205,8 @@ def test_browser_backend_matches_python_audit_chain(tmp_path):
     assert result["before"] is True                  # Python-made chain verifies in JavaScript
     assert result["after"] is True                   # browser-appended entry keeps it intact
     assert result["refused"] is True                 # unnamed operator cannot approve
-    assert result["sms"].startswith("KAPATMA (1):")  # only the approved closure is published
+    assert len(result["sms"]) == 1                   # only the approved closure is published
+    assert result["sms"][0].startswith("KAPATMA 1/1 ")
     assert result["features"] > 0
     assert result["sha"] == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
 

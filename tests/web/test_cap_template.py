@@ -90,7 +90,8 @@ def test_static_backend_exposes_cap_from_template():
     js = (WEB / "static-api.js").read_text(encoding="utf-8")
     for name in ("capTemplate", "renderCap", "logCap"):
         assert f"{name}," in js
-    assert "{{(operator|n|districts)}}" in js.replace("\\", "")
+    assert "{{(operator|n|districts|roads|identifier|sent|expires|references|areas)}}" in (
+        js.replace("\\", ""))
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
@@ -113,10 +114,14 @@ def test_cap_is_built_only_from_ticked_approved_items(tmp_path):
     assert r["intact"] is True and r["last"] == "issue_cap"
     # Districts of the approved safety closures only, with the server's shortening rules.
     names = [sms_district(f"İlce{i:02d}") for i in range(1, 31)]
-    assert r["smsDistrictOne"] == fill_public_sms(PUBLIC_SMS_TEMPLATE, [names[1]], 1)
-    assert r["smsDistrictOne"].startswith("TATBIKAT - ResiRoute: Ilce02 bolgesinde sel. 1 yol")
-    assert r["smsDistrictAll"] == fill_public_sms(PUBLIC_SMS_TEMPLATE, names, 30)
-    assert " vd. " in r["smsDistrictAll"] and gsm7_length(r["smsDistrictAll"]) <= 160
+    # The issue time is the approval time in TRT (HH:MM); compare with the same time.
+    one_time = r["smsDistrictOne"].split()[1].rstrip(",")
+    all_time = r["smsDistrictAll"].split()[1].rstrip(",")
+    assert r["smsDistrictOne"] == fill_public_sms(PUBLIC_SMS_TEMPLATE, [names[1]], [], one_time)
+    assert r["smsDistrictOne"].startswith("TATBIKAT-ResiRoute ")
+    assert "Sel: Ilce02. Kapali: bolgedeki yollar." in r["smsDistrictOne"]
+    assert r["smsDistrictAll"] == fill_public_sms(PUBLIC_SMS_TEMPLATE, names, [], all_time)
+    assert " vd." in r["smsDistrictAll"] and gsm7_length(r["smsDistrictAll"]) <= 160
 
 
 ORDER_CHECK = r"""
