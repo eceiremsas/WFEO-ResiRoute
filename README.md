@@ -269,7 +269,7 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | 10 · Validation tests A–E | `resiroute.validation` | ✅ |
 | OpenStreetMap network import | `resiroute.network.osm` | ✅ optional `osmnx` |
 | Istanbul data set `istanbul-oct2026` | `resiroute.data.istanbul`, `resiroute.network.datasets` | ✅ 51,865 links (OSM + Copernicus GLO-30), 30 gauges, 6 reported flooded points |
-| Measured validation, preregistered | `resiroute.validation.measured`, `.observed`, `.metrics` | ✅ code and preregistration draft; the scored run follows the freeze |
+| Measured validation, preregistered | `resiroute.validation.measured`, `.observed`, `.metrics` | ✅ frozen 2026-12-09, run once; both hypotheses not supported |
 | Live data connectors | — | Not yet: pilot phase 3 |
 | Operator dashboard, API, CLI, serverless demo | `resiroute.web`, `resiroute.api`, `resiroute.cli` | ✅ |
 
@@ -277,7 +277,7 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 `resiroute validate` runs the validation design of the proposal (section 10).
 
-| Test | Question | Demo result |
+| Test | Question | Result (synthetic) |
 |---|---|---|
 | **A** · Model | Are the 16 flooded points among the 20 top-ranked links (car `P_exceed`)? | recall@20 = **50 %** (8/16), every miss explained |
 | **B** · Decision | Would a move chosen from the 13 October forecast alone have helped? | **+21.5 points** of critical access (78.5 % → 100 %, scored on the matched 25-year flood-only replay) |
@@ -297,7 +297,8 @@ with Copernicus DEM, 6 reported flooded points) runs under a
 model's recall in the top 1 % of links against a random ranking (B0, primary) and against the
 underpass-and-rain baseline B1 (secondary). **Neither hypothesis is supported** by the single
 frozen run: the model finds 1 of 6 points in the top 1 % (B1: 2 of 6), though its one hit is
-ranked 9th of 51,865 links, where B1 needs 160. The result is published as produced, with its
+ranked 9th of 51,865 links, where B1 needs 96. Improving the underpass ranking needs İSKİ's
+underpass inventory (depths, pumps, drains), the first data request of the pilot. The result is published as produced, with its
 interpretation, in [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026);
 `resiroute validate --dataset istanbul-oct2026` reproduces it.
 
@@ -408,6 +409,12 @@ büyük SUV için 3 + 2; 14 bağlantı SUV'a açık, ambulansa kapalı veya muht
 kapsaması %86,6'dan %76,2'ye düşüyor, önerilen üç ekip kaydırmasıyla %100'e çıkıyor (50 yıllık,
 saha raporlu senaryo). Tüm zincir bir dizüstü bilgisayarda yaklaşık bir saniye veya daha kısa
 sürede çalışıyor.
+
+**Ölçülmüş doğrulama (İstanbul, 13–15 Ekim 2026):** puanlamadan önce dondurulan protokolle
+yapılan tek çalıştırmada iki hipotez de desteklenmedi: bağlantıların ilk %1'inde model 6 su basan
+noktadan 1'ini, "yağış alan alt geçitler" kuralı (B1) 2'sini buldu. Modelin bulduğu nokta 51.865
+bağlantı içinde 9. sıradadır. Sonuç olduğu gibi yayımlandı; alt geçit sıralamasının iyileşmesi
+İSKİ'nin alt geçit envanterine bağlıdır.
 
 **Tasarım kuralları:** sistem öneri verir, karar vermez; her karar adı belirtilen bir operatörün
 onayıyla yürürlüğe girer ve SHA-256 hash zincirli denetim kaydına yazılır. Belirsizlikte yol kapalı
