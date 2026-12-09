@@ -9,7 +9,8 @@ hyetograph; an observed total is spread with the same profile shape) is routed t
 * storage ``S_k = max(0, S_{k-1} + (Q_in,k - D) dt)`` (level-pool routing against the drain or
   pump capacity ``D``);
 * ponded depth ``h = g(max_k S_k)`` from the volume-depth relation of the low point;
-* torrent links convey the peak 5-minute excess ``max_k Q_in,k - D`` as sheet flow (Manning).
+* torrent links convey the peak 5-minute excess ``max_k Q_in,k - D`` as sheet flow (Manning);
+* street links convey the same peak bypass flow along their kerbs (gutter flow; kerb depth).
 
 For every link and vehicle class the exceedance probability is
 
@@ -39,6 +40,7 @@ from resiroute.flood.hydrology import (
     HydroLink,
     adjust_cn_for_moisture,
     effective_geometry,
+    gutter_flow,
     ponding_depth_m,
     sheet_flow,
 )
@@ -251,6 +253,7 @@ def simulate_depths(
     if scenario.pumps_failed:
         drain = np.where([link.pumped for link in links], 0.0, drain)
     torrent = np.array([link.kind == "torrent" for link in links])
+    street = np.array([link.kind == "street" for link in links])
     slope = np.array([link.slope for link in links])
     override = rainfall_override_mm or {}
     rain = np.array([override.get(link.district, scenario.depth_for_district_mm(link.district))
@@ -279,11 +282,15 @@ def simulate_depths(
 
         max_storage, peak_inflow = route_storage(rain_s, cum_fraction, cn_s, catch_s, drain_s)
         pond_depth = ponding_depth_m(max_storage, area_s, side_s)
-        flow_depth, flow_velocity = sheet_flow(np.maximum(peak_inflow - drain_s, 0.0),
-                                               slope[sl, None])
-        is_torrent = torrent[sl, None]
-        depth[sl] = np.where(is_torrent, flow_depth, pond_depth)
-        velocity[sl] = np.where(is_torrent & (flow_depth > 0.0), flow_velocity, 0.0)
+        bypass = np.maximum(peak_inflow - drain_s, 0.0)
+        flow_depth, flow_velocity = sheet_flow(bypass, slope[sl, None])
+        kerb_depth, kerb_velocity = gutter_flow(bypass, slope[sl, None])
+        is_torrent, is_street = torrent[sl, None], street[sl, None]
+        flow_depth = np.where(is_street, kerb_depth, flow_depth)
+        flow_velocity = np.where(is_street, kerb_velocity, flow_velocity)
+        conveys = is_torrent | is_street
+        depth[sl] = np.where(conveys, flow_depth, pond_depth)
+        velocity[sl] = np.where(conveys & (flow_depth > 0.0), flow_velocity, 0.0)
     return FloodSimulation(
         scenario_id=scenario.scenario_id,
         link_ids=[link.link_id for link in links],

@@ -14,6 +14,10 @@ Ponding at underpasses and sags is routed in 5-minute steps (level pool, see
 where ``g`` is the volume-depth relationship of the low point. A prismatic basin with optional
 side slopes is used: ``V(h) = A h + s h^2 / 2``.
 
+Ordinary street links do not pond: the runoff their inlets cannot take (bypass flow) runs along
+the kerbs. The depth at the kerb follows from the gutter-flow equation for a straight cross slope
+(:func:`gutter_flow`).
+
 Steep links next to waterways ("torrent" flag) convey water instead of storing it. Their depth
 and velocity follow from the peak 5-minute excess discharge with Manning's equation for a wide
 street section (:func:`sheet_flow`).
@@ -33,6 +37,14 @@ import numpy as np
 LINK_KINDS = ("underpass", "sag", "street", "torrent")
 MANNING_N_ROAD = 0.02
 STREET_FLOW_WIDTH_M = 7.0
+GUTTER_MANNING_N = 0.016
+GUTTER_CROSS_SLOPE = 0.02
+GUTTER_KU_SI = 0.377
+"""Gutter flow ``Q = (Ku / (n Sx)) S_L^0.5 d^(8/3)``: the ODOT Hydraulics Manual (2014, Appendix D)
+gives ``Ku = 0.56`` in US units with ``n = 0.016`` (asphalt) and ``Sx = 0.02``
+(https://www.oregon.gov/odot/hydraulics/Docs_Hydraulics_Manual/Hydraulics-13-D.pdf); 0.376 is
+the SI conversion (cfs -> m3/s and ft -> m: 0.56 x 0.3048^3 / 0.3048^(8/3) = 0.377)."""
+GUTTERS_PER_STREET = 2
 DEM_CELL_AREA_M2 = 30.0 * 30.0
 UNCORRECTED_POND_AREA_M2 = 4 * DEM_CELL_AREA_M2
 """Pond area of an underpass that the 30 m DEM smears into its neighbourhood."""
@@ -139,6 +151,25 @@ def sheet_flow(
     with np.errstate(divide="ignore", invalid="ignore"):
         v = np.where(h > 0, q / (width_m * h), 0.0)
     return h, np.nan_to_num(v)
+
+
+def gutter_flow(
+    discharge_m3s: np.ndarray | float,
+    slope: np.ndarray | float,
+    gutters: int = GUTTERS_PER_STREET,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Kerb depth and mean velocity of bypass flow along a crowned street.
+
+    The discharge is shared by ``gutters`` kerbs; each carries a triangular section
+    ``Q = (Ku / (n Sx)) S^0.5 d^(8/3)`` (area ``d^2 / (2 Sx)``). Returns ``(depth_m, velocity_ms)``.
+    """
+    q = np.maximum(np.asarray(discharge_m3s, dtype=float), 0.0) / gutters
+    s = np.maximum(np.asarray(slope, dtype=float), 1e-4)
+    d = (q * GUTTER_MANNING_N * GUTTER_CROSS_SLOPE / (GUTTER_KU_SI * np.sqrt(s))) ** 0.375
+    area = d * d / (2.0 * GUTTER_CROSS_SLOPE)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        v = np.where(d > 0, q / area, 0.0)
+    return d, np.nan_to_num(v)
 
 
 def effective_geometry(link: HydroLink, dem_corrected: bool) -> tuple[float, float, float]:

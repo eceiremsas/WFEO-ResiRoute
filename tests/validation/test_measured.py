@@ -496,7 +496,8 @@ def test_flow_floor_only_lowers_the_ranking_probabilities(prereg, inputs):
     p1 = dict(ranked_probabilities(*model_inputs(net, rain, profile, floored), True, floored))
     assert all(p1[lid] <= p0[lid] + 1e-12 for lid in p0)
     lowered = [lid for lid in p0 if p1[lid] < p0[lid]]
-    assert lowered and all(net.links[lid].hydro.kind == "torrent" for lid in lowered)
+    # Only links that convey flowing water (torrents and street gutters) can be lowered.
+    assert lowered and all(net.links[lid].hydro.kind in ("torrent", "street") for lid in lowered)
     r = run_validation_measured(net, flooded, rain, profile, forecast, floored)
     assert r.labels["flow_hazard_floor_m"] == 0.25 and r.test_b["status"] == "ok"
 
