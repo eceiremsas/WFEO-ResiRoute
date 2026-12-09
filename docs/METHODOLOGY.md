@@ -54,12 +54,15 @@ by more than 15 %.
 | Large passenger car | 0.40 m | 0.15 m and d·v ≤ 0.45 m²/s | ARR Project 10 |
 | Large SUV | 0.50 m | 0.20 m and d·v ≤ 0.60 m²/s | ARR Project 10 |
 | Ambulance 2x4 | 0.20 m, ≤ 10 km/h | impassable | Ford Transit manual |
-| Ambulance 4x4 | 0.61 m | 0.20 m (conservative) | Mercedes Sprinter 4x4 |
-| Fire / high-water | 0.76 m | d·v ≤ 0.99 m²/s (*) | High-water vehicle standards |
+| Ambulance 4x4 | 0.61 m | 0.20 m (conservative) | Mercedes Sprinter 4x4 (†) |
+| Fire / high-water | 0.76 m | d·v ≤ 0.99 m²/s (*) | High-water vehicle standards (†) |
 | Bus | line-based (link envelope = car) (*) | — | GTFS |
 | Pedestrian | 0.50 m (*) | d·v ≤ 0.22 m²/s | Cox et al. 2010 |
 
 (*) interpretation or conservative assumption, flagged `assumption=True` in code.
+(†) no document is cited for 0.61 m and 0.76 m (24 and 30 inches): no public URL was recorded and
+no specific standard is named, so both values are unsourced assumptions until confirmed with 112
+and İBB İtfaiye (pilot phase 1).
 
 Speed below threshold (Pregnolato et al. 2017): `v(w) = 0.0009 w² − 0.5529 w + 86.9448` (w in mm),
 rescaled so that each class reaches zero at its own still-water threshold.
@@ -121,7 +124,8 @@ threshold × {0.8, 1.2}; reported as identical-plan share, first-move stability 
   Dijkstra searches only for teams that reach the link within the threshold. `max_candidates`
   (`"auto"` by default) caps the exact evaluations at the 200 candidates with the largest screened
   demand weight on networks with more than 2,000 links (no cap below; `None` never caps); with the
-  cap the ranking is a screened approximation. On the citywide Istanbul network without flood the
+  cap the ranking is a screened approximation. On the Istanbul network (the box lon 28.50–29.45 E,
+  lat 40.80–41.32 N; not the whole province, see [ERRATA.md](ERRATA.md) E10) without flood the
   screen left 49 of 25,433 congested links in 1.4 s (one measurement, one machine).
 
 ## 10. Wallet (8) — `wallet/credits.py`
