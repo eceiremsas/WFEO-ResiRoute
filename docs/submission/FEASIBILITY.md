@@ -465,22 +465,62 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 
 ## 6. Legal and ethical
 
+**We are not lawyers. This section is a checklist for İBB's data protection officer (DPO) and
+legal department, not a legal opinion.**
+
 * **KVKK (Law No. 6698 on the Protection of Personal Data, Resmî Gazete 7 April 2016, No. 29677;**
   [mevzuat.gov.tr](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf)). The pilot processes
-  little personal data: operator names in the audit log and crew phone numbers for SMS. Both relate
-  to employment duties. The legal basis must be confirmed by İBB's data protection officer (Art. 5
-  allows processing without explicit consent in listed cases, including a controller's legal
-  obligation). Art. 12 requires appropriate security measures; we provide access control, the
-  audit chain and encrypted transport. Hosting outside Turkey raises cross-border transfer rules,
-  which is why İBB hosting is preferred. **We are not lawyers. This is a checklist for the DPO, not
-  a legal opinion.**
+  little personal data, but some of it is sensitive in context: approvers' identities in the audit
+  log, crew phone numbers, and team positions, which are **employee location data**. The legal
+  basis must be confirmed by the DPO (Art. 5 allows processing without explicit consent in listed
+  cases, including a controller's legal obligation). Art. 12 requires appropriate security
+  measures. Art. 7 requires personal data to be erased, destroyed or anonymised once the reason for
+  processing ends. Art. 16 requires controllers to register in the data controllers' registry
+  (VERBİS) before processing, unless the Board has exempted them; **İBB's VERBİS entry must be
+  checked and updated for the pilot** (phase 0). Since the 2024 amendment of Art. 9
+  (Law 7499), a transfer abroad needs, among other routes, a standard contract notified to the
+  Authority within five working days (§3.4); the design avoids any transfer abroad.
+* **Data inventory (proposed, for the DPO).**
+
+  | Data item | Purpose | Legal basis (to be confirmed by the DPO) | Retention (proposal) | Location | Recipients |
+  |---|---|---|---|---|---|
+  | Approver identity (name, institution, role) | Accountability of each decision | Art. 5(2)(ç) legal obligation, or (f) legitimate interest | **Off-chain identity map**, kept for the statutory limitation period that the legal department sets, then destroyed | İBB or domestic host (§3.4) | Approver's own institution, auditors |
+  | Pseudonymous approver ID in the audit chain | Tamper-evident record | as above | With the audit chain; once the identity map is destroyed it is no longer personal data | same | same |
+  | Crew phone numbers | Fallback SMS to crews (third channel) | Art. 5(2)(c) performance of the employment contract | While the crew member is on the roster; deleted at the next roster update | same | SMS provider (domestic) |
+  | Team positions (staging points, moves) | Coverage and relocation | as above | Event plus debrief, then aggregated to station level | same | Approvers of §2.1 |
+  | Field reports with free text | Hazard input | Art. 5(2)(ç) or (e) | 90 days after the event, then text removed (proposal) | same | AKOM |
+
+  **Why pseudonymous IDs.** An append-only hash chain cannot delete a name without breaking the
+  chain, which would conflict with Art. 7. The chain therefore stores only a pseudonymous approver
+  ID; the mapping from ID to person is kept outside the chain and can be destroyed on schedule
+  (retention by design). This needs a small change in the audit module before the pilot.
+* **Identity and security.** Today one shared bearer token protects the approve and reject
+  endpoints, and the operator name is typed in, so the "named official" is not authenticated
+  (SECURITY.md). **Before the shadow pilot (phase 3):** per-user accounts through İBB's identity
+  provider (single sign-on with İBB's directory, or e-Devlet where an approver is outside İBB), one
+  role per approver body (§2.1), multi-factor login for approvers, and server-side logs forwarded to
+  İBB's security monitoring. Controls are mapped to the CBDDO *Bilgi ve İletişim Güvenliği Rehberi*,
+  which new public information systems must follow under Circular 2019/12 (§3.4). An external
+  penetration test is budgeted before P4 and before go-live (§3.5). Which identity system İBB
+  offers is a phase 0 question.
+* **Works without the internet.** The engine and the printed book do. The dashboard does not yet:
+  it loads MapLibre from unpkg, fonts from Google Fonts and basemap tiles from Esri, which also sends
+  operators' IP addresses to third parties abroad. **Phase 3 bundles MapLibre and the fonts with the
+  application and serves a self-hosted OSM vector-tile extract of Istanbul**, so the dashboard runs on
+  the internal network alone and the licence cost of the basemap stays €0 (ODbL attribution).
 * **The wallet module is excluded from the pilot.** It would process fare-card data, which needs a
   separate assessment.
 * **Public alerts through official channels only.** ResiRoute produces CAP 1.2 and CIFS files. Only
-  the alert authority (AFAD İstanbul under the governor, §2.1) decides whether to send a public warning
-  and through which channel; AKOM is a municipal coordination centre, not an alert authority. During the pilot nothing is sent.
-* **Liability.** The system recommends and never commands. A named official approves every
-  decision, and the approval is in the audit chain.
+  the alert authority (AFAD İstanbul under the governor, §2.1) decides whether to send a public
+  warning and through which channel; AKOM is a municipal coordination centre, not an alert
+  authority. During the pilot nothing is sent.
+* **Liability.** The system recommends and never commands, and each output is approved by the
+  officer of the competent body (§2.1), under their own account. This does not move liability away
+  from the administration: an output that sends a 2x4 ambulance into water could be a service fault
+  (*hizmet kusuru*) of the body that acted on it, and the MIT licence's "as is" clause does not
+  change that. Hence: the passability layer goes live only if P3 passes, otherwise only the
+  conservative outputs go live (§2.3); the service contract carries warranty and support terms; and
+  professional liability insurance is budgeted (§3.5).
 * **Licences.** OSM (ODbL) and Copernicus DEM attribution are carried in outputs. The code is MIT.
 * **Honest labelling.** Synthetic, simulated, measured and estimated values are labelled in every
   output. This follows the hackathon rule that AI "must not mislead or misrepresent the potential or
