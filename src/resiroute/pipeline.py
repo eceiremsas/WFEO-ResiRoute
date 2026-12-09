@@ -29,7 +29,7 @@ from resiroute.decision.recommendations import (
 )
 from resiroute.decision.workflow import DecisionRegister, Recommendation, RecommendationKind
 from resiroute.engine.passability import PassabilityResult, assess_passability
-from resiroute.engine.routing import transit_line_status
+from resiroute.engine.routing import RoutingOptions, rain_intensity_from, transit_line_status
 from resiroute.hazards.base import HazardPlugin
 from resiroute.network.model import RoadNetwork
 
@@ -56,6 +56,7 @@ class ScenarioRun:
     reopening: list[dict]
     runtime_s: float
     scenario_meta: dict = field(default_factory=dict)
+    options: RoutingOptions | None = None
 
     def brief(self) -> dict:
         """JSON-serialisable decision brief."""
@@ -91,6 +92,7 @@ class ScenarioRun:
             "priority_closures": self.priority_closures,
             "transit": self.transit,
             "reopening_candidates": self.reopening,
+            "routing": None if self.options is None else self.options.to_dict(),
         }
 
 
@@ -106,18 +108,23 @@ def run_scenario(
     services: Iterable[str] = SERVICES,
     scenario_meta: dict | None = None,
     max_candidates: int | None = None,
+    options: RoutingOptions | None = None,
 ) -> ScenarioRun:
     """Execute the full decision chain for one network state.
 
     ``max_candidates`` limits relocation to the nearest staging sites per team (``None``: all),
-    for city-scale networks.
+    for city-scale networks. ``options`` sets the routing risk rule and storm speeds of the
+    event state; by default the rain speed factor follows the flood scenario's mean intensity.
+    The baseline stays the dry, free-flow network.
     """
     started = time.perf_counter()
     assessments = [plugin.assess(network, now) for plugin in plugins]
     passability = assess_passability(network, assessments, now, VEHICLE_CLASSES)
+    if options is None:
+        options = RoutingOptions(rain_intensity_mm_h=rain_intensity_from(assessments))
 
     base_cache = GraphCache(network, None)
-    hit_cache = GraphCache(network, passability)
+    hit_cache = GraphCache(network, passability, options=options)
     baseline, impacted, relocation, cut, equity = {}, {}, {}, {}, {}
     for service in services:
         if not any(t.service == service for t in network.teams.values()):
@@ -144,13 +151,15 @@ def run_scenario(
         relocation=relocation,
         corridors=emergency_corridors(network, passability),
         safety_closures=safety_closures(network, passability),
-        priority_closures=corridor_priority_closures(network, passability, surge=surge),
+        priority_closures=corridor_priority_closures(network, passability, surge=surge,
+                                                     options=options),
         cut_off=cut,
         equity=equity,
         transit=transit_line_status(network, passability),
         reopening=reopening_candidates(network, passability),
         runtime_s=time.perf_counter() - started,
         scenario_meta=scenario_meta or {},
+        options=options,
     )
 
 

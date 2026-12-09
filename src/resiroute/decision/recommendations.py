@@ -29,7 +29,7 @@ from resiroute.access.coverage import (
 from resiroute.core.status import LinkStatus
 from resiroute.core.vehicles import CIVILIAN_REFERENCE_VEHICLE, EMERGENCY_VEHICLES, get_vehicle
 from resiroute.engine.passability import PassabilityResult
-from resiroute.engine.routing import link_weight
+from resiroute.engine.routing import RoutingOptions, link_weight
 from resiroute.network.model import RoadNetwork
 
 CIVIL_CONGESTION_FACTOR = 1.8
@@ -162,6 +162,7 @@ def corridor_priority_closures(
     top_n: int = 5,
     surge: Mapping[str, float] | None = None,
     max_candidates: int | None | str = AUTO,
+    options: RoutingOptions | None = None,
 ) -> list[dict]:
     """Rank busy links by the coverage gained when they are closed to civil traffic.
 
@@ -182,7 +183,7 @@ def corridor_priority_closures(
     if max_candidates is not None and (not isinstance(max_candidates, int) or max_candidates < 0):
         raise ValueError("max_candidates must be an int >= 0, None or 'auto'")
     congestion = civil_congestion(network, passability)
-    cache = GraphCache(network, passability, congestion)
+    cache = GraphCache(network, passability, congestion, options)
     threshold = SERVICE_THRESHOLDS_S[service]
     positions = positions if positions is not None else team_positions(network, service)
     teams = {t: n for t, n in positions.items() if network.teams[t].service == service}

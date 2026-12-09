@@ -30,6 +30,21 @@ The graphs are directed: a link with ``oneway`` gives one arc ``u -> v``, any ot
 Divided carriageways are separate one-way OSM ways and stay separate links. Networks without
 direction data (the shipped Istanbul shards) give two arcs per link, i.e. an undirected graph.
 
+Storm-time speeds. Two documented reductions act on every link and vehicle class:
+
+* water on the link: the depth-disruption function of Pregnolato et al. (2017,
+  Transportation Research Part D 55, 67-81, eq. 4; :mod:`resiroute.core.speed`) on the median
+  sampled depth;
+* rain on the road: the free-flow speed weather adjustment factor of the FHWA report
+  "Empirical Studies on Traffic Flow in Inclement Weather" (Figure ES.3): 0.98 as soon as it
+  rains, falling linearly to 0.94 at 1.6 cm/h; held at 0.94 above, where the report gives no
+  estimate (:func:`rain_speed_factor`). The factor was estimated on freeways and is applied to
+  every road class (assumption).
+
+Neither covers storm congestion (gridlock from traffic volume and incidents), which no source we
+read quantifies for Istanbul: ``storm_congestion_factor`` multiplies all travel times and is a
+sensitivity parameter (default 1.0).
+
 Shortest paths are computed with Dijkstra. City-scale deployments use OSRM or pgRouting with the
 same weights exported per vehicle class.
 """
@@ -52,6 +67,22 @@ LIKELY_CLOSED_PENALTY_S = 180.0
 MIN_SPEED_KMH = 5.0
 EMERGENCY_P_MAX = 0.3
 STALL_COST_S = 900.0
+RAIN_WAF_ONSET = 0.98
+RAIN_WAF_AT_REF = 0.94
+RAIN_REF_MM_H = 16.0
+
+
+def rain_speed_factor(intensity_mm_h: float) -> float:
+    """Free-flow speed factor under rain (FHWA weather adjustment factor, Figure ES.3).
+
+    1.0 without rain, 0.98 at the onset, linear to 0.94 at 16 mm/h and constant above.
+    """
+    if intensity_mm_h < 0.0:
+        raise ValueError("rain intensity must be >= 0")
+    if intensity_mm_h == 0.0:
+        return 1.0
+    share = min(intensity_mm_h / RAIN_REF_MM_H, 1.0)
+    return RAIN_WAF_ONSET + (RAIN_WAF_AT_REF - RAIN_WAF_ONSET) * share
 
 
 @dataclass(frozen=True)
@@ -64,24 +95,67 @@ class RoutingOptions:
             v1.3).
         stall_cost_s: Expected time lost (s) when an emergency vehicle meets a blocked link;
             ``p * stall_cost_s`` is added to the link's travel time. Assumption.
+        rain_intensity_mm_h: Rain intensity for the rain speed factor (0: dry road).
+        storm_congestion_factor: Multiplier on every travel time for storm congestion
+            (sensitivity parameter, default 1.0).
     """
 
     emergency_p_max: float | None = EMERGENCY_P_MAX
     stall_cost_s: float = STALL_COST_S
+    rain_intensity_mm_h: float = 0.0
+    storm_congestion_factor: float = 1.0
 
     def __post_init__(self) -> None:
         if self.emergency_p_max is not None and not 0.0 < self.emergency_p_max <= 1.0:
             raise ValueError("emergency_p_max must be in (0, 1] or None")
         if self.stall_cost_s < 0.0:
             raise ValueError("stall_cost_s must be >= 0")
+        if self.rain_intensity_mm_h < 0.0:
+            raise ValueError("rain_intensity_mm_h must be >= 0")
+        if self.storm_congestion_factor < 1.0:
+            raise ValueError("storm_congestion_factor must be >= 1")
+
+    @property
+    def speed_factor(self) -> float:
+        return rain_speed_factor(self.rain_intensity_mm_h)
 
     def to_dict(self) -> dict:
-        return {"emergency_p_max": self.emergency_p_max, "stall_cost_s": self.stall_cost_s}
+        return {"emergency_p_max": self.emergency_p_max, "stall_cost_s": self.stall_cost_s,
+                "rain_intensity_mm_h": round(self.rain_intensity_mm_h, 2),
+                "rain_speed_factor": round(self.speed_factor, 4),
+                "storm_congestion_factor": self.storm_congestion_factor}
 
 
 DEFAULT_OPTIONS = RoutingOptions()
 STATUS_RULE_ONLY = RoutingOptions(emergency_p_max=None, stall_cost_s=0.0)
 """The rule of v1.2 and earlier: emergency vehicles are routed by status class only."""
+
+
+def rain_intensity_from(assessments: Iterable) -> float:
+    """Mean rain intensity (mm/h) of the wettest flood scenario among ``assessments``.
+
+    Uses the scenario's design depth over its duration (the storm mean, not the peak burst);
+    ``0`` if no flood scenario is present.
+    """
+    best = 0.0
+    for a in assessments:
+        sc = (getattr(a, "extras", None) or {}).get("scenario") or {}
+        depth, duration = sc.get("design_depth_mm"), sc.get("duration_min")
+        if depth and duration:
+            best = max(best, float(depth) / (float(duration) / 60.0))
+    return best
+
+
+def link_time_s(link: RoadLink, vclass: VehicleClass, depth_m: float,
+                options: RoutingOptions | None = None) -> float:
+    """Travel time (s) of a passable link at water depth ``depth_m`` under ``options``.
+
+    Depth-disruption (Pregnolato et al. 2017) and rain speed factor (FHWA), floored at
+    :data:`MIN_SPEED_KMH`, times the storm congestion factor.
+    """
+    options = options or DEFAULT_OPTIONS
+    speed = effective_speed_kmh(link.free_speed_kmh, depth_m, vclass) * options.speed_factor
+    return link.length_m / (max(speed, MIN_SPEED_KMH) / 3.6) * options.storm_congestion_factor
 
 
 def link_weight(
@@ -110,8 +184,7 @@ def link_weight(
     if status is LinkStatus.LIKELY_CLOSED and not (risk_rule and current):
         weight = link.free_travel_time_s * LIKELY_CLOSED_FACTOR + LIKELY_CLOSED_PENALTY_S
     else:
-        speed = max(effective_speed_kmh(link.free_speed_kmh, depth, vclass), MIN_SPEED_KMH)
-        weight = link.length_m / (speed / 3.6)
+        weight = link_time_s(link, vclass, depth, options)
         if risk_rule:
             weight += p_block * options.stall_cost_s
     weight *= (congestion or {}).get(link.link_id, 1.0)

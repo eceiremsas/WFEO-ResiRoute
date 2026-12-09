@@ -40,6 +40,9 @@ def test_run_brief_is_json_serialisable(run):
     text = json.dumps(brief, ensure_ascii=False)
     assert "ambulance" in brief["coverage"]
     assert brief["provenance"] == "synthetic"
+    routing = brief["routing"]
+    assert routing["emergency_p_max"] == 0.3 and routing["rain_intensity_mm_h"] > 0
+    assert 0.94 <= routing["rain_speed_factor"] < 1.0
     assert len(text) > 1000
 
 
