@@ -43,6 +43,23 @@ meant to run inside an institution's network behind its existing identity provid
 
 The audit log is kept in memory unless `--audit-path FILE` is given; persist it for anything
 beyond a demonstration. A hash chain shows tampering but does not stop someone who can rewrite the
-whole file; anchor the head hash outside the system (for example in the shift log).
+whole file; anchor the head hash outside the system (for example in the shift log, or by
+registered e-mail to a second institution).
 The static dashboard (GitHub Pages) contains synthetic demonstration data and, when the measured
 tab is built, the Istanbul validation derived from public sources; it holds no personal data.
+
+## Known limits and roadmap
+
+These limits apply to version 1.2.x. They are why ResiRoute is not yet fit for live use; the
+pilot plan in [docs/submission/FEASIBILITY.md](docs/submission/FEASIBILITY.md) (§2.2 phase 3, §6)
+schedules each fix before the shadow pilot starts.
+
+| Limit today | Consequence | Planned fix |
+|---|---|---|
+| One shared bearer token for the decision endpoints; the operator name is typed in | The "named official" in the audit chain is self-asserted, not authenticated | Per-user accounts through the institution's identity provider (single sign-on with İBB's directory, or e-Devlet for approvers outside İBB), one role per approving body, multi-factor login for approvers |
+| No roles | Anyone with the token can approve any output type | Split approval queue: each output type can be approved only by the role of its competent authority |
+| Operator names stored in the hash chain | A name cannot be erased without breaking the chain (KVKK Art. 7) | Pseudonymous approver IDs in the chain; the ID-to-person map kept outside it and destroyed on a retention schedule |
+| Without `RESIROUTE_API_TOKEN` the server runs in demo mode, and the container listens on all interfaces | Anyone who can reach it can approve | Production images refuse to start without authentication configured |
+| The dashboard loads MapLibre (unpkg), fonts (Google Fonts) and basemap tiles (Esri) from the internet | No map without internet; operators' IP addresses reach third parties abroad; Esri's terms apply to the tiles | Bundle MapLibre and the fonts with the application and serve a self-hosted OSM vector-tile extract (ODbL) |
+| Logs stay on the server | No central monitoring | Forward server logs to the host institution's security monitoring |
+| No external security test yet | Unknown weaknesses | External penetration test before the shadow pilot's security criterion (P4) and before any go-live |
