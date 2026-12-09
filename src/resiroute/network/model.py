@@ -21,17 +21,67 @@ EARTH_RADIUS_M = 6_371_000.0
 FACILITY_WEIGHTS: dict[str, float] = {
     "dialysis": 5.0,
     "care_home": 4.0,
+    "disability_home": 4.0,
     "maternity": 3.0,
     "school": 3.0,
     "hospital": 3.0,
     "assembly_area": 2.0,
 }
 """Demand weights (proposal, section 6.1). ``hospital`` and ``assembly_area`` are not weighted in
-the proposal and use documented assumptions. Population cells weigh ``1 + share of 65+``."""
+the proposal and use documented assumptions. Population cells weigh ``1 + share of 65+``.
+These are the v1.2 *point* weights (``Facility.weight``, kept for the map symbols); coverage
+counts people with :data:`PERSON_WEIGHTS` (``Facility.person_weight``)."""
+
+RR_ELDERLY = 90.0 / 39.0
+"""Ambulance use of people aged 65-84 relative to adults aged 25-64: 90 vs 37-41 transports per
+1,000 per year in Tokyo (Tokuda et al. 2010, J Epidemiol 20(6):468-472, Table 1; 39 is the mean
+of 37 and 41). Transfer to Istanbul is an assumption."""
+RR_OLDEST_OLD = 250.0 / 39.0
+"""Same source, residents aged 85-99 (250 per 1,000 per year)."""
+
+
+@dataclass(frozen=True)
+class PersonWeight:
+    """Person-equivalent demand of one facility kind: ``occupants x multiplier``.
+
+    ``occupants`` is used when the facility record has no ``population`` (e.g. an OSM
+    ``capacity`` tag); ``multiplier`` is the expected emergency demand per occupant relative to
+    an average resident. ``basis`` states where each number comes from.
+    """
+
+    occupants: float
+    multiplier: float
+    basis: str
+
+
+PERSON_WEIGHTS: dict[str, PersonWeight] = {
+    "dialysis": PersonWeight(
+        20.0, 3.0, "assumption: about 20 patients on one shift; multiplier 3 for "
+        "time-critical, high-acuity patients (missed sessions are life-threatening)"),
+    "care_home": PersonWeight(
+        50.0, RR_OLDEST_OLD, "occupants: assumption (50 residents); multiplier: ambulance use "
+        "of residents aged 85+ vs adults 25-64, Tokuda et al. 2010"),
+    "disability_home": PersonWeight(
+        20.0, RR_ELDERLY, "assumption: 20 residents; multiplier taken equal to the 65-84 "
+        "ratio of Tokuda et al. 2010 (no source read for disability group homes)"),
+    "maternity": PersonWeight(
+        20.0, 2.0, "assumption: 20 obstetric beds; multiplier 2 for obstetric emergencies"),
+    "school": PersonWeight(
+        500.0, 1.0, "assumption: 500 pupils in school hours; children are not a high-use "
+        "group (multiplier 1)"),
+    "hospital": PersonWeight(
+        200.0, 1.0, "assumption: 200 in-patients; a hospital is a demand point only in the "
+        "v1.2 Istanbul case, where it stands in for the population around it"),
+    "assembly_area": PersonWeight(
+        100.0, 1.0, "assumption: 100 people sheltering"),
+}
+"""Person-equivalent weights (jury C4). Population cells weigh
+``population x (1 + (RR_ELDERLY - 1) x share of 65+)``."""
 
 FACILITY_LABELS_TR: dict[str, str] = {
     "dialysis": "Diyaliz merkezi",
     "care_home": "Bakım evi",
+    "disability_home": "Engelli bakım evi",
     "maternity": "Doğumevi",
     "school": "Okul",
     "hospital": "Hastane",
@@ -105,6 +155,15 @@ class Facility:
         if self.kind == "population":
             return 1.0 + self.elderly_share
         return FACILITY_WEIGHTS[self.kind]
+
+    @property
+    def person_weight(self) -> float:
+        """Person-equivalent emergency demand (:data:`PERSON_WEIGHTS`)."""
+        if self.kind == "population":
+            return self.population * (1.0 + (RR_ELDERLY - 1.0) * self.elderly_share)
+        pw = PERSON_WEIGHTS[self.kind]
+        occupants = self.population if self.population > 0 else pw.occupants
+        return occupants * pw.multiplier
 
 
 @dataclass(frozen=True)
