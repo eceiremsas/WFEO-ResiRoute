@@ -409,7 +409,7 @@ Security: [SECURITY.md](SECURITY.md). Citation: [CITATION.cff](CITATION.cff).
 
 **ResiRoute**, afet anında ulaşım ağının **araç sınıfına göre** kapandığı fikrine dayanır.
 Panelvan ambulansın su geçiş sınırı 0,20 m, büyük SUV'unki 0,50 m'dir; aynı yol sivile açıkken
-ambulansa kapalı olabilir. Bugünkü navigasyon ve afet sistemleri bu ayrımı yapmıyor.
+ambulansa kapalı olabilir. İncelediğimiz navigasyon ve afet araçları bu ayrımı belgelemiyor.
 
 Sistem her tehlikeyi en hızlı gören açık veri kaynağından almak üzere tasarlanmıştır (EUMETSAT H
 SAF, MTG, ECMWF, FIRMS, LHASA, AFAD, saha raporları; canlı bağlantılar pilotun 3. aşamasında). Her
@@ -417,7 +417,7 @@ yol parçası ve her araç sınıfı için geçilebilirliği Monte Carlo ile ola
 diyaliz merkezi, bakım evi, doğumevi ve okullara erişim kaybını ölçer, ekip kaydırma, yol kapatma
 ve acil koridor önerileri üretir.
 
-**Demo sonuçları (sentetik veri):** 2x4 ambulans için 15 kapalı + 4 muhtemelen kapalı bağlantı,
+**Demo sonuçları (sentetik veri; ilçe adları sentetik ızgaradaki etiketlerdir):** 2x4 ambulans için 15 kapalı + 4 muhtemelen kapalı bağlantı,
 büyük SUV için 3 + 2; 14 bağlantı SUV'a açık, ambulansa kapalı veya muhtemelen kapalı. Ambulans
 kapsaması %86,6'dan %76,2'ye düşüyor, önerilen üç ekip kaydırmasıyla %100'e çıkıyor (50 yıllık,
 saha raporlu senaryo). Tüm zincir bir dizüstü bilgisayarda yaklaşık bir saniye veya daha kısa
@@ -425,22 +425,30 @@ sürede çalışıyor.
 
 **Ölçülmüş doğrulama (İstanbul, 13–15 Ekim 2026):** puanlamadan önce dondurulan protokolle
 yapılan tek çalıştırmada iki hipotez de desteklenmedi: bağlantıların ilk %1'inde model 6 su basan
-noktadan 1'ini, "yağış alan alt geçitler" kuralı (B1) 2'sini buldu. Modelin bulduğu nokta 51.865
-bağlantı içinde 9. sıradadır. Sonuç olduğu gibi yayımlandı; alt geçit sıralamasının iyileşmesi
-İSKİ'nin alt geçit envanterine bağlıdır.
+noktadan 1'ini, "yağış alan alt geçitler" kuralı (B1) 2'sini buldu. Modelin isabeti 51.865
+bağlantı içinde 9. sıradadır, ancak bu, noktanın 75 m yarıçapındaki komşu bir aday bağlantıdır;
+noktaya en yakın bağlantı 83. sıradadır ve yalnızca en yakın bağlantı sayıldığında modelin ilk
+20'deki isabet oranı %0'dır. Ağ, Silivri'yi ve Çatalca ile Şile'nin büyük kısmını dışarıda bırakan
+bir sınırlayıcı kutudur; alçak noktalar DEM'den benzetilmiş, hidrolik öznitelikler varsayımdır.
+Sonuç olduğu gibi yayımlandı; alt geçit sıralamasının iyileşmesi İSKİ'nin alt geçit envanterine
+bağlıdır. Dondurmadan sonra bulunan hatalar [docs/ERRATA.md](docs/ERRATA.md) dosyasındadır.
 
 **Tasarım kuralları:** sistem öneri verir, karar vermez; her karar adı belirtilen bir operatörün
 onayıyla yürürlüğe girer ve SHA-256 hash zincirli denetim kaydına yazılır. Belirsizlikte yol kapalı
 sayılır, hiçbir yol "güvenli" ilan edilmez. Onaylanan kararlar CAP 1.2 (TR, EN, AR, FA), Waze CIFS,
 GeoJSON, 160 karakterlik SMS ve elektrik/internet kesintisinde kullanılacak basılı karar kitabı
-olarak dağıtılır. Yeşil + Dayanıklılık Kredisi cüzdanı GPS kullanmadan talep tarafını yönetir.
+olarak dağıtılır. GPS kullanmayan Yeşil + Dayanıklılık Kredisi cüzdanının kuralları (tavanlar,
+etik kuralı, k-anonimlik) kodda uygulanmıştır ve yalnızca sentetik kart verisiyle sınanmıştır;
+talep tarafına etkisi gelecek iştir.
 
 **Denemek için:** [canlı demo](https://eceiremsas.github.io/WFEO-ResiRoute/) (kurulum gerekmez) ya
 da `pip install -e ".[dev]"` ardından `resiroute serve` ve `http://127.0.0.1:8000`.
 Hakemler için altı dakikalık tur: [docs/JURY_GUIDE.md](docs/JURY_GUIDE.md).
 
-Bu depodaki demo ağı ve olay verileri **sentetiktir** ve her ekranda ve çıktıda öyle etiketlenir;
-yöntem, eşikler ve doğrulama tasarımı teknik belgeyle birebir uyumludur.
+Demo ağı ve demo olay verileri **sentetiktir** ve her ekranda ve çıktıda öyle etiketlenir. Ölçülmüş
+İstanbul doğrulaması ise ölçülmüş AKOM istasyon toplamlarını, haberlerden derlenen altı su basan
+noktayı ve OpenStreetMap yol ağını kullanır; ekipler orada da sentetiktir. Yöntem, eşikler ve
+doğrulama tasarımı teknik belgeyle uyumludur.
 
 ## Licence
 
