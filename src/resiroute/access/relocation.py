@@ -36,6 +36,10 @@ from resiroute.network.model import RoadNetwork
 
 MAX_REPOSITION_TIME_S = 30 * 60.0
 MIN_GAIN = 1e-9
+MIN_MOVE_GAIN = 0.01
+"""A move is proposed only if it adds at least one percentage point of weighted coverage
+(assumption). A repositioning takes a crew out of service for its drive through the storm;
+a negligible gain is not worth that, and an operator should not have to read it."""
 DEFAULT_RANDOM_WEIGHT_RUNS = 5
 RANDOM_WEIGHT_SEED = 2027
 
@@ -222,7 +226,7 @@ def _plan(
                 gain = coverage_of(trial) - current_cov
                 if gain > MIN_GAIN and (best is None or gain > best[0] + MIN_GAIN):
                     best = (gain, team_id, cand, t_move)
-        if best is None:
+        if best is None or best[0] < MIN_MOVE_GAIN:
             break
         gain, team_id, cand, t_move = best
         team = network.teams[team_id]
