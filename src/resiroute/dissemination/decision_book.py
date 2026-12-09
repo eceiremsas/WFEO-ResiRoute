@@ -14,6 +14,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from reportlab.graphics.shapes import Circle, Drawing, Line, Rect, String
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -21,6 +22,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
+    Flowable,
     KeepTogether,
     PageBreak,
     Paragraph,
@@ -31,7 +33,9 @@ from reportlab.platypus import (
 )
 
 from resiroute.decision.workflow import Recommendation, RecommendationKind
-from resiroute.dissemination.sms import fit, public_alert_text
+from resiroute.dissemination.places import link_place, link_text, node_place, node_text
+from resiroute.dissemination.sms import BLANK_TIME, fit, public_alert_text
+from resiroute.network.model import FACILITY_LABELS_TR, RoadNetwork
 
 FONT_CANDIDATES = [
     ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
@@ -47,6 +51,17 @@ LIGHT = colors.HexColor("#eef3f7")
 STATUS_TR = {"closed": "Kapalı", "likely_closed": "Muhtemelen kapalı",
              "no_known_obstruction": "Bilinen engel yok"}
 TRANSIT_TR = {"running": "Çalışıyor", "disrupted": "Aksama", "suspended": "Durduruldu"}
+PROVENANCE_TR = {"synthetic": "SENTETİK", "measured": "ÖLÇÜLMÜŞ", "simulated": "SİMÜLE",
+                 "estimate": "TAHMİNİ"}
+SERVICE_TR = {"ambulance": "Ambulans", "fire": "İtfaiye"}
+#: Vehicle names in Turkish/European usage (4x2 = two-wheel drive).
+VEHICLE_TR = {"car": "Binek araç", "large_car": "Büyük binek", "large_suv": "Büyük SUV",
+              "ambulance_2x4": "4x2 panelvan ambulans", "ambulance_4x4": "4x4 ambulans",
+              "fire_high_water": "İtfaiye yüksek su aracı", "bus": "Otobüs", "pedestrian": "Yaya"}
+#: Facilities that matter most at night come first in the cut-off list.
+FACILITY_ORDER = ("hospital", "dialysis", "care_home", "maternity", "assembly_area", "school")
+#: English fragments that the scenario library's Turkish label still carries.
+LABEL_FIXES_TR = {"Spatially uniform design storm": "mekânsal olarak düzgün tasarım yağışı"}
 
 _fonts: tuple[str, str, bool] | None = None
 
@@ -104,7 +119,91 @@ def _table(rows: list[list], widths: list[float], styles, unicode_ok: bool) -> T
 
 
 def _pct(x: float | None) -> str:
-    return "—" if x is None else f"%{x * 100:.1f}"
+    return "—" if x is None else f"%{x * 100:.1f}".replace(".", ",")
+
+
+def _num(x: float, d: int = 2) -> str:
+    """Turkish number format (decimal comma)."""
+    return f"{x:.{d}f}".replace(".", ",")
+
+
+def _label_tr(text: str) -> str:
+    for en, tr in LABEL_FIXES_TR.items():
+        text = text.replace(en, tr)
+    return text
+
+
+def _where_link(network: RoadNetwork | None, c: dict) -> str:
+    """Street, district and cross streets of a closure row (name only without a network)."""
+    if network is not None and c.get("link_id") in network.links:
+        return link_text(link_place(network, c["link_id"]))
+    return f"{c.get('name') or c.get('link_id')}, {c.get('district', '')}"
+
+
+def _where_node(network: RoadNetwork | None, district: str, node: str) -> str:
+    if network is not None and node in network.nodes:
+        return node_text(node_place(network, node))
+    return f"{district} (kavşak {node})"
+
+
+def mini_map(brief: dict, network: RoadNetwork, width: float = 180 * mm,
+             height: float = 42 * mm) -> Drawing:
+    """Small overview map: roads, closures, corridors, team moves and cut-off facilities."""
+    lats = [n.lat for n in network.nodes.values()]
+    lons = [n.lon for n in network.nodes.values()]
+    lat0, lat1, lon0, lon1 = min(lats), max(lats), min(lons), max(lons)
+    pad = 4
+    sx = (width - 2 * pad) / ((lon1 - lon0) or 1)
+    sy = (height - 2 * pad) / ((lat1 - lat0) or 1)
+    k = min(sx, sy)
+    ox = pad + (width - 2 * pad - (lon1 - lon0) * k) / 2
+
+    def xy(lat: float, lon: float) -> tuple[float, float]:
+        return ox + (lon - lon0) * k, pad + (lat - lat0) * k
+
+    d = Drawing(width, height)
+    d.add(Rect(0, 0, width, height, fillColor=colors.HexColor("#f4f6f8"), strokeColor=None))
+
+    def line(link_id: str, color, w: float) -> None:
+        pts = [xy(lat, lon) for lat, lon in network.links[link_id].geometry]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:], strict=False):
+            d.add(Line(x0, y0, x1, y1, strokeColor=color, strokeWidth=w))
+
+    for lid in network.links:
+        line(lid, colors.HexColor("#c3ccd4"), 0.6)
+    for c in brief["emergency_corridors"]:
+        if c["link_id"] in network.links:
+            line(c["link_id"], colors.HexColor("#a36f00"), 1.8)
+    for c in brief["safety_closures"]:
+        if c["link_id"] in network.links:
+            line(c["link_id"], colors.HexColor("#c8102e"), 2.2)
+    for plan in brief["relocation"].values():
+        for m in plan["moves"]:
+            if m["from_node"] in network.nodes and m["to_node"] in network.nodes:
+                a, b = network.nodes[m["from_node"]], network.nodes[m["to_node"]]
+                (x0, y0), (x1, y1) = xy(a.lat, a.lon), xy(b.lat, b.lon)
+                d.add(Line(x0, y0, x1, y1, strokeColor=colors.HexColor("#6b4fa0"),
+                           strokeWidth=1.2, strokeDashArray=[2, 1.5]))
+                d.add(Circle(x1, y1, 2.6, fillColor=colors.HexColor("#6b4fa0"),
+                             strokeColor=colors.white, strokeWidth=0.6))
+    for items in brief["cut_off_facilities"].values():
+        for f in items:
+            fac = network.facilities.get(f.get("facility_id", ""))
+            if fac is not None:
+                x, y = xy(network.nodes[fac.node].lat, network.nodes[fac.node].lon)
+                d.add(Circle(x, y, 2.4, fillColor=colors.white,
+                             strokeColor=colors.HexColor("#c8102e"), strokeWidth=1))
+    for district in sorted({n.district for n in network.nodes.values()}):
+        pts = [xy(n.lat, n.lon) for n in network.nodes.values() if n.district == district]
+        cx = sum(p[0] for p in pts) / len(pts)
+        cy = sum(p[1] for p in pts) / len(pts)
+        d.add(String(cx, cy, district, fontName=_register_fonts()[1], fontSize=7,
+                     fillColor=colors.HexColor("#3d5568"), textAnchor="middle"))
+    legend = ("Kırmızı: araç trafiğine kapatma · Turuncu: acil koridor · Mor: ekip kaydırma "
+              "(nokta = hedef) · Halka: erişimi kopan tesis")
+    d.add(String(pad, height - 8, legend, fontName=_register_fonts()[0], fontSize=6,
+                 fillColor=colors.HexColor("#334155")))
+    return d
 
 
 #: Printed in place of the SMS when a scenario has no safety closure to announce.
@@ -112,11 +211,12 @@ NO_PUBLIC_SMS = ("— Güvenlik kapatması yok: kamu SMS'i üretilmez (sunucu ve
                  "pano da üretmez).")
 
 
-def draft_public_sms(brief: dict) -> str | None:
+def draft_public_sms(brief: dict, network: RoadNetwork | None = None) -> str | None:
     """Outage-mode SMS draft for the printed book, worded exactly as the approved public SMS.
 
     Built from the same payload as the run's public-alert recommendation (districts and
-    links of the safety closures); it is a draft until the alert is approved. ``None`` when
+    links of the safety closures); it is a draft until the alert is approved, so the issue
+    time is a blank to fill in by hand (:data:`BLANK_TIME`). ``None`` when
     the scenario has no safety closure: the server and the offline dashboard publish no
     public text then (no "0 yol kapali"), so the book prints none either.
     """
@@ -129,101 +229,130 @@ def draft_public_sms(brief: dict) -> str | None:
         payload={"districts": sorted({c["district"] for c in closures}),
                  "closed_links": [c["link_id"] for c in closures]},
     )
-    return public_alert_text(draft)
+    return public_alert_text(draft, network, time_text=BLANK_TIME)
 
 
-def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 10) -> list:
+def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 6,
+                  network: RoadNetwork | None = None) -> list:
     u = unicode_ok
     story: list = []
+    label = PROVENANCE_TR.get(brief["provenance"], str(brief["provenance"]).upper())
     banner = Table([[Paragraph(_text(
-        f"VERİ ETİKETİ: {brief['provenance'].upper()} — Öneri niteliğindedir; insan onayı "
+        f"VERİ ETİKETİ: {label} — Öneri niteliğindedir; insan onayı "
         "olmadan uygulanmaz. Sistem hiçbir yolu 'güvenli' ilan etmez.", u), styles["banner"])]],
         colWidths=[180 * mm])
     banner.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), NAVY)]))
     story += [Paragraph(_text(f"Karar sayfası — {brief['scenario_id']}", u), styles["title"]),
-              Paragraph(_text(brief.get("label_tr", ""), u), styles["sub"]),
+              Paragraph(_text(_label_tr(brief.get("label_tr", "")), u), styles["sub"]),
               Spacer(1, 3), banner, Spacer(1, 4)]
+    if network is not None:
+        story += [mini_map(brief, network), Spacer(1, 3)]
 
     amb = brief["coverage"].get("ambulance", {})
     fire = brief["coverage"].get("fire", {})
-    kpi = [["Hizmet", "Olay öncesi kapsama", "Senaryoda", "Ekip kaydırma sonrası", "Gini (kayıp)"]]
+    kpi = [["Hizmet", "Olay öncesi kapsama", "Senaryoda", "Ekip kaydırma sonrası",
+            "Kaybın dağılımı (Gini)"]]
     for name, c, svc in (("Ambulans (8 dk)", amb, "ambulance"), ("İtfaiye (10 dk)", fire, "fire")):
         if c:
             kpi.append([name, _pct(c["baseline"]["coverage"]), _pct(c["impacted"]["coverage"]),
-                        _pct(c["after_relocation"]), brief["equity"][svc]["gini"]])
+                        _pct(c["after_relocation"]), _num(brief["equity"][svc]["gini"])])
     story.append(_table(kpi, [38 * mm, 38 * mm, 30 * mm, 42 * mm, 32 * mm], styles, u))
 
     diff = brief["differential"]["open_for_large_suv_closed_for_ambulance_2x4"]
     story.append(Paragraph(_text(
-        f"Araç sınıfı farkı: {len(diff)} bağlantı büyük SUV için açık, 2x4 panelvan ambulans "
+        f"Araç sınıfı farkı: {len(diff)} yol büyük SUV için açık, 4x2 panelvan ambulans "
         "için kapalı/muhtemelen kapalı.", u), styles["sub"]))
 
     story.append(Paragraph(_text("1. Ekip hareketleri", u), styles["h"]))
     moves = [["Ekip", "Araç", "Nereden", "Nereye", "Süre", "Kapsama katkısı"]]
     for plan in brief["relocation"].values():
         for m in plan["moves"]:
-            moves.append([m["team_id"], m["vehicle_class"], f"{m['from_district']} {m['from_node']}",
-                          f"{m['to_district']} {m['to_node']}", f"{m['travel_time_min']} dk",
-                          _pct(m["coverage_gain"])])
+            moves.append([m["team_id"], VEHICLE_TR.get(m["vehicle_class"], m["vehicle_class"]),
+                          m["from_district"],
+                          _where_node(network, m["to_district"], m["to_node"]),
+                          f"~{round(m['travel_time_min'])} dk", _pct(m["coverage_gain"])])
     if len(moves) == 1:
         moves.append(["—", "", "", "", "", "Kaydırma gerekmiyor"])
-    story.append(_table(moves, [24 * mm, 30 * mm, 36 * mm, 36 * mm, 18 * mm, 36 * mm], styles, u))
+    story.append(_table(moves, [18 * mm, 30 * mm, 22 * mm, 76 * mm, 14 * mm, 20 * mm], styles, u))
 
-    story.append(Paragraph(_text("2. Sivil trafiğe kapatma önerileri", u), styles["h"]))
-    rows = [["Bağlantı", "Ad", "İlçe", "Durum (binek)", "P(engel)", "Medyan derinlik"]]
+    story.append(Paragraph(_text("2. Araç trafiğine kapatma önerileri", u), styles["h"]))
+    rows = [["Yol (ilçe, arası)", "Durum (binek)", "Geçemez olasılığı", "Medyan derinlik"]]
     for c in brief["safety_closures"][:max_rows]:
-        rows.append([c["link_id"], c["name"], c["district"], STATUS_TR[c["status"]],
-                     c["p_block"], f"{c['depth_p50_m']:.2f} m"])
+        depth = c["depth_p50_m"]
+        why = (f"{_num(depth)} m" if depth > 0.005
+               else "0 m: saha raporu / su dışı engel")
+        rows.append([_where_link(network, c), STATUS_TR[c["status"]],
+                     "—" if c["p_block"] is None else _pct(c["p_block"]), why])
     for c in brief["priority_closures"][:3]:
-        rows.append([c["link_id"], c["name"], c["district"], "Acil koridor önceliği",
-                     f"+{_pct(c['coverage_gain'])}", "—"])
+        rows.append([_where_link(network, c), "Acil koridor önceliği",
+                     f"ambulans kapsaması +{_pct(c['coverage_gain'])}", "—"])
     extra = len(brief["safety_closures"]) - max_rows
     if extra > 0:
-        rows.append(["…", f"+{extra} bağlantı daha (GeoJSON katmanında)", "", "", "", ""])
+        rows.append([f"+{extra} yol daha (GeoJSON katmanında)", "", "", ""])
     if len(rows) == 1:
-        rows.append(["—", "Kapatma önerisi yok", "", "", "", ""])
-    story.append(_table(rows, [20 * mm, 52 * mm, 22 * mm, 34 * mm, 22 * mm, 30 * mm], styles, u))
+        rows.append(["Kapatma önerisi yok", "", "", ""])
+    story.append(_table(rows, [92 * mm, 32 * mm, 28 * mm, 28 * mm], styles, u))
 
-    story.append(Paragraph(_text("3. Acil koridorlar (sivile kapalı, acil araca açık)", u),
-                           styles["h"]))
-    rows = [["Bağlantı", "Ad", "İlçe", "Açık olduğu acil araçlar"]]
-    for c in brief["emergency_corridors"][:max_rows]:
-        rows.append([c["link_id"], c["name"], c["district"], ", ".join(c["open_for"])])
+    story.append(Paragraph(_text("3. Acil koridorlar (araç trafiğine kapalı, acil araçlar "
+                                 "hariç)", u), styles["h"]))
+    rows = [["Yol (ilçe, arası)", "Açık olduğu acil araçlar"]]
+    for c in brief["emergency_corridors"][:4]:
+        rows.append([_where_link(network, c),
+                     ", ".join(VEHICLE_TR.get(v, v) for v in c["open_for"])])
     if len(rows) == 1:
-        rows.append(["—", "Koridor yok", "", ""])
-    story.append(_table(rows, [22 * mm, 60 * mm, 28 * mm, 70 * mm], styles, u))
+        rows.append(["Koridor yok", ""])
+    story.append(_table(rows, [110 * mm, 70 * mm], styles, u))
 
-    story.append(Paragraph(_text("4. Erişimi kopan kritik tesisler", u), styles["h"]))
+    story.append(Paragraph(_text("4. Erişimi kopan kritik tesisler (önce hastane, diyaliz, "
+                                 "bakım evi)", u), styles["h"]))
     rows = [["Tesis", "Tür", "İlçe", "Önce", "Senaryoda", "Hizmet"]]
-    for svc, items in brief["cut_off_facilities"].items():
-        for c in items[:max_rows]:
-            rows.append([c["name"], c["kind"], c["district"], f"{c['baseline_min']} dk",
-                         "ulaşılamaz" if c["unreachable"] else f"{c['scenario_min']} dk", svc])
+    cut = [(svc, c) for svc, items in brief["cut_off_facilities"].items() for c in items]
+    rank = {k: i for i, k in enumerate(FACILITY_ORDER)}
+    cut.sort(key=lambda x: (rank.get(x[1]["kind"], 99), x[1]["name"]))
+    for svc, c in cut[:max_rows]:
+        rows.append([c["name"], FACILITY_LABELS_TR.get(c["kind"], c["kind"]), c["district"],
+                     f"{_num(c['baseline_min'], 1)} dk",
+                     "ulaşılamaz" if c["unreachable"] else f"{_num(c['scenario_min'], 1)} dk",
+                     SERVICE_TR.get(svc, svc)])
     if len(rows) == 1:
-        rows.append(["—", "Erişimi kopan tesis yok", "", "", "", ""])
-    story.append(_table(rows, [50 * mm, 26 * mm, 24 * mm, 22 * mm, 30 * mm, 28 * mm], styles, u))
+        rows.append(["Erişimi kopan tesis yok", "", "", "", "", ""])
+    story.append(_table(rows, [50 * mm, 30 * mm, 24 * mm, 22 * mm, 28 * mm, 26 * mm], styles, u))
 
-    story.append(Paragraph(_text("5. Toplu taşıma", u), styles["h"]))
-    rows = [["Hat", "Tür", "Durum", "Etkilenen bağlantı"]]
-    for t in brief["transit"]:
-        rows.append([t["name"], t["mode"], TRANSIT_TR[t["status"]],
-                     len(t["affected_links"]) or "—"])
-    story.append(_table(rows, [70 * mm, 25 * mm, 40 * mm, 45 * mm], styles, u))
+    hit = [f"{t['name']} ({TRANSIT_TR[t['status']].lower()})" for t in brief["transit"]
+           if t["status"] != "running"]
+    story.append(Paragraph(_text("5. Toplu taşıma: " + ("; ".join(hit) if hit else
+                                                       "tüm hatlar çalışıyor") + ".", u),
+                           styles["sub"]))
 
-    sms = draft_public_sms(brief) or NO_PUBLIC_SMS
-    approval = Table([[Paragraph(_text("Kesinti modu SMS (160 karakter):", u), styles["cell"]),
+    sms = draft_public_sms(brief, network) or NO_PUBLIC_SMS
+    approval = Table([[Paragraph(_text("Kesinti modu SMS (160 karakter; saati onayda "
+                                       "yazın):", u), styles["cell"]),
                        Paragraph(_text(sms, u), styles["cell"])],
-                      [Paragraph(_text("Onaylayan / imza / saat:", u), styles["cell"]), ""]],
+                      [Paragraph(_text("Onaylayan / kurum / imza / saat:", u), styles["cell"]),
+                       ""]],
                      colWidths=[45 * mm, 135 * mm], rowHeights=[None, 12 * mm])
     approval.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.3, colors.grey),
                                   ("VALIGN", (0, 0), (-1, -1), "TOP")]))
-    story += [Spacer(1, 6), KeepTogether([approval])]
+    story += [Spacer(1, 4), KeepTogether([approval])]
     return story
 
 
+def decision_book_scenarios(library) -> list[str]:
+    """Scenarios of the printed book: 180-minute wet-soil storms of 10, 50 and 100 years,
+    every rainfall pattern and drainage state (18 with the demonstration library). The CLI
+    (``resiroute decision-book``) and the static demo print the same book."""
+    return [s.scenario_id for s in library
+            if s.duration_min == 180 and s.soil == "wet" and s.return_period_years in (10, 50, 100)]
+
+
 def build_decision_book(briefs: Iterable[dict], path: str | Path,
-                        title: str = "ResiRoute Karar Kitabı") -> Path:
-    """Render a PDF decision book with one page per scenario brief."""
+                        title: str = "ResiRoute Karar Kitabı",
+                        network: RoadNetwork | None = None) -> Path:
+    """Render a PDF decision book with one section per scenario brief.
+
+    With the ``network`` every page names streets, junctions and landmarks instead of engine
+    ids and carries a small overview map.
+    """
     briefs = list(briefs)
     styles, unicode_ok = _styles()
     path = Path(path)
@@ -239,25 +368,53 @@ def build_decision_book(briefs: Iterable[dict], path: str | Path,
         canvas.drawRightString(195 * mm, 8 * mm, f"{doc.page}")
         canvas.restoreState()
 
-    doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm,
-                            topMargin=12 * mm, bottomMargin=14 * mm, title=title,
-                            author="ResiRoute")
-    story: list = [
-        Paragraph(_text(title, unicode_ok), styles["title"]),
-        Paragraph(_text("Olay öncesi hesaplanmış senaryo sayfaları. Elektrik veya internet "
-                        "kesildiğinde basılı olarak kullanılır. Gözlenen yağışa en yakın "
-                        "senaryonun sayfasını açın; belirsizlikte bir üst senaryoyu seçin.",
-                        unicode_ok), styles["sub"]),
-        Spacer(1, 6),
-    ]
-    index = [["Sayfa", "Senaryo", "Açıklama", "Ambulans kapsama (senaryo)"]]
-    for i, b in enumerate(briefs, start=2):
-        amb = b["coverage"].get("ambulance", {})
-        index.append([i, b["scenario_id"], b.get("label_tr", ""),
-                      _pct(amb.get("impacted", {}).get("coverage")) if amb else "—"])
-    story.append(_table(index, [14 * mm, 52 * mm, 84 * mm, 30 * mm], styles, unicode_ok))
-    for b in briefs:
-        story.append(PageBreak())
-        story += scenario_page(b, styles, unicode_ok)
-    doc.build(story, onFirstPage=footer, onLaterPages=footer)
+    def render(start_pages: list[int]) -> list[int]:
+        """Build the book; returns the page on which each scenario starts.
+
+        A scenario can need more than one page (long lists, the map), so the index is built
+        in a second pass with the page numbers the first pass measured.
+        """
+        found: list[int] = []
+        doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=15 * mm,
+                                rightMargin=15 * mm, topMargin=12 * mm, bottomMargin=14 * mm,
+                                title=title, author="ResiRoute")
+        story: list = [
+            Paragraph(_text(title, unicode_ok), styles["title"]),
+            Paragraph(_text("Olay öncesi hesaplanmış senaryo sayfaları. Elektrik veya internet "
+                            "kesildiğinde basılı olarak kullanılır. Gözlenen yağışa en yakın "
+                            "senaryonun sayfasını açın; belirsizlikte bir üst senaryoyu seçin.",
+                            unicode_ok), styles["sub"]),
+            Spacer(1, 6),
+        ]
+        index = [["Sayfa", "Senaryo", "Açıklama", "Ambulans kapsama (senaryo)"]]
+        for i, b in enumerate(briefs):
+            amb = b["coverage"].get("ambulance", {})
+            page = start_pages[i] if i < len(start_pages) else "—"
+            index.append([page, b["scenario_id"], _label_tr(b.get("label_tr", "")),
+                          _pct(amb.get("impacted", {}).get("coverage")) if amb else "—"])
+        story.append(_table(index, [14 * mm, 52 * mm, 84 * mm, 30 * mm], styles, unicode_ok))
+        for b in briefs:
+            story += [PageBreak(), _PageMark(found)]
+            story += scenario_page(b, styles, unicode_ok, network=network)
+        doc.build(story, onFirstPage=footer, onLaterPages=footer)
+        return found
+
+    first = render([])
+    if render(first) != first:  # the index grew onto another page: measure once more
+        render(render(first))
     return path
+
+
+class _PageMark(Flowable):
+    """Zero-size flowable that records the page it is drawn on."""
+
+    def __init__(self, sink: list[int]) -> None:
+        super().__init__()
+        self.sink = sink
+        self.width = self.height = 0
+
+    def wrap(self, *_):
+        return 0, 0
+
+    def draw(self) -> None:
+        self.sink.append(self.canv.getPageNumber())

@@ -132,6 +132,38 @@ def test_decision_book_pdf(ctx, tmp_path):
     assert data.startswith(b"%PDF") and len(data) > 5000
 
 
+def test_decision_book_names_streets_and_indexes_real_pages(ctx, tmp_path):
+    import re
+
+    from resiroute.dissemination import decision_book
+
+    net, run, _ = ctx
+    brief = run.brief()
+    styles, ok = decision_book._styles()
+    story = decision_book.scenario_page(brief, styles, ok, network=net)
+    text = " ".join(getattr(f, "text", "") for f in story)
+    cells = []
+    for f in story:
+        for row in getattr(f, "_cellvalues", []):
+            cells += [getattr(c, "text", str(c)) for c in row]
+    flat = text + " ".join(cells)
+    move = next(m for p in brief["relocation"].values() for m in p["moves"])
+    assert f"kavşak {move['to_node']}" not in flat and "kavşağı" in flat
+    assert "2x4" not in flat and "ambulance_" not in flat and "Sivil" not in flat
+    assert "SYNTHETIC" not in flat and "Spatially uniform" not in flat
+    assert any(type(f).__name__ == "Drawing" for f in story)        # the mini-map
+    # Pages are measured: a scenario that needs two pages shifts the next index entry.
+    pdf = decision_book.build_decision_book([brief, brief], tmp_path / "b.pdf", network=net)
+    pages = int(re.search(rb"/Count (\d+)", pdf.read_bytes()).group(1))
+    assert pages >= 3
+
+
+def test_decision_book_scenarios_are_the_documented_18():
+    from resiroute.dissemination.decision_book import decision_book_scenarios
+
+    assert len(decision_book_scenarios(demo_library())) == 18
+
+
 def test_cap_template_needs_no_approval_and_carries_placeholders(ctx):
     import dataclasses
 
@@ -219,12 +251,17 @@ def test_public_sms_template_is_filled_like_the_server_text(ctx):
 
 def test_decision_book_sms_is_the_public_alert_text(ctx):
     from resiroute.dissemination.decision_book import draft_public_sms
+    from resiroute.dissemination.sms import BLANK_TIME, public_alert_text
 
-    _, run, _ = ctx
+    _, run, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    net = ctx[0]
+    assert draft_public_sms(run.brief(), net) == public_alert_text(alert, net,
+                                                                    time_text=BLANK_TIME)
     many = {**run.brief(), "safety_closures": [
         {"district": f"Ilce{i:02d}", "link_id": f"L{i}"} for i in range(30)]}
     text = draft_public_sms(many)
-    assert gsm7_length(text) <= 160 and text.endswith("Acil 112")
+    assert gsm7_length(text) <= 160 and BLANK_TIME in text and text.endswith("Acil 112")
 
 
 def test_decision_book_uses_the_exercise_prefix_and_no_agency_alert(ctx, tmp_path):
@@ -238,6 +275,7 @@ def test_decision_book_uses_the_exercise_prefix_and_no_agency_alert(ctx, tmp_pat
     source = inspect.getsource(decision_book)
     assert "UYARI" not in source and "AFAD" not in source
     assert decision_book.draft_public_sms(run.brief()).startswith(PUBLIC_PREFIX + " ")
+    assert "sivil" not in source
     # No safety closure: no "0 yol kapali" draft, as on the server and in the browser.
     empty = {**run.brief(), "safety_closures": []}
     assert decision_book.draft_public_sms(empty) is None

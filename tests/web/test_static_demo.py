@@ -27,7 +27,7 @@ def test_snapshot_covers_live_selection_and_all_hazard_sets(snapshot):
     assert len(hazard_sets) == 8                      # flood x {field reports, landslide, wildfire}
     assert all("flood" in h for h in hazard_sets)
     assert {s["id"] for s in snap["scenarios"]} == {r["scenario_id"] for r in snap["runs"].values()}
-    assert len(briefs) == 5
+    assert len(briefs) == 18                         # the same book as `resiroute decision-book`
     assert snap["generated_at"].endswith("+00:00")
 
 
