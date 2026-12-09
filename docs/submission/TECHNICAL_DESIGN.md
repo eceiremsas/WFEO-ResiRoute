@@ -32,7 +32,12 @@ then measures which dialysis centres, care homes, maternity units, schools and r
 ambulance or fire access within the response-time threshold, and proposes corridors, closures and at most three team moves. Only after a named operator
 approves does it write CAP 1.2 alerts (Turkish, English, Arabic, Persian), Waze closure feeds and
 SMS; a printed decision book covers power and network loss. Every proposal and decision is
-recorded in a SHA-256 audit chain. It recommends and never commands (§7).
+recorded in a SHA-256 audit chain. It recommends and never commands (§7). Challenge 4 asks for
+solutions that are "practical and affordable for areas with limited resources": the input data
+cost nothing, the engine runs offline on a laptop, and the printed decision book and SMS work
+without a control room or a reliable network; outside the Meteosat disk a free GPM IMERG reader
+would be needed, which is not built yet (FEASIBILITY §3.2, §7.1). The work serves SDG 11,
+Sustainable Cities and Communities (§1.2; FEASIBILITY §11).
 
 **Measured and synthetic.** The demonstration network, team positions and rainfall replay are
 **synthetic**. The synthetic tests A–E show that the method runs end to end; they are not a skill
@@ -187,6 +192,23 @@ already holds or can get free (FEASIBILITY §3.2).
 | Other hazards | Wildfire, landslide, earthquake and field-report plug-ins behind the same `HazardPlugin.assess` interface (`hazards/`; §4.6) | Implemented on synthetic inputs only |
 | Heat wave | No heat plug-in | Not covered |
 | Demand management (Green + Resilience credits wallet) | Separate package that never touches safety routing (§4.7) | Future work; outside the pilot |
+
+### 1.2 The 4R resilience framework and SDG 11
+
+The challenge page frames resilience with four properties: robustness, redundancy, resourcefulness
+and rapidity, and links the challenge to SDG 11. ResiRoute is software, so it adds no physical
+robustness; what it contributes to each property:
+
+| Property | What ResiRoute contributes | Limit |
+|---|---|---|
+| Robustness | Shows which links and pumped underpasses fail under which of 216 scenarios, including pump failure (§4.1), so robustness investments can be targeted | Indirect: it builds nothing; its underpass ranking did not beat the B1 rule on the measured event (§8.2) |
+| Redundancy | One routing graph per vehicle class finds the routes each vehicle can still use; corridors reserve links for emergency vehicles; unaffected metro and ferry lines are offered as alternatives (§1.1, §4.5) | Corridors and transit alternatives shown on synthetic data only |
+| Resourcefulness | Constrained team relocation restores coverage of dialysis centres, care homes, maternity units and schools; the printed decision book and SMS keep decisions usable without power or internet (§4.4, §5) | Teams synthetic; benefit not yet measured |
+| Rapidity | The scenario library is computed before the event; during it only selection, passability and relocation run, in about one second or less on the demo network (§3.1) | City-scale latency not yet measured (pilot criterion P2) |
+
+**SDG 11.** The mechanisms behind targets 11.2, 11.5 and 11.b (vehicle-class passability,
+vulnerability-weighted access, approval through existing institutions) are listed in FEASIBILITY
+§11.
 
 ## 2. Users and what each one receives
 
