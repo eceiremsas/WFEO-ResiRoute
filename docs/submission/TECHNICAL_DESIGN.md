@@ -37,14 +37,14 @@ recorded in a SHA-256 audit chain. It recommends and never commands (§7).
 **Measured and synthetic.** The demonstration network, team positions and rainfall replay are
 **synthetic**. The synthetic tests A–E show that the method runs end to end; they are not a skill
 score (§8.1). The Istanbul test (§8.2) uses **measured** totals from 30 AKOM gauges, the real
-OpenStreetMap network (37,780 nodes, 51,865 links), **simulated** rainfall timing and forecast
-(ERA5, ECMWF IFS), **6 reported** flooded points (3 underpasses, 3 streets), each checked against
+OpenStreetMap network (37,780 nodes, 51,865 links), an **assumed** peak share (the wettest 3 h
+are 0.38 of each gauge total), a **simulated** forecast (ECMWF IFS) for test B, **6 reported** flooded points (3 underpasses, 3 streets), each checked against
 an archived source, and **synthetic** teams. Low points come from OSM tags (underpasses) and from
 the Copernicus GLO-30 DEM (sags, torrents; labelled simulated); catchment, curve number, drainage
 and pumps are class defaults. It is a preregistered small-sample pilot: with 6 points one hit
 moves recall by about 17 percentage points.
 
-**Key results (frozen run, status frozen).** **Primary endpoint**, "the
+**Key results (frozen run, 2026-12-09): negative.** **Primary endpoint**, "the
 model's recall in the top 1 % of links is higher than that of a random ranking (B0)", exact
 one-sided test: not supported (model 17 %, B0
 21 %, p = 0.763). **Secondary
@@ -57,9 +57,14 @@ recall@20 on 296 links. **We expected, before freezing, that the model would tie
 B1.** OpenStreetMap gives no underpass depth or pump capacity, so every underpass carries the same
 defaults and the model ranks them mostly by rainfall, as B1 does (§8.2; PREREGISTRATION §3b). B1
 found one point more (Zincirlikuyu, an underpass the model leaves dry); the model found İncirli at
-rank 9, where B1 needs 160 links; no street point was found by either. The result does not show
-that the hydraulic ranking beats chance or B1, and it is published as it is (VALIDATION.md,
-"Interpretation").
+rank 9 of 51,865, where B1 needs 96 links; no street point was found by either. The result does
+not show that the hydraulic ranking beats chance or B1, and it is published as it is
+(VALIDATION.md, "Interpretation"). What it does show: the protocol works end to end on a real
+city, the OSM tunnel/bridge correction is what puts İncirli in the top 20 (test C), and the
+underpass ranking cannot improve without İSKİ's underpass inventory (depths, pumps, drain
+records), which is the first data request of the pilot (FEASIBILITY §2.2, phase 1). The parts
+that do not depend on the ranking (vehicle-class closures, coverage, approval and dissemination)
+are shown on synthetic data only.
 
 **Cost.** Pilot year €55,205, then about €17,601 a year; 5-year total cost of ownership about
 €125,600, of which staff time is 88–94 % (estimate). Data licences cost nothing; infrastructure and
@@ -71,7 +76,7 @@ assumption (FEASIBILITY §10).
 **Readiness.** Version 1.2.0 runs end to end (automated test suite, CI on Python 3.11–3.13) and
 an online dashboard runs on a snapshot computed by the real engine (§9). The citywide Istanbul
 network ships with the software, and the full measured run (tests A–D) took about 105 s on it in
-our draft runs (one machine; hardware-dependent).
+our runs before the freeze (one machine; hardware-dependent).
 Not yet done: no partner agreement; no live data connectors (rainfall, forecast and other hazard
 inputs are read from files); IDF curves, drainage values and vehicle thresholds still illustrative
 or conservative; event-time latency at city scale not yet an acceptance test; no skill shown on
@@ -89,12 +94,13 @@ basis is given in the feasibility study.
 |---|---|---|---|
 | Measured | Primary endpoint: model beats a random ranking (B0) in the top 1 % of links | not supported (model 17 %, B0 21 %, p = 0.763) | §8.2 |
 | Measured | Secondary endpoint: model beats baseline B1 (underpasses by rain) in the top 1 % | not supported (model 17 %, B1 33 %) | §8.2 |
-| Measured | recall@20 on the citywide network, descriptive (95 % interval) | 17 % (0–50 %) | §8.2 |
+| Measured | recall@20 on the citywide network, descriptive (95 % interval); B1 at 20 links | 17 % (0–50 %), the one hit IST02 at rank 9 of 51,865; B1 0 % | §8.2 |
+| Measured (synthetic teams) | Test B: plan from the day-ahead forecast, scored on the hindcast-model passability (not observed closures) | ambulance coverage 96.6 % → 98.3 % | §8.2 |
 | Measured (input) | Rainfall totals, 30 AKOM gauges, 13–15 Oct 2026; reported flooded points | up to 269.5 mm; 6 points, one hit ≈ 17 percentage points | §1, §8.2 |
 | Synthetic | Links open for a large SUV but closed or likely closed for a 2x4 ambulance (dashboard scenario) | 14 | §9; README "Key results" |
 | Synthetic | 8-minute ambulance coverage, before → during → after three proposed moves (dashboard scenario: 50-year step-up with field reports) | 86.6 % → 76.2 % → 100 % | §8.1 |
-| Synthetic | Test B, forecast plan versus hindcast plan: coverage on the event replay (25-year, flood only) | 78.5 % → 100 % | §8.1 |
-| Synthetic | Event-time chain on the 168-node demo network, on a laptop | 0.2–0.4 s | §3.1 |
+| Synthetic | Test B, plan from the 13 October forecast, scored on the event replay (25-year, flood only) | 78.5 % → 100 % | §8.1 |
+| Synthetic | Event-time chain on the 168-node demo network, on a laptop | about 1 s or less | §3.1 |
 | Assumed | 5-year total cost of ownership (staff 88–94 %); infrastructure, data and SMS | ≈ €125,600; under €2,200 a year | FEASIBILITY §3 |
 | Assumed | Break-even from year 2: vehicles kept out of flood water, or person-hours of delay saved, per year | ≈ 4 (range 3–10); ≈ 34,300 | FEASIBILITY §10 |
 
@@ -104,7 +110,7 @@ basis is given in the feasibility study.
 |---|---|---|
 | P1 | Share of inventoried underpasses with calibrated attributes (target: all) | İSKİ/İBB inventory list compared with the network attributes; every replaced default is logged |
 | P2 | Event-time chain (selection → relocation) for the whole city (target: under 60 s) | Run time logged by the system for every update on the pilot server; median and maximum reported per event |
-| P3 | Model top-1 % recall above B1 on scored events | Each significant rain event preregistered before scoring; ground truth from AKOM's own incident log instead of news reports |
+| P3 | Model top-1 % recall above B1 on scored events (not met on the October 2026 event) | Each significant rain event preregistered before scoring; ground truth from AKOM's own incident log instead of news reports |
 | P4 | Unapproved outputs that leave the system (target: zero) | Security test by İBB IT; `AuditLog.verify()` at each shift change; count of outputs without a matching approval entry |
 | P5 | Operators rate the recommendations useful | Structured debrief after each event; approve/reject rates from the audit chain; AKOM's actual decisions recorded next to ResiRoute's recommendations |
 
@@ -242,7 +248,8 @@ and every other input is read from files. Live connectors are pilot phase 3.
 
 The scenario library is computed **before** the event. During the event only scenario selection,
 graph updates and relocation run. On the 168-node demonstration network the full chain runs in
-0.2–0.4 s on a laptop (README, "Key results"; synthetic network; hardware-dependent). The call
+about one second or less on a laptop (README, "Key results"; synthetic network;
+hardware-dependent). The call
 sequence, including which functions carry the approval guard, is in Appendix A.2.
 
 ## 4. Models
@@ -390,7 +397,7 @@ example printed in the shift log or sent to a second institution (FEASIBILITY §
 |---|---|---|---|
 | Pre-computed scenario library + selection | Live 2-D hydrodynamic model | Runs in seconds during an event; free satellite rainfall is too coarse to drive a hydraulic model; library also feeds the printed book | Cannot represent a storm unlike any scenario; selection error is a model error |
 | Probabilities and three status classes | Binary flood map | Shows uncertainty honestly; "never safe" rule | Operators must learn to read probabilities |
-| Low-point (underpass, sag, torrent) hydrology | Full drainage-network model | Needs only inventory data the city holds; low points are where vehicles get trapped | Cannot represent ordinary streets flooded by blocked drains (shown in the synthetic test A misses) |
+| Low-point (underpass, sag, torrent) hydrology | Full drainage-network model | Needs only inventory data the city holds; low points are where vehicles get trapped | Cannot represent ordinary streets flooded by blocked drains (shown by the misses of test A, synthetic and measured) |
 | Per-class graphs (8) | One graph with a single threshold | This is the core idea of the project | 8× routing work (milliseconds on the demo; OSRM/pgRouting profiles at city scale) |
 | Greedy MCLP with explicit constraints | Exact MILP | Fast, explainable, re-runs in sensitivity analysis | No optimality proof under side constraints |
 | Independent-mechanism combination | Joint hazard model | Transparent, conservative | Ignores correlation (e.g. landslide and flood on the same slope) |
@@ -472,24 +479,23 @@ scenario, secondary metrics) are those fixed in that file; this section does not
 | Input | Label | Source |
 |---|---|---|
 | 30 AKOM gauge totals, 13 Oct 00:00 – 15 Oct 07:30 TRT | measured | AA quoting AKOM (`rain_stations.csv`, SOURCES.md) |
-| Hourly rainfall timing | simulated (ERA5 reanalysis via Open-Meteo) | `rain_profile_hourly.csv` |
+| Peak share: wettest 3 h = 0.38 × gauge total | assumption (from one MGM station and the SCS Type II curve, PREREGISTRATION §4) | `preregistration.json` |
+| Hourly rainfall profile, used only by a sensitivity run | simulated (ERA5 reanalysis via Open-Meteo) | `rain_profile_hourly.csv` |
 | Day-ahead forecast for test B | simulated (one ECMWF IFS 0.25° run issued before the forecast cut-off; via Open-Meteo) | `forecast_day1_hourly.csv` |
 | Citywide road network: 37,780 nodes, 51,865 links, 874 underpasses, 4,061 DEM sags, 1,129 torrent links, 38 districts (OSM as of 2026-10-12, the day before the event) | OpenStreetMap (ODbL). Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; simulated); catchment, curve number, drainage and pumps are class defaults | `network-*.json.gz`, shipped with the package |
 | Flooded road points: 6 (IST01–IST03 underpasses, IST04, IST05, IST07 streets) | reported (official statements and news); each checked against an archived source (`verified_by`) | `flooded_points.geojson` |
 | Teams and staging points | synthetic | network package |
 
-**Protocol, to be frozen before scoring.** Event window, forecast cut-off, snapping, scenario,
-Monte Carlo seed, ranking rule, metrics, baselines and hypothesis are fixed in a canonical JSON
-file, as preregistered. The report embeds that file's SHA-256. Until `network_sha256` (network
-fingerprint) and `inputs_sha256` (input files) are filled, the code runs only with `--draft` and
-labels the report DRAFT; once they are filled it refuses any other network or input file. Status
-of the scored run: frozen. Points are snapped by code, never by hand. Excluded
+**Protocol, frozen before scoring (commit 94a59df, 2026-12-09).** Event window, forecast cut-off,
+snapping, scenario, Monte Carlo seed, ranking rule, metrics, baselines and hypotheses are fixed in
+a canonical JSON file. The report embeds that file's SHA-256, and the code refuses any other
+network, input file or model code. Points are snapped by code, never by hand. Excluded
 categories (metro stations, buildings, landslides, neighbourhood-only reports) are listed in
 advance. After freezing, no parameter, point or ranking rule may change, and the result is
 published whatever it is (PREREGISTRATION §9).
 
 **Ranking.** Links are sorted by car `P_exceed` (descending), with deterministic tie-breaks, using
-each gauge's measured total in its Thiessen zone as preregistered.
+0.38 of each gauge's measured total as the 3 h peak in its Thiessen zone, as preregistered.
 
 **Metrics and baselines.** The endpoints are the two preregistered hypotheses. recall@k values
 are descriptive operational metrics: on 51,865 links, the top 20 are 0.04 % of the network, so
@@ -508,11 +514,11 @@ network).
 | recall@50 / recall@100 | 17 % / 17 % |
 | B0 random ranking, expected recall@20 / top 1 % / top 5 % | 1 % / 21 % / 67 % |
 | B1 underpasses ordered by zone rain, recall@20 / top 1 % / top 5 % | 0 % / 33 % / 67 % |
-| Missed points by reason code | 5 not a modelled low point |
-| Sensitivity runs (as preregistered) | pump failure: 0 % (top share 33 %); peak rule profile: 0 % (top share 0 %); peak share 0.3: 17 % (top share 17 %); peak share 0.45: 0 % (top share 33 %); dry soil: 0 % (top share 17 %); zoning district mean: 17 % (top share 17 %) |
-| **Test B:** forecast plan versus hindcast plan (model consistency; synthetic teams) | status ok; details in the measured report |
-| **Test C:** sensitivity to the OSM tunnel/bridge correction | status ok; runs because the network is DEM-derived (Copernicus GLO-30, `dem_available: true`) |
-| Test D (stability on the hindcast-model passability) | 50 %, mean Jaccard 0.60 |
+| Missed points | 5 of 6 (IST01, IST03 underpasses; IST04, IST05, IST07 streets); reasons in VALIDATION.md |
+| Sensitivity runs (as preregistered), recall@20 / top 1 % | pump failure 0 % / 33 %; peak rule profile 0 % / 0 %; peak share 0.30 17 % / 17 %; peak share 0.45 0 % / 33 %; dry soil 0 % / 17 %; zoning by district mean 17 % / 17 % |
+| **Test B:** plan from one ECMWF run issued before the cut-off, scored on the hindcast-model passability (model consistency, not observed closures; synthetic teams) | ambulance coverage 96.6 % → 98.3 % (+1.7 points) |
+| **Test C:** sensitivity to the OSM tunnel/bridge correction (network DEM-derived, `dem_available: true`) | recall@20 17 % with the correction, 0 % without (IST02 drops out) |
+| Test D (stability on the hindcast-model passability) | identical plan in 50 % of 4 runs, first move stable in 75 %, mean Jaccard 0.60 |
 | Test E | `not_run_synthetic_only` (by design) |
 | Preregistration SHA-256 / freezing commit | 9ebd5c43b7261d0393f79833e7e9d574a5f8bbd11e3ab77cf84dc402262a0e7b / 94a59df |
 
@@ -521,8 +527,9 @@ decide: does the ranking find flooded roads better than chance? B1 is the compar
 for the hydrology: what an experienced engineer would do with no model, checking the underpasses
 where the most rain fell. With six points, the McNemar test can only be supported by five or more
 discordant points all in the model's favour, and with class defaults for every underpass we
-expected a tie before freezing (PREREGISTRATION §3b). If ResiRoute does not beat B1, its hydrology
-adds nothing to ranking over an inventory plus a rain map; we report that result as it is.
+expected a tie before freezing (PREREGISTRATION §3b). ResiRoute did not beat B1 (B1 found one point
+more), so on this event its hydrology adds nothing to ranking over an inventory plus a rain map;
+we report that result as it is.
 
 **Known threats to validity (stated before the result).**
 
@@ -533,8 +540,8 @@ adds nothing to ranking over an inventory plus a rain map; we report that result
   coincide with a modelled sag or torrent link (a structural limit, see VALIDATION.md).
 * Catchment, curve number, drainage and pump attributes are class defaults until İBB/İSKİ
   inventories are attached. The model may then behave much like B1.
-* Rainfall timing comes from reanalysis, which smooths convective peaks; the preregistered
-  sensitivity runs probe this.
+* The 3 h peak share (0.38 of each total) is an assumption; the preregistered sensitivity runs
+  (shares 0.30 and 0.45, ERA5 profile) probe it.
 * Several gauge positions are district label points, possibly several kilometres off
   (`location_note` in `rain_stations.csv`). This moves zone boundaries, not totals.
 * Test B uses synthetic team positions, so it tests the decision logic, not Istanbul's actual
@@ -548,7 +555,7 @@ adds nothing to ranking over an inventory plus a rain map; we report that result
 | Six-minute guided tour | [JURY_GUIDE.md](../JURY_GUIDE.md) |
 | Full engine, API and all 216 scenarios | `pip install -e ".[dev]"` then `resiroute serve` |
 | Synthetic validation | `resiroute validate` |
-| Measured validation (after freezing; about 105 s on the citywide network in our draft runs) | `python -m resiroute.validation.measured --out docs/validation` |
+| Measured validation (about 105 s on the citywide network in our runs before the freeze; one machine) | `python -m resiroute.validation.measured --out docs/validation` |
 | Test suite | `pytest` (full suite, status shown by the README CI badge), CI on Python 3.11–3.13 |
 
 ## 10. Limitations
@@ -557,8 +564,9 @@ adds nothing to ranking over an inventory plus a rain map; we report that result
   fleet mix was not found, so the conservative value is used.
 * IDF coefficients, drainage capacities, pump inventory, fragility curves and the congestion factor
   are illustrative until calibrated (DATA_AND_LIMITATIONS, "Parameters requiring calibration").
-* The fill-and-spill model has no published accuracy for underpasses. Measuring it is the purpose
-  of test A.
+* The fill-and-spill model has no published accuracy for underpasses. The measured test A (§8.2)
+  did not show skill against chance or B1 on six points; with class defaults for every underpass,
+  it cannot until İSKİ inventories replace them.
 * Free radar satellites cannot see water in dense urban areas or inside underpasses.
 * The demonstration network, team positions and rainfall replay are synthetic. Every screen and
   output says so.
