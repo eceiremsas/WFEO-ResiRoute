@@ -197,6 +197,49 @@ supports each competent authority; AKOM coordinates.
 | AFAD İstanbul | Mapping of each output to the service groups of the İstanbul İl Afet Müdahale Planı; CAP channel rules | Mandate (§2.1) |
 | A university hydrology group in Istanbul | Review of the scenario library, IDF calibration with MGM data, co-supervision of the recalibration; research partner for the funding route (§2.5) | Independent technical review; the academic adviser role |
 
+### 2.5 Who pays, who contracts, and how it is bought
+
+**The amounts to be moved** (from §3, including overhead and contingency; excluding KDV, because
+procurement thresholds are set without KDV): pilot year **5.84 M TRY** (€105,379), go-live year
+**4.52 M TRY**, steady state **2.57 M TRY a year** (at 55.4345 TRY/EUR).
+
+**Procurement thresholds that apply** (Law 4734, values in force 1 Feb 2026 – 31 Jan 2027, set by
+Kamu İhale Tebliği No. 2026/1, RG 22 Jan 2026, No. 33145,
+[text](https://www.lexpera.com.tr/resmi-gazete/metin/kamu-ihale-tebligi-no-2026-1-33145); article
+wording from [Law 4734](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4734.pdf)). The 2027 values
+will be published in early 2027 and are not known yet.
+
+| Route in Law 4734 | Limit, excl. KDV | Fits |
+|---|---:|---|
+| Art. 22(d) direct procurement, bodies inside a metropolitan boundary | 1,021,827 TRY | Hosting, penetration test, legal review, MGM data as separate small purchases; **not** the staff work |
+| Art. 21(f) negotiated procedure without announcement (at least three invited bidders) | 3,406,508 TRY | The steady-state service contract (2.57 M TRY a year) |
+| Art. 19 open procedure | no upper limit | The pilot year (5.84 M TRY) or the go-live year (4.52 M TRY), if İBB buys them itself |
+| Art. 3(f) exception | — | Purchases for R&D projects that national R&D institutions run or support (e.g. a TÜBİTAK project) fall outside 4734. R&D that a public body finances in full and uses only for itself does **not** |
+
+**Contracting entity.** The team founds a company in a university technopark, with the academic
+adviser's university as research partner. A company is needed both to receive a GovTech grant and
+to bid for İBB service contracts; the university leads any TÜBİTAK project. The team has no legal
+entity today; founding it is a phase −1 task.
+
+**Year 1: who pays (options checked on 2026-12-09).**
+
+| Option | What the source says | Fit for the 5.84 M TRY pilot year | Role |
+|---|---|---|---|
+| **GovTech İstanbul (İSTKA)** | Public bodies in Istanbul (including İBB, İSKİ, İETT and İstanbul Valiliği) submit a problem until 31 May 2027; selected startups receive grants of up to 500,000 TRY for a solution concept (four weeks, up to three startups) and up to 5 M TRY for an MVP (four months, extendable by three), paid after the institution accepts it; the institution has no financial obligation and the startup keeps the IP ([ShiftDelete, programme description](https://shiftdelete.net/govtech-istanbul-destek-programi); portal [govtech.istanbul](https://govtech.istanbul/)). Startup eligibility rules were not published in what we read | Up to 5.5 M TRY covers phases 1–3 and the start of phase 4; no İBB money and no tender. Competitive, and the MVP window (4–7 months) is shorter than the pilot | **Primary**, if AKOM (through İBB) submits the problem |
+| **TÜBİTAK 1001** | Up to 3,000,000 TRY per project without an annual cap, up to 36 months; the project leader must hold a doctorate; public institutions are eligible implementing bodies ([TÜBİTAK 1001](https://tubitak.gov.tr/tr/destekler/akademik/ulusal-destek-programlari/1001-bilimsel-ve-teknolojik-arastirma-projelerini-destekleme-programi)) | Covers the calibration and validation work (phases 1 and 4) over 18–24 months; outside 4734 by Art. 3(f) | **Fallback**, and complement for the shadow months |
+| İBB–university protocol paid from İBB's budget | R&D financed in full by İBB for its own use is not exempt (Art. 3(f)) | Above the 21(f) limit, so an open procedure (Art. 19): slow for year 1 | Year 2 onwards only |
+| TÜBİTAK 1505 | The customer must be a capital company (SME or large) ([TÜBİTAK 1505](https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1505-universite-sanayi-isbirligi-destek-programi)) | İBB itself cannot be the customer | Not used |
+| TÜBİTAK 1711 | The 2026 call closed (pre-registration 14 Sep, applications 18 Sep 2026); the customer is a company that needs AI for its own operations ([TÜBİTAK, 2026 call](https://tubitak.gov.tr/tr/duyuru/1711-yapay-zeka-ekosistem-2026-yili-cagrisi-acildi)) | Closed, and İBB is not a company | Not used |
+
+**Year 2 onwards: budget owner.** İBB (AKOM, or Bilgi İşlem for hosting), bought as a yearly service
+contract under Art. 21(f) and the go-live block under Art. 19. For scale, the steady state of
+3.06 M TRY a year including KDV is about 0.0005 % of İBB's 2027 budget of 565 billion TRY
+([NTV, 21 Nov 2026](https://www.ntv.com.tr/gundem/ibbnin-565-milyar-liralik-2027-butcesi-kabul-edildi-1751833)).
+A second route to check with AFAD: Law 5902 Additional Art. 1(5) requires a metropolitan
+municipality to spend at least one thousandth of its last realised budget expenditure on
+AFAD-approved disaster investment projects; whether a software go-live qualifies is not known.
+If neither İBB nor AFAD takes the cost at the gate, the exit plan of §5 applies.
+
 ## 3. Costs
 
 ### 3.1 Unit prices used
@@ -407,7 +450,8 @@ replace. §10 sets these costs against the benefits and gives the break-even.
 * **Institutional:** open source (MIT) and open standards (CAP, CIFS, GeoJSON), so the city is not
   locked in. It fits next to existing systems and does not replace them (TECHNICAL_DESIGN Annex C.1).
 * **Financial:** the steady-state cost (about €17,600 a year, §3.5) is of the size of a municipal
-  maintenance line. §9.2 lists funding options for the pilot year.
+  maintenance line. §2.5 names the payer and the procurement route for the pilot year; §9.2 lists
+  the options after it.
 
 ### 9.1 Energy and CO₂ of the server set (estimate)
 
@@ -436,11 +480,12 @@ Upper bound (full load all year, PUE 2.0)                         ≈ 1,080 kWh 
 an İBB server room is unknown, hence the upper bound with PUE 2.0; the operators' own workstations
 and the network are not counted. Even the upper bound is about half a tonne of CO₂ a year.
 
-### 9.2 Funding after the pilot (options, none applied for)
+### 9.2 Funding after the pilot year (options, none applied for)
 
 | Option | Fit | Status |
 |---|---|---|
-| İBB budget line (AKOM or Bilgi İşlem maintenance) | Steady-state cost of about €17,600 a year (§3.5) | Depends on the decision at month 12 (§2.2) |
+| İBB budget line (AKOM or Bilgi İşlem), service contract under Law 4734 Art. 21(f) (§2.5) | Steady-state cost (§3.6) | Depends on the decision at the gate (§2.2) |
+| AFAD-approved disaster investment share of the metropolitan budget (Law 5902 Add. Art. 1(5), §2.1) | Go-live block | Eligibility of a software project not checked |
 | Horizon Europe | Türkiye is listed among the countries associated to Horizon Europe ([EU list of participating countries, V4.2, 07.10.2026](https://ec.europa.eu/info/funding-tenders/opportunities/docs/2021-2027/common/guidance/list-3rd-country-participation_horizon-euratom_en.pdf)); a pilot extension or multi-city transfer would need a consortium and a matching call | Not applied for; no call identified yet |
 | EU territorial cooperation programmes (Interreg / IPA) | Multi-city transfer with neighbouring countries | Eligibility not checked |
 | Development-bank resilience lending (e.g. World Bank) | As a component of a larger urban resilience programme | Not explored |
