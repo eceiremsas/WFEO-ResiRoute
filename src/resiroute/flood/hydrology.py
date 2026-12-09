@@ -5,17 +5,18 @@ Surface runoff (SCS Curve Number)::
     S = 25400 / CN - 254                      [mm]
     Q = (P - 0.2 S)^2 / (P + 0.8 S)           if P > 0.2 S, otherwise 0
 
-Ponding at underpasses and sags::
+Ponding at underpasses and sags is routed in 5-minute steps (level pool, see
+:func:`resiroute.flood.montecarlo.route_storage`)::
 
-    V_in = Q * A_catchment - D_capacity * t
-    h    = g(max(0, V_in))
+    S_k = max(0, S_{k-1} + (Q_in,k - D_capacity) dt)
+    h   = g(max_k S_k)
 
 where ``g`` is the volume-depth relationship of the low point. A prismatic basin with optional
 side slopes is used: ``V(h) = A h + s h^2 / 2``.
 
 Steep links next to waterways ("torrent" flag) convey water instead of storing it. Their depth
-and velocity follow from the peak excess discharge with Manning's equation for a wide street
-section (:func:`sheet_flow`).
+and velocity follow from the peak 5-minute excess discharge with Manning's equation for a wide
+street section (:func:`sheet_flow`).
 
 A 30 m DEM cannot resolve an underpass (GLO-30 absolute vertical error up to 4 m). Underpass
 geometry is therefore taken from OSM tags (``tunnel``, ``layer=-1``), municipal records and
@@ -32,8 +33,6 @@ import numpy as np
 LINK_KINDS = ("underpass", "sag", "street", "torrent")
 MANNING_N_ROAD = 0.02
 STREET_FLOW_WIDTH_M = 7.0
-PEAK_TO_MEAN_RUNOFF = 2.0
-"""Ratio of peak to mean runoff rate over the storm (alternating-block storms peak sharply)."""
 DEM_CELL_AREA_M2 = 30.0 * 30.0
 UNCORRECTED_POND_AREA_M2 = 4 * DEM_CELL_AREA_M2
 """Pond area of an underpass that the 30 m DEM smears into its neighbourhood."""

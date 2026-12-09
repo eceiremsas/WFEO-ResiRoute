@@ -128,3 +128,50 @@ def test_long_duration_library_uses_existing_parameters():
     assert sel.selected.duration_min == 1440
     with pytest.raises(ValueError):
         ScenarioLibrary(durations=(1442,))
+
+
+def test_storage_routing_reproduces_the_hand_calculation():
+    """Underpass defaults routed through the T010-D180 profile (jury report A2 table)."""
+    from resiroute.flood.hydrology import adjust_cn_for_moisture, ponding_depth_m
+    from resiroute.flood.montecarlo import _profile_fractions, route_storage
+
+    s = LIB.find(10, 180, "uniform", "working", "wet")
+    cn = float(np.clip(adjust_cn_for_moisture(92, "wet"), 30, 99))
+    depths = []
+    for p in (40.0, 57.2, 78.3, 102.4):
+        smax, _ = route_storage(np.array(p), _profile_fractions(s), np.array(cn),
+                                np.array(20000.0), np.array(0.15))
+        depths.append(float(ponding_depth_m(smax, 1200.0, 0.0)))
+    assert depths == pytest.approx([0.10, 0.23, 0.43, 0.69], abs=0.005)
+
+
+def test_routing_peak_exceeds_the_whole_storm_balance():
+    """The peak storage is never below the lumped storm-total balance."""
+    from resiroute.flood.hydrology import scs_cn_runoff_mm
+    from resiroute.flood.montecarlo import _profile_fractions, route_storage
+
+    s = LIB.find(10, 180, "uniform", "working", "wet")
+    for p, d in ((60.0, 0.05), (100.0, 0.15), (150.0, 0.3)):
+        smax, qpk = route_storage(np.array(p), _profile_fractions(s), np.array(95.0),
+                                  np.array(20000.0), np.array(d))
+        lumped = max(0.0, float(scs_cn_runoff_mm(p, 95.0)) / 1000 * 20000 - d * 180 * 60)
+        assert float(smax) >= lumped - 1e-6
+        assert float(qpk) > float(scs_cn_runoff_mm(p, 95.0)) / 1000 * 20000 / (180 * 60)
+
+
+def test_override_is_spread_with_the_profile_shape():
+    """An observed total over the scenario duration is routed like the design storm."""
+    s = LIB.find(10, 60, "uniform", "working", "wet")
+    design = simulate_depths(_links(), s, n_samples=100, seed=2)
+    same = simulate_depths(_links(), s, n_samples=100, seed=2,
+                           rainfall_override_mm={"A": s.design_depth_mm, "B": s.design_depth_mm})
+    np.testing.assert_allclose(design.depth_m, same.depth_m)
+
+
+def test_drain_performance_has_a_city_wide_common_mode():
+    """Underpass depths of two identical, distant links are correlated across samples."""
+    links = [HydroLink(f"u{i}", "A", "underpass", 20000, 92, 0.15, 1200, pumped=True)
+             for i in range(2)]
+    sim = simulate_depths(links, LIB.find(10, 60, "uniform", "working", "wet"), n_samples=800,
+                          seed=4)
+    assert np.corrcoef(sim.depth_m)[0, 1] > 0.2
