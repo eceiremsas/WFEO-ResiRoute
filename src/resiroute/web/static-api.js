@@ -192,9 +192,12 @@ window.ResiStatic = (() => {
     return res;
   }
 
+  const SYSTEM_ACTOR = "resiroute-engine";     // resiroute.decision.workflow.SYSTEM_ACTOR
   function decide(recId, act, body) {
     const operator = (body.operator || "").trim();
     if (operator.length < 2) throw new Error(T("static.need_operator"));
+    // As DecisionRegister: the engine never approves its own recommendations.
+    if (operator === SYSTEM_ACTOR) throw new Error(T("static.engine_operator"));
     let rec = null;
     for (const r of Object.values(S.runs)) rec = rec || r.recommendations.find((x) => x.id === recId);
     if (!rec) throw new Error(T("static.unknown_rec", { id: recId }));
