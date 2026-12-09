@@ -29,7 +29,8 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Probability with a "never safe" rule instead of a binary flood map | `core/status.classify_status`; TECHNICAL_DESIGN §4.2 | 1:20 |
 | Satellite rainfall *selects* a pre-computed scenario instead of driving a model | `flood/selection.py`; TECHNICAL_DESIGN §4.1 | 2:19 |
 | One engine for several hazards through one plug-in interface | `hazards/`; synthetic test E | — |
-| Preregistered, falsifiable validation with a strong no-model baseline (B1) | PREREGISTRATION.md; TECHNICAL_DESIGN §8.2 | 3:39 |
+| Preregistered, falsifiable validation with a strong no-model baseline (B1), whose negative result is published unchanged | PREREGISTRATION.md; TECHNICAL_DESIGN §8.2; VALIDATION.md | 3:39–4:15 |
+| Resilience framed by the Challenge 4 "4R" properties (robustness, redundancy, resourcefulness, rapidity), each with its limit | TECHNICAL_DESIGN §1.2 | — |
 
 ### Engineering Design and Technical Quality (20 %)
 
@@ -48,7 +49,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 |---|---|
 | Runs on a laptop and offline; core needs only NumPy, NetworkX, pydantic, FastAPI, uvicorn and ReportLab | `pyproject.toml` |
 | OSM import for real cities; the citywide Istanbul network (51,865 links) ships with the package | `network/osm.py`; TECHNICAL_DESIGN §8.2 |
-| Real-event measurement with measured gauges and a frozen protocol | `validation/measured.py`, `data/istanbul/`; primary endpoint, model against a random ranking (B0) in the top 1 % of links: not supported (p = 0.763); secondary endpoint, against B1: not supported (model 17 %, B1 33 %); descriptive recall@20 17 % (95 % interval 0–50 %) |
+| Real-event measurement with measured gauges and a frozen protocol; the result is negative and published | `validation/measured.py`, `data/istanbul/`; primary endpoint, model against a random ranking (B0) in the top 1 % of links: not supported (p = 0.763); secondary endpoint, against B1: not supported (model 17 %, B1 33 %); descriptive recall@20 17 % (95 % interval 0–50 %; the one hit at rank 9 of 51,865, B1 0 %) |
 | Phased 12-month pilot with roles, exit criteria and acceptance tests | FEASIBILITY §2 |
 | Maintenance plan with frequencies and owners | FEASIBILITY §4 |
 | Risks and mitigations | FEASIBILITY §5 |
@@ -59,6 +60,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 |---|---|
 | Zero licence cost for every hazard input (ECMWF CC-BY-4.0, H SAF free, Copernicus DEM free licence, OSM ODbL) | FEASIBILITY §3.2 with URLs |
 | Infrastructure and SMS < €2,200 per year at published prices | FEASIBILITY §3.1, §3.5 |
+| Practical for areas with limited resources: free data, laptop, offline decision book and SMS | TECHNICAL_DESIGN executive summary; FEASIBILITY §7, §7.1 |
 | 5-year TCO ≈ €126k (estimate; staff 88–94 %), with sensitivity | FEASIBILITY §3.6 |
 | Break-even: the system pays for itself within five years if approved closures keep about 4 vehicles a year out of flood water from year 2 (range 3–10), or save about 34,300 person-hours of delay a year (estimate; every unit value an assumption) | FEASIBILITY §10 |
 | No field hardware to install or maintain | TECHNICAL_DESIGN §6 |
@@ -91,19 +93,18 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
 1. **"Everything in the demo is synthetic."** True for the network, teams and rainfall replay.
    *Response:* the measured Istanbul test uses 30 measured gauges, the real OSM network and six
    reported flooded points (3 underpasses, 3 streets), each checked against an archived source,
-   under a preregistration to be frozen before scoring (status of the scored run:
-   frozen). We publish the result whatever it
-   is (TECHNICAL_DESIGN §8.2). We claim the ranking beats chance only if the primary hypothesis
-   (top 1 % of links, against a random ranking B0) is supported: not supported.
-   We claim the hydrology adds value only if the secondary hypothesis (against B1) is supported:
-   not supported. With six points, one hit moves recall by about 17 percentage
-   points, so the result is a small-sample pilot, not a skill score.
-2. **"Your hydrology may be no better than checking underpasses where it rained most."** This is
-   the right question. *Response:* B1 is exactly that baseline, and the hypothesis is stated
-   against it. With class-default drainage and pump attributes, without İSKİ inventories, the
-   model may tie with B1. The pilot's
-   calibration phase is designed to test whether inventories change this (FEASIBILITY §5, first
-   risk).
+   under a preregistration frozen before scoring (commit 94a59df). Its result is negative and
+   published unchanged (TECHNICAL_DESIGN §8.2): the ranking beats neither chance (B0) nor the
+   underpass-and-rain rule (B1) in the top 1 % of links. With six points, one hit moves recall by
+   about 17 percentage points, so this is a small-sample pilot, not a skill score in either
+   direction.
+2. **"Your hydrology is no better than checking underpasses where it rained most."** On this event,
+   that is what the data say. *Response:* B1 is exactly that baseline, we stated before freezing
+   that the model would likely tie with it (PREREGISTRATION §3b), and B1 found one point more.
+   With class-default depth, drainage and pump attributes, the model cannot separate one underpass
+   from another. Pilot phase 1 asks İSKİ for the underpass inventory; if B1 still wins on the
+   pilot's scored events, ResiRoute uses B1 ranking for underpasses and keeps the vehicle-class,
+   coverage and approval layers, which do not depend on it (FEASIBILITY §5, first risk).
 3. **"The flooded-point list is small and biased toward newsworthy places."** *Response:* fixed
    inclusion and exclusion rules, archived sources, location precision ≤ 250 m, snapping by code,
    and a bootstrap interval that shows how wide the uncertainty is. Ground truth will improve in

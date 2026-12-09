@@ -5,12 +5,11 @@
 language but must include English subtitles"). Subtitle file:
 [video_subtitles_en.srt](video_subtitles_en.srt). It has 50 contiguous cues that match the
 timecodes below, uses at most 2 lines of 42 characters per cue, and reads at no more than 17
-characters per second. These limits were checked by script for every cue, including the fallback
-cues of §3 and the result cues 44–45 with the longest value the fill script can produce
-("not supported", "100 %").
+characters per second. These limits were checked by script for every cue.
 
 **Total running time: 4:45**, which leaves 15 s of margin under the official 5 minutes for titles,
-transitions and export rounding. Narration is about 585 words, roughly 123 words per minute.
+transitions and export rounding. Narration is about 573 words, roughly 121 words per minute, and
+no cue exceeds 2.5 words per second.
 
 ## Production rules
 
@@ -35,9 +34,8 @@ transitions and export rounding. Narration is about 585 words, roughly 123 words
   permission ("Music, stock footage and other third-party content must be copyright-free or
   appropriately licensed").
 * **Music:** copyright-free only. Note the track and its licence in CHECKLIST.md (C7).
-* **Measured results (cues 44–45):** fill them in from `docs/validation/istanbul-oct2026.json`
-  **after** the frozen run (`python scripts/fill_results.py`). If the run is not finished before
-  the deadline, use the fallback text in §3. Never record a number that is not in that file.
+* **Measured results (cues 44–45)** come from the frozen run, `docs/validation/istanbul-oct2026.json`.
+  The result is negative and is said so on camera. Never record a number that is not in that file.
 
 ## 1. Scene plan
 
@@ -50,7 +48,7 @@ transitions and export rounding. Narration is about 585 words, roughly 123 words
 | 5 | 1:45.5–2:31.5 | How it works | Architecture diagram (README "How it works" Mermaid, exported as an image). Then a short screen recording of `docs/METHODOLOGY.md` §2–4 equations, highlighted one by one: SCS-CN, ponding, `P_exceed`, status table | 21–28 |
 | 6 | 2:31.5–3:02 | Decision | *Decision* tab: coverage table (86.6 → 76.2 → 100 %, dashboard demo scenario: 50-year scenario after the step-up, with field reports), map with team moves animated by the dashboard; the queue titles name the vehicle class, districts and nearest facility, not engine ids. Caption: "Synthetic team positions" | 29–33 |
 | 7 | 3:02–3:39 | Human approval and outputs | *Approval queue* (on the *Decision* tab): type "Duty officer (demo)" and approve the public alert and one of its safety closures (without an approved safety closure there is no public SMS). Open *Outputs*: show CAP XML (`<sender>resiroute-demo@example.org</sender>`, `<status>Exercise</status>`, then the four `info` blocks with a `senderName` marked as an exercise example), Waze JSON, SMS (the public text starts with "TATBIKAT - ResiRoute:"; the team text names the vehicle class and both districts). Then show an unapproved output request returning 409 (terminal: `curl -i …/outputs/cap.xml` before approval, recorded with `resiroute serve` in demo mode, i.e. without `RESIROUTE_API_TOKEN`). Show the audit chain panel with `intact: true`. Hold up a printed decision-book page for cue 39 | 34–39 |
-| 8 | 3:39–4:15 | Validation | *Validation* tab (synthetic tests A–E, label visible). Then `docs/VALIDATION.md` with the freeze commit hash, then the *Measured: Istanbul* tab or the measured report `docs/validation/istanbul-oct2026.md`: hypothesis rows (top 1 %: model vs B0, then model vs B1) first, then the B0/B1 table. Caption: "Preregistered before scoring" | 40–45 |
+| 8 | 3:39–4:15 | Validation | *Validation* tab (synthetic tests A–E, label visible). Then `docs/VALIDATION.md` with the freeze commit hash, then the *Measured: Istanbul* tab or the measured report `docs/validation/istanbul-oct2026.md`: hypothesis rows (top 1 %: model vs B0, then model vs B1, both "not supported") first, then the B0/B1 table and the IST02 row (first rank 9). Caption: "Preregistered before scoring · result negative" | 40–45 |
 | 9 | 4:15–4:39 | Feasibility | Table from FEASIBILITY §3.5/§3.6 as a clean card: "Data licences €0 · Infrastructure + SMS < €2,200/yr (published prices) · 5-yr TCO ≈ €126k (estimate, mostly staff)". Pilot phases timeline (FEASIBILITY §2.2) | 46–49 |
 | 10 | 4:39–4:45 | Close | Logo (`docs/assets/logo.svg`), repository URL, online demo URL, "WFEO Hackathon 2027 · Challenge 4" | 50 |
 
@@ -60,21 +58,21 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`.
 
 | Cue | In | Out | Narration / subtitle |
 |---:|---|---|---|
-| 1 | 0:00.0 | 0:04.5 | On 13–15 October 2026, gauges measured up to 270 mm of rain in Istanbul. |
+| 1 | 0:00.0 | 0:04.5 | October 2026: Istanbul gauges measured up to 270 mm of rain. |
 | 2 | 0:04.5 | 0:08.5 | Underpasses flooded. Cars were swept away on Şile Road. |
-| 3 | 0:08.5 | 0:13.0 | We asked one engineering question: which roads could an ambulance still use? |
-| 4 | 0:13.0 | 0:17.0 | We are the ResiRoute team, and this is our answer for Challenge 4. |
+| 3 | 0:08.5 | 0:13.0 | One engineering question: which roads can an ambulance still use? |
+| 4 | 0:13.0 | 0:17.0 | We are ResiRoute, with our answer to Challenge 4. |
 | 5 | 0:17.0 | 0:21.0 | A road network does not close for everyone at once. |
 | 6 | 0:21.0 | 0:24.0 | It closes by vehicle class. |
 | 7 | 0:24.0 | 0:30.0 | A panel-van ambulance may wade 20 cm, according to the Ford Transit manual. |
-| 8 | 0:30.0 | 0:36.0 | Australian design guidance gives 30 cm for a car and 50 cm for a large SUV. |
+| 8 | 0:30.0 | 0:36.0 | Australian guidance gives 30 cm for a car and 50 cm for a large SUV. |
 | 9 | 0:36.0 | 0:42.0 | So the same road can be open to an SUV and closed to the ambulance. |
 | 10 | 0:42.0 | 0:48.0 | Navigation apps and the tools we reviewed do not make this distinction. |
 | 11 | 0:48.0 | 0:53.0 | This is our working prototype. It runs in any browser. |
 | 12 | 0:53.0 | 0:59.0 | Everything you see here is synthetic and labelled as such on screen. |
 | 13 | 0:59.0 | 1:05.0 | This sag in Beykoz holds a median 0.34 m of water in the simulated event. |
 | 14 | 1:05.0 | 1:10.0 | The depth ladder compares that depth with each vehicle's limit. |
-| 15 | 1:10.0 | 1:16.0 | Closed for the 2x4 ambulance. For a car, 62 % of draws top 0.30 m: likely closed. |
+| 15 | 1:10.0 | 1:16.0 | 2x4 ambulance: closed. Car: likely closed, 62 % of draws above 0.30 m. |
 | 16 | 1:16.0 | 1:20.0 | Still no known obstruction for a large SUV. |
 | 17 | 1:20.0 | 1:26.5 | Notice: the system never says "safe". Under doubt, a road counts as closed. |
 | 18 | 1:26.5 | 1:32.5 | Now the same event, seen as a car. Most of these roads are open. |
@@ -103,8 +101,8 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`.
 | 41 | 3:45.0 | 3:51.0 | They are not proof. So we set a measured test on the October event |
 | 42 | 3:51.0 | 3:57.0 | and freeze it before scoring: 30 AKOM gauges, the real OSM network |
 | 43 | 3:57.0 | 4:02.0 | and six reported flooded roads, each checked against an archived source. |
-| 44 | 4:02.0 | 4:09.0 | Preregistered test, top 1 % of links vs. chance: not supported (p = 0.763). |
-| 45 | 4:09.0 | 4:15.0 | Vs. the underpass rule: not supported. Top 20: model 17 %, rule 0 %. |
+| 44 | 4:02.0 | 4:09.0 | Result: neither preregistered hypothesis holds. Rule: 2 of 6 points; model: 1. |
+| 45 | 4:09.0 | 4:15.0 | Its one hit ranked 9th of 51,865 links. Next we need İSKİ's underpass inventory. |
 | 46 | 4:15.0 | 4:21.0 | Is it affordable? All hazard data is free: EUMETSAT, ECMWF, OSM, Copernicus. |
 | 47 | 4:21.0 | 4:27.0 | Hosting and SMS at published prices cost under 2,200 euros a year. |
 | 48 | 4:27.0 | 4:33.0 | We estimate a five-year cost of about 126,000 euros, mostly staff time. |
@@ -126,19 +124,11 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`.
 | 39 | 18 scenarios | `cli.py` decision-book default ("18-page core set") |
 | 42 | 30 AKOM gauges | `rain_stations.csv` |
 | 43 | Six reported flooded roads, each checked against an archived source | `flooded_points.geojson` (`verified_by`, archive URLs); SOURCES.md |
-| 44–45 | Measured results; one hit = 1/6 ≈ 17 percentage points | `docs/validation/istanbul-oct2026.json` (after freezing) |
+| 44 | Neither hypothesis (vs. chance B0, vs. underpass-and-rain rule B1) supported; top 1 % of links: B1 2 of 6 points, model 1 of 6 | `docs/validation/istanbul-oct2026.json` (`A_model.hypothesis`, `secondary_hypotheses`); VALIDATION.md |
+| 45 | IST02 first candidate link at rank 9 of 51,865; underpass ranking needs İSKİ's inventory | `first_hit_rank.model.IST02`, `modelled_links`; VALIDATION.md "Interpretation"; PREREGISTRATION §3b |
 | 47–48 | < €2,200 / yr; ≈ €126k | FEASIBILITY §3.5–3.6 (published prices; staff cost is an estimate) |
 
-## 3. Fallback for cues 44–45 (if the measured run is not finished)
-
-Keep the same timing. Change both the narration and the SRT:
-
-| Cue | Fallback text (subtitle lines) |
-|---:|---|
-| 44 | The scoring run uses the frozen file. / Its result is published whatever it is. |
-| 45 | The repository shows the freeze commit / and the preregistered hypothesis. |
-
-## 4. Recording checklist
+## 3. Recording checklist
 
 * Screen resolution 1920×1080, browser zoom 125 % so map labels can be read.
 * Open every dashboard URL with `#lang=en`.

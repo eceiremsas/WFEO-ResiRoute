@@ -58,9 +58,9 @@ The measured validation ([VALIDATION.md](VALIDATION.md#measured-istanbul-1315-oc
 | Input | Label | File | Source |
 |---|---|---|---|
 | Event totals of 30 AKOM rain gauges, one stated accumulation period (13 Oct 00:00 – 15 Oct 07:30 TRT) | **measured** | `rain_stations.csv` | İBB AKOM release as quoted by Anadolu Ajansı; coordinates from İBB open data or OpenStreetMap (basis noted per row) |
-| Hourly profile at each gauge, used only for the share of the total in the wettest 3 h | **simulated** | `rain_profile_hourly.csv` | ECMWF ERA5 reanalysis (about 25 km) via the Open-Meteo Historical Weather API |
+| Hourly profile at each gauge, used only by the `profile` sensitivity run (the primary run takes 0.38 of each total as the wettest 3 h, an **assumption**, PREREGISTRATION §4) | **simulated** | `rain_profile_hourly.csv` | ECMWF ERA5 reanalysis (about 25 km) via the Open-Meteo Historical Weather API |
 | Day-ahead forecast for test B | **simulated** | `forecast_day1_hourly.csv` | One ECMWF IFS 0.25° run issued 2026-10-13 00:00 UTC (before the 12:00 UTC cut-off), via the Open-Meteo Single Runs API; `issued_at` on every row |
-| Road network | **measured** geometry (OpenStreetMap, ODbL); hydrology **simulated** (DEM) and **assumption** (class defaults) | `network-0{0,1,2}.json.gz`, `metadata.json` | Loaded through `resiroute.network.datasets`; see [Istanbul road network](#istanbul-road-network) below |
+| Road network | **measured** geometry (OpenStreetMap, ODbL); hydrology **simulated** (DEM) and **assumption** (class defaults) | `network-0{0,1}.json.gz`, `metadata.json` | Loaded through `resiroute.network.datasets`; see [Istanbul road network](#istanbul-road-network) below |
 | Flooded road points (6: 3 underpasses, 3 streets) | **reported** | `flooded_points.geojson` | Official statements and news reports; each point was checked by hand against its archived source and against OSM before the freeze (`verified_by`; the loader rejects PENDING) |
 | Preregistration | fixed protocol | `preregistration.json` | Canonical JSON; its SHA-256 is embedded in the report |
 
@@ -100,7 +100,7 @@ preregistration and every default or simulated attribute.
 |---|---|---|
 | Ambulance teams and staging points (tests B and D) | **synthetic** | Coverage gains show how the decision rule behaves, not the gain for the real 112 fleet. |
 | Hydrological attributes of OSM links | Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; **simulated**); catchment, curve number, drainage and pumps are class defaults (**assumption**) | Not calibrated against İSKİ inventories; see §6. |
-| Peak share of each gauge total | **simulated** (ERA5) | Reanalysis smooths convective peaks (shares 0.16–0.23). How the share enters the measured run, and its sensitivity runs, are as preregistered ([PREREGISTRATION.md](PREREGISTRATION.md)). |
+| Peak share of each gauge total | **assumption** (0.38 for every gauge) | Fixed from one MGM station and the SCS Type II curve; sensitivity runs use 0.30, 0.45 and the ERA5 profile (**simulated**; it smooths convective peaks, shares 0.16–0.23) ([PREREGISTRATION.md](PREREGISTRATION.md) §4). |
 | IDF curve, drainage capacity, runoff parameters | proposal defaults | See §6. |
 | DEM for the network and test C | **measured** surface model (Copernicus GLO-30) | GLO-30 includes buildings; some DEM-derived sags may be artefacts of dense blocks. Test C runs (`dem_available: true`). |
 | Test E (transfer) | **synthetic** only | Reported by the synthetic replay. |
@@ -115,8 +115,10 @@ preregistration and every default or simulated attribute.
   `measured` explicitly. The demonstration service labels all of its inputs `synthetic`.
 * The ambulance threshold rests on one manufacturer's manual; the Turkish fleet mix could not be
   found, so the conservative value is used.
-* The accuracy of fill-and-spill at underpasses has not been measured in the literature; test A
-  measures it.
+* The accuracy of fill-and-spill at underpasses has not been measured in the literature. The
+  measured test A on the October 2026 event did not show skill against chance or the
+  underpass-and-rain rule ([VALIDATION.md](VALIDATION.md#measured-istanbul-1315-october-2026));
+  with class defaults for every underpass, calibration needs İSKİ's inventory.
 * Radar satellites cannot see water in dense urban areas or underpasses; Black Marble cannot see
   a single building's power status.
 * Infrared satellite rainfall can underestimate short convective bursts; it selects a scenario

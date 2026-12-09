@@ -32,7 +32,7 @@ All data files live under `src/resiroute/data/istanbul/` and must be listed in t
 * `network-00.json.gz`, `network-01.json.gz`, … (or a single `network.json.gz`): gzip shards,
   each a compact JSON fragment of `RoadNetwork.to_dict()`, listed in `metadata.json`; the loader
   merges them (lists concatenated) and reads the result with `RoadNetwork.from_dict`. The
-  `istanbul-oct2026` network has three shards, each below the 2.4 MB limit.
+  `istanbul-oct2026` network has two shards, each below the 2.4 MB limit.
 * `metadata.json`:
 
 ```json

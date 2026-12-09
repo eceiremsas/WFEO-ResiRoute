@@ -4,8 +4,8 @@ Validation follows section 10 of the proposal and has two parts:
 
 1. **[Measured: Istanbul, 13–15 October 2026](#measured-istanbul-1315-october-2026)** — tests A–D
    on the observed event (measured gauge totals, reported flooded points, OpenStreetMap network),
-   under a preregistration that is frozen before the points are scored (status of the reported
-   run: frozen).
+   under a preregistration frozen on 2026-12-09 before the points were scored. Neither
+   preregistered hypothesis is supported.
 2. **[Synthetic replay](#synthetic-replay-demonstration-network)** — tests A–E on the synthetic
    demonstration network. It shows that the method and its tests run end to end; it is not a
    skill score.
@@ -20,8 +20,10 @@ Validation follows section 10 of the proposal and has two parts:
 > Event window 2026-10-13T20:00:00Z to 2026-10-15T10:00:00Z;
 > forecast cut-off 2026-10-13T12:00:00Z.
 
-Every number in this section is written by `scripts/fill_results.py` from the report of the
-frozen run, `docs/validation/istanbul-oct2026.json`; none is typed by hand. The result is
+Every number in this section comes from the report of the frozen run,
+`docs/validation/istanbul-oct2026.json`: the result sentences were written by
+`scripts/fill_results.py`, and the interpretation and a few later corrections quote the same
+file (ranks from `first_hit_rank`, coverage to one decimal). The result is
 published whatever it is (PREREGISTRATION §9).
 
 ### Reproduce
@@ -87,12 +89,13 @@ the same underpasses by the same rain.
 supported, and the evidence does not show that the hydraulic ranking beats chance or the
 engineer's rule on this event. What the six points show:
 
-* **The one point the model finds, it finds early.** IST02 (İncirli, Bahçelievler) is the model's
-  9th link out of 51,865; B1 reaches it only at rank 160. This is why the model leads at 20 and 50
-  links (1 of 6 against none) and why B1 leads at 519.
+* **The one point the model finds, it finds early.** A candidate link of IST02 (İncirli,
+  Bahçelievler) is the model's 9th link out of 51,865; B1 reaches one only at rank 96. This is why
+  the model leads at 20 and 50 links (1 of 6 against none) and B1 leads at 519.
 * **B1's extra hit is an underpass the model leaves dry.** IST01 (Zincirlikuyu) is the only
-  discordant point. B1 reaches its underpass at rank 283; the model gives it no exceedance under the
-  zone rain, so it falls back to the depth tie-breaker (rank 8,597). Every underpass has the same
+  discordant point. B1 reaches its underpass link at rank 283; the model gives that link no
+  exceedance under the zone rain, so it falls back to the depth tie-breaker (rank 8,597; the
+  point's best candidate link is at rank 4,095). Every underpass has the same
   default depth and pump capacity, and the reports blame a blocked drain there, which the model
   cannot know.
 * **The three street points cannot be found by this model.** As recorded before the freeze, no
@@ -114,9 +117,11 @@ claim more than B1. The markdown report `docs/validation/istanbul-oct2026.md` pr
 test C because of a display bug in `to_markdown`; the JSON holds the values shown here. The code is
 frozen, so the bug is left in place and recorded here instead.
 
-**Missed points.** 5 not a modelled low point. In detail: IST01 Zincirlikuyu alt geçidi (Nispetiye Cad.–Barbaros Bulvarı bağlantısı, Beşiktaş) (underpass): not a modelled low point (local drain blockage not represented); IST03 Mahmutbey Cad. alt geçidi, Eski Edirne Asfaltı altı (Selçuklu Bulvarı başı, Malkoçoğlu, Sultangazi) (underpass): not a modelled low point (local drain blockage not represented); IST04 Azerbaycan Caddesi, AVM önü (Ayazağa, Sarıyer) (street): not a modelled low point (local drain blockage not represented); IST05 Dereboyu Caddesi (Maslak/Ayazağa, Sarıyer) (street): not a modelled low point (local drain blockage not represented); IST07 Şile Otoyolu, Nevzat Demir Tesisleri önü (Ümraniye) (street): not a modelled low point (local drain blockage not represented).
+**Missed points.** 5 of 6, all with the reason code `not_low_point`. For IST01 and IST03 the code
+text is inaccurate: IST01 has an underpass link the model leaves dry, and IST03 has no underpass
+link in OSM (see the interpretation above). In detail: IST01 Zincirlikuyu alt geçidi (Nispetiye Cad.–Barbaros Bulvarı bağlantısı, Beşiktaş) (underpass): not a modelled low point (local drain blockage not represented); IST03 Mahmutbey Cad. alt geçidi, Eski Edirne Asfaltı altı (Selçuklu Bulvarı başı, Malkoçoğlu, Sultangazi) (underpass): not a modelled low point (local drain blockage not represented); IST04 Azerbaycan Caddesi, AVM önü (Ayazağa, Sarıyer) (street): not a modelled low point (local drain blockage not represented); IST05 Dereboyu Caddesi (Maslak/Ayazağa, Sarıyer) (street): not a modelled low point (local drain blockage not represented); IST07 Şile Otoyolu, Nevzat Demir Tesisleri önü (Ümraniye) (street): not a modelled low point (local drain blockage not represented).
 
-**Sensitivity (secondary; recall@20, and recall in the top 1 % in brackets).** pump failure: 0 % (top share 33 %); peak rule profile: 0 % (top share 0 %); peak share 0.3: 17 % (top share 17 %); peak share 0.45: 0 % (top share 33 %); dry soil: 0 % (top share 17 %); zoning district mean: 17 % (top share 17 %).
+**Sensitivity (secondary; recall@20, then recall in the top 1 %).** pump failure: 0 %, 33 %; peak rule profile: 0 %, 0 %; peak share 0.3: 17 %, 17 %; peak share 0.45: 0 %, 33 %; dry soil: 0 %, 17 %; zoning district mean: 17 %, 17 %.
 
 ### B. Decision: does the forecast plan hold up on the event? (model consistency)
 
@@ -125,8 +130,8 @@ Status: ok. The forecast is one ECMWF IFS 0.25° run issued
 yes). Using only that forecast, the scenario is
 T005-D180-uniform-working-wet (nearest IDF return period, stepped up one level under uncertainty); the ambulance moves are
 T-H-n10612631170-1→n350187760, T-H-n1226555941-1→n457310283, T-H-n13006734570-1→n611256231. Scored on the passability the model computes from the measured gauge rain
-(hindcast), ambulance coverage goes from 97 % to
-98 % (+2 percentage points). This checks that a plan made
+(hindcast), ambulance coverage goes from 96.6 % to
+98.3 % (+1.7 percentage points). This checks that a plan made
 from the forecast still helps once the real rain is known; it is not a test against observed road
 closures, which are not available. Teams are synthetic.
 
@@ -149,7 +154,7 @@ not_run_synthetic_only: the wildfire transfer is part of the synthetic replay be
 
 ### Limits of the measured test
 
-* **n = 7 points.** With so few flooded points one hit moves recall by about 14 points; the
+* **n = 6 points.** With so few flooded points one hit moves recall by about 17 points; the
   bootstrap interval is wide and the result is a small-sample pilot, not a skill score.
 * **News-report bias.** Points come from official statements and news reports; prominent, central
   and daytime locations are more likely to be reported. Unreported flooding cannot count as a hit.
@@ -158,9 +163,10 @@ not_run_synthetic_only: the wildfire transfer is part of the synthetic replay be
 * **OSM default attributes.** The network is OpenStreetMap; hydrological attributes (low points,
   catchments, drains) are defaults derived from OSM tags until municipal records are available.
 * **Synthetic teams.** Team rosters and staging points for tests B and D are synthetic.
-* **Reanalysis peak share.** Gauges report event totals only; the share falling in the wettest
-  3 h comes from ERA5 reanalysis (simulated, about 25 km), which smooths convective peaks. The
-  fixed-share sensitivity runs (0.3, 0.5, 0.7) bound this.
+* **Assumed peak share.** Gauges report event totals only; the wettest 3 h are taken as a fixed
+  0.38 of each total (assumption, PREREGISTRATION §4). The sensitivity runs with shares 0.30 and
+  0.45 and with the ERA5 reanalysis profile (simulated, about 25 km, which smooths convective
+  peaks) bound this.
 
 ## Synthetic replay (demonstration network)
 
