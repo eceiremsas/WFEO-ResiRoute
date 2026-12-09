@@ -63,6 +63,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from resiroute.flood.defaults import FROZEN_CLASS_DEFAULTS, corrected_defaults  # noqa: E402
 from resiroute.flood.hydrology import HydroLink  # noqa: E402
 from resiroute.network.model import (  # noqa: E402
     Facility,
@@ -109,12 +110,15 @@ SIMPLIFY_TOLERANCE_M = 10.0
 COORD_DECIMALS = 5
 
 # Hydrological defaults (demo / osm.py / METHODOLOGY); every value is listed in metadata.json.
+# Sag and street use the corrected class defaults of resiroute.flood.defaults (inlet capacity per
+# catchment area, sag kerb storage). The committed v1.2.0 shards still carry the earlier values
+# (FROZEN_CLASS_DEFAULTS); the flood model corrects those at model input, so a rebuild with these
+# constants gives the same model result.
 UNDERPASS = dict(DEFAULT_UNDERPASS, side_slope=0.0)
-SAG = {"catchment_m2": 16000.0, "cn": 88.0, "drain_capacity_m3s": 0.18, "pond_area_m2": 3300.0,
-       "side_slope": 1500.0, "pumped": False}
+SAG = dict(FROZEN_CLASS_DEFAULTS["sag"], **corrected_defaults("sag"))
 TORRENT = {"catchment_m2": 45000.0, "cn": 80.0, "drain_capacity_m3s": 0.05,
            "pond_area_m2": 3250.0, "pumped": False}
-STREET = dict(DEFAULT_STREET, pumped=False)
+STREET = dict(DEFAULT_STREET, pumped=False, **corrected_defaults("street"))
 BRIDGE_DAM_DRAIN_M3S = 0.08
 DEFAULT_SLOPE = 0.01
 # Long road tunnels (ventilated, with their own drainage) are not pumped urban underpasses.
@@ -938,7 +942,8 @@ def assumptions(dem: bool) -> list[dict]:
          "value": json.dumps(UNDERPASS, sort_keys=True) + " (osm.py DEFAULT_UNDERPASS; "
                   "all underpasses pumped)"},
         {"attribute": "street attributes", "provenance": "assumption",
-         "value": json.dumps(STREET, sort_keys=True) + " (osm.py DEFAULT_STREET)"},
+         "value": json.dumps(STREET, sort_keys=True) + " (osm.py DEFAULT_STREET; drain from "
+             "resiroute.flood.defaults)"},
         {"attribute": "dem_artifact bridge_dam", "provenance": "simulated",
          "value": "street links sharing a node with a bridge/viaduct within "
                   f"{WATERWAY_BRIDGE_DIST_M:.0f} m of an OSM waterway; drain capacity "
@@ -971,7 +976,8 @@ def assumptions(dem: bool) -> list[dict]:
                       f">= {SAG_DIP_M} m below both ends, or the shortest link at a node lying "
                       f">= {SAG_DIP_M} m below all its neighbours"},
             {"attribute": "sag attributes", "provenance": "assumption",
-             "value": json.dumps(SAG, sort_keys=True) + " (midpoints of the demo ranges)"},
+             "value": json.dumps(SAG, sort_keys=True) + " (resiroute.flood.defaults: inlet "
+             "capacity per area, kerb storage)"},
             {"attribute": "hydro kind torrent", "provenance": "simulated",
              "value": f"road link with slope >= {TORRENT_MIN_SLOPE} within "
                       f"{TORRENT_MAX_DIST_M:.0f} m of an OSM waterway "

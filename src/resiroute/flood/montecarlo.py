@@ -36,6 +36,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from resiroute.core.vehicles import FLOW_HAZARD_FLOOR_M, VehicleClass
+from resiroute.flood.defaults import apply_class_defaults
 from resiroute.flood.hydrology import (
     HydroLink,
     adjust_cn_for_moisture,
@@ -228,6 +229,7 @@ def simulate_depths(
     seed: int = 2027,
     dem_corrected: bool = True,
     rainfall_override_mm: dict[str, float] | None = None,
+    correct_class_defaults: bool = True,
 ) -> FloodSimulation:
     """Sample water depths and velocities for every link under ``scenario``.
 
@@ -239,7 +241,11 @@ def simulate_depths(
         dem_corrected: Apply OSM tunnel/bridge DEM correction (validation test C switches it off).
         rainfall_override_mm: Observed rainfall per district over the scenario duration; replaces
             the scenario depth where given and is spread with the scenario's profile shape.
+        correct_class_defaults: Replace the frozen network-build sag/street defaults by the
+            corrected ones (:mod:`resiroute.flood.defaults`); ``False`` only for comparisons.
     """
+    if correct_class_defaults:
+        links = [apply_class_defaults(link) for link in links]
     n = len(links)
     if n == 0:
         empty = np.zeros((0, n_samples))
