@@ -73,6 +73,17 @@ def test_workflow_requires_human_approval():
         reg.get("R9999")
 
 
+@pytest.mark.parametrize("name", [" resiroute-engine", "resiroute-engine ",
+                                  "\tresiroute-engine\n"])
+def test_engine_cannot_approve_behind_whitespace(name):
+    reg = DecisionRegister()
+    rec = reg.propose(RecommendationKind.CIVIL_CLOSURE, "Kapat", "Close", "why", {}, "S1", 0.9)
+    with pytest.raises(DecisionError):
+        reg.approve(rec.rec_id, name)
+    assert rec.status is DecisionStatus.PROPOSED
+    assert [e.action for e in reg.audit.entries] == ["propose"]
+
+
 def test_rejection_and_filtering():
     reg = DecisionRegister()
     a = reg.propose(RecommendationKind.TEAM_MOVE, "a", "a", "", {}, "S")
