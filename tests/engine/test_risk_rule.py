@@ -65,7 +65,9 @@ def test_expected_delay_below_cutoff():
     amb = get_vehicle("ambulance_2x4")
     w0, _ = link_weight(net.links["ab"], amb, passability(net, 0.0))
     w, status = link_weight(net.links["ab"], amb, passability(net, 0.2))
-    assert status is LinkStatus.NO_KNOWN_OBSTRUCTION
+    # 0.2 is above the likely-closed label threshold, but a current probability below the
+    # emergency cut-off is priced by its expected delay, not by the status penalty
+    assert status is LinkStatus.LIKELY_CLOSED
     assert w == pytest.approx(w0 + 0.2 * 900.0)
     w_cheap, _ = link_weight(net.links["ab"], amb, passability(net, 0.2),
                              options=RoutingOptions(stall_cost_s=0.0))
@@ -94,10 +96,10 @@ def test_unknown_or_stale_probability_keeps_penalty():
 
 def test_route_reliability_is_product_of_link_survival():
     net = triangle()
-    pas = passability(net, 0.2)
+    pas = passability(net, 0.05)  # below the civilian likely-closed threshold (0.10)
     car = shortest_route(net, vehicle_graph(net, "car", pas), "a", "b", pas, "car")
-    assert car.link_ids == ["ab"] and car.reliability == pytest.approx(0.8)
-    assert car.to_dict()["reliability"] == 0.8
+    assert car.link_ids == ["ab"] and car.reliability == pytest.approx(0.95)
+    assert car.to_dict()["reliability"] == 0.95
     r, unknown = route_reliability(["ab", "ac"], passability(net, None, current=False), "car")
     assert r == 1.0 and unknown == 1
     assert route_reliability(["ab"], None, "car") == (1.0, 0)
