@@ -100,6 +100,26 @@ UNCERTAINTIES: dict[str, dict[str, str]] = {
 }
 
 
+
+def exceeds_envelope(vehicle: VehicleClass, depth_m: np.ndarray,
+                     velocity_ms: np.ndarray) -> np.ndarray:
+    """Boolean array: the water state exceeds ``vehicle``'s envelope (vectorised ``exceeds``).
+
+    The single vectorised form of :meth:`VehicleClass.exceeds`, shared by the exceedance
+    probability and by the per-draw expected coverage so the two cannot drift apart.
+    """
+    d, v = depth_m, velocity_ms
+    flowing = (v > 0.0) & (d > 0.0)
+    exceed = d > vehicle.still_depth_m
+    flow_exceed = np.zeros_like(exceed)
+    if vehicle.flow_dv_m2s is not None:
+        flow_exceed |= d * v > vehicle.flow_dv_m2s
+    if vehicle.flow_velocity_ms is not None:
+        flow_exceed |= v > vehicle.flow_velocity_ms
+    if vehicle.flow_depth_m is not None:
+        flow_exceed |= d > max(vehicle.flow_depth_m, FLOW_HAZARD_FLOOR_M)
+    return exceed | (flowing & flow_exceed)
+
 @dataclass
 class FloodSimulation:
     """Sampled water state per link.
@@ -131,18 +151,7 @@ class FloodSimulation:
 
         The flow-hazard floor of :mod:`resiroute.core.vehicles` is part of the rule.
         """
-        d, v = self.depth_m, self.velocity_ms
-        flowing = (v > 0.0) & (d > 0.0)
-        exceed = d > vehicle.still_depth_m
-        flow_exceed = np.zeros_like(exceed)
-        if vehicle.flow_dv_m2s is not None:
-            flow_exceed |= d * v > vehicle.flow_dv_m2s
-        if vehicle.flow_velocity_ms is not None:
-            flow_exceed |= v > vehicle.flow_velocity_ms
-        if vehicle.flow_depth_m is not None:
-            flow_exceed |= d > max(vehicle.flow_depth_m, FLOW_HAZARD_FLOOR_M)
-        exceed |= flowing & flow_exceed
-        return exceed.mean(axis=1)
+        return exceeds_envelope(vehicle, self.depth_m, self.velocity_ms).mean(axis=1)
 
     def depth_quantile(self, q: float) -> np.ndarray:
         return np.quantile(self.depth_m, q, axis=1)

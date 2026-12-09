@@ -48,7 +48,7 @@ from resiroute.access.coverage import (
 from resiroute.core.vehicles import VehicleClass, get_vehicle
 from resiroute.engine.passability import PassabilityResult
 from resiroute.engine.routing import DEFAULT_OPTIONS, RoutingOptions, link_time_s, vehicle_graph
-from resiroute.flood.montecarlo import FloodSimulation
+from resiroute.flood.montecarlo import FloodSimulation, exceeds_envelope
 from resiroute.network.model import RoadNetwork
 
 DEFAULT_DRAWS = 100
@@ -60,16 +60,7 @@ def exceedance_draws(sim: FloodSimulation, vehicle: VehicleClass, cols: np.ndarr
 
     Same rule as :meth:`FloodSimulation.exceedance` (whose mean over all draws it reproduces).
     """
-    d, v = sim.depth_m[:, cols], sim.velocity_ms[:, cols]
-    flowing = v > 0.0
-    still_exceed = d > vehicle.still_depth_m
-    flow_exceed = d > vehicle.flow_depth_m
-    if vehicle.flow_dv_m2s is not None:
-        flow_exceed |= d * v > vehicle.flow_dv_m2s
-    if vehicle.flow_velocity_ms is not None:
-        flow_exceed |= v > vehicle.flow_velocity_ms
-    flow_exceed &= d > 0.0
-    return np.where(flowing, flow_exceed, still_exceed)
+    return exceeds_envelope(vehicle, sim.depth_m[:, cols], sim.velocity_ms[:, cols])
 
 
 def multi_source_bounded(adjacency: Mapping[str, list[tuple[str, float]]],
