@@ -593,3 +593,11 @@ def test_test_b_reports_counterfactual_plans(report):
     assert plans["no_moves"]["coverage"] == b["coverage_without_moves"]
     assert plans["forecast"]["coverage"] == b["coverage_with_moves"]
     assert "value_of_forecast" in b["counterfactuals"]
+
+
+def test_markdown_prints_test_c_result_after_the_recall_by_kind_table(report):
+    # the recall-by-kind table once shadowed the test C dict, so test C printed "None"
+    assert report.test_a.get("recall_by_kind") and report.test_c.get("status") == "ok"
+    md = report.to_markdown()
+    section = md.split("## C.")[1].split("## D.")[0]
+    assert "with vs without" in section and "None" not in section

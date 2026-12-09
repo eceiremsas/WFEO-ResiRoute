@@ -486,8 +486,8 @@ class MeasuredValidationReport:
                           f"{fr['unranked_as']})."]
         rk = a.get("recall_by_kind")
         if rk:
-            c = rk["cutoffs"]
-            lines += ["", f"Recall by point kind (top {c['k0']} / top {c['share']:.0%}):", "",
+            cut = rk["cutoffs"]
+            lines += ["", f"Recall by point kind (top {cut['k0']} / top {cut['share']:.0%}):", "",
                       "| Kind | n | Model | B0 random | B1 underpass + rain |", "|---|---|---|---|---|"]
             for kind, v in rk["kinds"].items():
                 cells = " | ".join(f"{v[m]['k0']:.0%} / {v[m]['share']:.0%}"
