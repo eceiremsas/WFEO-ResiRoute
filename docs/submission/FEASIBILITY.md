@@ -30,11 +30,11 @@ estimated costs, maintenance, and practical implementation"
 | Question | Evidence | Status |
 |---|---|---|
 | Does the engine run end to end? | `resiroute demo`, `resiroute validate`; automated test suite, CI on Python 3.11–3.13 | Shown on synthetic data |
-| Is it fast enough for an event? | 0.2–0.4 s for selection, passability, coverage and relocation on the 168-node demo network, on a laptop (README; hardware-dependent). The full measured run (tests A–D, including the Monte Carlo ranking) took about 105 s on the citywide network in our draft runs | Event-time chain at city scale is acceptance criterion P2 (§1.1) |
+| Is it fast enough for an event? | About one second or less for selection, passability, coverage and relocation on the 168-node demo network, on a laptop (README; hardware-dependent). The full measured run (tests A–D, including the Monte Carlo ranking) took about 105 s on the citywide network in our runs before the freeze | Event-time chain at city scale is acceptance criterion P2 (§1.1) |
 | Does it run on a real road network? | `network/osm.py` imports OSM via `osmnx`. The citywide Istanbul network ships with the package: 37,780 nodes, 51,865 links, 874 underpasses, 4,061 DEM sags, 1,129 torrent links, 38 districts (OSM as of 2026-10-12, the day before the event; Copernicus GLO-30) | Done; hydrological attributes are class defaults until inventories arrive |
 | Are the inputs available at no cost? | §3.2 | Yes, for all pilot inputs except municipal inventories (in kind from partners) |
 | Are live data feeds connected? | Rainfall, forecast and hazard inputs are read from files today; parsers exist for NASA FIRMS CSV, AFAD JSON and field reports | **Not yet:** live connectors are pilot phase 3 (§2.2) |
-| Does it beat a no-model baseline? | Preregistered measured test (TECHNICAL_DESIGN §8.2): not supported | **Open** until the frozen run |
+| Does it beat a no-model baseline? | Preregistered measured test on the October 2026 event (TECHNICAL_DESIGN §8.2): neither chance (B0) nor the underpass-and-rain rule (B1) is beaten in the top 1 % of links (model 1 of 6 points, B1 2 of 6) | **No, not on this event.** Underpass ranking needs İSKİ's inventory (§5, first risk) |
 | Can partners publish its outputs? | CAP 1.2 and Waze CIFS are open standards; Waze for Cities is "a free data-sharing partnership between waze and municipal governments or transit agencies" ([waze.com/ccp](https://www.waze.com/ccp)) | Standards met in code; no partnership yet |
 
 ### 1.1 Scaling from the demo to Istanbul
@@ -233,7 +233,7 @@ time.
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Measured test does not beat B1 | Medium | High: hydrology adds no ranking value | Published regardless (preregistration). Pilot phase 1 then calibrates inventories; if B1 still wins, ResiRoute falls back to B1 ranking for underpasses and keeps the vehicle-class, coverage and approval layers, which do not depend on it |
+| Measured test does not beat B1 | **Occurred** on the October 2026 event (6 points) | High: hydrology adds no ranking value | Published unchanged (preregistration). Pilot phase 1 calibrates the underpass inventory; if B1 still wins on the pilot's scored events, ResiRoute uses B1 ranking for underpasses and keeps the vehicle-class, coverage and approval layers, which do not depend on it |
 | Municipal inventories not shared | Medium | High | Start with OSM-derived defaults (labelled); request only the minimum fields; seek a data-sharing protocol in phase 0 |
 | Satellite rainfall misses a convective burst | High | Medium | Select scenarios, do not compute millimetres; step up one return period under uncertainty; AKOM's own gauges can be added as a measured feed |
 | Over-closure (too many "likely closed") reduces trust | Medium | Medium | Report the share of links per status for each event; operators can reject a recommendation, and rejections are logged and reviewed |
@@ -402,7 +402,7 @@ brings no benefit by design**.
 |---|---|---|---|---|
 | V1 | One vehicle kept out of flood water | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided when one vehicle is kept out of the water |
 | V2 | One person-hour of delay avoided | 50.82 TRY ≈ **€0.917** | 30 % of hourly household income for non-work time, the World Bank default of Gwilliam (1997), as reported by [Whittington and Cook (2019), *J. Benefit-Cost Analysis* 10(S1), 51–72](https://doi.org/10.1017/bca.2018.21). Hourly income: 2026 gross minimum wage 33,030 TRY per month (§3.1) ÷ 195 h (45 h a week, [Labour Law No. 4857, Art. 63](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf), × 52 ÷ 12) = 169.38 TRY; × 0.30 = 50.82 TRY | **Assumption:** one gross minimum wage stands in for household income |
-| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as vulnerability-weighted coverage (TECHNICAL_DESIGN §4.3); on the synthetic demonstration, three proposed moves restore 8-minute ambulance coverage from 76.2 % to 100 % (dashboard scenario). The measured test B (forecast plan versus hindcast plan, synthetic teams) is reported in TECHNICAL_DESIGN §8.2 | Not counted below |
+| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as vulnerability-weighted coverage (TECHNICAL_DESIGN §4.3); on the synthetic demonstration, three proposed moves restore 8-minute ambulance coverage from 76.2 % to 100 % (dashboard scenario). The measured test B (plan from the day-ahead forecast, scored on the hindcast-model passability, synthetic teams) gives 96.6 % → 98.3 % (TECHNICAL_DESIGN §8.2) | Not counted below |
 
 **Why the values are probably low.** Most households earn more than one minimum wage. V1 leaves
 out uninsured vehicles, towing, rescue-crew time and the loss of the vehicle's use. Lives,
@@ -447,9 +447,9 @@ The break-even therefore lies between about 3 and 10 vehicles a year kept out of
 
 **What the measured validation changes.** The break-even concerns the whole system: vehicle-class
 closures, coverage-based team moves and the approval and dissemination chain. It does not depend on
-the flood model beating baseline B1. The frozen run's verdict on the preregistered comparison with
-B1 (secondary endpoint) is not supported. If it is not supported, the ranking of underpasses brings no gain
-over B1, and that part of the benefit cannot be credited to the hydrology (§5, first risk). The shadow-mode pilot (§2.2, phase 4)
+the flood model beating baseline B1. On the October 2026 event the preregistered comparison with
+B1 (secondary endpoint) was not supported, so no part of the benefit can yet be credited to the
+hydrological ranking of underpasses (§5, first risk). The shadow-mode pilot (§2.2, phase 4)
 is where the assumptions above can first be checked: for each scored event, AKOM's real decisions
 are recorded next to ResiRoute's recommendations.
 
@@ -462,7 +462,7 @@ mechanism for each target. Target texts are quoted from the UN SDG pages (access
 | Target (UN wording) | Mechanism in ResiRoute |
 |---|---|
 | **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road is never shown as usable to a vehicle that cannot wade it, and never labelled "safe" (TECHNICAL_DESIGN §4.2); bus-line status; public alerts in Turkish, English, Arabic and Persian and GSM-7 SMS for basic phones |
-| **11.5** "significantly reduce the number of deaths and the number of people affected … caused by disasters … with a focus on protecting the poor and people in vulnerable situations" (same page) | Approved closures keep vehicles out of flooded underpasses; coverage is weighted by vulnerability (dialysis 5, care home 4, maternity and school 3, population cell 1 + share aged 65+) |
+| **11.5** "significantly reduce the number of deaths and the number of people affected … caused by disasters … with a focus on protecting the poor and people in vulnerable situations" (same page) | Approved closures are designed to keep vehicles out of flooded underpasses (benefit not yet measured, §10); coverage is weighted by vulnerability (dialysis 5, care home 4, maternity and school 3, population cell 1 + share aged 65+) |
 | **11.b** "… adopting and implementing integrated policies and plans towards … resilience to disasters, and develop and implement, in line with the Sendai Framework … holistic disaster risk management at all levels" (same page) | Fits into AKOM's existing workflow through open standards (CAP 1.2, Waze CIFS, GeoJSON); the 12-month pilot ends in a written İBB decision (§2.2) |
 | **13.1** "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries" ([SDG 13](https://sdgs.un.org/goals/goal13)) | A 216-scenario library up to the 100-year storm, recalibrated after each event (§4); transfer to other cities in about 3–5 person-months (§7) |
 | **9.1** "Develop quality, reliable, sustainable and resilient infrastructure … with a focus on affordable and equitable access for all" ([SDG 9](https://sdgs.un.org/goals/goal9)) | Shows which links and pumped underpasses fail under which scenario, and measures the inequality of access loss across districts with a Gini coefficient (`access/equity.py`) |
@@ -474,7 +474,7 @@ are taken from the UNISDR chart of the Framework
 
 | Sendai element | Mechanism in ResiRoute |
 |---|---|
-| Priority 1, "Understanding disaster risk" | Per-link, per-class probabilities with labelled provenance; a preregistered, falsifiable test against a no-model baseline (TECHNICAL_DESIGN §8.2) |
+| Priority 1, "Understanding disaster risk" | Per-link, per-class probabilities with labelled provenance; a preregistered, falsifiable test against no-model baselines, whose negative result is published (TECHNICAL_DESIGN §8.2) |
 | Priority 2, "Strengthening disaster risk governance to manage disaster risk" | A named official approves every output, the competent authority alone sends public warnings, and every decision is in a SHA-256 audit chain (TECHNICAL_DESIGN §7) |
 | Priority 3, "Investing in disaster risk reduction for resilience" | Zero licence cost and open source (MIT), so the investment goes into calibration data and staff, not licences (§3) |
 | Priority 4, "Enhancing disaster preparedness for effective response, and to 'Build Back Better' in recovery, rehabilitation and reconstruction" | Pre-computed decision book for outages; team moves planned from the forecast before the peak; post-event recalibration (§4) |
