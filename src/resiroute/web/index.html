@@ -14,7 +14,9 @@
 </head>
 <body data-view="demo">
   <a class="skip-link" href="#panel" data-i18n="a11y.skip"></a>
-  <header class="topbar">
+  <a class="skip-link" href="#queue-title" data-i18n="a11y.skip_queue"></a>
+  <header>
+  <div class="topbar">
     <div class="brand">
       <span class="mark" aria-hidden="true"></span>
       <div>
@@ -24,27 +26,29 @@
     </div>
     <div class="status-strip" id="status-strip" aria-live="polite" data-i18n="status.loading"></div>
     <div class="top-right">
+      <span class="clock"><span class="sr-only" data-i18n="clock.label"></span><time id="clock"></time> TRT</span>
       <div class="lang-toggle" role="group" data-i18n-attr="aria-label:lang.group">
         <button type="button" data-lang="tr" lang="tr" aria-pressed="false" title="Türkçe">TR</button>
         <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
       </div>
       <div class="provenance" id="provenance" data-i18n-attr="title:provenance.title"></div>
     </div>
-  </header>
-  <div class="static-banner" id="static-banner" role="note" hidden>
+  </div>
+  <div class="static-banner" id="static-banner" hidden>
     <strong data-i18n="banner.static_title"></strong>
     <span data-i18n="banner.static_a"></span> <span data-runs></span> <span data-i18n="banner.static_b"></span>
-    <code>resiroute serve</code>.
   </div>
+  </header>
 
   <main class="layout">
     <aside class="controls" data-i18n-attr="aria-label:controls.aria">
-      <section>
+      <section class="ist-context" id="ist-context"></section>
+      <section class="ctl-mode">
         <h2 data-i18n="controls.event_state"></h2>
         <dl class="mode" id="mode"></dl>
       </section>
 
-      <section>
+      <section class="ctl-scenario">
         <h2><label for="scenario" data-i18n="controls.scenario"></label></h2>
         <select id="scenario"></select>
         <p class="hint" id="scenario-desc"></p>
@@ -58,7 +62,7 @@
         <button class="primary" id="run-btn" type="button" data-i18n="controls.run"></button>
       </section>
 
-      <section>
+      <section class="ctl-vehicles">
         <h2 id="vehicles-label" data-i18n="controls.vehicle"></h2>
         <div class="vehicles" id="vehicles" role="radiogroup" aria-labelledby="vehicles-label"></div>
       </section>
@@ -69,15 +73,25 @@
           <li><i class="sw closed"></i><span data-i18n="legend.closed"></span></li>
           <li><i class="sw likely"></i><span data-i18n="legend.likely"></span></li>
           <li><i class="sw open"></i><span data-i18n="legend.open"></span></li>
-          <li><i class="dot fac"></i><span data-i18n="legend.facility"></span></li>
+          <li><i class="sw approved"></i><span data-i18n="legend.approved"></span></li>
           <li><i class="dot team"></i><span data-i18n="legend.team"></span></li>
         </ul>
+        <h3 class="legend-sub" data-i18n="legend.facilities"></h3>
+        <ul class="legend-fac" id="legend-fac"></ul>
         <p class="hint" data-i18n="legend.never_safe"></p>
       </section>
+
+      <details class="extras" id="extras">
+        <summary data-i18n="extras.title"></summary>
+        <h3 data-i18n="extras.wallet"></h3>
+        <p class="hint" data-i18n="wallet.hint"></p>
+        <table class="vtable" id="wallet"></table>
+      </details>
     </aside>
 
     <section class="map-wrap" data-i18n-attr="aria-label:map.aria">
       <div id="map"></div>
+      <div class="map-loading" id="map-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span><span data-i18n="ist.loading"></span></div>
       <p class="map-note" id="basemap-off" role="status" hidden data-i18n="map.basemap_offline"></p>
       <div class="ladder" id="ladder" aria-live="polite">
         <div class="ladder-head">
@@ -94,20 +108,26 @@
         <button role="tab" id="tab-btn-outputs" aria-controls="tab-outputs" aria-selected="false" tabindex="-1" data-tab="outputs" data-i18n="tab.outputs"></button>
         <button role="tab" id="tab-btn-validation" aria-controls="tab-validation" aria-selected="false" tabindex="-1" data-tab="validation" data-i18n="tab.validation"></button>
         <button role="tab" id="tab-btn-istanbul" aria-controls="tab-istanbul" aria-selected="false" tabindex="-1" data-tab="istanbul" data-i18n="tab.istanbul" hidden></button>
-        <button role="tab" id="tab-btn-wallet" aria-controls="tab-wallet" aria-selected="false" tabindex="-1" data-tab="wallet" data-i18n="tab.wallet"></button>
       </nav>
 
       <div class="tab" id="tab-decision" role="tabpanel" aria-labelledby="tab-btn-decision">
-        <div class="finding" id="finding"></div>
+        <section class="headline" id="headline" aria-live="polite" data-i18n-attr="aria-label:head.title"></section>
         <table class="kpi" id="kpi" data-i18n-attr="aria-label:kpi.aria"></table>
+        <details class="expert" id="expert"></details>
         <h3 data-i18n="decision.moves"></h3>
         <ol class="moves" id="moves"></ol>
         <h3 data-i18n="decision.cutoff"></h3>
         <ul class="plain" id="cutoff"></ul>
-        <h3 data-i18n="decision.queue"></h3>
+        <h3 id="queue-title" tabindex="-1" data-i18n="decision.queue"></h3>
         <div class="operator">
-          <label for="operator" data-i18n="decision.operator"></label>
-          <input id="operator" type="text" autocomplete="name" data-i18n-attr="placeholder:decision.operator_placeholder">
+          <div>
+            <label for="operator" data-i18n="decision.operator"></label>
+            <input id="operator" type="text" autocomplete="name" data-i18n-attr="placeholder:decision.operator_placeholder">
+          </div>
+          <div>
+            <label for="role" data-i18n="decision.role"></label>
+            <select id="role"></select>
+          </div>
         </div>
         <div class="queue-filter" role="group" data-i18n-attr="aria-label:queue.filter_aria">
           <button type="button" data-kind="all" aria-pressed="true" data-i18n="queue.all"></button>
@@ -129,6 +149,18 @@
             <legend data-i18n="cap.items"></legend>
             <ul class="plain cap-items" id="cap-items"></ul>
           </fieldset>
+          <div class="cap-opts">
+            <label><span data-i18n="cap.kind"></span>
+              <select id="cap-kind">
+                <option value="alert" data-i18n="cap.kind.alert"></option>
+                <option value="update" data-i18n="cap.kind.update"></option>
+                <option value="clear" data-i18n="cap.kind.clear"></option>
+                <option value="cancel" data-i18n="cap.kind.cancel"></option>
+              </select></label>
+            <label><span data-i18n="cap.hours"></span>
+              <select id="cap-hours"><option>2</option><option>4</option><option selected>6</option><option>12</option><option>24</option></select></label>
+          </div>
+          <p class="hint" id="cap-issued"></p>
           <label for="cap-operator" data-i18n="cap.operator"></label>
           <input id="cap-operator" type="text" autocomplete="name" aria-describedby="cap-status" data-i18n-attr="placeholder:decision.operator_placeholder">
           <p class="cap-status" id="cap-status" aria-live="polite"></p>
@@ -139,6 +171,7 @@
         <div id="sms" class="sms"></div>
         <h3 data-i18n="outputs.audit"></h3>
         <p class="hint" id="audit-state"></p>
+        <label class="check"><input type="checkbox" id="audit-engine"> <span data-i18n="audit.show_engine"></span></label>
         <ol class="audit" id="audit"></ol>
       </div>
 
@@ -170,12 +203,22 @@
         <p class="hint sha"><span data-i18n="ist.sha"></span> <code id="ist-sha"></code></p>
       </div>
 
-      <div class="tab" id="tab-wallet" role="tabpanel" aria-labelledby="tab-btn-wallet" hidden>
-        <p class="hint" data-i18n="wallet.hint"></p>
-        <table class="vtable" id="wallet"></table>
-      </div>
     </aside>
   </main>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <dialog class="confirm" id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <div id="confirm-body"></div>
+    <div id="confirm-type" hidden>
+      <label for="confirm-word" id="confirm-type-label"></label>
+      <input id="confirm-word" type="text" autocomplete="off">
+    </div>
+    <div class="dlg-actions">
+      <button type="button" id="confirm-cancel" data-i18n="dlg.cancel"></button>
+      <button type="button" class="primary" id="confirm-ok" data-i18n="dlg.confirm"></button>
+    </div>
+  </dialog>
 
   <script src="vendor/maplibre/maplibre-gl.js"
           integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj"></script>
