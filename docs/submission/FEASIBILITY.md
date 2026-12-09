@@ -242,24 +242,27 @@ If neither İBB nor AFAD takes the cost at the gate, the exit plan of §5 applie
 
 ## 3. Costs
 
+**Headline (estimate, procurement view, including 20 % KDV, overhead and 10 % contingency): the
+system costs about €55,200 a year to run (3.06 M TRY), after a pilot year of about €126,200 and a
+go-live year of about €97,300; the 5-year total cost of ownership is about €389,200.** Staff time
+is about three quarters of it. Infrastructure, data and SMS are a small share; they are not the
+headline. §3.6 gives the range (€332k–524k) and §10 sets the cost against the benefit.
+
 ### 3.1 Unit prices used
 
 | Item | Published price | Source |
 |---|---|---|
-| Cloud server, 8 vCPU / 16 GB / 320 GB (Hetzner CPX42, Falkenstein) | €69.99 / month excl. VAT | [hetzner.com/cloud/regular-performance](https://www.hetzner.com/cloud/regular-performance/) |
-| Cloud server, 4 vCPU / 8 GB / 160 GB (CPX32) | €35.99 / month excl. VAT | same |
-| Cloud server, 2 vCPU / 4 GB / 80 GB (CPX22) | €19.99 / month excl. VAT | same |
-| Burst compute, 16 vCPU / 32 GB (CPX62) | €0.1779 / hour excl. VAT | same |
-| Backups | "starting at € 1.0980" per month per instance, excl. VAT | same |
-| Bulk SMS, 100,000-message standard package (Netgsm) | 14,798 TRY incl. 20 % KDV and 10 % ÖİV (≈ €266.95) | [netgsm.com.tr/fiyatlar](https://www.netgsm.com.tr/fiyatlar/) |
-| Turkish minimum wage 2026, gross | 33,030 TRY / month | [alomaliye.com, 23 Dec 2025](https://www.alomaliye.com/2025/12/23/2026-yili-asgari-ucreti-2026-yili-asgari-ucret-bilgilendirme/) |
-| Employer cost of minimum wage, no incentive | 40,874.63 TRY / month | same |
+| **Domestic** cloud server, Türkiye location: 8 cores / 16 GB / 130 GB NVMe ("Cloud Server 8"); 5 cores / 8 GB ("Cloud Server 4"); 3 cores / 4 GB ("Cloud Server 2") | 1,169.99 / 689.99 / 449.99 TRY a month; the page does not say whether KDV is included, so we add 20 % | [teknosos.com.tr, cloud servers](https://www.teknosos.com.tr/en/bulut-sunucu?chc=4) |
+| **International benchmark** (not eligible for this data, §3.4): Hetzner CPX42 / CPX32 / CPX22, Nuremberg (NBG1) | €69.99 / 35.99 / 19.99 a month excl. VAT; Helsinki is cheaper (€59.49 / 30.49 / 16.99) | [hetzner.com/cloud/regular-performance](https://www.hetzner.com/cloud/regular-performance/) |
+| Hetzner burst server CPX62 | €0.1779 an hour excl. VAT (one hourly rate shown for all locations) | same |
+| Hetzner backups | "starting at € 1.0980" a month per instance, excl. VAT | same |
+| Bulk SMS, 100,000-message standard package (Netgsm) | 14,798 TRY incl. 20 % KDV and 10 % ÖİV (≈ €266.95); valid one year, unused messages lapse | [netgsm.com.tr/fiyatlar](https://www.netgsm.com.tr/fiyatlar/) |
+| Turkish minimum wage 2026, gross (+27 % on 2025) | 33,030 TRY a month | [Ministry of Labour, 23 Dec 2025](https://csgb.gov.tr/cgm/haberler/23122025/) |
+| Employer cost of minimum wage, no incentive | 40,874.63 TRY a month | [alomaliye.com, 23 Dec 2025](https://www.alomaliye.com/2025/12/23/2026-yili-asgari-ucreti-2026-yili-asgari-ucret-bilgilendirme/) |
+| Software engineer salary, 2026 (job-portal data, net or gross not stated) | 54,600 TRY (0–1 years), 69,100 (2–4), 78,700 (5–9) a month, averages | [eleman.net](https://www.eleman.net/meslek/yazilim-muhendisi/maas) |
+| Overtime premium | +50 % on the hourly wage | Labour Law No. 4857, Art. 41 ([mevzuat.gov.tr](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf)) |
 
-Hetzner is used as a **published price benchmark**. If KVKK or İBB policy requires hosting in
-Turkey (§6), the pilot will run on İBB infrastructure. That cost is internal to İBB and is not
-known to us. A Turkish commercial provider would have to be priced through procurement.
-
-### 3.2 Data and licences: zero licence cost
+### 3.2 Data and licences
 
 | Data | Terms | Source |
 |---|---|---|
@@ -268,61 +271,143 @@ known to us. A Turkish commercial provider would have to be priced through procu
 | Copernicus DEM GLO-30 / GLO-90 | "available worldwide with a free license"; attribution required | [Copernicus Data Space Ecosystem](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) |
 | OpenStreetMap | ODbL; attribution and share-alike for the database | `network/osm.py` (`OSM_ATTRIBUTION`) |
 | Waze for Cities (closure feed) | "a free data-sharing partnership" | [waze.com/ccp](https://www.waze.com/ccp) |
-| Municipal inventories (İSKİ, İBB), 112 fleet data | In kind under the data-sharing protocol | to be agreed |
+| **MGM** IDF values and archive rainfall | **Sold**, not free: MGM sells data and products against payment, and its meteorological data sales system (MEVBİS) is listed among its paid products; we found no price for IDF analyses or archive series ([MGM paid products](https://mgm.gov.tr/site/urunler.aspx)) | **Allowance €1,000 in year 1 and €250 a year after (assumption)**, until a MEVBİS quote; ask MGM whether a protocol with İBB or academic use changes the price |
+| Basemap for the dashboard | The current dashboard loads Esri tiles, MapLibre and fonts from the internet; production use of Esri tiles depends on Esri's terms, which we have not cleared | Replaced in phase 3 by bundled MapLibre and fonts and a self-hosted OSM vector-tile extract (ODbL), so licence cost €0 holds (§6) |
+| Municipal inventories (İSKİ, İBB), AKOM gauges, 112 fleet data and logs | In kind under the data-sharing protocols; Presidential Decree No. 4, Art. 51, requires data usable in disasters to be shared with AFAD free of charge, but not with a contractor | to be agreed |
 
 ### 3.3 Staff-cost basis (estimate)
 
-We found no official salary scale for engineers that we could cite. We therefore **assume** an
-engineer's monthly employer cost of **3 × the 2026 minimum-wage employer cost**:
-3 × 40,874.63 = 122,623.89 TRY ≈ **€2,212 per person-month**. The basis is our assumption, not a
-quotation. §3.6 shows the result at 2× and 4×.
+There is no official salary scale for engineers that we could cite. We therefore express the
+employer cost of each role as a multiple of the 2026 minimum-wage employer cost (40,874.63 TRY),
+and check it against job-portal salaries: 3 × is 122,624 TRY a month of employer cost, which
+corresponds to a mid-level (2–9 years) software engineer in the eleman.net averages once
+employee taxes and contributions are added (our reading; the portal does not say whether its
+figures are net).
 
-### 3.4 Itemised capex (pilot year, one-off)
+| Step | Value | Basis |
+|---|---|---|
+| Software/GIS engineer, project lead | 3.0 × → €2,212.05 per person-month (PM) | 3 × 40,874.63 ÷ 55.4345 |
+| Hydrology engineer (scarcer specialist) | 3.5 × → €2,580.73 per PM | assumption |
+| 2027 wage indexation, in EUR | × 1.10 → €2,433.26 and €2,838.80 per PM | **assumption.** The 2027 minimum wage was not yet set on 2026-12-09; the 2026 rise (+27 %) outran the lira's fall against the euro, so staff cost in EUR drifts up. Sensitivity: + 10 % every year (§3.6) |
+| Loaded rate | × 1.25 → €3,041.57 and €3,548.50 per PM | **assumption:** equipment, office, travel to AKOM, insurance, or a university overhead |
+| Contingency | + 10 % on every line | assumption |
+| KDV | + 20 % on everything İBB buys (staff services, hosting, tests, legal, printing); SMS already includes KDV and ÖİV; MGM fees and insurance are shown gross | the budget holder's view; under a grant (§2.5) the staff KDV would not arise |
 
-| Item | Quantity | Unit cost | Cost (EUR) | Basis |
-|---|---|---|---|---|
-| Software/GIS engineering: city network, routing profiles, feeds | 12 person-months | €2,212 | 26,544 | estimate, §3.3 |
-| Hydrology calibration: IDF, catchments, inventories | 6 PM | €2,212 | 13,272 | estimate |
-| Project lead, partner liaison, preregistration and reporting | 6 PM | €2,212 | 13,272 | estimate |
-| **Staff subtotal** | 24 PM | | **53,088** | |
-| Operator training (8 AKOM operators × 2 days = 128 h) | 128 h | in kind | 0 to project | partner time |
-| Printed decision books | per scenario set | in kind (İBB) | not priced | no quote obtained |
-| Sensors, field hardware | none | — | 0 | software only by design |
+Sensitivity: 2.5 × (below the job-portal entry level, so optimistic) to 4.5 × (senior staff)
+for all roles.
 
-### 3.5 Itemised opex (per year)
+### 3.4 Hosting a Turkish public body may use
 
-| Item | Quantity | Cost / year (EUR) | Basis |
-|---|---|---|---|
-| Production server CPX42 + database/web CPX32 + staging CPX22 | 3 servers × 12 months | 1,511.64 | published prices, §3.1 |
-| Backups, volumes and contingency | +20 % of server cost | 302.33 | **estimate** (backups start at €1.098 per server per month) |
-| Burst compute for scenario-library recomputation (CPX62) | 200 h | 35.58 | published hourly price; hours are an estimate |
-| Crew and institution SMS | one 100,000-message package | 266.95 | published price; volume is an estimate: about 300 crew and officials × 20 activations × 10 messages = 60,000, plus exercises |
-| Maintenance engineer (data updates, recalibration, releases) | 6 PM | 13,272 | estimate, §3.3 |
-| Post-event recalibration and preregistered scoring | 1 PM | 2,212 | estimate |
-| On-call | shared with AKOM's existing duty roster | in kind | §4 |
-| Data licences | — | 0 | §3.2 |
-| **Total opex, steady state** | | **≈ 17,601** | |
+Presidential Circular 2019/12 requires critical data to be stored in Türkiye and bars public
+bodies' data from cloud storage services other than the bodies' own systems or domestic providers
+under their control ([summary, RG 6 Jul 2019, No. 30823](https://www.alomaliye.com/2019/07/06/bilgi-ve-iletisim-guvenligi-tedbirleri-2019-12/)).
+New public information systems must follow the CBDDO *Bilgi ve İletişim Güvenliği Rehberi*. Since
+the 2024 amendment of KVKK Art. 9 (Law 7499), a transfer of personal data abroad needs, among other
+routes, a standard contract notified to the Authority within five working days
+([KVKK notice, as published by alomaliye.com, 30 Oct 2024](https://www.alomaliye.com/2024/10/30/kvkk-standart-sozlesme-bildirim-modulu/)).
+A German cloud is therefore only a price benchmark.
 
-Pilot-year opex for infrastructure and SMS (hosting, burst, SMS = €2,117) is added to the capex
-in year 1. Public warnings to citizens are **not** sent by commercial SMS. They go through the
-alert authority's own channels and are not a ResiRoute cost (§6).
+| Option | Annual price, 3 servers (prod 8 vCPU / 16 GB, database and web 4 vCPU / 8 GB, staging 2 vCPU / 4 GB) | Status |
+|---|---:|---|
+| İBB Bilgi İşlem virtual machines | internal to İBB, unknown to us | **Preferred**; in kind |
+| Domestic retail cloud (Cloud Server 8 + 4 + 2) | 2,309.97 TRY × 12 = 27,719.64 TRY ≈ **€500** excl. KDV | Published; a retail product with no stated SLA or certification |
+| International benchmark (Hetzner NBG1, CPX42 + 32 + 22, + 20 % backups) | (69.99 + 35.99 + 19.99) × 12 × 1.2 = **€1,813.97** excl. VAT | Published; not eligible |
+| **Budget allowance, pilot**: domestic enterprise cloud with SLA and ISO 27001, one site | **€3,600** excl. KDV | **Assumption**, about 2 × the international benchmark, until a quote |
+| **Budget allowance, production**: two domestic sites (active and standby) | **€7,200** excl. KDV | **Assumption** |
+| Burst compute for scenario-library recomputation | **€100** a year | Assumption: one extra 8-core server for a few weeks (domestic list price 1,409.99 TRY a month for "Cloud Server 10") |
+
+### 3.5 Itemised costs (estimate)
+
+**Pilot year: work packages, split into one-off product work and Istanbul-specific work** (this
+split is what §7 uses for other cities).
+
+| Work package | PM | One-off product | Istanbul-specific | Role |
+|---|---:|---:|---:|---|
+| Routing profiles (OSRM/pgRouting, 8 classes) and city-scale performance (P2) | 4 | 4 | 0 | software |
+| Live feeds (H SAF, ECMWF, AKOM gauges, field reports), staleness rules | 3 | 3 | 0 | software |
+| Security and offline: per-user accounts via İBB's identity provider, bundled map assets, fixes after the penetration test | 2 | 2 | 0 | software |
+| Network: OSM → PostGIS for all 39 districts, tag review, catchments, road owner per link | 3 | 0 | 3 | software |
+| Hydrology calibration: IDF with MGM, İSKİ inventory for 874 underpasses, pumps and drains | 6 | 1 | 5 | hydrology |
+| Protocols, liaison with seven institutions, KVKK file, funding and procurement | 3 | 0 | 3 | lead |
+| Shadow operation, analyst in AKOM on event nights, preregistration, scoring, reporting | 4 | 0 | 4 | lead |
+| Training (8 AKOM operators and the approvers' duty officers), one exercise, knowledge transfer to the İBB counterpart | 1.5 | 0.5 | 1 | lead |
+| **Total** | **26.5** | **10.5** | **16** | |
+
+| Pilot-year line | Arithmetic | EUR |
+|---|---|---:|
+| Software 12 PM, hydrology 6 PM, lead 8.5 PM, at 2027 rates | 12 × 2,433.26 + 6 × 2,838.80 + 8.5 × 2,433.26 | 66,914.51 |
+| Loaded (× 1.25) | | 83,643.14 |
+| Hosting (pilot allowance) and burst | 3,600 + 100 | 3,700.00 |
+| Penetration test before P4 | **assumption** | 4,000.00 |
+| Legal and KVKK work (DPIA, VERBİS entry, protocol review) | **assumption** | 3,000.00 |
+| Decision books | 38 districts × 6 return periods × 2 pages × 10 copies × 2 prints × €0.05 (**assumed** price per page) | 456.00 |
+| MGM data | allowance (§3.2) | 1,000.00 |
+| Crew SMS | none: shadow mode sends nothing | 0 |
+| Contingency (10 %) | | 9,579.91 |
+| KDV (20 %) on the taxable lines with their contingency | | 20,855.81 |
+| **Pilot year** | | **126,234.87** |
+
+**Go-live block (year 2, only after a positive gate).** 7 PM software and 1 PM lead for production
+hardening, high availability, İBB single sign-on, 112 MDT/CAD and police-liaison integration,
+Waze for Cities onboarding, the CAP channel agreement with AFAD and the DPIA update for live crew
+SMS (loaded €24,332.55); a full penetration test (€5,000, assumption); legal work on the
+agreements (€2,000, assumption); knowledge transfer to İBB Bilgi İşlem, 1 PM software and 0.5 PM
+lead (loaded €4,562.35).
+
+**Steady state (from year 2).**
+
+| Line | Arithmetic | EUR a year |
+|---|---|---:|
+| Maintenance and releases 5 PM, recalibration and inventory updates 2 PM (hydrology), exercise, refresher and reporting 0.5 PM | (5.5 × 2,433.26 + 2 × 2,838.80) × 1.25 | 23,825.62 |
+| Two-person on-call rota | see below: 1.5 PM-equivalent × 2,433.26 × 1.25 | 4,562.35 |
+| Production hosting (two domestic sites) and burst | 7,200 + 100 | 7,300.00 |
+| Yearly penetration retest | **assumption** | 3,000.00 |
+| Legal and KVKK upkeep | **assumption** | 1,000.00 |
+| Decision-book reprints | as above | 456.00 |
+| Crew SMS, one 100,000-message package (third channel after 112 terminals and radio) | published price; sender-name (originator) registration needed | 266.95 |
+| MGM data | allowance | 250.00 |
+| Professional liability insurance | **assumption**, no quote | 1,500.00 |
+| Contingency (10 %) | | 4,216.09 |
+| KDV (20 %) | | 8,831.67 |
+| **Steady state, per year** | | **55,208.69** |
+
+**On-call arithmetic (assumptions marked).** Istanbul has about 30 MeteoUyarı yellow-or-higher
+warning days a year (**assumption**; to be counted from MGM's warning archive in phase 0). On each
+of them two engineers are on standby (primary and backup): 60 standby days × 25 % of a 7.5-hour day
+(**assumed** standby allowance) = 112.5 hours; plus 4 hours of active work per warning day at the
+overtime rate of Law 4857 Art. 41: 30 × 4 × 1.5 = 180 hours. Total 292.5 hours ÷ 195 hours per
+month = **1.5 PM-equivalent**. Service level: a 30-minute response during orange and red
+warnings; outside warnings, the next working day.
 
 ### 3.6 Five-year total cost of ownership (estimate)
 
-| Year | Staff | Hosting, backups, burst | SMS | Total (EUR) |
-|---|---:|---:|---:|---:|
-| 1 (pilot) | 53,088 | 1,850 | 267 | **55,205** |
-| 2 | 15,484 | 1,850 | 267 | 17,601 |
-| 3 | 15,484 | 1,850 | 267 | 17,601 |
-| 4 | 15,484 | 1,850 | 267 | 17,601 |
-| 5 | 15,484 | 1,850 | 267 | 17,601 |
-| **5-year TCO** | | | | **≈ 125,600** |
+| Year | Staff, loaded | Purchased (excl. KDV) | SMS, MGM, insurance | Contingency | KDV | Total (EUR) |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 (pilot) | 83,643 | 11,156 | 1,000 | 9,580 | 20,856 | **126,235** |
+| 2 (go-live + steady) | 57,283 | 14,756 | 2,017 | 7,406 | 15,849 | **97,310** |
+| 3 | 28,388 | 11,756 | 2,017 | 4,216 | 8,832 | **55,209** |
+| 4 | 28,388 | 11,756 | 2,017 | 4,216 | 8,832 | **55,209** |
+| 5 | 28,388 | 11,756 | 2,017 | 4,216 | 8,832 | **55,209** |
+| **5-year TCO** | | | | | | **≈ 389,200** |
 
-Sensitivity to the staff-cost assumption: at 2× minimum-wage employer cost the 5-year TCO is
-≈ €87,300; at 4× it is ≈ €163,900. **Staff time is 88–94 % of the 5-year total.** Infrastructure and data
-together are under €2,200 per year. Prices exclude VAT where the source does (Hetzner) and
-include it where the source does (Netgsm). The figures do not include inflation or partner in-kind
-time.
+Staff is 76 % of the cost before contingency and KDV. Hosting and burst are 17 % of the
+steady-state cost before contingency and KDV.
+
+| Sensitivity | Pilot year | Steady state | 5-year TCO |
+|---|---:|---:|---:|
+| Central (3.0 × / 3.5 ×, 2027 indexation once) | 126,235 | 55,209 | ≈ 389,200 |
+| All roles 2.5 × | 104,488 | 47,848 | ≈ 331,600 |
+| All roles 4.5 × | 175,417 | 71,937 | ≈ 524,300 |
+| Staff cost in EUR + 10 % every year | 126,235 | 63,078 (year 3) | ≈ 434,400 |
+| No 2027 indexation | 116,198 | 51,802 | ≈ 362,000 |
+
+**Per resident.** Istanbul has 15,754,053 residents (TÜİK, 2025 address-based register, as
+reported by [Bloomberg HT](https://www.bloomberght.com/turkiye-nin-nufusu-yuzde-0-5-artisla-86-1-milyon-oldu-3768634)):
+the steady state is about **€350 a year per 100,000 residents**, and the 5-year TCO about €2,470
+per 100,000.
+
+Not included: partner time (operators, approvers, İBB IT, data owners); İBB's internal hosting if
+used instead of the allowance; inflation beyond the 2027 indexation; discounting.
 
 ## 4. Maintenance
 
@@ -333,10 +418,12 @@ time.
 | Scenario library recomputation | After any calibration change, at least yearly | Software engineer (burst server) | 1 day |
 | Post-event recalibration: score the event with a new preregistration; recalibrate only between events, never on a scored event | After each significant event | Hydrology engineer + lead | 3–5 days |
 | IDF review with MGM | Yearly | Hydrology engineer | 2 days |
-| Feed monitoring (H SAF, ECMWF): stale data → "likely closed", alarm to on-call | Continuous, automatic | System; on-call engineer | — |
-| On-call during weather warnings (MeteoUyarı yellow and above) | Event-driven | One engineer reachable, alongside AKOM's existing duty roster | Included in the maintenance PM |
-| Decision-book reprint | After each recomputation | İBB | in kind |
-| Audit-chain head anchoring (head hash written in the AKOM shift log at each shift change) | Each shift | Duty operator | 1 min |
+| Feed monitoring (H SAF, ECMWF, AKOM gauges): stale data → "likely closed", alarm to on-call; ResiRoute stale for more than 15 minutes → approvers use the printed book and the B1 list | Continuous, automatic | System; on-call engineer | — |
+| On-call during weather warnings (MeteoUyarı yellow and above) | Event-driven, about 30 days a year (assumption) | Two-person rota (primary and backup); 30-minute response during orange and red | 1.5 PM-equivalent a year, paid (§3.5) |
+| Decision-book reprint (38 districts × 6 return periods × 2 pages, 10 copies) | After each recomputation, about twice a year | Lead; printing bought | €456 a year (§3.5) |
+| Audit-chain head anchoring: a short hash and a QR code printed at each shift change, and the full head hash sent automatically by registered e-mail (KEP) to a second institution | Each shift | System; duty operator signs the printout | 1 min |
+| Exercise (tatbikat) with AKOM and the approvers' duty officers, and a refresher for new staff | Yearly | Lead | inside the 0.5 PM a year |
+| Knowledge transfer to the named İBB Bilgi İşlem counterpart: run-books, shadowing of releases | From month 3; handover in the go-live year | Software engineer | 1.5 PM in year 2 (§3.5) |
 | Dependency and security updates | Monthly | Software engineer | 0.5 day |
 
 ## 5. Risks and mitigations
@@ -432,30 +519,32 @@ implemented yet; we estimate it within the 3–5 person-months per city above.
 
 | Approach | What it gives | Cost evidence | Comparison with ResiRoute |
 |---|---|---|---|
-| Street-level flood sensors (NYC FloodNet) | Measured depth at one point | Hardware "below $200" per unit, "around $210" with mounting ([floodsense_sensor BOM](https://github.com/floodsense/floodsense_sensor)). NYC funded expansion from 31 to 500 locations with $7.2 million over five years ([NYU, 26 Jan 2023](https://engineering.nyu.edu/news/floodnet-tracking-system-set-large-expansion-across-all-five-boroughs-thanks-72-million-new)), about **$15,350 per added location** over five years (our division; the source does not itemise what the funding covers) | Hardware is cheap; the programme cost is dominated by installation and operation. At that programme rate, ResiRoute's 5-year TCO (≈ €126k) buys about 8 sensor locations (125,600 ÷ 15,350 = 8.2; USD and EUR not converted), but ResiRoute gives model probabilities, not measurements. **The two are complementary:** sensors can feed ResiRoute as a measured field-report source |
+| Street-level flood sensors (NYC FloodNet) | Measured depth at one point | Hardware "below $200" per unit, "around $210" with mounting ([floodsense_sensor BOM](https://github.com/floodsense/floodsense_sensor)). NYC funded expansion from 31 to 500 locations with $7.2 million over five years ([NYU, 26 Jan 2023](https://engineering.nyu.edu/news/floodnet-tracking-system-set-large-expansion-across-all-five-boroughs-thanks-72-million-new)), about **$15,350 per added location** over five years (our division; the source does not itemise what the funding covers) | Hardware is cheap; the programme cost is dominated by installation and operation. At that programme rate, ResiRoute's 5-year TCO (≈ €389,200 = $422,800 at the ECB rate of 1.0865 USD/EUR on 7 Dec 2026, [ECB](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-usd.en.html)) buys about 28 sensor locations (422,800 ÷ 15,352 = 27.5), but ResiRoute gives model probabilities, not measurements. In Istanbul the fair comparison is **ResiRoute plus the existing İSKİ SCADA**, which already measures water levels at 62 underpasses (TECHNICAL_DESIGN Annex C.1): those levels can enter ResiRoute as a measured feed (§2.4) |
 | Underpass sensor and camera system (Ankara, **planned**: the source says it "will be installed"; tender in January 2024) | Measurement and automatic signal closure planned at 15 underpasses (116 sensors, 116 cameras; alerts at 10, 20, 35 cm) | No cost published ([Sözcü, 8 Dec 2023](https://www.sozcu.com.tr/ankara-da-alt-gecitlerde-yeni-onlem-su-baskinini-onceden-algilayan-sistem-kurulacak-p6296)) | Point coverage with hardware at each site; ResiRoute covers every link and every vehicle class, but without direct measurement |
 | Consumer navigation (Waze, Google Maps) | Closures for drivers | Free to users; Waze for Cities is free to authorities | No vehicle class and no emergency logic. ResiRoute *feeds* Waze rather than replacing it |
 | Commercial flood-intelligence platforms (e.g. FloodMapp; TECHNICAL_DESIGN Annex C.1) | Flood mapping, evacuation zones and alerts | We did not obtain prices; none are cited here | Not compared on cost |
 
-**Affordability summary (estimate):** infrastructure and data cost under **€2,200 per year** at
-published prices, because all hazard inputs are free and open. The real cost is engineering time,
-about 24 person-months in the pilot year and 7 per year after that, and partner time for
-calibration data. No hardware is installed, so there is nothing in the field to maintain or
-replace. §10 sets these costs against the benefits and gives the break-even.
+**Affordability summary (estimate):** running ResiRoute costs about **€55,200 a year all-in**
+(3.06 M TRY including KDV; about €350 per 100,000 residents), after a pilot year of about
+€126,200 and a go-live year of about €97,300 (§3.6). Staff is about three quarters of it; hosting on
+a domestic cloud is about a sixth; hazard data are free except MGM's, which is sold (§3.2). No
+hardware is installed, so there is nothing in the field to maintain or replace. §7.2 gives
+cheaper configurations for cities with fewer resources, and §10 sets the cost against the
+benefit over the free B1 rule.
 
 ## 9. Sustainability
 
 * **Environmental:** no field hardware to manufacture, install or replace; a small server footprint
-  (three small instances, §3.5). §9.1 estimates its energy use and emissions.
+  (three small instances per site, §3.4). §9.1 estimates its energy use and emissions.
 * **Institutional:** open source (MIT) and open standards (CAP, CIFS, GeoJSON), so the city is not
   locked in. It fits next to existing systems and does not replace them (TECHNICAL_DESIGN Annex C.1).
-* **Financial:** the steady-state cost (about €17,600 a year, §3.5) is of the size of a municipal
-  maintenance line. §2.5 names the payer and the procurement route for the pilot year; §9.2 lists
+* **Financial:** the steady-state cost (about €55,200 a year, §3.6) is about 0.0005 % of İBB's 2027
+  budget (§2.5). §2.5 names the payer and the procurement route for the pilot year; §9.2 lists
   the options after it.
 
 ### 9.1 Energy and CO₂ of the server set (estimate)
 
-The server set of §3.5 has 8 + 4 + 2 = **14 vCPU** and 16 + 8 + 4 = **28 GB** of memory, running
+The server set of §3.4 has 8 + 4 + 2 = **14 vCPU** and 16 + 8 + 4 = **28 GB** of memory, running
 all year, plus 200 h a year of a 16 vCPU / 32 GB burst server. Hetzner does not publish per-server
 power, so we use the coefficients of the open Cloud Carbon Footprint methodology
 ([cloudcarbonfootprint.org](https://www.cloudcarbonfootprint.org/docs/methodology/), accessed
@@ -464,7 +553,7 @@ utilisation when the real value is unknown, 0.392 W per GB of memory, and a data
 1.135. The emission factor is Türkiye's 2022 consumption-point factor for distribution-connected
 users, **0.474 t CO₂ per MWh** (Ministry of Energy and Natural Resources,
 [2022 emission-factor form](https://enerji.gov.tr//Media/Dizin/EVCED/tr/ÇevreVeİklim/İklimDeğişikliği/EmisyonFaktorleri/2022_Uretim_Tuketim_EF.pdf)),
-because §3.1 prefers hosting on İBB infrastructure in Türkiye.
+because the servers must be in Türkiye (§3.4), on İBB infrastructure or a domestic provider.
 
 ```
 Power per vCPU at 50 %      = 0.74 + 0.5 × (3.5 − 0.74)          = 2.12 W
@@ -474,11 +563,15 @@ Burst server                = (16 × 2.12 + 32 × 0.392) W × 200 h ≈ 9 kWh
 Total with PUE 1.135        = (356 + 9) × 1.135                  ≈ 415 kWh per year
 CO₂                         = 0.415 MWh × 0.474 t/MWh            ≈ 0.20 t CO₂ per year
 Upper bound (full load all year, PUE 2.0)                         ≈ 1,080 kWh ≈ 0.51 t CO₂
+From go-live, with the standby site (6 servers)                   ≈ 819 kWh ≈ 0.39 t CO₂
+                     upper bound                                 ≈ 2,130 kWh ≈ 1.01 t CO₂
 ```
 
 **Assumptions:** the coefficients are cloud averages, not measurements of these servers; the PUE of
-an İBB server room is unknown, hence the upper bound with PUE 2.0; the operators' own workstations
-and the network are not counted. Even the upper bound is about half a tonne of CO₂ a year.
+an İBB or domestic server room is unknown, hence the upper bound with PUE 2.0; the operators' own
+workstations, the network, the decision-book paper and the **embodied emissions** of the hardware
+(which the Cloud Carbon Footprint method adds, and which we did not estimate) are not counted. Even
+the upper bound with a standby site is about one tonne of CO₂ a year.
 
 ### 9.2 Funding after the pilot year (options, none applied for)
 
