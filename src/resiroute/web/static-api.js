@@ -303,8 +303,9 @@ window.ResiStatic = (() => {
     const template = capTemplate(rid);
     if (!template) throw new Error(T("static.cap_no_template"));
     const { name, items } = capItems(rid, recIds, operator);
+    // Code-point order, as the server's sorted() (service._approved_alert) and the public SMS.
     const districts = [...new Set(items.map((r) => r.payload.district).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b, "tr")).join(", ");
+      .sort().join(", ");
     const values = { operator: xmlEsc(name), n: String(items.length), districts: xmlEsc(districts) };
     return template.replace(/\{\{(operator|n|districts)\}\}/g, (_, k) => values[k]);
   }
