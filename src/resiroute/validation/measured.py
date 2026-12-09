@@ -46,7 +46,7 @@ from resiroute.access.coverage import (
     evaluate_coverage,
 )
 from resiroute.access.relocation import plan_relocation, sensitivity_analysis
-from resiroute.core.vehicles import get_vehicle
+from resiroute.core.vehicles import FLOW_HAZARD_FLOOR_M, get_vehicle
 from resiroute.engine.passability import assess_passability
 from resiroute.flood.montecarlo import FloodSimulation, simulate_depths
 from resiroute.flood.rainfall import RETURN_PERIODS_YEARS, design_depth_mm
@@ -321,13 +321,15 @@ def _validate_passability(prereg: Mapping) -> None:
 
 
 def apply_flow_floor(sim: FloodSimulation, floor_m: float | None) -> FloodSimulation:
-    """Treat flowing water shallower than ``floor_m`` as not flowing (measured validation only).
+    """Treat flowing water shallower than ``floor_m`` as not flowing.
 
-    Vehicle limits for flowing water start at 0.10 m (car), so a thin sheet of runoff on a steep
-    street closes it. With a floor, samples below it are judged against the still-water limit.
-    ``None`` returns ``sim`` unchanged; the core vehicle limits are not modified.
+    Since the improvement round the flow-hazard floor is part of the core vehicle rule
+    (:data:`resiroute.core.vehicles.FLOW_HAZARD_FLOOR_M`, 0.10 m, the preregistered value): a
+    preregistered floor equal to it returns ``sim`` unchanged, so the validated rule is the
+    deployed rule. ``None`` also returns ``sim`` unchanged. Any other value keeps the frozen-run
+    behaviour (velocities below the floor set to zero).
     """
-    if floor_m is None:
+    if floor_m is None or math.isclose(floor_m, FLOW_HAZARD_FLOOR_M):
         return sim
     velocity = np.where(sim.depth_m < floor_m, 0.0, sim.velocity_ms)
     return FloodSimulation(sim.scenario_id, sim.link_ids, sim.depth_m, velocity,
@@ -345,7 +347,8 @@ class _FlooredFloodPlugin(FloodPlugin):
         out = super().assess(network, now)
         if self.flow_floor_m is None or out.flood is None:
             return out
-        notes = [*out.notes, f"Flowing water below {self.flow_floor_m} m treated as still water."]
+        notes = [*out.notes, f"Flow-hazard floor {self.flow_floor_m} m: shallower flowing water "
+                             "does not trigger a flowing-water depth rule."]
         return dataclasses.replace(out, flood=apply_flow_floor(out.flood, self.flow_floor_m),
                                    notes=notes)
 

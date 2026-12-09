@@ -57,10 +57,13 @@ def test_torrent_links_carry_velocity():
     sim = simulate_depths(_links(), LIB.find(100, 60, "uniform", "working", "wet"), seed=5)
     assert sim.velocity_ms[sim.index("t1")].max() > 0
     assert sim.velocity_ms[sim.index("u1")].max() == 0
-    # Any flowing water closes the 2x4 ambulance.
+    # Flowing water deeper than the flow-hazard floor closes the 2x4 ambulance; thinner sheet
+    # flow is judged against the still-water and ARR limits only.
     t = sim.index("t1")
-    wet = sim.depth_m[t] > 0
-    assert sim.exceedance(get_vehicle("ambulance_2x4"))[t] == pytest.approx(wet.mean())
+    amb = get_vehicle("ambulance_2x4")
+    d, v = sim.depth_m[t], sim.velocity_ms[t]
+    expected = [amb.exceeds(float(a), float(b)) for a, b in zip(d, v, strict=True)]
+    assert sim.exceedance(amb)[t] == pytest.approx(np.mean(expected))
 
 
 def test_rainfall_override_replays_observed_event():

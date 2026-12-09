@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from resiroute.core.vehicles import VehicleClass
+from resiroute.core.vehicles import FLOW_HAZARD_FLOOR_M, VehicleClass
 from resiroute.flood.hydrology import (
     PEAK_TO_MEAN_RUNOFF,
     HydroLink,
@@ -58,17 +58,21 @@ class FloodSimulation:
         return self._index[link_id]
 
     def exceedance(self, vehicle: VehicleClass) -> np.ndarray:
-        """Exceedance probability per link for ``vehicle`` (vectorised)."""
+        """Exceedance probability per link for ``vehicle`` (vectorised :meth:`VehicleClass.exceeds`).
+
+        The flow-hazard floor of :mod:`resiroute.core.vehicles` is part of the rule.
+        """
         d, v = self.depth_m, self.velocity_ms
-        flowing = v > 0.0
-        still_exceed = d > vehicle.still_depth_m
-        flow_exceed = d > vehicle.flow_depth_m
+        flowing = (v > 0.0) & (d > 0.0)
+        exceed = d > vehicle.still_depth_m
+        flow_exceed = np.zeros_like(exceed)
         if vehicle.flow_dv_m2s is not None:
             flow_exceed |= d * v > vehicle.flow_dv_m2s
         if vehicle.flow_velocity_ms is not None:
             flow_exceed |= v > vehicle.flow_velocity_ms
-        flow_exceed &= d > 0.0
-        exceed = np.where(flowing, flow_exceed, still_exceed)
+        if vehicle.flow_depth_m is not None:
+            flow_exceed |= d > max(vehicle.flow_depth_m, FLOW_HAZARD_FLOOR_M)
+        exceed |= flowing & flow_exceed
         return exceed.mean(axis=1)
 
     def depth_quantile(self, q: float) -> np.ndarray:

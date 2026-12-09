@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from resiroute.core.status import LinkStatus
+from resiroute.core.vehicles import FLOW_HAZARD_FLOOR_M
 from resiroute.engine import (
     assess_passability,
     shortest_route,
@@ -48,10 +49,12 @@ def test_vehicle_monotonicity(heavy):
 
 def test_flowing_water_closes_2x4_ambulance_first(net, heavy):
     torrents = [lid for lid, lk in net.links.items() if lk.hydro.kind == "torrent"]
-    closed = heavy.links_with_status("ambulance_2x4", LinkStatus.CLOSED)
-    assert set(torrents) & set(closed)
     for lid in torrents:
         assert heavy.status(lid, "ambulance_2x4").severity >= heavy.status(lid, "car").severity
+        st = heavy.states["ambulance_2x4"][lid]
+        if st.depth_p90_m <= FLOW_HAZARD_FLOOR_M and st.velocity_p50_ms < 3.0:
+            # A few centimetres of sheet flow no longer close the 2x4 by a coding rule (B1).
+            assert st.status is not LinkStatus.CLOSED, lid
 
 
 def test_differential_links_exist(heavy):

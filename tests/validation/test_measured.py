@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from resiroute.core.vehicles import get_vehicle
+from resiroute.core.vehicles import FLOW_HAZARD_FLOOR_M, get_vehicle
 from resiroute.flood.montecarlo import FloodSimulation
 from resiroute.network.demo import build_demo_network
 from resiroute.validation.measured import (
@@ -476,11 +476,13 @@ def test_flow_floor_treats_thin_flowing_water_as_still():
     velocity = np.array([[7.0, 0.0, 2.0]])
     sim = FloodSimulation("s", ["t"], depth, velocity)
     car = get_vehicle("car")
-    # 0.05 m x 7 m/s exceeds the car's 0.30 m2/s; 0.2 m flowing exceeds 0.10 m.
+    # 0.05 m x 7 m/s exceeds the car's 0.30 m2/s and 3 m/s; 0.2 m x 2 m/s exceeds 0.30 m2/s.
     assert sim.exceedance(car)[0] == pytest.approx(2 / 3)
     assert apply_flow_floor(sim, None) is sim
-    floored = apply_flow_floor(sim, 0.1)
-    assert floored.exceedance(car)[0] == pytest.approx(1 / 3)
+    # The preregistered 0.10 m floor is the engine's own rule: nothing left to apply.
+    assert apply_flow_floor(sim, FLOW_HAZARD_FLOOR_M) is sim
+    floored = apply_flow_floor(sim, 0.25)
+    assert floored.exceedance(car)[0] == pytest.approx(0.0)
     assert floored.depth_m is sim.depth_m and sim.velocity_ms[0, 0] == 7.0
 
 
