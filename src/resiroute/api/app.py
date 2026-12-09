@@ -16,7 +16,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from resiroute import __version__
 from resiroute.access.coverage import team_positions
@@ -37,6 +37,13 @@ OPERATOR_MAX = 80
 NOTE_MAX = 1000
 
 
+def _detail(exc: Exception) -> str:
+    """Error text for a response: ``str(KeyError("x"))`` would add a pair of quotes."""
+    if isinstance(exc, KeyError) and len(exc.args) == 1:
+        return str(exc.args[0])
+    return str(exc)
+
+
 class RunRequest(BaseModel):
     scenario_id: str | None = Field(None, description="Library scenario; default: live selection")
     hazards: list[str] = Field(default_factory=lambda: ["flood", "field_reports"])
@@ -48,6 +55,15 @@ class DecisionRequest(BaseModel):
     operator: str = Field(..., min_length=2, max_length=OPERATOR_MAX,
                           description="Name of the approving human operator")
     note: str = Field("", max_length=NOTE_MAX)
+
+    @field_validator("operator")
+    @classmethod
+    def _named(cls, value: str) -> str:
+        # The register records the stripped name; like the dashboard, require two characters
+        # after stripping, so "  " or " a " is a validation error (422), not a conflict.
+        if len(value.strip()) < 2:
+            raise ValueError("operator name must have at least 2 non-blank characters")
+        return value
 
 
 def create_app(service: ResiRouteService | None = None, api_token: str | None = None
@@ -79,7 +95,7 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         try:
             return svc.get_run(run_id)
         except KeyError as exc:
-            raise HTTPException(404, str(exc)) from exc
+            raise HTTPException(404, _detail(exc)) from exc
 
     @app.get("/api/health")
     def health() -> dict:
@@ -107,7 +123,7 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         try:
             run = svc.run(scenario_id, tuple(req.hazards), req.max_moves, req.with_sensitivity)
         except (KeyError, ValueError) as exc:
-            raise HTTPException(400, str(exc)) from exc
+            raise HTTPException(400, _detail(exc)) from exc
         return {"run_id": run.scenario_meta["run_id"], "brief": run.brief()}
 
     @app.get("/api/runs")
@@ -148,6 +164,8 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         from resiroute.engine.routing import vehicle_graph
 
         run = run_or_404(run_id)
+        if vehicle not in run.passability.states:
+            raise HTTPException(400, f"unknown vehicle '{vehicle}'")
         g = vehicle_graph(svc.network, vehicle, run.passability)
         r = shortest_route(svc.network, g, origin, destination)
         if r is None:
@@ -159,6 +177,10 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         return [r.to_dict() for r in svc.recommendations(run_id)]
 
     def decide(rec_id: str, req: DecisionRequest, approve: bool) -> dict:
+        try:
+            svc.register.get(rec_id)        # recommendations are never removed
+        except DecisionError as exc:
+            raise HTTPException(404, str(exc)) from exc
         try:
             fn = svc.register.approve if approve else svc.register.reject
             return fn(rec_id, req.operator, req.note).to_dict()
