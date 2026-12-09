@@ -597,7 +597,7 @@ for city scale.
   links without flood data last.
 * **Corridor-priority closure:** links ranked by the emergency coverage gained if civilian traffic
   were removed. The congestion factor 1.8 is an assumption. On networks with more than 2,000 links
-  at most 200 screened candidates are evaluated, so the citywide ranking is an approximation
+  at most 200 screened candidates are evaluated, so the ranking on the Istanbul network is an approximation
   (METHODOLOGY §9).
 
 ### A.6 Other hazards (transfer)
