@@ -40,11 +40,18 @@ def test_no_hazard_means_no_known_obstruction(net):
 
 
 def test_vehicle_monotonicity(heavy):
-    """A link closed to a high-water vehicle is closed to an ambulance too."""
+    """A link closed to a high-water vehicle is closed to an ambulance too.
+
+    Probabilities are monotone across classes; status labels are monotone within each threshold
+    group (emergency classes use the stricter 0.05 likely-closed threshold).
+    """
     order = ["ambulance_2x4", "car", "large_suv", "fire_high_water"]
     for lid in heavy.states["car"]:
-        sev = [heavy.status(lid, v).severity for v in order]
-        assert sev == sorted(sev, reverse=True), lid
+        p = [heavy.states[v][lid].p_block for v in order]
+        assert p == sorted(p, reverse=True), lid
+        for group in (["car", "large_suv"], ["ambulance_2x4", "fire_high_water"]):
+            sev = [heavy.status(lid, v).severity for v in group]
+            assert sev == sorted(sev, reverse=True), lid
 
 
 def test_flowing_water_closes_2x4_ambulance_first(net, heavy):

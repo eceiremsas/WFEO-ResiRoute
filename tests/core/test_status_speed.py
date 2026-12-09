@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from resiroute.core.speed import (
@@ -7,6 +8,7 @@ from resiroute.core.speed import (
 )
 from resiroute.core.status import LinkStatus, classify_status
 from resiroute.core.vehicles import get_vehicle
+from resiroute.flood.montecarlo import FloodSimulation
 from resiroute.provenance import Provenance, combine
 
 
@@ -16,8 +18,8 @@ from resiroute.provenance import Provenance, combine
         (0.95, True, LinkStatus.CLOSED),
         (0.80, True, LinkStatus.CLOSED),
         (0.79, True, LinkStatus.LIKELY_CLOSED),
-        (0.30, True, LinkStatus.LIKELY_CLOSED),
-        (0.29, True, LinkStatus.NO_KNOWN_OBSTRUCTION),
+        (0.10, True, LinkStatus.LIKELY_CLOSED),
+        (0.09, True, LinkStatus.NO_KNOWN_OBSTRUCTION),
         (0.00, True, LinkStatus.NO_KNOWN_OBSTRUCTION),
         (0.00, False, LinkStatus.LIKELY_CLOSED),
         (None, True, LinkStatus.LIKELY_CLOSED),
@@ -25,6 +27,26 @@ from resiroute.provenance import Provenance, combine
 )
 def test_status_classes(p, current, expected):
     assert classify_status(p, data_current=current) is expected
+
+
+def test_emergency_classes_use_the_stricter_threshold():
+    assert classify_status(0.06) is LinkStatus.NO_KNOWN_OBSTRUCTION
+    assert classify_status(0.06, emergency=True) is LinkStatus.LIKELY_CLOSED
+    assert classify_status(0.04, emergency=True) is LinkStatus.NO_KNOWN_OBSTRUCTION
+
+
+@pytest.mark.parametrize("n", [50, 400])
+def test_p90_above_the_limit_is_never_no_known_obstruction(n):
+    """Jury B5: a link whose P90 depth exceeds the vehicle limit is at least likely closed."""
+    rng = np.random.default_rng(1)
+    for key in ("car", "large_suv", "ambulance_2x4"):
+        v = get_vehicle(key)
+        for _ in range(200):
+            depth = rng.uniform(0.0, 2.0 * v.still_depth_m, (1, n)) * (rng.random((1, n)) < 0.3)
+            sim = FloodSimulation("s", ["x"], depth, np.zeros_like(depth))
+            p = float(sim.exceedance(v)[0])
+            if sim.depth_quantile(0.9)[0] > v.still_depth_m:
+                assert classify_status(p, emergency=v.emergency) is not                     LinkStatus.NO_KNOWN_OBSTRUCTION
 
 
 def test_status_never_safe():
