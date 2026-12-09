@@ -20,8 +20,10 @@ Validation follows section 10 of the proposal and has two parts:
 > Event window 2026-10-13T20:00:00Z to 2026-10-15T10:00:00Z;
 > forecast cut-off 2026-10-13T12:00:00Z.
 
-Every number in this section is written by `scripts/fill_results.py` from the report of the
-frozen run, `docs/validation/istanbul-oct2026.json`; none is typed by hand. The result is
+Every number in this section comes from the report of the frozen run,
+`docs/validation/istanbul-oct2026.json`: the result sentences were written by
+`scripts/fill_results.py`, and the interpretation and a few later corrections quote the same
+file (ranks from `first_hit_rank`, coverage to one decimal). The result is
 published whatever it is (PREREGISTRATION §9).
 
 ### Reproduce

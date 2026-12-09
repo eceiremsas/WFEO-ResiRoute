@@ -90,8 +90,8 @@ shadow-mode pilot with AKOM that publishes nothing (FEASIBILITY §2).
 
 ## Measurable impact at a glance
 
-Every number below carries its label. **Measured** values come from the frozen Istanbul run and are
-filled in by script (§8.2); **synthetic** values come from the demonstration network and show that
+Every number below carries its label. **Measured** values come from the report of the frozen Istanbul
+run (§8.2); **synthetic** values come from the demonstration network and show that
 the method works end to end, not that it works in Istanbul; **assumed** values are estimates whose
 basis is given in the feasibility study.
 
@@ -122,9 +122,10 @@ basis is given in the feasibility study.
 > **How to read this document.** Every claim points to the code module, data file or external
 > source that supports it. Values are labelled **measured**, **simulated**, **synthetic** or
 > **estimated**, following the convention used in the software itself (`resiroute.provenance`).
-> Numbers from the measured Istanbul validation are written into this document by
-> `scripts/fill_results.py` from `docs/validation/istanbul-oct2026.json`, the report of the frozen
-> run (preregistration SHA-256 9ebd5c43b7261d0393f79833e7e9d574a5f8bbd11e3ab77cf84dc402262a0e7b). No result is typed by hand.
+> Numbers from the measured Istanbul validation come from `docs/validation/istanbul-oct2026.json`,
+> the report of the frozen run (preregistration SHA-256
+> 9ebd5c43b7261d0393f79833e7e9d574a5f8bbd11e3ab77cf84dc402262a0e7b). Most were written by
+> `scripts/fill_results.py`; the others (ranks, tests B–D) were copied from the same file.
 
 ---
 
@@ -598,8 +599,8 @@ we report that result as it is.
 The hackathon allows AI tools as long as they do not "mislead or misrepresent the potential or
 feasibility of a solution" (information kit). An AI coding assistant was used to write and review
 code and to draft and edit text, including this document. All data, sources, numbers and claims
-were checked by the team against the cited sources and the code; result numbers are written only
-by `scripts/fill_results.py` from the frozen run. The video contains no AI-generated imagery,
+were checked by the team against the cited sources and the code; result numbers come only from the report
+of the frozen run, mostly written into the documents by `scripts/fill_results.py`. The video contains no AI-generated imagery,
 footage or voices: every screen recording comes from the working prototype.
 
 ## Appendix A. Code paths
