@@ -17,7 +17,7 @@ identical on both pages.
 Challenge 4 deliverables: **Technical Design** → [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md);
 **Feasibility Study** (technical feasibility, estimated costs, maintenance, practical
 implementation) → [FEASIBILITY.md](FEASIBILITY.md); **Small Prototype** ("a simple physical or
-digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
+digital model") → live dashboard and repository (TECHNICAL_DESIGN Annex E).
 
 ## 1. Evidence per criterion
 
@@ -25,20 +25,20 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 
 | Claim | Evidence | Video |
 |---|---|---|
-| Passability is computed **per vehicle class** (8 classes), and coverage is measured on each team's own class graph | `core/vehicles.py`, `engine/`, `access/coverage.py`; TECHNICAL_DESIGN §4.2–4.3 | 0:17–1:45 |
-| Probability with a "never safe" rule instead of a binary flood map | `core/status.classify_status`; TECHNICAL_DESIGN §4.2 | 1:20 |
-| Satellite rainfall *selects* a pre-computed scenario instead of driving a model | `flood/selection.py`; TECHNICAL_DESIGN §4.1 | 2:19 |
+| Passability is computed **per vehicle class** (8 classes), and coverage is measured on each team's own class graph | `core/vehicles.py`, `engine/`, `access/coverage.py`; TECHNICAL_DESIGN §2, Annex A.2–A.3 | 0:23–1:30 |
+| Probability with a "never safe" rule instead of a binary flood map | `core/status.classify_status`; TECHNICAL_DESIGN Annex A.2 | 1:14 |
+| Satellite rainfall *selects* a pre-computed scenario instead of driving a model | `flood/selection.py`; TECHNICAL_DESIGN Annex A.1 | 1:36 |
 | One engine for several hazards through one plug-in interface | `hazards/`; synthetic test E | — |
-| Preregistered, falsifiable validation with a strong no-model baseline (B1), whose negative result is published unchanged | PREREGISTRATION.md; TECHNICAL_DESIGN §8.2; VALIDATION.md | 3:39–4:15 |
-| Resilience framed by the Challenge 4 "4R" properties (robustness, redundancy, resourcefulness, rapidity), each with its limit | TECHNICAL_DESIGN §1.2 | — |
+| Preregistered, falsifiable validation with a strong no-model baseline (B1), whose negative result is published unchanged | PREREGISTRATION.md; TECHNICAL_DESIGN §4.2, Annex D; VALIDATION.md | 3:13–3:54 |
+| Resilience framed by the Challenge 4 "4R" properties (robustness, redundancy, resourcefulness, rapidity), each with its limit | TECHNICAL_DESIGN §2.2 | — |
 
 ### Engineering Design and Technical Quality (20 %)
 
 | Claim | Evidence |
 |---|---|
 | Every equation and parameter is documented with the module that implements it | [METHODOLOGY.md](../METHODOLOGY.md) |
-| Design decisions and their costs are stated explicitly | TECHNICAL_DESIGN §6 |
-| Safety properties are enforced in code: `require_approved`, HTTP 409, named operator, no self-approval | `decision/workflow.py`, docs/API.md; TECHNICAL_DESIGN §7 |
+| Design decisions and their costs are stated explicitly | TECHNICAL_DESIGN Annex C |
+| Safety properties are enforced in code: `require_approved`, HTTP 409, named operator, no self-approval | `decision/workflow.py`, docs/API.md; TECHNICAL_DESIGN §3 |
 | Tamper-evident audit chain, verified in Python and JavaScript | `decision/audit.py`; Node parity test (ARCHITECTURE §5) |
 | Open standards for outputs | CAP 1.2 (`dissemination/cap.py`), Waze CIFS, GeoJSON |
 | Software quality | Automated test suite, ruff, CI on Python 3.11–3.13 (README badge) |
@@ -48,8 +48,8 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Claim | Evidence |
 |---|---|
 | Runs on a laptop and offline; core needs only NumPy, NetworkX, pydantic, FastAPI, uvicorn and ReportLab | `pyproject.toml` |
-| OSM import for real cities; the citywide Istanbul network (51,865 links) ships with the package | `network/osm.py`; TECHNICAL_DESIGN §8.2 |
-| Real-event measurement with measured gauges and a frozen protocol; the result is negative and published | `validation/measured.py`, `data/istanbul/`; primary endpoint, model against a random ranking (B0) in the top 1 % of links: not supported (p = 0.763); secondary endpoint, against B1: not supported (model 17 %, B1 33 %); descriptive recall@20 17 % (95 % interval 0–50 %; the one hit at rank 9 of 51,865, B1 0 %) |
+| OSM import for real cities; the Istanbul network (51,865 links; a box that leaves out Silivri and most of Çatalca and Şile) ships with the package | `network/osm.py`; TECHNICAL_DESIGN Annex D |
+| Real-event measurement with measured gauges and a frozen protocol; the result is negative and published | `validation/measured.py`, `data/istanbul/`; primary endpoint, model against a random ranking (B0) in the top 1 % of links: not supported (p = 0.763); secondary endpoint, against B1: not supported (model 17 %, B1 33 %); descriptive recall@20 17 % (95 % interval 0–50 %; the one hit is a candidate link at rank 9 of 51,865, the named link ranks 83, nearest-link recall@20 0 %; B1 0 %) <!-- SYNC: model numbers --> |
 | Phased 12-month pilot with roles, exit criteria and acceptance tests | FEASIBILITY §2 |
 | Maintenance plan with frequencies and owners | FEASIBILITY §4 |
 | Risks and mitigations | FEASIBILITY §5 |
@@ -63,19 +63,24 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 | Practical for areas with limited resources: free data, laptop, offline decision book and SMS | TECHNICAL_DESIGN executive summary; FEASIBILITY §7, §7.1 |
 | 5-year TCO ≈ €126k (estimate; staff 88–94 %), with sensitivity | FEASIBILITY §3.6 |
 | Break-even: the system pays for itself within five years if approved closures keep about 4 vehicles a year out of flood water from year 2 (range 3–10), or save about 34,300 person-hours of delay a year (estimate; every unit value an assumption) | FEASIBILITY §10 |
-| No field hardware to install or maintain | TECHNICAL_DESIGN §6 |
+| No field hardware to install or maintain | TECHNICAL_DESIGN Annex C |
 | Compared with sensor networks (NYC FloodNet programme rate, Ankara underpass system) | FEASIBILITY §8 |
 
 ### Inclusiveness, Scalability and Societal Impact (20 %)
 
-| Claim | Evidence |
-|---|---|
-| Vulnerability-weighted access (dialysis 5, care home 4, maternity 3, school 3, 65+ share) | `access/coverage.py`; TECHNICAL_DESIGN §2 |
-| Equity of access loss across districts (Gini) | `access/equity.py` |
-| Alerts in Turkish, English, Arabic and Persian; GSM-7 SMS for basic phones | `dissemination/i18n.py`, `sms.py` |
-| Works without power or internet (printed decision book) | `dissemination/decision_book.py` |
-| Transfer to other cities: OSM worldwide, ECMWF global, about 3–5 person-months per city (estimate) | FEASIBILITY §7 |
-| Adds to existing systems (Waze for Cities, CAP) and does not replace them | TECHNICAL_DESIGN §5; FEASIBILITY §6, §9 |
+| Claim | Evidence | Video |
+|---|---|---|
+| **Stakes (measured, reported):** on one night, 2 deaths (both on foot), 47 people trapped and 2,518 calls in 14 hours; about €31 M of insured Istanbul claims reserved, not yet paid | Al Jazeera and Gazete Oksijen, 15 Oct 2026; AA via Foreks and Euronews; Gazete Oksijen / AA, 19 Oct 2026; TECHNICAL_DESIGN §1 | 0:00–0:23 |
+| **Who is protected first:** dialysis patients, care-home residents including people with disabilities in group homes, women in labour, older people, pedestrians | Vulnerability-weighted access (`access/coverage.py`, `network/model.py`); TECHNICAL_DESIGN §5 | 1:53–2:36 |
+| **Why these weights:** dialysis 5 because missed sessions raise hospitalisation (Katrina, Sandy studies); weights are a proposal to be set with 112 and the health directorate, with a built-in sensitivity test (× 0.5 / × 1.5) | TECHNICAL_DESIGN §5.1, Annex A.4 | — |
+| **Disability, gender and care:** group homes entered as care homes; home-oxygen and ventilator users named as a pilot data request; pilot debrief records operator and crew gender; incident data requested by sex, age and disability | TECHNICAL_DESIGN §5.2; KPI P5 (§4.3) | — |
+| **Languages, stated precisely:** the draft public alert (CAP) carries Turkish, English, Arabic and Persian; crew SMS and decision book are Turkish; Arabic and Persian need native-speaker review; Kurdish is roadmap only. Arabic because Istanbul hosts 405,016 Syrians under temporary protection (Diken, citing AA) <!-- SYNC: public text --> | `dissemination/i18n.py`, `sms.py`; TECHNICAL_DESIGN §5.2 | — |
+| **Pedestrians, informal and temporary housing:** pedestrian class linked to the two deaths; deprivation index and temporary-housing sites are pilot additions (not built) | `core/vehicles.py`; TECHNICAL_DESIGN §5.2 | — |
+| **Basic phones and outages:** GSM-7 SMS in one 160-character message; printed decision book without power or internet | `dissemination/sms.py`, `decision_book.py` | 3:07 |
+| **Accountability to the public:** the negative real-event result was published unchanged, so the city sees failures before it relies on the tool | TECHNICAL_DESIGN §4.2, Annex D | 3:13–3:54 |
+| **Scalability:** OSM worldwide, ECMWF global; vehicle classes are data, so a city adds motorcycle ambulances or minibuses; degraded mode on forecasts and gauges outside the Meteosat disk; OSM underpass gaps cause under-warning and need a mapping sprint. Effort about 3–5 person-months per city: **an estimate, not yet tested on a second city** | TECHNICAL_DESIGN §6; FEASIBILITY §7, §7.1 | 3:54–4:04 |
+| Equity of access loss across districts (Gini; on the four-district demo the value is the maximum and not informative) | `access/equity.py`; TECHNICAL_DESIGN Annex A.3 | — |
+| Adds to existing systems (Waze for Cities, CAP) and does not replace them | TECHNICAL_DESIGN §3, Annex B.2; FEASIBILITY §6, §9 | — |
 
 ### Prototype Functionality and Demonstration (10 %)
 
@@ -83,8 +88,8 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN §9).
 |---|---|---|
 | Working digital prototype, no installation, English interface | <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> | JURY_GUIDE, six-minute tour |
 | Full engine with 216 scenarios | `resiroute serve` | — |
-| Approval → outputs → audit end to end | dashboard *Approval queue* → *Outputs* | video 3:02–3:39 |
-| Validation visible in the UI | *Validation* tab (synthetic) and *Measured: Istanbul* tab | video 3:39 |
+| Approval → outputs → audit end to end | dashboard *Approval queue* → *Outputs* | video 2:36–3:13 |
+| Validation visible in the UI | *Validation* tab (synthetic) and *Measured: Istanbul* tab | video 3:13 |
 
 ## 2. Weakest points and how we address them
 
@@ -94,7 +99,7 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
    *Response:* the measured Istanbul test uses 30 measured gauges, the real OSM network and six
    reported flooded points (3 underpasses, 3 streets), each checked against an archived source,
    under a preregistration frozen before scoring (commit 94a59df). Its result is negative and
-   published unchanged (TECHNICAL_DESIGN §8.2): the ranking beats neither chance (B0) nor the
+   published unchanged (TECHNICAL_DESIGN §4.2, Annex D): the ranking beats neither chance (B0) nor the
    underpass-and-rain rule (B1) in the top 1 % of links. With six points, one hit moves recall by
    about 17 percentage points, so this is a small-sample pilot, not a skill score in either
    direction.
@@ -118,7 +123,7 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
 6. **"City-scale performance is unproven."** *Response:* the pre-event/in-event split keeps the
    in-event work small, and routing moves to OSRM/pgRouting at city scale. P2 (< 60 s) is a pilot
    acceptance test, and we do not claim it now.
-7. **"Greedy MCLP is not optimal."** *Response:* stated as a trade-off (TECHNICAL_DESIGN §4.4). An
+7. **"Greedy MCLP is not optimal."** *Response:* stated as a trade-off (TECHNICAL_DESIGN Annex A.4). An
    exact MILP check on city instances is planned. The sensitivity analysis shows how stable the
    recommendations are.
 8. **"Is the dashboard usable in English?"** *Response:* yes. `#lang=en` in the URL or the TR / EN
