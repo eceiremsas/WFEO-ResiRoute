@@ -231,10 +231,10 @@ def main(argv: list[str] | None = None) -> int:
     out["comparison_with_frozen_run"] = comparison(frozen, out)
     args.out.mkdir(parents=True, exist_ok=True)
     stem = args.out / f"{DATASET}-posthoc"
-    stem.with_suffix(".json").write_text(
-        json.dumps(out, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    text = json.dumps(out, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    stem.with_suffix(".json").write_bytes(text.encode("utf-8"))  # LF on every platform
     md = markdown(out["comparison_with_frozen_run"], report.to_markdown(), runtime)
-    stem.with_suffix(".md").write_text(md, encoding="utf-8")
+    stem.with_suffix(".md").write_bytes(md.encode("utf-8"))
     print(f"wrote {stem}.json and .md in {runtime:.0f} s")
     return 0
 
