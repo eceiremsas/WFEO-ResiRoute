@@ -202,7 +202,7 @@
     },
     "notes": [
       "rain_peak_measured.csv: not preregistered and not present",
-      "POST-HOC: code fingerprint 08eb663359755472dd3d4d2cea7caaf64bdfef8fea641b5418d1ea3bf5b085c9 differs from the preregistered 0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420 (check bypassed explicitly by scripts/posthoc_istanbul.py)",
+      "POST-HOC: code fingerprint 8eeba0446d7bc00ca64b6611df16c883180294a85cbf934fad7e137bbc24031c differs from the preregistered 0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420 (check bypassed explicitly by scripts/posthoc_istanbul.py)",
       "AKOM-CRS and AKOM-CTL have identical coordinates; merged into rainfall zone AKOM-CRS+AKOM-CTL (rainfall = mean of their peaks)"
     ],
     "observed_points": 6,
@@ -357,7 +357,7 @@
         "n_candidates": 33,
         "name": "Mahmutbey Cad. alt geçidi, Eski Edirne Asfaltı altı (Selçuklu Bulvarı başı, Malkoçoğlu, Sultangazi)",
         "nearest_link": "w1033241219-0",
-        "nearest_rank": 15794,
+        "nearest_rank": 15845,
         "nearest_rank_B1": 18680,
         "snap_radius_m": 150.0
       },
@@ -430,7 +430,7 @@
         "n_candidates": 16,
         "name": "Dereboyu Caddesi (Maslak/Ayazağa, Sarıyer)",
         "nearest_link": "w537275455-0",
-        "nearest_rank": 35519,
+        "nearest_rank": 35528,
         "nearest_rank_B1": 14540,
         "snap_radius_m": 250.0
       },
@@ -812,8 +812,37 @@
     ]
   },
   "B_decision": {
-    "coverage_with_moves": 0.9118,
-    "coverage_without_moves": 0.9093,
+    "counterfactuals": {
+      "plans": {
+        "dry": {
+          "coverage": 0.924,
+          "moves": []
+        },
+        "forecast": {
+          "coverage": 0.924,
+          "moves": []
+        },
+        "hindcast": {
+          "coverage": 0.924,
+          "moves": []
+        },
+        "no_moves": {
+          "coverage": 0.924,
+          "moves": []
+        },
+        "random": {
+          "coverage": 0.9224,
+          "max": 0.9289,
+          "min": 0.9118,
+          "n": 20
+        }
+      },
+      "reference": "coverage of each plan on the reference (hindcast) passability",
+      "value_definition": "(forecast - dry) / (hindcast - dry); None if hindcast <= dry",
+      "value_of_forecast": null
+    },
+    "coverage_with_moves": 0.924,
+    "coverage_without_moves": 0.924,
     "forecast_issue_verified": true,
     "forecast_issued_at": [
       "2026-10-13T00:00:00+00:00"
@@ -886,12 +915,8 @@
     "framing": "forecast plan vs hindcast-model plan (model consistency): the reference passability is the model driven by the gauge peaks, not observed road closures",
     "framing_tr": "tahmin planı ile geriye dönük model planı (model tutarlılığı): referans geçilebilirlik istasyon zirve yağışlarıyla çalışan modeldir, gözlenmiş yol kapanmaları değildir",
     "label": "forecast issued no later than 2026-10-13T12:00:00Z; teams synthetic",
-    "moves": [
-      "T-H-n10612631170-1→n350187760",
-      "T-H-n1226555941-1→n457310283",
-      "T-H-n13006734570-1→n611256231"
-    ],
-    "protected_coverage": 0.0025,
+    "moves": [],
+    "protected_coverage": 0.0,
     "reference_passability": "hindcast model (gauge peak rainfall), not observed closures",
     "rule": "nearest IDF return period, stepped up one level under uncertainty",
     "status": "ok"
@@ -907,13 +932,29 @@
     "status_text": "ran: sensitivity to the OSM tunnel/bridge correction (recall@20 with and without the correction)"
   },
   "D_sensitivity": {
-    "first_move_stable_share": 0.5,
-    "identical_share": 0.5,
-    "mean_jaccard": 0.675,
-    "runs": 4,
+    "first_move_stable_share": 1.0,
+    "identical_by_group": {
+      "random_weights": "2 of 5",
+      "threshold": "2 of 2"
+    },
+    "identical_share": 0.571,
+    "informative_runs": 7,
+    "mean_jaccard": 0.571,
+    "runs": 7,
+    "skipped": [
+      {
+        "reason": "only weighted kind: scaling it scales every weight, the plan cannot change",
+        "run": "weight[hospital] x0.5"
+      },
+      {
+        "reason": "only weighted kind: scaling it scales every weight, the plan cannot change",
+        "run": "weight[hospital] x1.5"
+      }
+    ],
     "unstable_cases": [
-      "threshold x0.8",
-      "threshold x1.2"
+      "weights random #1 (each x U[0.5, 1.5])",
+      "weights random #3 (each x U[0.5, 1.5])",
+      "weights random #5 (each x U[0.5, 1.5])"
     ]
   },
   "E_transfer": {
@@ -1166,24 +1207,24 @@
         }
       },
       "test_b": {
-        "coverage_with_moves": 0.9118,
-        "coverage_without_moves": 0.9093,
+        "coverage_with_moves": 0.924,
+        "coverage_without_moves": 0.924,
         "forecast_scenario": "T005-D180-uniform-working-wet",
-        "protected_coverage": 0.0025
+        "protected_coverage": 0.0
       },
       "test_c": {
         "recall_with_correction": 0.0,
         "recall_without_correction": 0.0
       },
       "test_d": {
-        "identical_share": 0.5,
-        "mean_jaccard": 0.675
+        "identical_share": 0.571,
+        "mean_jaccard": 0.571
       }
     }
   },
   "labels": {
-    "code_commit": "9e3114e",
-    "code_sha256": "08eb663359755472dd3d4d2cea7caaf64bdfef8fea641b5418d1ea3bf5b085c9",
+    "code_commit": "46dd50d",
+    "code_sha256": "8eeba0446d7bc00ca64b6611df16c883180294a85cbf934fad7e137bbc24031c",
     "data": "gauge totals measured (AKOM); peak share fixed at 0.38 for every gauge (assumption); flooded points from official statements and news reports; road network measured; teams synthetic",
     "data_tr": "istasyon toplamları ölçülmüş (AKOM); zirve payı tüm istasyonlarda 0.38 (varsayım); su basan noktalar resmî açıklama ve haberlerden; yol ağı measured; ekipler sentetik",
     "dataset": "istanbul-oct2026",
@@ -1199,9 +1240,9 @@
     "network_fingerprint": "75b0b8a405c4b54ddec421c7d701361e0e4bda567834801106b541f1eee837f1",
     "peak_rule": "fixed_share",
     "posthoc": true,
-    "runtime_s": 242.4,
-    "statement": "Post-hoc analysis, run after the frozen preregistered run and not preregistered. Same frozen inputs (network fingerprint and input SHA-256 verified) and the same preregistered settings; new model code (improvement round: 5-minute storage routing of the hyetograph, corrected sag/street class defaults, ARR vehicle envelope with the flow-hazard floor in the engine, wider Monte Carlo, scenario library to T500). The model changes follow the engineering jury report and physical reasoning; no parameter was tuned against the flooded points, and the result is published whatever it shows. The frozen run remains the result of record (reproducible at tag v1.2.0).",
-    "statement_tr": "Ön kayıtlı dondurulmuş çalıştırmadan sonra yapılan, ön kayda bağlı olmayan (post-hoc) analiz. Aynı dondurulmuş girdiler ve ayarlar, yeni model kodu. Hiçbir parametre su basan noktalara göre ayarlanmadı; sonuç ne olursa olsun yayımlanır. Kayıt sonucu dondurulmuş çalıştırmadır (v1.2.0 etiketinde yeniden üretilebilir).",
+    "runtime_s": 274.4,
+    "statement": "Post-hoc analysis, run after the frozen preregistered run and not preregistered. Same frozen inputs (network fingerprint and input SHA-256 verified) and the same preregistered settings; new model code from the v1.3 improvement round. Hydrology: 5-minute storage routing of the hyetograph, corrected sag/street class defaults, kerb gutter flow on streets read at the wheel track, wider Monte Carlo, scenario library to T500. Vehicles: ARR envelope with the flow-hazard floor in the engine; likely-closed thresholds 0.10 (civilian) and 0.05 (emergency). Transport: emergency vehicles never use a link with P >= 0.3 and pay P x 900 s below it, storm rain speeds, person-weighted demand, a move must add at least one point of coverage, counterfactual plans for test B and seeded weight perturbations for test D. The changes follow the engineering jury report and physical reasoning; no parameter was tuned against the flooded points, and the result is published whatever it shows. An earlier post-hoc run on the hydraulics changes alone (commit 907ac90) is kept in the git history. The frozen run remains the result of record (reproducible at tag v1.2.0).",
+    "statement_tr": "Ön kayıtlı dondurulmuş çalıştırmadan sonra yapılan, ön kayda bağlı olmayan (post-hoc) analiz. Aynı dondurulmuş girdiler ve ayarlar, v1.3 iyileştirme turunun yeni model kodu (hidroloji, araç eşikleri ve ulaşım; ayrıntı İngilizce metinde). Hiçbir parametre su basan noktalara göre ayarlanmadı; sonuç ne olursa olsun yayımlanır. Kayıt sonucu dondurulmuş çalıştırmadır (v1.2.0 etiketinde yeniden üretilebilir).",
     "status": "POST-HOC (after the frozen run, not preregistered)",
     "test_b": "forecast plan vs hindcast-model plan (model consistency): the reference passability is the model driven by the gauge peaks, not observed road closures",
     "test_b_tr": "tahmin planı ile geriye dönük model planı (model tutarlılığı): referans geçilebilirlik istasyon zirve yağışlarıyla çalışan modeldir, gözlenmiş yol kapanmaları değildir",

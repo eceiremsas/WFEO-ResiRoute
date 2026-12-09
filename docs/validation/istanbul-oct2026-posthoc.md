@@ -1,8 +1,8 @@
 # ResiRoute measured validation: istanbul-oct2026 — POST-HOC (after the frozen run, not preregistered)
 
-> **Post-hoc analysis, run after the frozen preregistered run and not preregistered. Same frozen inputs (network fingerprint and input SHA-256 verified) and the same preregistered settings; new model code (improvement round: 5-minute storage routing of the hyetograph, corrected sag/street class defaults, ARR vehicle envelope with the flow-hazard floor in the engine, wider Monte Carlo, scenario library to T500). The model changes follow the engineering jury report and physical reasoning; no parameter was tuned against the flooded points, and the result is published whatever it shows. The frozen run remains the result of record (reproducible at tag v1.2.0).**
+> **Post-hoc analysis, run after the frozen preregistered run and not preregistered. Same frozen inputs (network fingerprint and input SHA-256 verified) and the same preregistered settings; new model code from the v1.3 improvement round. Hydrology: 5-minute storage routing of the hyetograph, corrected sag/street class defaults, kerb gutter flow on streets read at the wheel track, wider Monte Carlo, scenario library to T500. Vehicles: ARR envelope with the flow-hazard floor in the engine; likely-closed thresholds 0.10 (civilian) and 0.05 (emergency). Transport: emergency vehicles never use a link with P >= 0.3 and pay P x 900 s below it, storm rain speeds, person-weighted demand, a move must add at least one point of coverage, counterfactual plans for test B and seeded weight perturbations for test D. The changes follow the engineering jury report and physical reasoning; no parameter was tuned against the flooded points, and the result is published whatever it shows. An earlier post-hoc run on the hydraulics changes alone (commit 907ac90) is kept in the git history. The frozen run remains the result of record (reproducible at tag v1.2.0).**
 
-> Ön kayıtlı dondurulmuş çalıştırmadan sonra yapılan, ön kayda bağlı olmayan (post-hoc) analiz. Aynı dondurulmuş girdiler ve ayarlar, yeni model kodu. Hiçbir parametre su basan noktalara göre ayarlanmadı; sonuç ne olursa olsun yayımlanır. Kayıt sonucu dondurulmuş çalıştırmadır (v1.2.0 etiketinde yeniden üretilebilir).
+> Ön kayıtlı dondurulmuş çalıştırmadan sonra yapılan, ön kayda bağlı olmayan (post-hoc) analiz. Aynı dondurulmuş girdiler ve ayarlar, v1.3 iyileştirme turunun yeni model kodu (hidroloji, araç eşikleri ve ulaşım; ayrıntı İngilizce metinde). Hiçbir parametre su basan noktalara göre ayarlanmadı; sonuç ne olursa olsun yayımlanır. Kayıt sonucu dondurulmuş çalıştırmadır (v1.2.0 etiketinde yeniden üretilebilir).
 
 ## Frozen run vs post-hoc rerun
 
@@ -19,9 +19,9 @@
 | links with P > 0 | 241 | 6342 | | |
 | links with P >= 0.5 | 7 | 964 | | |
 | top 1 % links with P = 0 | 278 | 0 | | |
-| test B coverage (no move -> moves) | 97% -> 98% | 91% -> 91% | | |
+| test B coverage (no move -> moves) | 97% -> 98% | 92% -> 92% | | |
 | test C recall@20 with / without correction | 17% / 0% | 0% / 0% | | |
-| test D identical share | 50% | 50% | | |
+| test D identical share | 50% | 57% | | |
 
 First candidate rank per point (lower is better):
 
@@ -34,7 +34,7 @@ First candidate rank per point (lower is better):
 | IST05 | 5943 | 834 |
 | IST07 | 4528 | 3571 |
 
-Post-hoc run time: 242 s (whole analysis, tests A-D).
+Post-hoc run time: 274 s (whole analysis, tests A-D).
 
 ---
 
@@ -105,9 +105,9 @@ Top 1% = 519 of 51865 links; 0 of the model's top links have P_exceed = 0 (order
 |---|---|---|---|---|---|---|
 | IST01 | underpass | 150.0 | 33 | sag 6, street 26, underpass 1 | 1046 | 1046 / 283 |
 | IST02 | underpass | 75.0 | 31 | sag 4, street 25, underpass 2 | 127 | 127 / 160 |
-| IST03 | underpass | 150.0 | 33 | sag 1, street 32 | 2091 | 15794 / 18680 |
+| IST03 | underpass | 150.0 | 33 | sag 1, street 32 | 2091 | 15845 / 18680 |
 | IST04 | street | 250.0 | 21 | sag 5, street 16 | 2374 | 2374 / 2696 |
-| IST05 | street | 250.0 | 16 | sag 1, street 15 | 834 | 35519 / 14540 |
+| IST05 | street | 250.0 | 16 | sag 1, street 15 | 834 | 35528 / 14540 |
 | IST07 | street | 250.0 | 9 | sag 2, street 7 | 3571 | 3660 / 3795 |
 
 Nearest-link recall (secondary): top 1% 17% (B1 33%), top 5% 50% (B1 33%).
@@ -128,16 +128,16 @@ Nearest-link recall (secondary): top 1% 17% (B1 33%), top 5% 50% (B1 33%).
 > forecast plan vs hindcast-model plan (model consistency): the reference passability is the model driven by the gauge peaks, not observed road closures.
 
 - Forecast scenario: `T005-D180-uniform-working-wet`
-- Moves: T-H-n10612631170-1→n350187760, T-H-n1226555941-1→n457310283, T-H-n13006734570-1→n611256231
-- Coverage on hindcast-model passability: 90.9% → 91.2% (+0.2%)
+- Moves: none
+- Coverage on hindcast-model passability: 92.4% → 92.4% (+0.0%)
 
 ## C. Sensitivity to the OSM tunnel/bridge correction
 
-- None
+- recall@20 with vs without: 0% vs 0%
 
 ## D. Sensitivity of the recommendation
 
-- identical recommendation share 50%, mean Jaccard 0.68
+- identical recommendation share 57%, mean Jaccard 0.57
 
 ## E. Transfer
 
@@ -146,5 +146,5 @@ Nearest-link recall (secondary): top 1% 17% (B1 33%), top 5% 50% (B1 33%).
 ## Notes
 
 - rain_peak_measured.csv: not preregistered and not present
-- POST-HOC: code fingerprint 08eb663359755472dd3d4d2cea7caaf64bdfef8fea641b5418d1ea3bf5b085c9 differs from the preregistered 0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420 (check bypassed explicitly by scripts/posthoc_istanbul.py)
+- POST-HOC: code fingerprint 8eeba0446d7bc00ca64b6611df16c883180294a85cbf934fad7e137bbc24031c differs from the preregistered 0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420 (check bypassed explicitly by scripts/posthoc_istanbul.py)
 - AKOM-CRS and AKOM-CTL have identical coordinates; merged into rainfall zone AKOM-CRS+AKOM-CTL (rainfall = mean of their peaks)
