@@ -60,10 +60,11 @@ power or internet.
 
 ## Key results
 
-Replay of the 14 October 2026 Istanbul event on the synthetic Asian-side demonstration network.
-The observed rainfall matches the 25-year, 180-minute northern convective scenario; because
-infrared satellite rainfall can underestimate convective bursts, the system steps up one level to
-the 50-year scenario.
+Synthetic replay modelled on the 14 October 2026 Istanbul event, on the synthetic Asian-side
+demonstration network (its four districts carry real names but the lattice is not a real street
+map). The synthetic replay rainfall matches the 25-year, 180-minute northern convective scenario;
+because infrared satellite rainfall can underestimate convective bursts, the system steps up one
+level to the 50-year scenario. None of these figures is a measurement of the real event.
 
 <table>
 <tr>
@@ -91,8 +92,9 @@ the 50-year scenario.
 | Ambulance, 8 min | 86.6 % | **76.2 %** | **100 %** |
 | Fire, 10 min | 82.5 % | 82.5 % | 88.8 % |
 
-Scenario: the stepped-up 50-year replay with field reports, as shown on the live dashboard. Loss is
-concentrated in Beykoz (Gini 0.75). Three ambulance moves and one fire-crew move restore access;
+Scenario: the stepped-up 50-year replay with field reports, as shown on the live dashboard. All of
+the ambulance access loss falls in the synthetic district labelled Beykoz (Gini 0.75, the maximum
+possible with four districts). Three ambulance moves and one fire-crew move restore access;
 the full chain runs in **about one second or less** on a laptop (hardware-dependent).
 
 </td>
@@ -280,7 +282,7 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | Test | Question | Result (synthetic) |
 |---|---|---|
 | **A** · Model | Are the 16 flooded points among the 20 top-ranked links (car `P_exceed`)? | recall@20 = **50 %** (8/16), every miss explained |
-| **B** · Decision | Would a move chosen from the 13 October forecast alone have helped? | **+21.5 points** of critical access (78.5 % → 100 %, scored on the matched 25-year flood-only replay) |
+| **B** · Decision | Would a move chosen from the synthetic 13 October forecast alone have helped? | **+21.5 points** of critical access (78.5 % → 100 %, scored on the matched 25-year flood-only replay) |
 | **C** · DEM correction | Does the OSM tunnel/bridge correction help? | 50 % vs 44 % recall |
 | **D** · Sensitivity | Same advice under weights ±50 %, thresholds ±20 %? | **88 %** identical; first move stable in 100 % |
 | **E** · Transfer | Does the same engine run a second hazard? | Wildfire: 1 + 13 closures, 2 moves, **0.02 s** |
@@ -291,16 +293,21 @@ ranking cut-off. Details: [docs/VALIDATION.md](docs/VALIDATION.md).
 
 The table above is the **synthetic** replay; its coverage figures (test B, 78.5 % → 100 %) come
 from a different scenario than the dashboard's key results above (86.6 % → 76.2 % → 100 %).
-The measured test on the observed 13–15 October 2026 event (30 AKOM gauges, OpenStreetMap network
-with Copernicus DEM, 6 reported flooded points) runs under a
+The measured test on the 13–15 October 2026 event (30 AKOM gauge totals, the OpenStreetMap
+network inside lon 28.50–29.45 E, lat 40.80–41.32 N with low points simulated from the Copernicus
+DEM and class-default hydraulics, 6 news-reported flooded points) runs under a
 [preregistration](docs/PREREGISTRATION.md), frozen on 2026-12-09 before scoring. It tests the
 model's recall in the top 1 % of links against a random ranking (B0, primary) and against the
 underpass-and-rain baseline B1 (secondary). **Neither hypothesis is supported** by the single
-frozen run: the model finds 1 of 6 points in the top 1 % (B1: 2 of 6), though its one hit is
-ranked 9th of 51,865 links, where B1 needs 96. Improving the underpass ranking needs İSKİ's
+frozen run: the model finds 1 of 6 points in the top 1 % (B1: 2 of 6). Its one hit is ranked 9th
+of 51,865 links, where B1 needs 96, but it is a neighbouring candidate link within the point's
+75 m radius: the link nearest the point ranks 83, so on the nearest link alone the model's
+recall@20 is 0 %. Test B there compares the model with itself (a plan from a forecast that saw
+only a 2-year storm, scored on the hindcast model; facilities are OSM hospitals). Improving the underpass ranking needs İSKİ's
 underpass inventory (depths, pumps, drains), the first data request of the pilot. The result is published as produced, with its
 interpretation, in [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026);
-`resiroute validate --dataset istanbul-oct2026` reproduces it.
+`resiroute validate --dataset istanbul-oct2026` reproduces it. Errors found after the freeze in
+the frozen material are listed in [docs/ERRATA.md](docs/ERRATA.md); none changes a frozen number.
 
 ## Design rules
 
@@ -323,9 +330,14 @@ These rules from section 12 of the proposal are enforced in code and covered by 
 
 ## Data provenance and limitations
 
-| Synthetic in this repository | From the proposal and its sources | Illustrative, to be calibrated |
+| Synthetic in the demonstration | From the proposal and its sources | Illustrative, to be calibrated |
 |---|---|---|
-| Road network and hydrological attributes, facilities, stations, team positions, field reports, wildfire hotspots, landslide cells, rainfall replay, flooded-point list, fare-card taps | Vehicle thresholds, status classes, equations, weights, coverage thresholds, validation design | IDF curve (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic counts), emission factors |
+| Road network and hydrological attributes, facilities, stations, team positions, field reports, wildfire hotspots, landslide cells, rainfall replay and forecast, flooded-point list, fare-card taps | Vehicle thresholds, status classes, equations, weights, coverage thresholds, validation design | IDF curve (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic counts), emission factors |
+
+The measured Istanbul data set is different: gauge totals are measured (AKOM), the six flooded
+points are news-reported (checked against archives by an AI assistant; team review outstanding),
+the road geometry is OpenStreetMap, low points are simulated from the DEM, hydraulic attributes
+are class-default assumptions and teams are synthetic.
 
 Known limits: the ambulance threshold rests on one manufacturer's manual; free satellites cannot
 see water inside an underpass; infrared rainfall can underestimate convective bursts, so it
@@ -356,7 +368,7 @@ src/resiroute/
 ├── static_demo.py   snapshot builder for the serverless dashboard
 ├── static_istanbul.py  data for the measured Istanbul tab
 └── cli.py           command-line interface
-tests/               about 390 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               about 400 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, preregistration, API, roadmap,
                      contracts, written submission, proposal
 scripts/             network build, rain timing fetch, result filling, screenshot capture
@@ -371,6 +383,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 | [Methodology](docs/METHODOLOGY.md) | Every equation and parameter with the module that implements it |
 | [Validation](docs/VALIDATION.md) | Measured Istanbul test and synthetic tests A–E in detail |
 | [Preregistration](docs/PREREGISTRATION.md) | Parameters and hypothesis of the measured Istanbul validation, frozen before scoring |
+| [Errata](docs/ERRATA.md) | Errors found after the freeze in the frozen preregistration, data set and report |
 | [Data and limitations](docs/DATA_AND_LIMITATIONS.md) | Sources, provenance labels, what is synthetic, calibration needs |
 | [Istanbul sources](src/resiroute/data/istanbul/SOURCES.md) | Every source, quote and archive link of the measured data set |
 | [Contracts](docs/CONTRACTS.md) | Stable interfaces between work packages (data sets, loaders, reports, CLI) |
@@ -383,7 +396,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # about 390 tests
+pytest                  # about 400 tests (404 collected; Node tests skip without Node.js)
 ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```
