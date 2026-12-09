@@ -49,6 +49,8 @@ def facilities_layer(network: RoadNetwork, covered: dict[str, bool] | None = Non
         props = {"facility_id": f.facility_id, "name": f.name, "kind": f.kind,
                  "district": f.district, "weight": round(f.weight, 3),
                  "person_weight": round(f.person_weight, 1)}
+        if f.kind == "population":
+            props["population"] = f.population  # for recipient estimates of a public alert
         if covered is not None:
             props["covered"] = covered.get(f.facility_id)
         if times_s is not None:

@@ -123,14 +123,10 @@ def cmd_validate(args) -> int:
 
 
 def cmd_decision_book(args) -> int:
-    from resiroute.dissemination.decision_book import build_decision_book
+    from resiroute.dissemination.decision_book import build_decision_book, decision_book_scenarios
 
     svc = _service(args)
-    lib = svc.library
-    ids = args.scenarios or [
-        s.scenario_id for s in lib
-        if s.duration_min == 180 and s.soil == "wet" and s.return_period_years in (10, 50, 100)
-    ]
+    ids = args.scenarios or decision_book_scenarios(svc.library)
     if _unknown_scenarios(svc, ids):
         return 2
     briefs = []
@@ -138,7 +134,7 @@ def cmd_decision_book(args) -> int:
         run = svc.run(sid, ("flood",), max_moves=args.max_moves)
         briefs.append(run.brief())
         print(f"  computed {sid}")
-    path = build_decision_book(briefs, Path(args.out) / "karar-kitabi.pdf")
+    path = build_decision_book(briefs, Path(args.out) / "karar-kitabi.pdf", network=svc.network)
     print(f"Decision book with {len(briefs)} scenario pages: {path}")
     return 0
 

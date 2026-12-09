@@ -3,17 +3,42 @@
 Turkish letters such as ş, ğ, ı are not part of the GSM 03.38 default alphabet; a single such
 letter switches the message to UCS-2 and cuts the limit to 70 characters. Messages are therefore
 transliterated to the GSM-7 alphabet so that a full 160-character segment is available.
+
+Every text names places a crew or a resident can act on (street, junction, district, landmark;
+see :mod:`resiroute.dissemination.places`), never an engine id alone. Times are Turkish local
+time (TRT, UTC+03:00, no daylight saving since 2016).
+
+Public safety advice. "Do not enter water by car or on foot" and "do not pass the barriers"
+follow the US National Weather Service: "It is NEVER safe to drive or walk into flood waters"
+and "Never drive around the barriers blocking a flooded road"
+(https://www.weather.gov/safety/flood-turn-around-dont-drown). The public text gives no transit
+advice (no "use the metro"): ResiRoute does not know which line runs in a district at a given
+hour, and several districts have no metro at all.
 """
 
 from __future__ import annotations
 
-from resiroute.core.vehicles import VEHICLE_CLASSES
+from datetime import UTC, datetime, timedelta, timezone
+
 from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
+from resiroute.dissemination.places import link_place, link_text, node_place, node_text
+from resiroute.network.model import RoadNetwork
 
 SMS_LIMIT = 160
 #: Public texts are exercise material from a demonstrator, never an agency's alert: they
 #: carry an exercise marker and the tool's own name, not the name of a real authority.
-PUBLIC_PREFIX = "TATBIKAT - ResiRoute:"
+PUBLIC_PREFIX = "TATBIKAT-ResiRoute"
+#: Turkish local time. Türkiye has kept UTC+03:00 all year since 2016.
+TRT = timezone(timedelta(hours=3), "TRT")
+#: Default validity of a public alert (hours); the operator can choose another.
+DEFAULT_VALID_HOURS = 6
+
+#: Short vehicle names for crew SMS, in Turkish/European usage (4x2 = two-wheel drive).
+VEHICLE_SMS_TR = {
+    "ambulance_2x4": "4x2 ambulans",
+    "ambulance_4x4": "4x4 ambulans",
+    "fire_high_water": "itfaiye yuksek su araci",
+}
 
 GSM7_BASIC = set(
     "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?"
@@ -47,89 +72,201 @@ def fit(text: str, limit: int = SMS_LIMIT) -> str:
     return text.rstrip() + ".."
 
 
-def public_alert_sms(alert: Recommendation) -> str:
-    require_approved([alert])
-    return public_alert_text(alert)
+def _first_fit(candidates: list[str], limit: int = SMS_LIMIT) -> str:
+    """The first (most informative) candidate that fits one SMS; the last one is cut."""
+    for text in candidates:
+        text = to_gsm7(" ".join(text.split()))
+        if gsm7_length(text) <= limit:
+            return text
+    return fit(candidates[-1], limit)
 
 
-#: Public SMS with ``{{districts}}`` and ``{{n}}`` for the district list and the closure count.
-#: The server fills it in :func:`public_alert_text`; the offline dashboard fills the same
-#: template in the browser (static-api.js, ``publicSms``) with the same rules.
+def local_time(dt: datetime | None) -> datetime:
+    """An aware time in TRT (naive times are taken as UTC)."""
+    dt = dt or datetime.now(UTC)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(TRT)
+
+
+def sms_time(dt: datetime | None) -> str:
+    """``09:12`` in Turkish local time (an alert is read on the day it is sent)."""
+    return f"{local_time(dt):%H:%M}"
+
+
+# ---------------------------------------------------------------------------- public SMS
+
+#: Public SMS. ``{{time}}`` is the issue time (TRT), ``{{hours}}`` the validity, ``{{districts}}``
+#: and ``{{roads}}`` the districts and street names of the approved safety closures. The server
+#: fills it in :func:`public_alert_text`; the offline dashboard fills the same template in the
+#: browser (static-api.js, ``publicSms``) with the same rules (:func:`fill_public_sms`).
 PUBLIC_SMS_TEMPLATE = (
-    f"{PUBLIC_PREFIX} {{{{districts}}}} bolgesinde sel. {{{{n}}}} yol kapali. "
-    "Yolculugu erteleyin, metro kullanin, alt gecide girmeyin. Acil: 112"
+    f"{PUBLIC_PREFIX} {{{{time}}}}, {{{{hours}}}} sa gecerli. Sel: {{{{districts}}}}. "
+    "Kapali: {{roads}}. Suya aracla/yaya girmeyin, gereksiz yola cikmayin. Acil 112"
 )
 #: District text when no district name fits (or none is known).
 NO_DISTRICT = "ilceniz"
+#: Road text when no street name fits.
+NO_ROAD = "bolgedeki yollar"
+#: Printed in place of the issue time in the pre-printed decision book (filled in by hand).
+BLANK_TIME = "__:__"
 
 
-def fill_public_sms(template: str, districts: list[str], n: int) -> str:
-    """Fill the public SMS template with GSM-7 district names (in order) and a count.
+def _shorten(names: list[str], suffix) -> list[str]:
+    """All names, then fewer names plus a marker (``+2`` or ``vd.``), as candidates."""
+    out = [", ".join(names)] if names else []
+    for k in range(len(names) - 1, 0, -1):
+        out.append(", ".join(names[:k]) + suffix(len(names) - k))
+    return out
 
-    Trailing districts are dropped ("vd." = and others) rather than cutting the closure count
-    or the safety advice off the end of the message.
+
+def fill_public_sms(template: str, districts: list[str], roads: list[str], time: str,
+                    hours: int = DEFAULT_VALID_HOURS) -> str:
+    """Fill the public SMS template (GSM-7 names, in order) so that it fits one SMS.
+
+    Roads give way first (``+2`` = two more roads), then districts (``vd.`` = and others);
+    at least one street is kept whenever one fits. The issue time, the validity and the safety
+    advice are never cut off the end.
     """
-    base = template.replace("{{n}}", str(n))
-    for k in range(len(districts), 0, -1):
-        shown = ", ".join(districts[:k]) + (" vd." if k < len(districts) else "")
-        text = base.replace("{{districts}}", shown)
-        if gsm7_length(text) <= SMS_LIMIT:
-            return text
-    return fit(base.replace("{{districts}}", NO_DISTRICT))
+    base = template.replace("{{time}}", time).replace("{{hours}}", str(hours))
+    district_opts = [*_shorten(districts, lambda k: " vd."), NO_DISTRICT]
+    for road_opts in (_shorten(roads, lambda k: f" +{k}"), [NO_ROAD]):
+        for d in district_opts:
+            for r in road_opts:
+                text = base.replace("{{districts}}", d).replace("{{roads}}", r)
+                if gsm7_length(text) <= SMS_LIMIT:
+                    return text
+    return fit(base.replace("{{districts}}", NO_DISTRICT).replace("{{roads}}", NO_ROAD))
 
 
 def sms_district(name: str) -> str:
-    """A district name as it appears in the public SMS (GSM-7, single spaces)."""
+    """A district or street name as it appears in an SMS (GSM-7, single spaces)."""
     return to_gsm7(" ".join(name.split()))
 
 
-def public_alert_text(alert: Recommendation) -> str:
-    """Public SMS text without the approval check (draft for a client that applies it)."""
-    if alert.kind is not RecommendationKind.PUBLIC_ALERT:
-        raise ValueError("public SMS requires a public-alert recommendation")
-    names = [sms_district(d) for d in alert.payload.get("districts", [])]
-    n = len(alert.payload.get("closed_links", []))
-    return fill_public_sms(PUBLIC_SMS_TEMPLATE, names, n)
+def unique(items: list[str]) -> list[str]:
+    seen: list[str] = []
+    for x in items:
+        if x and x not in seen:
+            seen.append(x)
+    return seen
 
 
-def public_sms_template(alert: Recommendation) -> str:
-    """Public SMS draft with ``{{districts}}`` and ``{{n}}`` left for the browser to fill.
+def alert_roads(alert: Recommendation, network: RoadNetwork | None) -> list[str]:
+    """GSM-7 street names of the alert's closed links (each street once, in order)."""
+    if network is None:
+        return []
+    return unique([sms_district(link_place(network, lid)["name"])
+                   for lid in alert.payload.get("closed_links", []) if lid in network.links])
 
-    The browser fills both from the approved safety closures only, with
-    :func:`fill_public_sms`'s rules, so the text never names a district or counts a closure
-    that nobody approved; the snapshot ships the GSM-7 district names (``sms_districts``).
+
+def public_alert_sms(alert: Recommendation, network: RoadNetwork | None = None,
+                     hours: int = DEFAULT_VALID_HOURS) -> str:
+    """Public SMS of an approved alert, issued at its approval time."""
+    require_approved([alert])
+    return public_alert_text(alert, network, issued=alert.decided_at, hours=hours)
+
+
+def public_alert_text(alert: Recommendation, network: RoadNetwork | None = None,
+                      issued: datetime | None = None, hours: int = DEFAULT_VALID_HOURS,
+                      time_text: str | None = None) -> str:
+    """Public SMS text without the approval check (draft for a client that applies it).
+
+    ``issued`` is the approval time (printed in TRT); ``time_text`` overrides it, e.g. with
+    :data:`BLANK_TIME` in the printed book.
     """
     if alert.kind is not RecommendationKind.PUBLIC_ALERT:
         raise ValueError("public SMS requires a public-alert recommendation")
-    # Any count below 1000 still fits with the shortest district text, so the browser
-    # never has to cut the safety advice.
-    shortest = PUBLIC_SMS_TEMPLATE.replace("{{n}}", "999").replace("{{districts}}", NO_DISTRICT)
+    names = [sms_district(d) for d in alert.payload.get("districts", [])]
+    time = time_text if time_text is not None else sms_time(issued)
+    return fill_public_sms(PUBLIC_SMS_TEMPLATE, names, alert_roads(alert, network), time, hours)
+
+
+def public_sms_template(alert: Recommendation) -> str:
+    """Public SMS draft with its placeholders left for the browser to fill.
+
+    The browser fills them from the approved safety closures only, with
+    :func:`fill_public_sms`'s rules, so the text never names a district or a road that nobody
+    approved; the snapshot ships the GSM-7 names (``sms_districts``, ``sms_roads``).
+    """
+    if alert.kind is not RecommendationKind.PUBLIC_ALERT:
+        raise ValueError("public SMS requires a public-alert recommendation")
+    shortest = (PUBLIC_SMS_TEMPLATE.replace("{{time}}", "00:00").replace("{{hours}}", "24")
+                .replace("{{districts}}", NO_DISTRICT).replace("{{roads}}", NO_ROAD))
     if gsm7_length(shortest) > SMS_LIMIT:
         raise ValueError("public SMS template does not fit one SMS")
     return PUBLIC_SMS_TEMPLATE
 
 
-def team_move_sms(move: Recommendation) -> str:
+# ------------------------------------------------------------------------------ crew SMS
+
+def team_move_sms(move: Recommendation, network: RoadNetwork | None = None) -> str:
     require_approved([move])
-    return team_move_text(move)
+    return team_move_text(move, network)
 
 
-def team_move_text(move: Recommendation) -> str:
-    """Team SMS text without the approval check (draft for a client that applies it)."""
+def move_destination(move: Recommendation, network: RoadNetwork | None, lang: str = "tr"
+                     ) -> str:
+    """Where a moved team goes, as a crew reads it (junction, district, landmark)."""
+    p = move.payload
+    node = p.get("to_node")
+    if network is not None and node in network.nodes:
+        return node_text(node_place(network, node, lang), lang)
+    return f"{p.get('to_district') or '-'} ({'kavşak' if lang == 'tr' else 'junction'} {node})"
+
+
+def team_move_text(move: Recommendation, network: RoadNetwork | None = None) -> str:
+    """Team SMS text without the approval check (draft for a client that applies it).
+
+    ``EKIP T-USK-1 (4x2 ambulans): Uskudar > Beykoz. Hedef: A / B kavsagi (Okul S3 yakini)
+    41.1234,29.0567. ~16 dk. Karar R0012.`` Less important parts give way when it is too long.
+    """
     if move.kind is not RecommendationKind.TEAM_MOVE:
         raise ValueError("team SMS requires a team-move recommendation")
     p = move.payload
-    vehicle = VEHICLE_CLASSES.get(p.get("vehicle_class", ""))
-    label = f" - {vehicle.label_tr}" if vehicle else ""
-    origin = p.get("from_district") or "-"
-    return fit(
-        f"EKIP {p['team_id']}{label}: {origin} > {p['to_district']}, kavsak {p['to_node']} "
-        f"konuslanin. Sure ~{p['travel_time_min']} dk. Karar {move.rec_id}."
-    )
+    vehicle = VEHICLE_SMS_TR.get(p.get("vehicle_class", ""), "")
+    head = f"EKIP {p['team_id']}" + (f" ({vehicle})" if vehicle else "")
+    route = f"{p.get('from_district') or '-'} > {p['to_district']}"
+    minutes = f"~{round(float(p['travel_time_min']))} dk"
+    tail = f"Karar {move.rec_id}."
+    node = p.get("to_node")
+    if network is None or node not in network.nodes:
+        return _first_fit([f"{head}: {route}, kavsak {node}. {minutes}. {tail}"])
+    place = node_place(network, node)
+    coords = f"{place['lat']:.4f},{place['lon']:.4f}"
+    near = f" ({place['landmark']} yakini)" if place["landmark"] else ""
+    return _first_fit([
+        f"{head}: {route}. Hedef: {place['junction']}{near} {coords}. {minutes}. {tail}",
+        f"{head}: {route}. Hedef: {place['junction']} {coords}. {minutes}. {tail}",
+        f"{head} > {place['district']}: {place['junction']} {coords}. {minutes}. {tail}",
+    ])
 
 
-def closure_sms(closures: list[Recommendation]) -> str:
+def closure_sms(closures: list[Recommendation], network: RoadNetwork | None = None
+                ) -> list[str]:
+    """One SMS per approved closure, so that each barrier crew gets one site it can act on."""
     require_approved(closures)
-    names = ", ".join(c.payload["link_id"] for c in closures[:8])
-    more = f" +{len(closures) - 8}" if len(closures) > 8 else ""
-    return fit(f"KAPATMA ({len(closures)}): {names}{more}. Bariyer ekipleri sevk edilsin.")
+    return [closure_text(c, network, i, len(closures)) for i, c in enumerate(closures, 1)]
+
+
+def closure_text(closure: Recommendation, network: RoadNetwork | None = None,
+                 index: int = 1, total: int = 1) -> str:
+    """Barrier-crew SMS without the approval check (draft for a client that applies it).
+
+    ``KAPATMA 1/3 R0003: A, Beykoz (B ile C arasi) 41.1012,29.0871. Arac trafigine kapatin.``
+    """
+    p = closure.payload
+    lid = p.get("link_id")
+    action = ("Arac trafigine kapatin, acil araclar haric."
+              if p.get("reason") == "corridor_priority" else "Arac trafigine kapatin.")
+    head = f"KAPATMA {index}/{total} {closure.rec_id}:"
+    if network is None or lid not in network.links:
+        return _first_fit([f"{head} {p.get('name') or lid}, {p.get('district') or '-'}. {action}"])
+    place = link_place(network, lid)
+    coords = f"{place['lat']:.4f},{place['lon']:.4f}"
+    short = {**place, "between": []}
+    return _first_fit([
+        f"{head} {link_text(place)} {coords}. {action}",
+        f"{head} {link_text(short)} {coords}. {action}",
+        f"{head} {link_text(short)}. {action}",
+    ])

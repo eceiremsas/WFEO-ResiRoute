@@ -120,7 +120,8 @@ def test_alert_alone_is_not_disseminated_without_an_approved_closure():
     c.post(f"/api/recommendations/{closure['id']}/approve", json={"operator": "AFAD op"})
     assert c.get(f"/api/runs/{rid}/outputs/cap.xml").status_code == 200
     published = c.get(f"/api/runs/{rid}/outputs/sms").json()
-    assert " 1 yol kapali" in published["public"] and "public_blocked" not in published
+    assert closure["payload"]["name"] in published["public"]
+    assert "public_blocked" not in published
 
 
 def test_decision_fields_are_bounded(client, run_id):

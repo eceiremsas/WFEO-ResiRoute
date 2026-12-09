@@ -57,7 +57,8 @@ def cifs_incident_draft(
         "description": (
             "Sel riski nedeniyle kapalı / Closed due to flood risk"
             if reason == "safety"
-            else "Acil koridor: sivil trafiğe kapalı / Emergency corridor: closed to civil traffic"
+            else "Acil koridor: araç trafiğine kapalı, acil araçlar hariç / "
+                 "Emergency corridor: closed to traffic except emergency vehicles"
         ),
         "reference": rec.rec_id,
     }

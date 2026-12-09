@@ -174,7 +174,7 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
 
     @app.get("/api/recommendations")
     def recommendations(run_id: str | None = None) -> list[dict]:
-        return [r.to_dict() for r in svc.recommendations(run_id)]
+        return svc.recommendation_dicts(run_id)
 
     def decide(rec_id: str, req: DecisionRequest, approve: bool) -> dict:
         try:
@@ -230,7 +230,8 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         # A private directory per request: a shared, predictable temp file name would let
         # concurrent requests (or other local users) overwrite or read each other's PDF.
         with tempfile.TemporaryDirectory(prefix="resiroute-") as tmp:
-            pdf = build_decision_book([run.brief()], Path(tmp) / "karar-kitabi.pdf")
+            pdf = build_decision_book([run.brief()], Path(tmp) / "karar-kitabi.pdf",
+                                      network=svc.network)
             content = pdf.read_bytes()
         name = f"karar-kitabi-{run.scenario_id}.pdf"
         return Response(content, media_type="application/pdf",
