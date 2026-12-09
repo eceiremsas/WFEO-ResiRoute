@@ -37,6 +37,13 @@ OPERATOR_MAX = 80
 NOTE_MAX = 1000
 
 
+def _detail(exc: Exception) -> str:
+    """Error text for a response: ``str(KeyError("x"))`` would add a pair of quotes."""
+    if isinstance(exc, KeyError) and len(exc.args) == 1:
+        return str(exc.args[0])
+    return str(exc)
+
+
 class RunRequest(BaseModel):
     scenario_id: str | None = Field(None, description="Library scenario; default: live selection")
     hazards: list[str] = Field(default_factory=lambda: ["flood", "field_reports"])
@@ -88,7 +95,7 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         try:
             return svc.get_run(run_id)
         except KeyError as exc:
-            raise HTTPException(404, str(exc)) from exc
+            raise HTTPException(404, _detail(exc)) from exc
 
     @app.get("/api/health")
     def health() -> dict:
@@ -116,7 +123,7 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         try:
             run = svc.run(scenario_id, tuple(req.hazards), req.max_moves, req.with_sensitivity)
         except (KeyError, ValueError) as exc:
-            raise HTTPException(400, str(exc)) from exc
+            raise HTTPException(400, _detail(exc)) from exc
         return {"run_id": run.scenario_meta["run_id"], "brief": run.brief()}
 
     @app.get("/api/runs")

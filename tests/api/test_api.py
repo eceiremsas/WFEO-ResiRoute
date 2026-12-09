@@ -167,3 +167,9 @@ def test_decision_error_codes(client, run_id):
     assert client.get("/api/recommendations", params={"run_id": run_id}).json()
     assert next(r for r in client.get("/api/recommendations").json()
                 if r["id"] == rec["id"])["status"] == "proposed"
+
+
+def test_not_found_details_are_plain_text(client):
+    assert client.get("/api/runs/nope/brief").json()["detail"] == "unknown run 'nope'"
+    bad = client.post("/api/runs", json={"scenario_id": "nope"})
+    assert bad.status_code == 400 and not bad.json()["detail"].startswith('"')
