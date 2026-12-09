@@ -120,6 +120,11 @@ def test_geojson_layers(ctx):
     fac = facilities_layer(net, run.impacted["ambulance"].covered,
                            run.impacted["ambulance"].times_s)
     assert all("covered" in f["properties"] for f in fac["features"])
+    # Population cells carry their head count for the public-alert recipient estimate.
+    cells = [f["properties"] for f in fac["features"] if f["properties"]["kind"] == "population"]
+    assert cells and all(c["population"] > 0 for c in cells)
+    assert all("population" not in f["properties"] for f in fac["features"]
+               if f["properties"]["kind"] != "population")
     st = stations_layer(net, run.relocation["ambulance"].positions_after)
     assert any(f["properties"].get("moved") for f in st["features"]) == bool(
         run.relocation["ambulance"].moves)
