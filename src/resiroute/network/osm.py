@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from resiroute.flood.hydrology import HydroLink
-from resiroute.network.model import Facility, Node, RoadLink, RoadNetwork, Station
+from resiroute.network.model import Facility, Node, RoadLink, RoadNetwork, Station, Team
 from resiroute.provenance import Provenance
 
 OSM_ATTRIBUTION = "© OpenStreetMap contributors (ODbL)"
@@ -283,3 +283,42 @@ def demand_from_overpass(
             facilities.append(Facility(f"{kind}-{ref}", name, kind, node, district,
                                        population=capacity_of(tags), source=f"osm:{ref}"))
     return facilities, stations
+
+
+def with_demand(
+    network: RoadNetwork,
+    facilities: Iterable[Facility] = (),
+    stations: Iterable[Station] = (),
+    ambulance_class: str = "ambulance_2x4",
+    keep_facilities: bool = True,
+) -> RoadNetwork:
+    """A copy of ``network`` with extra demand and, if given, real 112 stations.
+
+    When ``stations`` contains ambulance stations, the existing ambulance stations and teams
+    (synthetic in the v1.2 Istanbul case: one per district at a hospital) are replaced by one
+    ``ambulance_class`` team per real station, and the staging sites become the station nodes
+    (plus the existing non-ambulance staging nodes). The input network is not modified, so its
+    content fingerprint is unchanged.
+    """
+    data = network.to_dict()
+    new_fac = [f for f in facilities if f.node in network.nodes]
+    new_st = [s for s in stations if s.node in network.nodes]
+    if not keep_facilities:
+        data["facilities"] = []
+    out = RoadNetwork.from_dict(data)
+    out.facilities.update({f.facility_id: f for f in new_fac})
+    amb = [s for s in new_st if s.kind == "ambulance"]
+    if amb:
+        old_nodes = {s.node for s in out.stations.values() if s.kind == "ambulance"}
+        out.stations = {k: s for k, s in out.stations.items() if s.kind != "ambulance"}
+        out.teams = {k: t for k, t in out.teams.items() if t.service != "ambulance"}
+        out.staging_nodes = sorted((set(out.staging_nodes) - old_nodes)
+                                   | {s.node for s in amb})
+    for s in new_st:
+        out.stations[s.station_id] = s
+        if s.kind == "ambulance":
+            tid = f"T-{s.station_id}"
+            out.teams[tid] = Team(tid, s.station_id, ambulance_class, s.node, s.district,
+                                  "ambulance")
+    out.name = f"{network.name} + OSM demand"
+    return out

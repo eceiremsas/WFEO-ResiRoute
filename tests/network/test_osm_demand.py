@@ -53,3 +53,25 @@ def test_query_and_conversion():
     assert stations[0].node == "n41.00" and stations[0].kind == "ambulance"
     (f,) = facilities
     assert f.kind == "dialysis" and f.population == 30 and f.source == "osm:way/2"
+
+
+def test_with_demand_replaces_synthetic_ambulances():
+    from resiroute.network.demo import build_demo_network
+    from resiroute.network.model import Facility, Station
+    from resiroute.network.osm import with_demand
+
+    net = build_demo_network()
+    before = net.to_dict()
+    extra = [Facility("dialysis-node/9", "D", "dialysis", "n0505", "Ümraniye", population=12),
+             Facility("x", "off-network", "school", "nope", "X")]
+    st = [Station("AMB-node/1", "112 A", "ambulance", "n0303", "Üsküdar"),
+          Station("AMB-node/2", "112 B", "ambulance", "n0909", "Çekmeköy")]
+    out = with_demand(net, extra, st)
+    assert net.to_dict() == before  # input untouched
+    amb = sorted(t.node for t in out.teams.values() if t.service == "ambulance")
+    assert amb == ["n0303", "n0909"]
+    assert any(t.service == "fire" for t in out.teams.values())
+    assert "dialysis-node/9" in out.facilities and "x" not in out.facilities
+    assert {"n0303", "n0909"} <= set(out.staging_nodes)
+    assert "n0102" not in out.staging_nodes  # old synthetic ambulance station
+    assert with_demand(net, extra).teams.keys() == net.teams.keys()
