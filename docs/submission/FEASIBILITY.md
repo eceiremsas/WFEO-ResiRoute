@@ -129,15 +129,31 @@ falls **15–21 months** after the first letter, not 12.
 | 5. Decision gate | +12 | İBB, with the approvers of §2.1, decides by the go/no-go matrix of §2.3 | Written decision |
 | Go-live (year 2, only if the gate says so) | +13–18 | Production hardening, high availability, 112 MDT/CAD and police liaison integration, Waze for Cities onboarding, CAP channel agreement with AFAD, DPIA update for live crew SMS, handover to İBB Bilgi İşlem (§3.5) | Signed go-live acceptance |
 
-### 2.3 Pilot acceptance criteria (proposed, to be agreed with AKOM)
+### 2.3 Pilot acceptance criteria and the go/no-go matrix (proposed, to be agreed with AKOM)
 
-| ID | Criterion |
-|---|---|
-| P1 | Citywide network loaded with calibrated attributes for every inventoried underpass |
-| P2 | Event-time chain (selection → relocation) under 60 s on the pilot server for the whole city (target; not yet measured) |
-| P3 | On scored events, model top-1 % recall above baseline B1 (as in the preregistered hypothesis) |
-| P4 | No unapproved output can leave the system (security test by İBB IT) |
-| P5 | Operators rate the recommendations useful in a structured debrief after each event |
+| ID | Criterion | Pass threshold | If it fails |
+|---|---|---|---|
+| P1 | Calibrated network | ≥ 95 % of the underpasses in the İSKİ/İBB inventory carry calibrated depth, drain and pump attributes by month +6; every replaced default logged | Class defaults stay, labelled; P3 cannot pass on uncalibrated links |
+| P2 | Event-time speed | Selection → relocation for all 39 districts on the pilot server (8 vCPU / 16 GB, §3.4): median ≤ 60 s and maximum ≤ 180 s over all updates of the scored events (not yet measured) | Must be fixed before go-live (per-district precomputation or a larger server); does not block the gate itself |
+| P3 | Skill over B1 | Pooled over all scored events: at least **30 preregistered flooded points**, and model top-1 % recall at least **10 percentage points above B1** | Below 30 points P3 is reported descriptively and counts as **not met** |
+| P4 | Nothing unapproved leaves | Zero unapproved outputs in the external penetration test and in the decision-log check at every shift; no critical or high finding open at the gate | No go-live |
+| P5 | Approvers find it useful | After each event, approvers rate usefulness on a 5-point scale; ≥ 70 % of ratings are 4 or 5, from at least two approver bodies (§2.1) and at least 10 ratings | Redesign and extend the shadow phase, or stop |
+| P6 | Available when it matters | ResiRoute fresh (data less than 15 minutes old) during ≥ 99 % of MeteoUyarı warning hours | Fix before go-live; the printed book and B1 list remain the fallback |
+
+**Statistical power of P3.** A recall estimated from n flooded points has a standard error of about
+√(p(1 − p)/n). At p ≈ 0.3 that is ±37 percentage points (95 %) for one event of 6 points, and still
+±16 points for 30 points. Even pooled, the pilot can only detect a large difference between the
+model and B1; this is why the threshold is +10 points on ≥ 30 points, and why fewer points count as
+"not met" rather than as a tie.
+
+**Go/no-go matrix at the gate.**
+
+| P4 | P5 | P3 | Decision |
+|---|---|---|---|
+| fail | any | any | No go-live. Extend shadow or stop |
+| pass | fail | any | Extend shadow by six months once, then stop if P5 still fails |
+| pass | pass | fail | **Limited go-live:** vehicle-class closures in the conservative direction only ("closed" and "likely closed"; no "likely passable" output reaches drivers or crews), coverage moves, and the **B1 ranking** for underpasses. The hydrology calibration is kept because it improves the inventory B1 also uses; hydrology maintenance falls from 2 to 1 PM a year |
+| pass | pass | pass | Full go-live (§3.5, go-live block) |
 
 ### 2.4 Stakeholders and users
 
