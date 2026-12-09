@@ -21,11 +21,28 @@ def _links():
 
 
 def test_library_is_full_factorial():
-    assert len(LIB) == 6 * 3 * 2 * 2 * 2
-    s = LIB.find(100, 60, "north", "pump_failure", "wet")
+    assert len(LIB) == 8 * 3 * 2 * 2 * 2
+    s = LIB.find(500, 60, "north", "pump_failure", "wet")
     assert s.scenario_id in LIB
     assert LIB.next_higher(LIB.find(50, 60, "north", "working", "wet")).return_period_years == 100
-    assert LIB.next_higher(s) is s
+    with pytest.warns(UserWarning, match="capped"):
+        assert LIB.next_higher(s) is s
+
+
+def test_library_holds_the_october_beykoz_peak():
+    """102.4 mm in 3 h (Beykoz, preregistered peak rule) is inside the library, not capped."""
+    assert not ScenarioLibrary().exceeds_library(102.4, 180)
+    assert ScenarioLibrary(return_periods=(2, 5, 10, 25, 50, 100)).exceeds_library(102.4, 180)
+
+
+def test_selection_warns_when_the_observation_exceeds_the_library():
+    lib = ScenarioLibrary(return_periods=(2, 5, 10, 25, 50, 100))
+    sel = select_scenario(lib, {"A": 102.4, "B": 95.0}, duration_min=180)
+    assert sel.capped and sel.selected.return_period_years == 100
+    assert any("exceeds the top of the library" in r for r in sel.reasons)
+    assert sel.to_dict()["capped"]
+    ok = select_scenario(ScenarioLibrary(), {"A": 60.0, "B": 55.0}, duration_min=180)
+    assert not ok.capped
 
 
 def test_simulation_is_reproducible_and_shaped():
@@ -110,7 +127,7 @@ def test_long_duration_library_uses_existing_parameters():
     lib = ScenarioLibrary(durations=(180, 360, 720, 1440), patterns=LIB.patterns.values())
     assert (rainfall.DURATIONS_MIN, rainfall.RETURN_PERIODS_YEARS, rainfall.BLOCK_MIN) == constants
     assert lib.durations == (180, 360, 720, 1440)
-    assert len(lib) == 6 * 4 * 2 * 2 * 2
+    assert len(lib) == 8 * 4 * 2 * 2 * 2
     assert all(re.fullmatch(r"T\d{3}-D\d{3,4}-.+", s.scenario_id) for s in lib)
     day = lib.find(100, 1440, "north", "working", "wet")
     assert day.scenario_id == "T100-D1440-north-working-wet"
