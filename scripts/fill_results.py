@@ -14,7 +14,8 @@ accepted only if that file's SHA-256 is the report's), ``hypothesis_supported``
 (``A_model.hypothesis.supported``), ``A.missed_points`` and ``A.sensitivity`` (compact lists).
 ``A.missed_by_reason`` is rendered as ``2 below cut-off, 1 not on network``.
 
-Formatting: fractions as whole percentages (``43 %``), ``ci95`` as ``a–b %``, differences of
+Formatting: p-values as ``p = 0.031`` (``p < 0.001``; ``n/a`` when the rule has none), ``alpha``
+as ``0.05``, fractions as whole percentages (``43 %``), ``ci95`` as ``a–b %``, differences of
 fractions as signed percentage points, counts as integers, ``mean_jaccard`` with two decimals,
 millimetres with one decimal, lists joined with commas. A key under a test that did not run
 (``status: not_run_*``) is rendered as ``n/a (<status>)``.
@@ -56,6 +57,7 @@ SECTIONS = {"A": "A_model", "B": "B_decision", "C": "C_dem_correction", "D": "D_
             "E": "E_transfer"}
 SIGNED_POINTS = {"protected_coverage", "contribution", "difference"}
 TWO_DECIMALS = {"mean_jaccard"}
+P_VALUES = {"p_one_sided", "mcnemar_p_one_sided"}
 REASON_LABELS = {
     "below_cutoff": "below cut-off",
     "not_on_network": "not on network",
@@ -80,6 +82,13 @@ def signed_points(value: float) -> str:
     return f"{n:+d} percentage points"
 
 
+def p_value(value: float | None) -> str:
+    """A probability as a p-value, never as a percentage (``p = 0.031``, ``p < 0.001``)."""
+    if value is None:
+        return "n/a"
+    return "p < 0.001" if value < 0.0005 else f"p = {value:.3f}"
+
+
 def interval(values: Sequence[float]) -> str:
     lo, hi = values
     return f"{math.floor(lo * 100 + 0.5):d}–{math.floor(hi * 100 + 0.5):d} %"
@@ -88,6 +97,10 @@ def interval(values: Sequence[float]) -> str:
 def format_value(path: Sequence[str], value: object) -> str:
     """Format a resolved value; ``path`` is the list of dict keys that led to it."""
     leaf = path[-1] if path else ""
+    if leaf in P_VALUES:
+        return p_value(value)  # type: ignore[arg-type]
+    if leaf == "alpha" and isinstance(value, float):
+        return f"{value:g}"
     if isinstance(value, bool):
         if leaf == "supported":
             return "supported" if value else "not supported"
@@ -202,7 +215,10 @@ class Resolver:
             parts = []
             for name, run in a["sensitivity"].items():
                 label = SENSITIVITY_LABELS.get(name, name.replace("=", " ").replace("_", " "))
-                parts.append(f"{label}: {pct(run['recall_at_k0'])}")
+                text = f"{label}: {pct(run['recall_at_k0'])}"
+                if "recall_at_share" in run:
+                    text += f" (top share {pct(run['recall_at_share'])})"
+                parts.append(text)
             return "; ".join(parts) or "none"
         return None
 

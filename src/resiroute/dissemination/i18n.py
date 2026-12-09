@@ -20,7 +20,7 @@ TEXTS: dict[str, dict[str, str]] = {
             "Zorunlu değilse yolculuğunuzu erteleyin. Raylı sistem (metro) kullanın. "
             "Acil koridorları boş bırakın. Acil durumda 112'yi arayın."
         ),
-        "sender": "AFAD İl Afet ve Acil Durum Müdürlüğü (demo)",
+        "sender": "İl Afet ve Acil Durum Müdürlüğü (tatbikat, örnek)",
     },
     "en": {
         "event": "Flood-related road closure",
@@ -33,7 +33,7 @@ TEXTS: dict[str, dict[str, str]] = {
             "Postpone non-essential travel. Use rail (metro) services. "
             "Keep emergency corridors clear. In an emergency call 112."
         ),
-        "sender": "Provincial Disaster and Emergency Directorate (demo)",
+        "sender": "Provincial Disaster and Emergency Directorate (exercise, example)",
     },
     "ar": {
         "event": "إغلاق طرق بسبب الفيضانات",
@@ -46,7 +46,7 @@ TEXTS: dict[str, dict[str, str]] = {
             "أجّلوا السفر غير الضروري. استخدموا خطوط المترو. "
             "اتركوا ممرات الطوارئ خالية. في حالات الطوارئ اتصلوا بالرقم 112."
         ),
-        "sender": "مديرية الكوارث والطوارئ في الولاية (تجريبي)",
+        "sender": "مديرية الكوارث والطوارئ في الولاية (تمرين، مثال)",
     },
     "fa": {
         "event": "بسته شدن راه به دلیل سیل",
@@ -59,7 +59,7 @@ TEXTS: dict[str, dict[str, str]] = {
             "سفرهای غیرضروری را به تعویق بیندازید. از مترو استفاده کنید. "
             "مسیرهای اضطراری را خالی نگه دارید. در مواقع اضطراری با ۱۱۲ تماس بگیرید."
         ),
-        "sender": "اداره مدیریت بحران و شرایط اضطراری استان (آزمایشی)",
+        "sender": "اداره مدیریت بحران و شرایط اضطراری استان (مانور، نمونه)",
     },
 }
 

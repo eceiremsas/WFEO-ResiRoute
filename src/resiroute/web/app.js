@@ -1,10 +1,14 @@
 /* ResiRoute operator dashboard. Plain JavaScript, no build step. */
 "use strict";
 
-const STATUS_COLOR = { closed: "#c8102e", likely_closed: "#e0a100", no_known_obstruction: "#7d9a86" };
+// Line colours keep >= 3:1 contrast against the map backgrounds (#e9edf0, #dfe6ea); likely
+// closed is also dashed so that it does not rely on colour alone.
+const STATUS_COLOR = { closed: "#c8102e", likely_closed: "#a36f00", no_known_obstruction: "#5f7d68" };
+const TEAM_COLOR = "#6b4fa0";
 const MAP_VEHICLES = ["car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fire_high_water", "bus", "pedestrian"];
 const LADDER_VEHICLES = ["ambulance_2x4", "car", "large_car", "large_suv", "ambulance_4x4", "fire_high_water"];
-const DEMO_LAYERS = ["links", "links-selected", "facilities", "teams"];
+const DEMO_LAYERS = ["links", "links-likely", "links-selected", "facilities", "teams"];
+const LINK_LAYERS = ["links", "links-likely"];
 const IST_LAYERS = ["ist-links", "ist-gauges", "ist-points"];
 
 const state = {
@@ -45,36 +49,47 @@ function toast(msg, isError = false) {
 }
 
 /* ---------------------------------------------------------------- map */
+// The synthetic lattice is drawn on a plain background: over a real basemap its straight
+// streets would cross the Bosphorus and read as a (wrong) map of Istanbul. Basemap tiles are
+// shown only in the measured Istanbul view, which runs on a real network.
+const BG_SYNTHETIC = "#e9edf0";
+const BG_BASEMAP = "#dfe6ea";
+
 function initMap() {
   state.map = new maplibregl.Map({
     container: "map",
     style: {
       version: 8,
       sources: {
-        osm: {
+        basemap: {
           type: "raster", tileSize: 256,
           tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
-          attribution: t("map.attribution"), maxzoom: 16,
+          maxzoom: 16,
         },
       },
       layers: [
-        { id: "bg", type: "background", paint: { "background-color": "#dfe6ea" } },
-        { id: "osm", type: "raster", source: "osm", paint: { "raster-opacity": 0.75 } },
+        { id: "bg", type: "background", paint: { "background-color": BG_SYNTHETIC } },
+        { id: "basemap", type: "raster", source: "basemap", layout: { visibility: "none" }, paint: { "raster-opacity": 0.75 } },
       ],
     },
-    center: [29.11, 41.07], zoom: 11.6, attributionControl: { compact: true },
+    center: [29.11, 41.07], zoom: 11.6, attributionControl: false,
   });
   state.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  applyAttribution();
   state.mapReady = new Promise((resolve) => state.map.on("load", resolve));
   state.mapReady.then(() => {
     const m = state.map;
     m.addSource("links", { type: "geojson", data: empty() });
     m.addLayer({
-      id: "links", type: "line", source: "links",
+      id: "links", type: "line", source: "links", filter: ["!=", ["get", "status"], "likely_closed"],
       paint: {
-        "line-color": ["match", ["get", "status"], "closed", STATUS_COLOR.closed, "likely_closed", STATUS_COLOR.likely_closed, STATUS_COLOR.no_known_obstruction],
+        "line-color": ["match", ["get", "status"], "closed", STATUS_COLOR.closed, STATUS_COLOR.no_known_obstruction],
         "line-width": ["match", ["get", "status"], "no_known_obstruction", ["match", ["get", "road_class"], "arterial", 3.5, "collector", 2.5, 1.6], 5],
       },
+    });
+    m.addLayer({
+      id: "links-likely", type: "line", source: "links", filter: ["==", ["get", "status"], "likely_closed"],
+      paint: { "line-color": STATUS_COLOR.likely_closed, "line-width": 5, "line-dasharray": [1.6, 0.8] },
     });
     m.addLayer({ id: "links-selected", type: "line", source: "links", filter: ["==", ["get", "link_id"], ""], paint: { "line-color": "#14324a", "line-width": 9, "line-opacity": 0.35 } });
     m.addSource("facilities", { type: "geojson", data: empty() });
@@ -92,12 +107,12 @@ function initMap() {
     m.addLayer({
       id: "teams", type: "circle", source: "teams", filter: ["==", ["get", "kind"], "team"],
       paint: {
-        "circle-radius": 6, "circle-color": "#1f6fa8",
+        "circle-radius": 6, "circle-color": TEAM_COLOR,
         "circle-stroke-color": ["case", ["==", ["get", "moved"], true], "#e0a100", "#ffffff"],
         "circle-stroke-width": ["case", ["==", ["get", "moved"], true], 4, 2],
       },
     });
-    m.on("click", "links", (e) => selectLink(e.features[0].properties.link_id));
+    for (const id of LINK_LAYERS) m.on("click", id, (e) => selectLink(e.features[0].properties.link_id));
     m.on("click", "facilities", (e) => {
       const p = e.features[0].properties;
       const unreachable = p.travel_time_min === "null" || p.travel_time_min == null;
@@ -111,13 +126,34 @@ function initMap() {
       new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
         `<strong>${esc(p.team_id)}</strong><br>${esc(v ? vehicleLabel(v) : p.vehicle_class)}${p.moved === true || p.moved === "true" ? `<br>${esc(t("popup.moved"))}` : ""}`).addTo(m);
     });
-    for (const id of ["links", "facilities", "teams"]) {
+    for (const id of [...LINK_LAYERS, "facilities", "teams"]) {
       m.on("mouseenter", id, () => { m.getCanvas().style.cursor = "pointer"; });
       m.on("mouseleave", id, () => { m.getCanvas().style.cursor = ""; });
     }
   });
 }
 const empty = () => ({ type: "FeatureCollection", features: [] });
+
+/* Attribution for what the current view shows, rebuilt on every view or language change.
+ * Esri's and the Copernicus DEM's credit lines are prescribed wording and stay in English. */
+const ESRI_CREDIT = "Powered by Esri | Esri, HERE, Garmin, © OpenStreetMap contributors";
+const COPERNICUS_DEM_CREDIT = "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 " +
+  "provided under COPERNICUS by the European Union and ESA";
+function attributionFor(view) {
+  const synthetic = esc(t("map.attribution.synthetic"));
+  if (view !== "istanbul") return [synthetic];
+  const real = state.istanbul && state.istanbul.layers && state.istanbul.layers.network !== "synthetic";
+  const osm = `${esc(t("map.attribution.network"))} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">` +
+    `${esc(t("map.attribution.osm"))}</a> (ODbL) · ${esc(t("map.attribution.dem"))} ${COPERNICUS_DEM_CREDIT}`;
+  return [real ? osm : synthetic, ESRI_CREDIT];
+}
+function applyAttribution() {
+  const m = state.map;
+  if (!m) return;
+  if (state.attribution) m.removeControl(state.attribution);
+  state.attribution = new maplibregl.AttributionControl({ compact: true, customAttribution: attributionFor(state.view) });
+  m.addControl(state.attribution, "bottom-right");
+}
 
 async function setSource(id, data) {
   await state.mapReady;
@@ -146,6 +182,20 @@ const scenarioDesc = (s) => t("scenario.label", {
   drainage: opt("drainage.long", s.drainage), soil: opt("soil.long", s.soil),
 });
 
+// Human description of a scenario id such as T050-D180-north_convective-working-wet.
+const SCENARIO_ID = /^T(\d+)-D(\d+)-([a-z_]+)-(working|pump_failure)-(wet|dry)$/;
+function scenarioName(id) {
+  const s = (state.scenarios || []).find((x) => x.id === id);
+  if (s) return scenarioDesc(s);
+  const m = SCENARIO_ID.exec(id || "");
+  if (!m) return id || "—";
+  return t("scenario.label_short", {
+    t: Number(m[1]), d: Number(m[2]), pattern: opt("pattern", m[3]),
+    drainage: opt("drainage.long", m[4]), soil: opt("soil.long", m[5]),
+  });
+}
+const vehicleName = (key) => { const v = vehicleByKey(key); return v ? vehicleLabel(v) : key; };
+
 function renderScenarioSelect(selectedId) {
   const sel = $("scenario");
   sel.innerHTML = "";
@@ -171,21 +221,51 @@ function renderScenarioSelect(selectedId) {
 function describeScenario() {
   const s = state.scenarios.find((x) => x.id === $("scenario").value);
   $("scenario-desc").textContent = s ? scenarioDesc(s) : "";
+  syncHazards();
+}
+
+// Static demo: hazards without a pre-computed run for this scenario are unticked and disabled.
+function syncHazards(ranWith) {
+  const avail = state.backend === "static" ? window.ResiStatic.hazardsFor($("scenario").value) : null;
+  for (const box of document.querySelectorAll(".hazards input")) {
+    if (box.value === "flood") continue;
+    const ok = !avail || avail.includes(box.value);
+    box.disabled = !ok;
+    box.closest("label").title = ok ? "" : t("controls.hazard_unavailable");
+    if (!ok) box.checked = false;
+    if (ranWith) box.checked = ranWith.includes(box.value);
+  }
 }
 
 function renderMode() {
   const live = state.live;
   if (!live) return;
   $("mode").innerHTML = `<dt>${esc(t("mode.mode"))}</dt><dd>${live.mode === "apply" ? esc(t("mode.apply")) : esc(live.mode)}</dd>` +
-    `<dt>${esc(t("mode.matched"))}</dt><dd>${esc(live.matched)}</dd><dt>${esc(t("mode.selected"))}</dt><dd>${esc(live.selected)}</dd>` +
+    `<dt>${esc(t("mode.matched"))}</dt><dd title="${esc(live.matched)}">${esc(scenarioName(live.matched))}</dd>` +
+    `<dt>${esc(t("mode.selected"))}</dt><dd title="${esc(live.selected)}">${esc(scenarioName(live.selected))}</dd>` +
     `<dt>${esc(t("mode.reason"))}</dt><dd>${esc(live.stepped_up ? t("mode.stepped_up") : t("mode.nearest"))}</dd>`;
 }
 
+// Order in which provenance labels are listed on the chip.
+const PROVENANCE_ORDER = ["measured", "reported", "simulated", "estimate", "synthetic"];
+
 function renderStatus() {
+  const chip = $("provenance");
+  if (state.view === "istanbul" && state.istanbul) {
+    // The measured case mixes sources; the chip lists every label its layers carry.
+    const ist = state.istanbul;
+    const labels = new Set(Object.values(ist.layers || {}).flatMap((l) => String(l).split("/")));
+    const shown = PROVENANCE_ORDER.filter((l) => labels.has(l));
+    chip.textContent = t("provenance.chip", { p: shown.map((l) => opt("provenance.short", l)).join(" · ") });
+    chip.dataset.provenance = "mixed";
+    $("status-strip").textContent = `${t("ist.title")} · ${t("ist.strip", { points: ist.summary.observed_points, gauges: ist.gauges.length })}`;
+    return;
+  }
   const b = state.brief;
   if (!b) return;
   $("status-strip").textContent = `${scenarioDesc(b.scenario)} · ${t("unit.s_value", { v: num(b.runtime_s, 2) })}`;
-  $("provenance").textContent = t("provenance.chip", { p: opt("provenance", b.provenance) });
+  chip.textContent = t("provenance.chip", { p: opt("provenance", b.provenance) });
+  chip.dataset.provenance = b.provenance;
 }
 
 /* ---------------------------------------------------------------- runs */
@@ -198,12 +278,16 @@ async function runScenario() {
     const res = await api("/api/runs", { method: "POST", body: JSON.stringify({ scenario_id: $("scenario").value, hazards }) });
     if (res.static_note) toast(res.static_note);
     state.runId = res.run_id;
+    // Tick exactly the hazards of the run that is shown (after a static fallback, fewer).
+    syncHazards(String(res.run_id).split("+").slice(1));
     state.brief = res.brief;
     state.linksByVehicle = {};
     state.capTicks = new Set();
     renderStatus();
     renderDecision();
-    await Promise.all([loadLinks(), loadFacilities(), loadTeams(), loadQueue(), loadOutputs()]);
+    // Facilities and team positions first: move titles name the nearest facility.
+    await Promise.all([loadLinks(), loadFacilities(), loadTeams()]);
+    await Promise.all([loadQueue(), loadOutputs()]);
   } catch (err) {
     toast(t("error.run_failed", { msg: err.message }), true);
   } finally {
@@ -217,13 +301,48 @@ async function loadLinks() {
   const v = state.vehicle;
   state.linksByVehicle[v] ||= await api(`/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${v}`);
   await setSource("links", state.linksByVehicle[v]);
+  renderClosedList();
   if (state.selectedLink) selectLink(state.selectedLink);
 }
+
+/* Keyboard route to the depth ladder: the closed / likely-closed links of the vehicle on the map. */
+function renderClosedList() {
+  let box = $("closed-links");
+  if (!box) {
+    box = document.createElement("details");
+    box.id = "closed-links";
+    box.className = "closed-links";
+    $("finding").after(box);
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-link]");
+      if (!b) return;
+      selectLink(b.dataset.link).catch((err) => toast(err.message, true));
+      const f = state.linksByVehicle[state.vehicle].features.find((x) => x.properties.link_id === b.dataset.link);
+      if (f && state.map) {
+        const c = f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)];
+        state.map.easeTo({ center: c, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
+      }
+    });
+  }
+  const fc = state.linksByVehicle[state.vehicle];
+  if (!fc) return;
+  const rank = { closed: 0, likely_closed: 1 };
+  const items = fc.features.map((f) => f.properties).filter((p) => p.status in rank)
+    .sort((a, b) => rank[a.status] - rank[b.status] || b.p_block - a.p_block);
+  const open = box.open;
+  box.innerHTML = `<summary>${esc(t("closed.summary", { n: items.length, vehicle: vehicleName(state.vehicle) }))}</summary>` +
+    (items.length ? `<ul class="plain">${items.map((p) => `<li><button type="button" class="linkish" data-link="${esc(p.link_id)}">` +
+      `${esc(p.name)}</button> <small>${esc(p.district)} · ${esc(opt("status", p.status))} · P ${num(p.p_block, 2)}</small></li>`).join("")}</ul>`
+      : `<p class="empty">${esc(t("closed.none"))}</p>`);
+  box.open = open;
+}
 async function loadFacilities() {
-  await setSource("facilities", await api(`/api/runs/${encodeURIComponent(state.runId)}/facilities?service=ambulance`));
+  state.facilitiesGeo = await api(`/api/runs/${encodeURIComponent(state.runId)}/facilities?service=ambulance`);
+  await setSource("facilities", state.facilitiesGeo);
 }
 async function loadTeams() {
-  await setSource("teams", await api(`/api/runs/${encodeURIComponent(state.runId)}/teams?after=true`));
+  state.teamsGeo = await api(`/api/runs/${encodeURIComponent(state.runId)}/teams?after=true`);
+  await setSource("teams", state.teamsGeo);
 }
 
 /* ------------------------------------------------------ depth ladder */
@@ -253,10 +372,15 @@ async function selectLink(linkId) {
     const over = st !== "no_known_obstruction";
     return `<div class="limit ${over ? "over" : "ok"}" style="bottom:${y(v.still_depth_m)}"><span>${esc(vehicleLabel(v))}</span><em>${esc(opt("status", st))}</em></div>`;
   }).join("");
+  // Screen readers get the same verdicts as the drawn ladder, one per vehicle class.
+  const verdicts = LADDER_VEHICLES.map((key) => t("ladder.aria_vehicle", {
+    vehicle: vehicleName(key), limit: num(vehicleByKey(key).still_depth_m), status: opt("status", byVehicle[key].status),
+  })).join("; ");
+  const aria = `${t("ladder.aria", { d: num(ref.depth_p50_m) })}, P90 ${num(ref.depth_p90_m)} m. ${verdicts}.`;
   const flowing = ref.velocity_p50_ms > 0;
   const drivers = [...new Set(Object.values(byVehicle).flatMap((s) => s.drivers || []))];
   $("ladder-body").innerHTML =
-    `<div class="gauge" role="img" aria-label="${esc(t("ladder.aria", { d: num(ref.depth_p50_m) }))}">${ticks}` +
+    `<div class="gauge" role="img" aria-label="${esc(aria)}">${ticks}` +
     `<div class="water" style="height:${y(ref.depth_p50_m)}"></div>` +
     `<div class="p90" style="bottom:${y(ref.depth_p90_m)}"><span>P90</span></div>${limits}</div>` +
     `<p class="meta">${flowing ? esc(t("ladder.flowing", { v: num(ref.velocity_p50_ms) })) + " " : ""}` +
@@ -277,20 +401,59 @@ function renderDecision() {
       `<td class="n">${pct(c.baseline.coverage)}</td><td class="n drop">${pct(c.impacted.coverage)}</td>` +
       `<td class="n gain">${pct(c.after_relocation)}</td></tr>`;
   }
+  rows += `<tr><td colspan="4" class="hint">${esc(t("kpi.after_hint"))}</td></tr>`;
   $("kpi").innerHTML = rows;
 
   const moves = Object.values(b.relocation).flatMap((p) => p.moves);
   $("moves").innerHTML = moves.length
-    ? moves.map((m) => `<li><strong>${esc(m.team_id)}</strong> ${esc(m.from_district)} → ${esc(m.to_district)} <span>${esc(t("unit.min_value", { v: num(m.travel_time_min, 1) }))} · +${pct(m.coverage_gain)}</span></li>`).join("")
+    ? moves.map((m) => `<li><strong>${esc(m.team_id)}</strong> <small>(${esc(vehicleName(m.vehicle_class))})</small> ${esc(m.from_district)} → ${esc(m.to_district)} <span>${esc(t("unit.min_value", { v: num(m.travel_time_min, 1) }))} · +${pct(m.coverage_gain)}</span></li>`).join("")
     : `<li class="empty">${esc(t("decision.no_moves"))}</li>`;
 
   const cut = Object.entries(b.cut_off_facilities).flatMap(([svc, items]) => items.map((c) => ({ ...c, svc })));
   $("cutoff").innerHTML = cut.length
-    ? cut.map((c) => `<li>${esc(c.name)} — ${esc(c.district)}: ${esc(t("unit.min_value", { v: c.baseline_min }))} → ${esc(c.unreachable ? t("common.unreachable") : t("unit.min_value", { v: c.scenario_min }))} (${esc(opt("service.short", c.svc))})</li>`).join("")
+    ? cut.map((c) => `<li>${esc(c.name)} — ${esc(c.district)}: ${esc(t("unit.min_value", { v: num(c.baseline_min, 1) }))} → ${esc(c.unreachable ? t("common.unreachable") : t("unit.min_value", { v: num(c.scenario_min, 1) }))} (${esc(opt("service.short", c.svc))})</li>`).join("")
     : `<li class="empty">${esc(t("decision.no_cutoff"))}</li>`;
 }
 
-function recTitle(r) { return I.lang === "tr" ? r.title_tr : r.title_en || r.title_tr; }
+/* Operator-facing titles are built from the payload so that they show names, not ids. */
+const NEAR_M = 400;
+function distM([lon1, lat1], [lon2, lat2]) {
+  const k = Math.PI / 180;
+  const x = (lon2 - lon1) * k * Math.cos(((lat1 + lat2) / 2) * k);
+  return Math.hypot(x, (lat2 - lat1) * k) * 6371000;
+}
+// Where a moved team goes: the nearest named facility or station within NEAR_M, else the junction id.
+function movePlace(p) {
+  const team = state.teamsGeo && state.teamsGeo.features.find((f) => f.properties.team_id === p.team_id);
+  const named = [...((state.facilitiesGeo && state.facilitiesGeo.features) || []), ...((state.teamsGeo && state.teamsGeo.features) || [])]
+    .filter((f) => f.properties.name && f.properties.kind !== "population" && f.properties.kind !== "team");
+  if (team && named.length) {
+    let best = null;
+    for (const f of named) {
+      const d = distM(team.geometry.coordinates, f.geometry.coordinates);
+      if (!best || d < best.d) best = { d, name: f.properties.name };
+    }
+    if (best.d <= NEAR_M) return t("rec.near", { name: best.name });
+  }
+  return t("rec.junction", { id: p.to_node });
+}
+function recTitle(r) {
+  const p = r.payload || {};
+  const fallback = I.lang === "tr" ? r.title_tr : r.title_en || r.title_tr;
+  if (r.kind === "team_move" && p.team_id) {
+    return t("rec.team_move", { team: p.team_id, vehicle: vehicleName(p.vehicle_class), from: p.from_district || "—", to: p.to_district || "—", place: movePlace(p) });
+  }
+  if (r.kind === "civil_closure" && p.link_id) {
+    return t("rec.civil_closure", { name: p.name || p.link_id, id: p.link_id, district: p.district || "—" });
+  }
+  if (r.kind === "emergency_corridor" && p.link_id) {
+    return t("rec.emergency_corridor", { name: p.name || p.link_id, id: p.link_id, district: p.district || "—", vehicles: (p.open_for || []).map(vehicleName).join(", ") });
+  }
+  if (r.kind === "public_alert" && Array.isArray(p.districts)) {
+    return t("rec.public_alert", { districts: p.districts.join(", ") || "—" });
+  }
+  return fallback;
+}
 function recRationale(r) {
   const p = r.payload || {};
   if (r.kind === "team_move" && p.coverage_gain != null) {
@@ -346,23 +509,28 @@ async function loadOutputs() {
   const href = (kind, path) => (state.backend === "static" ? window.ResiStatic.outputUrl(state.runId, kind, state.vehicle) : path);
   const templated = capTemplateMode();
   const items = [
-    ["outputs.cap", "outputs.cap_fmt", () => href("cap", `${base}/cap.xml`), approved("public_alert"), templated],
-    ["outputs.waze", "outputs.waze_fmt", () => href("waze_json", `${base}/waze.json`), approved("civil_closure")],
-    ["outputs.waze_xml", "outputs.waze_xml_fmt", () => href("waze_xml", `${base}/waze.xml`), approved("civil_closure")],
-    ["outputs.book", state.backend === "static" ? "outputs.book_fmt_static" : "outputs.book_fmt", () => href("book", `${base}/decision-book.pdf`), true],
-    ["outputs.layer", "outputs.layer_fmt", () => href("links", `/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${state.vehicle}`), true],
+    // A static snapshot without outputs.cap_template cannot build CAP from approved items.
+    ["outputs.cap", "outputs.cap_fmt", () => href("cap", `${base}/cap.xml`), approved("public_alert"), templated,
+      state.backend === "static" && !templated ? "outputs.cap_unavailable" : null, "resiroute-alert.cap.xml"],
+    ["outputs.waze", "outputs.waze_fmt", () => href("waze_json", `${base}/waze.json`), approved("civil_closure"), false, null, "resiroute-closures.waze.json"],
+    ["outputs.waze_xml", "outputs.waze_xml_fmt", () => href("waze_xml", `${base}/waze.xml`), approved("civil_closure"), false, null, "resiroute-closures.waze.xml"],
+    ["outputs.book", state.backend === "static" ? "outputs.book_fmt_static" : "outputs.book_fmt", () => href("book", `${base}/decision-book.pdf`), true, false, null, "resiroute-karar-kitabi.pdf"],
+    ["outputs.layer", "outputs.layer_fmt", () => href("links", `/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${state.vehicle}`), true, false, null, `resiroute-links-${state.vehicle}.geojson`],
   ];
-  $("outputs").innerHTML = items.map(([title, fmt, link, ok, inPage]) => {
-    const label = `<span>${esc(t(title))}<br><small>${esc(t(fmt, { vehicle: state.vehicle }))}</small></span>`;
+  $("outputs").innerHTML = items.map(([title, fmt, link, ok, inPage, offKey, file]) => {
+    const label = `<span>${esc(t(title))}<br><small>${esc(t(fmt, { vehicle: vehicleName(state.vehicle) }))}</small></span>`;
+    if (offKey) return `<li><div class="off">${label}<small>${esc(t(offKey))}</small></div></li>`;
     if (!ok) return `<li><div class="off">${label}<small>${esc(t("outputs.awaiting"))}</small></div></li>`;
     if (inPage) return `<li><a href="#cap-compose" data-inpage="cap">${label}<small>${esc(t("outputs.compose"))}</small></a></li>`;
-    return `<li><a href="${esc(link())}" target="_blank" rel="noopener">${label}<small>${esc(t("outputs.download"))}</small></a></li>`;
+    // Blob URLs would otherwise open as an unnamed tab; `download` saves them under a real name.
+    return `<li><a href="${esc(link())}" download="${esc(file)}">${label}<small>${esc(t("outputs.download"))}</small></a></li>`;
   }).join("");
   renderCapCompose(recs, templated);
 
   const sms = await api(`${base}/sms`);
   const parts = [];
   if (sms.public) parts.push(`<p><small>${esc(t("sms.public"))}</small>${esc(sms.public)}</p>`);
+  else if (sms.public_blocked) parts.push(`<p class="empty"><small>${esc(t("sms.public"))}</small>${esc(t("sms.public_blocked"))}</p>`);
   if (sms.closures) parts.push(`<p><small>${esc(t("sms.closures"))}</small>${esc(sms.closures)}</p>`);
   for (const x of sms.teams || []) parts.push(`<p><small>${esc(t("sms.team"))}</small>${esc(x)}</p>`);
   $("sms").innerHTML = parts.join("") || `<p class="empty">${esc(t("sms.none"))}</p>`;
@@ -424,6 +592,7 @@ function updateCapPreview(possible = true) {
   dl.hidden = !xml;
   pre.textContent = xml || "";
   if (xml) dl.href = window.ResiStatic.blobUrl(`${state.runId}|cap-composed`, xml, "application/xml");
+  else dl.removeAttribute("href");
 }
 
 function initCapCompose() {
@@ -434,9 +603,20 @@ function initCapCompose() {
     updateCapPreview();
   });
   $("cap-operator").addEventListener("input", (e) => { state.capOperator = e.target.value; updateCapPreview(); });
-  $("cap-download").addEventListener("click", () => {
-    window.ResiStatic.logCap(state.runId, [...state.capTicks], state.capOperator.trim());
-    loadAudit();
+  $("cap-download").removeAttribute("href");   // never navigate to "#" before a CAP exists
+  $("cap-download").addEventListener("click", (e) => {
+    const dl = e.currentTarget;
+    if (dl.hidden || !dl.getAttribute("href")) { e.preventDefault(); return; }
+    // The download is the issue: it is logged first, and refused if it cannot be logged.
+    try {
+      window.ResiStatic.logCap(state.runId, [...state.capTicks], state.capOperator.trim());
+    } catch (err) {
+      e.preventDefault();
+      toast(err.message, true);
+      updateCapPreview();
+      return;
+    }
+    loadAudit().catch((err) => toast(err.message, true));
   });
   $("outputs").addEventListener("click", (e) => {
     if (!e.target.closest("a[data-inpage]")) return;
@@ -479,7 +659,23 @@ async function loadWallet() {
 
 /* ------------------------------------- measured case: Istanbul, Oct 2026 */
 // Optional demo/istanbul.js (window.RESIROUTE_ISTANBUL). Without it the tab stays hidden.
-function loadIstanbulData(src = "demo/istanbul.js") {
+// Its existence is probed at boot (HEAD request); the file is loaded on the tab's first use.
+const ISTANBUL_SRC = "demo/istanbul.js";
+async function probeIstanbul() {
+  if (location.protocol === "file:" || !window.fetch) {
+    // No HEAD request on file://: load the (small) script instead to learn whether it exists.
+    const data = await loadIstanbulData();
+    if (data) state.istanbul = data;
+    return !!data;
+  }
+  try {
+    const res = await fetch(ISTANBUL_SRC, { method: "HEAD", cache: "no-store" });
+    return res.ok;
+  } catch (_) {
+    return false;
+  }
+}
+function loadIstanbulData(src = ISTANBUL_SRC) {
   if (window.RESIROUTE_ISTANBUL) return Promise.resolve(window.RESIROUTE_ISTANBUL);
   return new Promise((resolve) => {
     const el = document.createElement("script");
@@ -490,7 +686,7 @@ function loadIstanbulData(src = "demo/istanbul.js") {
   });
 }
 
-const IST_TIER_COLOR = ["#c8102e", "#e0a100", "#4f6b80", "#8a9aa6"];
+const IST_TIER_COLOR = ["#c8102e", "#a36f00", "#4f6b80", "#8a9aa6"];
 
 function istTier(rank, ist) {
   const k0 = ist.summary.primary_k || 20;
@@ -595,9 +791,13 @@ function setView(view) {
   if (state.view === view) return;
   state.view = view;
   document.body.dataset.view = view;
+  applyAttribution();
+  renderStatus();
   const m = state.map;
   if (!m || !m.getLayer("links")) return;
   const ist = view === "istanbul";
+  m.setLayoutProperty("basemap", "visibility", ist ? "visible" : "none");
+  m.setPaintProperty("bg", "background-color", ist ? BG_BASEMAP : BG_SYNTHETIC);
   for (const id of DEMO_LAYERS) m.setLayoutProperty(id, "visibility", ist ? "none" : "visible");
   for (const id of IST_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", ist ? "visible" : "none");
   if (istPopupRef && !ist) istPopupRef.remove();
@@ -614,7 +814,7 @@ function renderIstanbul() {
   $("ist-banner").innerHTML = `<p><strong>${esc(t("ist.banner.title"))}</strong> ${esc(I.lang === "tr" ? ist.data_label.tr || ist.data_label.en : ist.data_label.en)}</p><ul class="layer-labels">${layers}</ul>`;
   $("ist-sha").textContent = ist.preregistration_sha256 || "—";
   $("ist-summary").textContent = t("ist.summary", {
-    points: s.observed_points, links: ist.links.total_modelled, scenario: s.scenario || "—",
+    points: s.observed_points, links: ist.links.total_modelled, scenario: s.scenario ? scenarioName(s.scenario) : "—",
     shown: ist.links.shown, top: ist.links.top_n,
   }) + (ist.links.probabilities === "computed" ? "" : ` ${t("ist.no_probabilities")}`);
 
@@ -630,7 +830,8 @@ function renderIstanbul() {
   const st = (x) => (x && x.status && x.status !== "ok" ? opt("ist.status_code", x.status, x.status) : null);
   const B = ist.tests.B || {}, C = ist.tests.C || {}, D = ist.tests.D || {}, E = ist.tests.E || {};
   const bText = st(B) || t("ist.tests.b_ok", {
-    moves: (B.moves || []).join(", ") || t("common.none"), scenario: B.forecast_scenario || "—",
+    moves: (B.moves || []).map((x) => String(x).replace(/→(\S+)$/, (_, n) => ` → ${t("rec.junction", { id: n })}`)).join(", ") || t("common.none"),
+    scenario: B.forecast_scenario ? scenarioName(B.forecast_scenario) : "—",
     before: pct(B.coverage_without_moves), after: pct(B.coverage_with_moves),
     delta: `${B.protected_coverage >= 0 ? "+" : ""}${pct(B.protected_coverage)}`,
   });
@@ -670,6 +871,11 @@ function initIstanbulPanel() {
 }
 
 async function showIstanbul() {
+  if (!state.istanbul) {
+    $("ist-summary").textContent = t("status.loading");
+    state.istanbul = await loadIstanbulData();
+    if (!state.istanbul) throw new Error(t("ist.load_failed"));
+  }
   await ensureIstanbulLayers();
   renderIstanbul();
   setView("istanbul");
@@ -727,7 +933,7 @@ function initLanguage() {
     b.addEventListener("click", () => I.set(b.dataset.lang));
   }
   I.onChange(() => {
-    if (state.meta) { renderVehicles(); renderMode(); }
+    if (state.meta) { renderVehicles(); renderMode(); renderClosedList(); }
     if (state.scenarios) renderScenarioSelect($("scenario").value);
     renderStatus();
     renderDecision();
@@ -739,6 +945,7 @@ function initLanguage() {
     if (validationData || current === "validation") jobs.push(loadValidation());
     if (walletData || current === "wallet") jobs.push(loadWallet());
     if (state.istanbul) renderIstanbul();
+    applyAttribution();
     Promise.all(jobs).catch((e) => toast(e.message, true));
     if (state.backend === "static") $("static-banner").querySelector("[data-runs]").textContent = window.ResiStatic.runCount();
   });
@@ -763,8 +970,11 @@ async function applyDeepLink() {
 
 /* ---------------------------------------------------------------- boot */
 // Live API when served by `resiroute serve`; otherwise the pre-computed static snapshot.
+// Known static hosts skip the /api/health probe, which would only log a 404 there.
+const STATIC_HOSTS = /(^|\.)github\.io$|(^|\.)gitlab\.io$|(^|\.)netlify\.app$|(^|\.)pages\.dev$/;
 async function detectBackend() {
-  if (location.protocol === "file:" || !window.fetch) return "static";
+  if (location.protocol === "file:" || !window.fetch || window.RESIROUTE_SNAPSHOT) return "static";
+  if (STATIC_HOSTS.test(location.hostname)) return "static";
   try {
     const res = await fetch("/api/health", { cache: "no-store" });
     const type = res.headers.get("content-type") || "";
@@ -788,11 +998,7 @@ async function boot() {
     $("map").appendChild(p);
     state.mapReady = Promise.resolve();
   }
-  const istanbul = loadIstanbulData().then((data) => {
-    if (!data) return;
-    state.istanbul = data;
-    $("tab-btn-istanbul").hidden = false;
-  });
+  const istanbul = probeIstanbul().then((found) => { $("tab-btn-istanbul").hidden = !found; });
   state.backend = await detectBackend();
   if (state.backend === "static") {
     try {

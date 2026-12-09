@@ -82,12 +82,19 @@ Routing graph per class: closed links removed; likely-closed links `t × 4 + 180
   112 0.9, driver 0.7; verification resets `p0 = 1`.
 * Post-event observation: observed wet `p = 0.95`; observed dry → reopening candidate only.
 
+A link without flood data while a flood assessment is active has unknown `P_block` and is
+"likely closed". Missing flood data can only add to the blockage, so when the other hazards alone
+reach the closed threshold (`1 − Π_i (1 − p_i) ≥ 0.8`, for example a verified field report with
+`p = 1`) the link is closed; `P_block` stays unknown because the flood part is.
+
 ## 7. Critical access (6.1) — `access/coverage.py`, `access/equity.py`
 
 `C = Σ w_i 1[t_i ≤ T] / Σ w_i`, `T = 8 min` (ambulance), `10 min` (fire). Weights: dialysis 5, care
 home 4, maternity 3, school 3, hospital 3 (*), assembly area 2 (*), population cell
 `1 + share 65+`; call surge multiplies weights per district. `t_i` is the fastest arrival of any
-team of the service on that team's own vehicle-class graph.
+team of the service on that team's own vehicle-class graph. Weight sums use `math.fsum`
+(correctly rounded), so coverage and, through ties, relocation plans are identical on every
+supported Python version.
 
 Equity: `G = Σ_i Σ_j |x_i − x_j| / (2 n² x̄)` over district access losses.
 
@@ -103,9 +110,19 @@ threshold × {0.8, 1.2}; reported as identical-plan share, first-move stability 
 
 * Emergency corridor: car status ≠ no known obstruction and at least one emergency class with no
   known obstruction.
-* Safety closure: car status closed / likely closed, ranked by `P_block`.
+* Safety closure: car status closed / likely closed; closed before likely closed, then by
+  `P_block` (descending) with unknown `P_block` last, then link id.
 * Corridor-priority closure: emergency travel time on open arterial/collector links × 1.8 (*)
-  under civil traffic; links ranked by coverage gained when relieved.
+  under civil traffic; links ranked by coverage gained when relieved (ties by link id).
+  A link `(u, v)` with relieved weight `w` can cover an uncovered demand point `d` only if
+  `T(a) + w + R_d(b) ≤ T` for one orientation `(a, b)`, with `T(·)` the fastest team arrival and
+  `R_d(·)` the travel time to `d` on the congested graph. This lower bound screens out links that
+  provably add no coverage; the remaining candidates are evaluated exactly, rerunning bounded
+  Dijkstra searches only for teams that reach the link within the threshold. `max_candidates`
+  (`"auto"` by default) caps the exact evaluations at the 200 candidates with the largest screened
+  demand weight on networks with more than 2,000 links (no cap below; `None` never caps); with the
+  cap the ranking is a screened approximation. On the citywide Istanbul network without flood the
+  screen left 49 of 25,433 congested links in 1.4 s (one measurement, one machine).
 
 ## 10. Wallet (8) — `wallet/credits.py`
 

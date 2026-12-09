@@ -1,14 +1,22 @@
-"""HTTP API (FastAPI) and static dashboard hosting."""
+"""HTTP API (FastAPI) and static dashboard hosting.
+
+Decision endpoints (approve / reject) are protected by a bearer token when the environment
+variable ``RESIROUTE_API_TOKEN`` is set (or ``create_app(api_token=...)``): requests must send
+``Authorization: Bearer <token>`` or get 401. Without a token the API runs in demo mode and
+anyone who can reach it can approve; the operator name is then self-asserted.
+"""
 
 from __future__ import annotations
 
+import hmac
+import os
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, PlainTextResponse, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from resiroute import __version__
 from resiroute.access.coverage import team_positions
@@ -24,6 +32,16 @@ from resiroute.engine.routing import shortest_route
 from resiroute.service import ResiRouteService
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+TOKEN_ENV = "RESIROUTE_API_TOKEN"
+OPERATOR_MAX = 80
+NOTE_MAX = 1000
+
+
+def _detail(exc: Exception) -> str:
+    """Error text for a response: ``str(KeyError("x"))`` would add a pair of quotes."""
+    if isinstance(exc, KeyError) and len(exc.args) == 1:
+        return str(exc.args[0])
+    return str(exc)
 
 
 class RunRequest(BaseModel):
@@ -34,12 +52,25 @@ class RunRequest(BaseModel):
 
 
 class DecisionRequest(BaseModel):
-    operator: str = Field(..., min_length=2, description="Name of the approving human operator")
-    note: str = ""
+    operator: str = Field(..., min_length=2, max_length=OPERATOR_MAX,
+                          description="Name of the approving human operator")
+    note: str = Field("", max_length=NOTE_MAX)
+
+    @field_validator("operator")
+    @classmethod
+    def _named(cls, value: str) -> str:
+        # The register records the stripped name; like the dashboard, require two characters
+        # after stripping, so "  " or " a " is a validation error (422), not a conflict.
+        if len(value.strip()) < 2:
+            raise ValueError("operator name must have at least 2 non-blank characters")
+        return value
 
 
-def create_app(service: ResiRouteService | None = None) -> FastAPI:
+def create_app(service: ResiRouteService | None = None, api_token: str | None = None
+               ) -> FastAPI:
+    """Build the app. ``api_token`` (default: ``$RESIROUTE_API_TOKEN``) protects decisions."""
     svc = service or ResiRouteService()
+    token = api_token if api_token is not None else os.environ.get(TOKEN_ENV, "")
     app = FastAPI(
         title="ResiRoute API",
         version=__version__,
@@ -49,17 +80,28 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
         ),
     )
     app.state.service = svc
+    app.state.auth_required = bool(token)
+
+    def require_token(authorization: str | None = Header(None)) -> None:
+        if not token:
+            return  # demo mode: no token configured
+        scheme, _, given = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer" or not hmac.compare_digest(
+                given.strip().encode("utf-8"), token.encode("utf-8")):
+            raise HTTPException(401, "a valid bearer token is required to decide",
+                                headers={"WWW-Authenticate": "Bearer"})
 
     def run_or_404(run_id: str):
         try:
             return svc.get_run(run_id)
         except KeyError as exc:
-            raise HTTPException(404, str(exc)) from exc
+            raise HTTPException(404, _detail(exc)) from exc
 
     @app.get("/api/health")
     def health() -> dict:
         return {"status": "ok", "version": __version__,
-                "audit_chain_intact": svc.register.audit.verify() is None}
+                "audit_chain_intact": svc.register.audit.verify() is None,
+                "decisions_require_token": bool(token)}
 
     @app.get("/api/meta")
     def meta() -> dict:
@@ -81,7 +123,7 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
         try:
             run = svc.run(scenario_id, tuple(req.hazards), req.max_moves, req.with_sensitivity)
         except (KeyError, ValueError) as exc:
-            raise HTTPException(400, str(exc)) from exc
+            raise HTTPException(400, _detail(exc)) from exc
         return {"run_id": run.scenario_meta["run_id"], "brief": run.brief()}
 
     @app.get("/api/runs")
@@ -122,6 +164,8 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
         from resiroute.engine.routing import vehicle_graph
 
         run = run_or_404(run_id)
+        if vehicle not in run.passability.states:
+            raise HTTPException(400, f"unknown vehicle '{vehicle}'")
         g = vehicle_graph(svc.network, vehicle, run.passability)
         r = shortest_route(svc.network, g, origin, destination)
         if r is None:
@@ -134,16 +178,20 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
 
     def decide(rec_id: str, req: DecisionRequest, approve: bool) -> dict:
         try:
+            svc.register.get(rec_id)        # recommendations are never removed
+        except DecisionError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        try:
             fn = svc.register.approve if approve else svc.register.reject
             return fn(rec_id, req.operator, req.note).to_dict()
         except DecisionError as exc:
             raise HTTPException(409, str(exc)) from exc
 
-    @app.post("/api/recommendations/{rec_id}/approve")
+    @app.post("/api/recommendations/{rec_id}/approve", dependencies=[Depends(require_token)])
     def approve(rec_id: str, req: DecisionRequest) -> dict:
         return decide(rec_id, req, True)
 
-    @app.post("/api/recommendations/{rec_id}/reject")
+    @app.post("/api/recommendations/{rec_id}/reject", dependencies=[Depends(require_token)])
     def reject(rec_id: str, req: DecisionRequest) -> dict:
         return decide(rec_id, req, False)
 
@@ -177,12 +225,16 @@ def create_app(service: ResiRouteService | None = None) -> FastAPI:
         return svc.sms(run_id)
 
     @app.get("/api/runs/{run_id}/outputs/decision-book.pdf")
-    def decision_book(run_id: str) -> FileResponse:
+    def decision_book(run_id: str) -> Response:
         run = run_or_404(run_id)
-        out = Path(tempfile.gettempdir()) / f"resiroute-{abs(hash(run_id))}.pdf"
-        build_decision_book([run.brief()], out)
-        return FileResponse(out, media_type="application/pdf",
-                            filename=f"karar-kitabi-{run.scenario_id}.pdf")
+        # A private directory per request: a shared, predictable temp file name would let
+        # concurrent requests (or other local users) overwrite or read each other's PDF.
+        with tempfile.TemporaryDirectory(prefix="resiroute-") as tmp:
+            pdf = build_decision_book([run.brief()], Path(tmp) / "karar-kitabi.pdf")
+            content = pdf.read_bytes()
+        name = f"karar-kitabi-{run.scenario_id}.pdf"
+        return Response(content, media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.get("/api/validation")
     def validation() -> dict:

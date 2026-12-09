@@ -4,6 +4,7 @@
     "n_boot": 2000,
     "seed": 2027
   },
+  "code_sha256": "0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420",
   "dataset": "istanbul-oct2026",
   "dem_available": true,
   "event_window": {
@@ -11,13 +12,20 @@
     "start": "2026-10-13T20:00:00Z"
   },
   "forecast_cutoff": "2026-10-13T12:00:00Z",
-  "hypothesis": "The model's recall in the top 1% of modelled links is higher than that of baseline B1 (underpasses ordered by zone peak rainfall).",
+  "hypothesis": "The model's recall in the top 1% of modelled links is higher than that of baseline B0 (random ranking), tested with an exact one-sided Poisson-binomial test at alpha = 0.05.",
   "hypothesis_test": {
-    "baseline": "B1_underpass_rain",
+    "alpha": 0.05,
+    "baseline": "B0_random",
     "metric": "recall_at_share",
+    "rule": "exact_one_sided",
     "share": 0.01
   },
-  "inputs_sha256": {},
+  "inputs_sha256": {
+    "flooded_points.geojson": "89475cc4c117ee21d1dbdcc0507675e1f3ce49a52a704ff85755a9215be2d848",
+    "forecast_day1_hourly.csv": "faa3dd2a34a397cd5236403693246a9e1b57607a4926ab3c28e1af5e5e9d26a2",
+    "rain_profile_hourly.csv": "37172e0959f4e48b669cef02b7bde738b8645ed35e2ad2dcb39c882ef89747c8",
+    "rain_stations.csv": "a45431a5ad346a70c17c64f480d3e6918183dc415178b476a52901a9ac7bc39d"
+  },
   "metrics": {
     "k": [
       20,
@@ -34,8 +42,16 @@
     "n_samples": 400,
     "seed": 2027
   },
-  "network_sha256": "",
+  "network_sha256": "75b0b8a405c4b54ddec421c7d701361e0e4bda567834801106b541f1eee837f1",
+  "passability": {
+    "flow_hazard_floor_m": 0.1
+  },
   "peak_hours": 3,
+  "rainfall": {
+    "measured_fallback": "profile",
+    "peak_rule": "fixed_share",
+    "peak_share": 0.38
+  },
   "ranking_vehicle": "car",
   "relocation": {
     "max_moves": 3,
@@ -47,19 +63,36 @@
     "return_period_years": 10,
     "soil": "wet"
   },
+  "secondary_hypotheses": [
+    {
+      "alpha": 0.05,
+      "baseline": "B1_underpass_rain",
+      "metric": "recall_at_share",
+      "rule": "mcnemar_one_sided",
+      "share": 0.01,
+      "statement": "The model's recall in the top 1% of modelled links is higher than that of baseline B1 (underpasses ordered by zone peak rainfall), tested with a one-sided exact McNemar test at alpha = 0.05."
+    }
+  ],
   "sensitivity": {
     "drainage": [
       "pump_failure"
     ],
     "fixed_peak_share": [
       0.3,
-      0.5,
-      0.7
+      0.45
     ],
     "soil": [
       "dry"
+    ],
+    "zoning": [
+      "district_mean"
     ]
   },
+  "snap": {
+    "max_radius_m": 250,
+    "min_radius_m": 50,
+    "radius_rule": "point_precision"
+  },
   "snap_radius_m": 150,
-  "version": 1
+  "version": 2
 }

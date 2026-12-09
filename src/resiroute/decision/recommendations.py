@@ -15,10 +15,21 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from resiroute.access.coverage import GraphCache, service_coverage
+from resiroute.access.coverage import (
+    SERVICE_THRESHOLDS_S,
+    UNREACHABLE,
+    CoverageResult,
+    DemandPoint,
+    GraphCache,
+    bounded_dijkstra,
+    demand_points,
+    evaluate_coverage,
+    team_positions,
+)
 from resiroute.core.status import LinkStatus
-from resiroute.core.vehicles import CIVILIAN_REFERENCE_VEHICLE, EMERGENCY_VEHICLES
+from resiroute.core.vehicles import CIVILIAN_REFERENCE_VEHICLE, EMERGENCY_VEHICLES, get_vehicle
 from resiroute.engine.passability import PassabilityResult
+from resiroute.engine.routing import link_weight
 from resiroute.network.model import RoadNetwork
 
 CIVIL_CONGESTION_FACTOR = 1.8
@@ -63,7 +74,10 @@ def safety_closures(network: RoadNetwork, passability: PassabilityResult) -> lis
             "depth_p50_m": round(st.depth_p50_m, 3),
             "drivers": st.drivers,
         })
-    return sorted(out, key=lambda x: (-(x["p_block"] or 0.0), x["link_id"]))
+    # Closed before likely closed; within a status by P(block), unknown P (no flood data) last.
+    return sorted(out, key=lambda x: (x["status"] != LinkStatus.CLOSED.value,
+                                      x["p_block"] is None, -(x["p_block"] or 0.0),
+                                      x["link_id"]))
 
 
 def civil_congestion(network: RoadNetwork, passability: PassabilityResult) -> dict[str, float]:
@@ -76,6 +90,69 @@ def civil_congestion(network: RoadNetwork, passability: PassabilityResult) -> di
     }
 
 
+LARGE_NETWORK_LINKS = 2_000
+"""Networks with more links than this get the default candidate cap of
+:func:`corridor_priority_closures` (city scale; the demonstration network has 296 links)."""
+DEFAULT_MAX_PRIORITY_CANDIDATES = 200
+"""Default number of corridor-priority candidates evaluated exactly on a large network."""
+_BOUND_EPS_S = 1e-6
+"""Slack on the travel-time lower bound so floating-point rounding never drops a candidate."""
+AUTO = "auto"
+
+
+def _priority_screen(
+    network: RoadNetwork,
+    passability: PassabilityResult,
+    congestion: Mapping[str, float],
+    cache: GraphCache,
+    team_times: Mapping[str, Mapping[str, float]],
+    team_vclass: Mapping[str, str],
+    uncovered: list[DemandPoint],
+    threshold: float,
+) -> dict[str, float]:
+    """Screening score of each congested link: weight of the uncovered demand it could cover.
+
+    Relieving link ``(u, v)`` can only cover a demand point ``d`` through a path that crosses
+    the relieved link, whose length is at least ``T(a) + w + R_d(b)`` for an orientation
+    ``(a, b)``, where ``T`` is the fastest team arrival and ``R_d`` the distance to ``d`` on the
+    congested graph and ``w`` the relieved link weight. Links whose bound exceeds the threshold
+    for every uncovered point cannot change the coverage (score 0, not returned).
+    """
+    by_vclass: dict[str, dict[str, float]] = {}
+    for team_id, times in team_times.items():
+        best = by_vclass.setdefault(team_vclass[team_id], {})
+        for node, t in times.items():
+            if t < best.get(node, UNREACHABLE):
+                best[node] = t
+    to_demand = {(vc, d.demand_id): cache.times_within(vc, d.node, threshold)
+                 for vc in by_vclass for d in uncovered}
+    limit = threshold + _BOUND_EPS_S
+    scores: dict[str, float] = {}
+    for lid in congestion:
+        link = network.links[lid]
+        if link.u == link.v:
+            continue
+        reachable: set[str] = set()
+        for vc, arrive in by_vclass.items():
+            tu, tv = arrive.get(link.u, UNREACHABLE), arrive.get(link.v, UNREACHABLE)
+            if tu > threshold and tv > threshold:
+                continue
+            lw = link_weight(link, get_vehicle(vc), passability)
+            if lw is None:
+                continue
+            w = lw[0]
+            for d in uncovered:
+                if d.demand_id in reachable:
+                    continue
+                back = to_demand[(vc, d.demand_id)]
+                if (tu + w + back.get(link.v, UNREACHABLE) <= limit
+                        or tv + w + back.get(link.u, UNREACHABLE) <= limit):
+                    reachable.add(d.demand_id)
+        if reachable:
+            scores[lid] = sum(d.weight for d in uncovered if d.demand_id in reachable)
+    return scores
+
+
 def corridor_priority_closures(
     network: RoadNetwork,
     passability: PassabilityResult,
@@ -83,20 +160,72 @@ def corridor_priority_closures(
     service: str = "ambulance",
     top_n: int = 5,
     surge: Mapping[str, float] | None = None,
+    max_candidates: int | None | str = AUTO,
 ) -> list[dict]:
-    """Rank busy links by the coverage gained when they are closed to civil traffic."""
+    """Rank busy links by the coverage gained when they are closed to civil traffic.
+
+    Every congested link whose relief could cover an uncovered demand point (a lower bound on
+    travel time, see :func:`_priority_screen`) is re-evaluated exactly; the others provably add
+    no coverage. Only travel times within the service threshold matter, so bounded Dijkstra
+    searches are rerun only for the teams that reach the relieved link within the threshold.
+
+    ``max_candidates`` caps the exact evaluations to the candidates with the largest screening
+    score (ties by link id, so the result is deterministic). ``"auto"`` (default) applies
+    :data:`DEFAULT_MAX_PRIORITY_CANDIDATES` on networks with more than
+    :data:`LARGE_NETWORK_LINKS` links and no cap otherwise; ``None`` never caps. With a cap
+    the ranking is a screened approximation on city-scale networks.
+    """
+    if max_candidates == AUTO:
+        max_candidates = (DEFAULT_MAX_PRIORITY_CANDIDATES
+                          if len(network.links) > LARGE_NETWORK_LINKS else None)
+    if max_candidates is not None and (not isinstance(max_candidates, int) or max_candidates < 0):
+        raise ValueError("max_candidates must be an int >= 0, None or 'auto'")
     congestion = civil_congestion(network, passability)
-    base_cache = GraphCache(network, passability, congestion)
-    base = service_coverage(network, passability, service, positions, surge, cache=base_cache)
+    cache = GraphCache(network, passability, congestion)
+    threshold = SERVICE_THRESHOLDS_S[service]
+    positions = positions if positions is not None else team_positions(network, service)
+    teams = {t: n for t, n in positions.items() if network.teams[t].service == service}
+    vclass = {t: network.teams[t].vehicle_class for t in teams}
+    demand = demand_points(network, surge)
+    team_times = {t: cache.times_within(vclass[t], n, threshold) for t, n in teams.items()}
+
+    def coverage(times: Mapping[str, Mapping[str, float]]) -> CoverageResult:
+        best = {d.demand_id: UNREACHABLE for d in demand}
+        for t in teams:
+            tt = times[t]
+            for d in demand:
+                x = tt.get(d.node, UNREACHABLE)
+                if x < best[d.demand_id]:
+                    best[d.demand_id] = x
+        return evaluate_coverage(service, demand, best, threshold)
+
+    base = coverage(team_times)
+    uncovered = [d for d in demand if not base.covered[d.demand_id]]
+    scores = _priority_screen(network, passability, congestion, cache, team_times, vclass,
+                              uncovered, threshold)
+    order = sorted(scores, key=lambda lid: (-scores[lid], lid))
+    if max_candidates is not None:
+        order = order[:max_candidates]
+
     ranked = []
-    for lid in sorted(congestion):
-        relieved = dict(congestion)
-        relieved.pop(lid)
-        cov = service_coverage(network, passability, service, positions, surge,
-                               cache=GraphCache(network, passability, relieved))
+    for lid in sorted(order):
+        link = network.links[lid]
+        relieved_times = dict(team_times)
+        for t, n in teams.items():
+            if link.u not in team_times[t] and link.v not in team_times[t]:
+                continue  # the link lies beyond the threshold: times within it are unchanged
+            lw = link_weight(link, get_vehicle(vclass[t]), passability)
+            adjacency = cache.adjacency(vclass[t])
+            if lw is None or link.v not in {x for x, _ in adjacency.get(link.u, ())}:
+                continue
+            w = lw[0]
+            adj = dict(adjacency)
+            adj[link.u] = [(x, min(c, w) if x == link.v else c) for x, c in adjacency[link.u]]
+            adj[link.v] = [(x, min(c, w) if x == link.u else c) for x, c in adjacency[link.v]]
+            relieved_times[t] = bounded_dijkstra(adj, n, threshold)
+        cov = coverage(relieved_times)
         gain = cov.coverage - base.coverage
         if gain > 1e-9:
-            link = network.links[lid]
             ranked.append({
                 "link_id": lid,
                 "name": link.name,

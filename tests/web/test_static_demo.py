@@ -93,6 +93,37 @@ def test_public_sms_counts_only_approved_closures(snapshot):
         assert gsm7_length(out["sms_public_template"].replace("{{n}}", "999")) <= SMS_LIMIT
         assert set(out["cap_closed_links"]) <= {c["link_id"] for c in out["closures"].values()}
 
+
+def test_public_sms_template_names_only_districts_filled_in_the_browser(snapshot):
+    """No district of an unapproved closure ships in the public SMS; the browser fills them."""
+    from resiroute.decision.workflow import Recommendation, RecommendationKind
+    from resiroute.dissemination.sms import (
+        PUBLIC_SMS_TEMPLATE,
+        fill_public_sms,
+        public_alert_text,
+        sms_district,
+    )
+
+    snap, _ = snapshot
+    for run in (r for r in snap["runs"].values() if "cap_template" in r["outputs"]):
+        out = run["outputs"]
+        assert out["sms_public_template"] == PUBLIC_SMS_TEMPLATE
+        assert "{{districts}} bolgesinde" in out["sms_public_template"]
+        safety = {c["district"] for c in out["closures"].values()
+                  if c["link_id"] in out["cap_closed_links"] and c["district"]}
+        assert [d for d, _ in out["sms_districts"]] == sorted(safety)
+        assert all(s == sms_district(d) for d, s in out["sms_districts"])
+        # Every safety closure approved: the browser text equals the server's.
+        alert = next(r for r in run["recommendations"] if r["kind"] == "public_alert")
+        server = public_alert_text(Recommendation(
+            rec_id=alert["id"], kind=RecommendationKind.PUBLIC_ALERT, title_tr="", title_en="",
+            rationale="", scenario_id=run["scenario_id"],
+            payload={"districts": sorted(safety), "closed_links": out["cap_closed_links"]}))
+        browser = fill_public_sms(out["sms_public_template"],
+                                  [s for _, s in out["sms_districts"]],
+                                  len(out["cap_closed_links"]))
+        assert browser == server
+
 def test_write_static_demo_creates_script_and_book(tmp_path):
     path = write_static_demo(tmp_path, n_samples=40)
     text = path.read_text(encoding="utf-8")
@@ -144,3 +175,19 @@ def test_browser_backend_matches_python_audit_chain(tmp_path):
     assert result["sms"].startswith("KAPATMA (1):")  # only the approved closure is published
     assert result["features"] > 0
     assert result["sha"] == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+
+WEB = Path(__file__).resolve().parents[2] / "src" / "resiroute" / "web"
+
+
+def test_committed_snapshot_has_no_prebuilt_public_outputs():
+    """The shipped snapshot must not carry a CAP or public SMS built before any approval."""
+    text = (WEB / "demo" / "snapshot.js").read_text(encoding="utf-8")
+    assert '"cap_xml"' not in text and '"sms_public"' not in text
+    assert '"cap_template"' in text and '"sms_public_template"' in text
+
+
+def test_browser_never_serves_a_prebuilt_cap_or_sms():
+    js = (WEB / "static-api.js").read_text(encoding="utf-8")
+    assert "out.cap_xml" not in js and "out.sms_public " not in js
+    assert "out.sms_public;" not in js

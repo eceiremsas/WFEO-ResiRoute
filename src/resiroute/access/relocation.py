@@ -14,6 +14,7 @@ varies weights by +/-50 % and thresholds by +/-20 % and reports how stable the r
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from itertools import compress
@@ -145,18 +146,19 @@ def _plan(
     required = set(_districts_with_teams(network, positions))
     targets = cache.target_set(tuple(d.node for d in demand))
     weights = [d.weight for d in demand]
-    total = sum(weights)
+    total = math.fsum(weights)
     district_of = {n: network.nodes[n].district for n in network.nodes}
 
     def arrivals(team_id: str, node: str) -> np.ndarray:
         return cache.arrivals(network.teams[team_id].vehicle_class, node, targets, cutoff_s)
 
     def coverage_of(best: np.ndarray) -> float:
-        # Python's own sum over the covered weights in demand order, exactly as in
-        # evaluate_coverage (sum() of floats is compensated, so numpy sums would differ).
+        # Correctly rounded sum of the covered weights, exactly as in evaluate_coverage.
+        # math.fsum does not depend on the Python version (sum() of floats is compensated only
+        # from 3.12 on) nor on the summation order, unlike numpy sums.
         if not total:
             return 0.0
-        return sum(compress(weights, (best <= threshold).tolist())) / total
+        return math.fsum(compress(weights, (best <= threshold).tolist())) / total
 
     def best_times(pos: Mapping[str, str]) -> np.ndarray:
         best = np.full(len(demand), UNREACHABLE)

@@ -55,10 +55,10 @@ situation and planning products: links_layer, facilities_layer, build_decision_b
 | Plug-in interface with two output kinds (depth sample, blockage probability) | New hazards are added without touching the engine (proposal, section 2). |
 | Independent-mechanism combination `1 - Π(1 - p_i)` | Transparent and conservative; documented in the methodology. |
 | Status classification in one function (`classify_status`) | A single place guarantees that missing/stale data never yields "no known obstruction". |
-| One routing graph per vehicle class | Mirrors proposal section 5; the same weights can be exported to OSRM/pgRouting. |
+| One routing graph per vehicle class | Mirrors proposal section 5; the same weights could be exported to OSRM/pgRouting (exporter not yet implemented). |
 | `GraphCache` of single-source Dijkstra trees | Greedy MCLP and closure ranking evaluate thousands of configurations in milliseconds. |
 | `require_approved` guard in every channel that publishes a decision (CAP, Waze CIFS, SMS) | Makes "recommends, never commands" a property of the code, not of the UI. GeoJSON status layers and the printed decision book are situation and planning products, not decisions, and are not guarded. Draft helpers without the guard (`build_cap_template`, `cifs_incident_draft`, `team_move_text`, `public_alert_text`) exist only for the static dashboard, which applies the approval in the browser. |
-| Hash-chained JSON Lines audit log | Tamper evidence without external infrastructure. |
+| Hash-chained JSON Lines audit log | Tamper evidence without external infrastructure. In memory by default; `--audit-path FILE` (serve, export) persists it, verifies it on load, refuses a broken chain and continues the recommendation ids. Entry details are restricted to `str`, `list[str]` and integers within ±(2^53 − 1), the values that Python and the browser serialise identically. |
 | Wallet package does not import the engine (tested) | Enforces the ethics rule that credits never influence safe routing. |
 | Decision book rendered with ReportLab and a Unicode TTF | Works offline; Turkish characters print correctly; falls back to transliteration. |
 
@@ -77,22 +77,41 @@ relocation run (sub-second on the demo network).
 
 ## 5. Interfaces
 
-* **CLI** — `resiroute demo | serve | validate | decision-book | export`.
-* **REST API** — FastAPI; OpenAPI documentation at `/docs`. Outputs return HTTP 409 until the
-  corresponding decision is approved.
-* **Dashboard** — static page at `/`, no build step.
+* **CLI** — `resiroute demo | serve | validate | decision-book | export | static-demo`.
+* **REST API** — FastAPI; OpenAPI documentation at `/docs`. Approve and reject need a bearer
+  token when `RESIROUTE_API_TOKEN` is set (demo mode otherwise). Only approved items are published:
+  CAP and Waze return HTTP 409 while nothing they would carry is approved, SMS returns only the
+  approved items, and the decision book is an unguarded planning product ([API.md](API.md)).
+* **Dashboard** — static page at `/`, no build step. MapLibre GL JS is loaded from unpkg with
+  Subresource Integrity hashes. Operator-facing text uses names, not engine ids: queue titles,
+  corridor lists and the team SMS name vehicle classes, districts, roads and the nearest named
+  facility or station of a moved team. The *Decision* tab lists the closed and likely-closed links
+  of the vehicle class on the map as buttons, so the depth ladder can be opened without a mouse.
+  The ladder draws each vehicle's threshold at its depth and labels P90 in a gutter right of the
+  gauge; its text alternative gives every vehicle's verdict.
 * **Serverless dashboard** — the same page opened from disk or from GitHub Pages. `static-api.js`
   detects that no API answers and serves the same endpoints from `demo/snapshot.js`, written by
   `resiroute static-demo` with the real service (live selection under all eight hazard
-  combinations plus four further scenarios). Approval, rejection and the audit chain run in the
-  browser; the chain uses the Python serialisation, and a Node test checks that a chain written in
+  combinations plus four further scenarios). Known static hosts (`github.io`, `gitlab.io`,
+  `netlify.app`, `pages.dev`), `file://` and pages already holding the snapshot skip the
+  `/api/health` probe. Approval, rejection and the audit chain run in the browser and live only
+  until the page is reloaded; the chain uses the Python serialisation, and a Node test checks that a chain written in
   Python verifies in JavaScript and stays intact after a browser approval. Outputs (CAP, Waze,
   SMS) contain only what was approved. When the snapshot carries `outputs.cap_template`, the CAP
   message is filled in the browser (`{{operator}}`, `{{n}}`, `{{districts}}`) from the approved
   closures the operator ticks, and only after the issuing operator is named; the issue is appended
-  to the audit chain.
-* **Export** — `resiroute export --approve-as NAME --approve R0001 R0004 ...` approves exactly the
-  listed recommendations (one audit entry each); without `--approve` nothing is approved or
+  to the audit chain. The public SMS is filled the same way from `outputs.sms_public_template`
+  (`{{districts}}`, `{{n}}`) with the districts and count of the approved safety closures only;
+  trailing districts give way to "vd." (and others) so that the text stays within 160 GSM-7
+  characters, the rule of `dissemination.sms.fill_public_sms`. With the alert approved but no
+  safety closure approved, no public SMS is produced.
+* **Export** — two steps. `resiroute export --approve-as NAME` lists the proposals and prints
+  `Run fingerprint: <12 hex>` (a SHA-256 prefix of the recommendations' ids, kinds and payloads,
+  `decision.workflow.run_fingerprint`); it approves nothing and writes nothing to the audit file.
+  `resiroute export --approve-as NAME --run-fingerprint HEX --approve R0001 R0004 ...` then
+  approves exactly the listed recommendations (one audit entry each). Ids are positional, so a
+  missing fingerprint, or one that no longer matches the recomputed recommendations (other inputs,
+  `--samples` or `--scenario`), is refused with exit status 2 and nothing is approved or
   published.
 * **Interface language** — `web/i18n.js` holds `{tr: {...}, en: {...}}` with identical keys (a
   Python test checks parity and that every key used by the page exists). `#lang=en` or `#lang=tr`
@@ -105,7 +124,9 @@ relocation run (sub-second on the demo network).
   gauges, recall against baselines B0/B1 with the bootstrap interval, tests B–E, the data label
   of every layer and the preregistration SHA-256. `MeasuredValidationReport.to_dict()` keeps only
   the top k links, so the generator recomputes link probabilities with
-  `static_istanbul.link_probabilities` (same ranking rule, public functions only). Without the
+  `static_istanbul.link_probabilities` (same ranking rule, public functions only). At start the
+  dashboard only sends a HEAD request for the file and loads it when the tab is first opened
+  (also through a `#tab=istanbul` link; on `file://` it loads the script at once). Without the
   file the tab stays hidden.
 
 ### Release step for the measured case
@@ -115,13 +136,16 @@ Generated files are committed only on the release branch. On `release/x.y.z`, wi
 
 ```bash
 python -m resiroute.validation.measured --out docs/validation   # measured report (reused below)
+python scripts/fill_results.py                                   # fill {{RESULT:...}} from the report
+python scripts/fill_results.py --check                           # must exit 0: no placeholder left
 python -m resiroute.static_istanbul \
     --report docs/validation/istanbul-oct2026.json \
     --out src/resiroute/web/demo                                 # writes istanbul.js (<= 2.4 MB)
 git add src/resiroute/web/demo/istanbul.js
 ```
 
-Without `--report` the generator reruns the measured validation itself; `--network PATH` uses a
+Do not tag a release while `fill_results.py --check` exits 1: the documents would ship
+unresolved `{{RESULT:...}}` placeholders. Without `--report` the generator reruns the measured validation itself; `--network PATH` uses a
 network file instead of `load_dataset("istanbul-oct2026")` and checks its SHA-256 against the
 preregistration. The Pages workflow copies the file when it exists:
 

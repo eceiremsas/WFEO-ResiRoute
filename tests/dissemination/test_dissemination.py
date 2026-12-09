@@ -165,5 +165,103 @@ def test_public_sms_keeps_count_and_advice_with_many_districts(ctx):
     assert gsm7_length(text) <= 160
     assert " vd. " in text and " 7 yol kapali" in text and text.endswith("Acil: 112")
     template = public_sms_template(big)
-    assert "{{n}} yol kapali" in template
+    assert "{{n}} yol kapali" in template and "{{districts}} bolgesinde" in template
+    assert "Ilce" not in template                        # districts are filled in later
     assert gsm7_length(template.replace("{{n}}", "100")) <= 160
+
+
+def test_public_sms_template_is_filled_like_the_server_text(ctx):
+    import dataclasses
+
+    from resiroute.dissemination.sms import (
+        fill_public_sms,
+        public_alert_text,
+        public_sms_template,
+        sms_district,
+    )
+
+    _, _, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    template = public_sms_template(alert)
+    for names, n in ((["Beşiktaş"], 1), (["Kadıköy", "Üsküdar"], 2),
+                     ([f"İlçe{i:02d}" for i in range(30)], 30), ([], 3)):
+        one = dataclasses.replace(alert, payload={"districts": names, "closed_links": ["x"] * n})
+        filled = fill_public_sms(template, [sms_district(d) for d in names], n)
+        assert filled == public_alert_text(one)
+        assert gsm7_length(filled) <= 160 and filled == to_gsm7(filled)
+    assert fill_public_sms(template, ["Besiktas"], 1).startswith(
+        "TATBIKAT - ResiRoute: Besiktas bolgesinde sel. 1 yol kapali.")
+    assert " ilceniz bolgesinde" in fill_public_sms(template, [], 2)
+
+
+def test_decision_book_sms_is_the_public_alert_text(ctx):
+    from resiroute.dissemination.decision_book import draft_public_sms
+    from resiroute.dissemination.sms import public_alert_text
+
+    _, run, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    assert draft_public_sms(run.brief()) == public_alert_text(alert)
+    many = {**run.brief(), "safety_closures": [
+        {"district": f"Ilce{i:02d}", "link_id": f"L{i}"} for i in range(30)]}
+    text = draft_public_sms(many)
+    assert gsm7_length(text) <= 160 and "30 yol kapali" in text and text.endswith("Acil: 112")
+
+
+def test_decision_book_uses_the_exercise_prefix_and_no_agency_alert(ctx, tmp_path):
+    """The printed SMS is the public text (TATBIKAT - ResiRoute:), never an "AFAD UYARI"."""
+    import inspect
+
+    from resiroute.dissemination import decision_book
+    from resiroute.dissemination.sms import PUBLIC_PREFIX
+
+    _, run, _ = ctx
+    source = inspect.getsource(decision_book)
+    assert "UYARI" not in source and "AFAD" not in source
+    assert decision_book.draft_public_sms(run.brief()).startswith(PUBLIC_PREFIX + " ")
+    # No safety closure: no "0 yol kapali" draft, as on the server and in the browser.
+    empty = {**run.brief(), "safety_closures": []}
+    assert decision_book.draft_public_sms(empty) is None
+    pdf = decision_book.build_decision_book([empty], tmp_path / "book.pdf")
+    assert pdf.read_bytes().startswith(b"%PDF")
+
+
+def test_public_texts_are_marked_as_an_exercise_and_name_no_agency(ctx):
+    """A demonstrator must not impersonate an authority (e.g. AFAD) in public texts."""
+    import dataclasses
+
+    from resiroute.dissemination.sms import public_alert_text, public_sms_template
+
+    net, _, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    if alert.status.value == "proposed":
+        reg.approve(alert.rec_id, "operator-1")
+    for text in (public_alert_text(alert), public_sms_template(alert)):
+        assert text.startswith("TATBIKAT - ResiRoute: ")
+        assert "AFAD" not in text and text == to_gsm7(text)
+    long = dataclasses.replace(alert, payload={**alert.payload, "closed_links": ["x"] * 999,
+                                               "districts": [f"Ilce{i:02d}" for i in range(30)]})
+    assert gsm7_length(public_alert_text(long)) <= 160
+
+    xml = build_cap_alert(alert, net, EVENT_TIME)
+    assert "AFAD" not in xml and "afad" not in xml
+    root = ET.fromstring(xml.split("?>", 1)[1])
+    ns = {"cap": CAP_NS}
+    assert root.findtext("cap:sender", namespaces=ns) == "resiroute-demo@example.org"
+    assert root.findtext("cap:status", namespaces=ns) == "Exercise"
+    names = [i.findtext("cap:senderName", namespaces=ns) for i in root.findall("cap:info", ns)]
+    assert names[0] == "İl Afet ve Acil Durum Müdürlüğü (tatbikat, örnek)"
+    assert names[1] == "Provincial Disaster and Emergency Directorate (exercise, example)"
+    assert all(n.endswith(")") for n in names)
+
+
+def test_team_sms_names_vehicle_and_districts(ctx):
+    from resiroute.dissemination.sms import team_move_text
+
+    _, _, reg = ctx
+    move = _first(reg, RecommendationKind.TEAM_MOVE)
+    p = move.payload
+    text = team_move_text(move)
+    assert gsm7_length(text) <= 160 and text == to_gsm7(text)
+    assert "_" not in text.split(":")[0]                     # no raw vehicle key
+    assert to_gsm7(p["from_district"]) in text and to_gsm7(p["to_district"]) in text
+    assert f"kavsak {p['to_node']}" in text and move.rec_id in text

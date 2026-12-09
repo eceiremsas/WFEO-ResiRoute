@@ -30,7 +30,8 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from resiroute.dissemination.sms import fit
+from resiroute.decision.workflow import Recommendation, RecommendationKind
+from resiroute.dissemination.sms import fit, public_alert_text
 
 FONT_CANDIDATES = [
     ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
@@ -104,6 +105,31 @@ def _table(rows: list[list], widths: list[float], styles, unicode_ok: bool) -> T
 
 def _pct(x: float | None) -> str:
     return "—" if x is None else f"%{x * 100:.1f}"
+
+
+#: Printed in place of the SMS when a scenario has no safety closure to announce.
+NO_PUBLIC_SMS = ("— Güvenlik kapatması yok: kamu SMS'i üretilmez (sunucu ve çevrimdışı "
+                 "pano da üretmez).")
+
+
+def draft_public_sms(brief: dict) -> str | None:
+    """Outage-mode SMS draft for the printed book, worded exactly as the approved public SMS.
+
+    Built from the same payload as the run's public-alert recommendation (districts and
+    links of the safety closures); it is a draft until the alert is approved. ``None`` when
+    the scenario has no safety closure: the server and the offline dashboard publish no
+    public text then (no "0 yol kapali"), so the book prints none either.
+    """
+    closures = brief["safety_closures"]
+    if not closures:
+        return None
+    draft = Recommendation(
+        rec_id="draft", kind=RecommendationKind.PUBLIC_ALERT, title_tr="", title_en="",
+        rationale="", scenario_id=brief["scenario_id"],
+        payload={"districts": sorted({c["district"] for c in closures}),
+                 "closed_links": [c["link_id"] for c in closures]},
+    )
+    return public_alert_text(draft)
 
 
 def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 10) -> list:
@@ -184,10 +210,7 @@ def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 10) -> 
                      len(t["affected_links"]) or "—"])
     story.append(_table(rows, [70 * mm, 25 * mm, 40 * mm, 45 * mm], styles, u))
 
-    districts = sorted({c["district"] for c in brief["safety_closures"]})
-    sms = fit(f"AFAD UYARI: {', '.join(districts) or 'ilceniz'} bolgesinde sel. "
-              f"{len(brief['safety_closures'])} yol kapali. Yolculugu erteleyin, metro kullanin, "
-              "alt gecide girmeyin. Acil: 112")
+    sms = draft_public_sms(brief) or NO_PUBLIC_SMS
     approval = Table([[Paragraph(_text("Kesinti modu SMS (160 karakter):", u), styles["cell"]),
                        Paragraph(_text(sms, u), styles["cell"])],
                       [Paragraph(_text("Onaylayan / imza / saat:", u), styles["cell"]), ""]],

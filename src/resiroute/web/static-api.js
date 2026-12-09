@@ -151,14 +151,35 @@ window.ResiStatic = (() => {
     return approved.filter((r) => safe.has(out.closures[r.id] && out.closures[r.id].link_id));
   }
 
+  // Same rules as resiroute.dissemination.sms.fill_public_sms: GSM-7 septets (extension
+  // characters count twice), at most 160; trailing districts give way to "vd." (and others).
+  const SMS_LIMIT = 160;
+  const GSM7_EXTENDED = "^{}\\[~]|€";
+  const NO_DISTRICT = "ilceniz";
+  const gsm7Length = (text) => [...text].reduce((s, c) => s + (GSM7_EXTENDED.includes(c) ? 2 : 1), 0);
+  function publicSms(out, closures) {
+    const base = out.sms_public_template.replace("{{n}}", String(closures.length));
+    // Older snapshots name the proposal's districts in the template itself.
+    if (!base.includes("{{districts}}")) return base;
+    const approved = new Set(closures.map((r) => r.payload.district).filter(Boolean));
+    const names = (out.sms_districts || []).filter(([d]) => approved.has(d)).map(([, s]) => s);
+    for (let k = names.length; k > 0; k--) {
+      const text = base.replace("{{districts}}", names.slice(0, k).join(", ") + (k < names.length ? " vd." : ""));
+      if (gsm7Length(text) <= SMS_LIMIT) return text;
+    }
+    return base.replace("{{districts}}", NO_DISTRICT);
+  }
+
   function sms(rid) {
     const out = runOr404(rid).outputs;
     const res = { teams: [] };
-    // Public text counts approved safety closures only (template from the snapshot).
+    // Public text names and counts approved safety closures only (template from the
+    // snapshot). With no approved safety closure there is nothing to announce
+    // (public_blocked); a snapshot without the template has no public text at all.
     if (approvedOf(rid, "public_alert").length && out.sms_public_template) {
-      res.public = out.sms_public_template.replace("{{n}}", String(safetyClosures(rid).length));
-    } else if (approvedOf(rid, "public_alert").length && out.sms_public) {
-      res.public = out.sms_public;
+      const safe = safetyClosures(rid);
+      if (safe.length) res.public = publicSms(out, safe);
+      else res.public_blocked = true;
     }
     const closures = approvedOf(rid, "civil_closure");
     if (closures.length) {
@@ -171,9 +192,12 @@ window.ResiStatic = (() => {
     return res;
   }
 
+  const SYSTEM_ACTOR = "resiroute-engine";     // resiroute.decision.workflow.SYSTEM_ACTOR
   function decide(recId, act, body) {
     const operator = (body.operator || "").trim();
     if (operator.length < 2) throw new Error(T("static.need_operator"));
+    // As DecisionRegister: the engine never approves its own recommendations.
+    if (operator === SYSTEM_ACTOR) throw new Error(T("static.engine_operator"));
     let rec = null;
     for (const r of Object.values(S.runs)) rec = rec || r.recommendations.find((x) => x.id === recId);
     if (!rec) throw new Error(T("static.unknown_rec", { id: recId }));
@@ -239,7 +263,9 @@ window.ResiStatic = (() => {
   }
   function outputUrl(rid, kind, vehicle) {
     const out = runOr404(rid).outputs;
-    if (kind === "cap") return out.cap_xml && blobUrl(`${rid}|cap`, out.cap_xml, "application/xml");
+    // CAP is only composed in the page from outputs.cap_template and approved closures
+    // (renderCap); a snapshot without the template offers no CAP file at all.
+    if (kind === "cap") return null;
     const closures = approvedOf(rid, "civil_closure").map((r) => out.closures[r.id]);
     if (kind === "waze_json") {
       return blobUrl(`${rid}|wj`, JSON.stringify({ incidents: closures.map((c) => c.cifs) }, null, 2), "application/json");
@@ -280,8 +306,9 @@ window.ResiStatic = (() => {
     const template = capTemplate(rid);
     if (!template) throw new Error(T("static.cap_no_template"));
     const { name, items } = capItems(rid, recIds, operator);
+    // Code-point order, as the server's sorted() (service._approved_alert) and the public SMS.
     const districts = [...new Set(items.map((r) => r.payload.district).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b, "tr")).join(", ");
+      .sort().join(", ");
     const values = { operator: xmlEsc(name), n: String(items.length), districts: xmlEsc(districts) };
     return template.replace(/\{\{(operator|n|districts)\}\}/g, (_, k) => values[k]);
   }
@@ -293,6 +320,9 @@ window.ResiStatic = (() => {
   return {
     load, request, outputUrl, capTemplate, renderCap, logCap, blobUrl, capClosedLinks,
     runCount: () => (S ? Object.keys(S.runs).length : 0),
+    // Hazards that appear in at least one pre-computed run of this scenario.
+    hazardsFor: (scenarioId) => (S ? [...new Set(Object.values(S.runs)
+      .filter((r) => r.scenario_id === scenarioId).flatMap((r) => r.hazards))] : null),
     _internals: { sha256, pyJson, verifyAudit },
   };
 })();

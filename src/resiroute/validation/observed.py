@@ -83,6 +83,17 @@ class HourlyRain:
     """Issue time of the forecast run (forecast files only); ``None`` if not recorded."""
 
 
+@dataclass(frozen=True)
+class MeasuredPeak:
+    """Measured peak rainfall of one gauge (``rain_peak_measured.csv``, optional)."""
+
+    station_id: str
+    peak_hours: int
+    peak_mm: float
+    source_url: str
+    provenance: str
+
+
 # --------------------------------------------------------------------------------- parsing
 def _time(value: str, where: str) -> datetime:
     try:
@@ -213,6 +224,30 @@ def load_hourly(path: str | Path) -> list[HourlyRain]:
     return rows
 
 
+def load_peak_measured(path: str | Path) -> dict[str, MeasuredPeak]:
+    """Read ``rain_peak_measured.csv``: measured peak rainfall per gauge (optional input).
+
+    Columns ``station_id, peak_hours, peak_mm, source_url, provenance``. Used by the
+    ``measured`` peak rule, where a row overrides the gauge's profile-derived peak.
+    """
+    out: dict[str, MeasuredPeak] = {}
+    required = ("station_id", "peak_hours", "peak_mm", "source_url", "provenance")
+    for i, row in enumerate(_read_csv(path), start=2):
+        where = f"{path} line {i}"
+        _require(row, required, where)
+        hours = _number(row["peak_hours"], where)
+        if hours <= 0 or hours != int(hours):
+            raise SchemaError(f"{where}: peak_hours must be a positive whole number")
+        mm = _number(row["peak_mm"], where)
+        if mm < 0:
+            raise SchemaError(f"{where}: negative rainfall")
+        if row["station_id"] in out:
+            raise SchemaError(f"{where}: duplicate station_id {row['station_id']}")
+        out[row["station_id"]] = MeasuredPeak(row["station_id"], int(hours), mm, row["source_url"],
+                                              _provenance(row["provenance"], where))
+    return out
+
+
 # --------------------------------------------------------------------------------- geometry
 def _to_xy(lat: float, lon: float, lat0: float, lon0: float) -> tuple[float, float]:
     """Local equirectangular projection in metres around (lat0, lon0)."""
@@ -235,15 +270,19 @@ def point_to_polyline_m(lat: float, lon: float, polyline: Sequence[tuple[float, 
     return best
 
 
-def snap_points(network: RoadNetwork, points: Sequence[FloodedPoint], radius_m: float
-                ) -> dict[str, list[str]]:
-    """Candidate links within ``radius_m`` of each point, nearest first (empty if none)."""
+def snap_points(network: RoadNetwork, points: Sequence[FloodedPoint],
+                radius_m: float | Mapping[str, float]) -> dict[str, list[str]]:
+    """Candidate links within the snapping radius of each point, nearest first (empty if none).
+
+    ``radius_m`` is one radius for all points or a radius per point identifier.
+    """
     out: dict[str, list[str]] = {}
     for p in points:
+        radius = radius_m[p.point_id] if isinstance(radius_m, Mapping) else radius_m
         dists = []
         for lid, link in network.links.items():
             d = point_to_polyline_m(p.lat, p.lon, link.geometry)
-            if d <= radius_m:
+            if d <= radius:
                 dists.append((d, lid))
         out[p.point_id] = [lid for _, lid in sorted(dists)]
     return out
@@ -253,27 +292,129 @@ def nearest_station(lat: float, lon: float, stations: Sequence[RainStation]) -> 
     return min(stations, key=lambda s: (haversine_m(lat, lon, s.lat, s.lon), s.station_id))
 
 
-def thiessen_zones(network: RoadNetwork, stations: Sequence[RainStation]) -> RoadNetwork:
-    """Copy of ``network`` whose hydrological links take rainfall from the nearest gauge.
+COORD_DECIMALS = 6
+DISTRICT_ZONE_PREFIX = "district:"
 
-    ``HydroLink.district`` becomes the gauge identifier; ``RoadLink.district`` and node districts
-    (used for coverage, equity and alerts) are left unchanged.
+
+def gauge_zones(stations: Sequence[RainStation]) -> dict[str, list[str]]:
+    """Rainfall zones: zone id -> member gauge ids.
+
+    Gauges at identical coordinates (to ``COORD_DECIMALS`` decimals) cannot be told apart by a
+    Thiessen partition, so they form one zone whose id joins the sorted member ids with ``+``
+    (e.g. ``AKOM-CRS+AKOM-CTL``); its rainfall is the mean of the members' peaks
+    (:func:`zone_rainfall`). Every other gauge is its own zone.
+    """
+    groups: dict[tuple[float, float], list[str]] = {}
+    for s in stations:
+        groups.setdefault((round(s.lat, COORD_DECIMALS), round(s.lon, COORD_DECIMALS)),
+                          []).append(s.station_id)
+    return {"+".join(sorted(ids)): sorted(ids) for ids in groups.values()}
+
+
+def colocated_notes(zones: Mapping[str, Sequence[str]]) -> list[str]:
+    return [f"{' and '.join(members)} have identical coordinates; merged into rainfall zone "
+            f"{zid} (rainfall = mean of their peaks)"
+            for zid, members in zones.items() if len(members) > 1]
+
+
+def zone_rainfall(peak_mm: Mapping[str, float], zones: Mapping[str, Sequence[str]]
+                  ) -> dict[str, float]:
+    """Per-gauge peaks plus the mean peak of every merged zone (keyed by zone id)."""
+    out = dict(peak_mm)
+    for zid, members in zones.items():
+        known = [peak_mm[m] for m in members if m in peak_mm]
+        if len(members) > 1 and known:
+            out[zid] = float(statistics.fmean(known))
+    return out
+
+
+def _zone_points(stations: Sequence[RainStation]) -> list[tuple[str, float, float]]:
+    by_id = {s.station_id: s for s in stations}
+    return [(zid, by_id[m[0]].lat, by_id[m[0]].lon) for zid, m in gauge_zones(stations).items()]
+
+
+def _nearest_zone(lat: float, lon: float, points: Sequence[tuple[str, float, float]]) -> str:
+    return min(points, key=lambda z: (haversine_m(lat, lon, z[1], z[2]), z[0]))[0]
+
+
+def thiessen_zones(network: RoadNetwork, stations: Sequence[RainStation]) -> RoadNetwork:
+    """Copy of ``network`` whose hydrological links take rainfall from the nearest gauge zone.
+
+    ``HydroLink.district`` becomes the zone identifier (a gauge id, or the joint id of co-located
+    gauges, see :func:`gauge_zones`); ``RoadLink.district`` and node districts (used for coverage,
+    equity and alerts) are left unchanged.
     """
     if not stations:
         raise ValueError("at least one rain station is required")
+    points = _zone_points(stations)
     copy = RoadNetwork.from_dict(network.to_dict())
     for lid, link in copy.links.items():
         if link.hydro is None:
             continue
         lat, lon = copy.link_midpoint(lid)
-        zone = nearest_station(lat, lon, stations).station_id
+        link.hydro = dataclasses.replace(link.hydro, district=_nearest_zone(lat, lon, points))
+    return copy
+
+
+def district_mean_zones(network: RoadNetwork, stations: Sequence[RainStation]) -> RoadNetwork:
+    """Sensitivity zoning: a hydrological link takes the mean peak of the gauges in its
+    administrative district (zone ``district:<name>``, see :func:`district_rainfall`); links in a
+    district without a gauge fall back to the nearest gauge zone."""
+    if not stations:
+        raise ValueError("at least one rain station is required")
+    points = _zone_points(stations)
+    gauged = {s.district for s in stations}
+    copy = RoadNetwork.from_dict(network.to_dict())
+    for lid, link in copy.links.items():
+        if link.hydro is None:
+            continue
+        if link.district in gauged:
+            zone = DISTRICT_ZONE_PREFIX + link.district
+        else:
+            zone = _nearest_zone(*copy.link_midpoint(lid), points)
         link.hydro = dataclasses.replace(link.hydro, district=zone)
     return copy
 
 
+def district_rainfall(peak_mm: Mapping[str, float], stations: Sequence[RainStation]
+                      ) -> dict[str, float]:
+    """Zone rainfall for :func:`district_mean_zones`: gauge zones plus district means."""
+    out = zone_rainfall(peak_mm, gauge_zones(stations))
+    by_district: dict[str, list[float]] = {}
+    for s in stations:
+        by_district.setdefault(s.district, []).append(peak_mm[s.station_id])
+    out.update({DISTRICT_ZONE_PREFIX + d: float(statistics.fmean(v))
+                for d, v in by_district.items()})
+    return out
+
+
 # --------------------------------------------------------------------------------- rainfall
-def _window(rows: Iterable[HourlyRain], start: datetime, end: datetime) -> list[HourlyRain]:
-    return sorted((r for r in rows if start <= r.time < end), key=lambda r: r.time)
+HOUR = timedelta(hours=1)
+
+
+def hour_end_series(rows: Iterable[HourlyRain], start: datetime, end: datetime) -> list[float]:
+    """Hourly rainfall inside ``[start, end)`` from rows labelled at the END of their hour.
+
+    Open-Meteo (ERA5 reanalysis and ECMWF single runs) reports hourly precipitation as the sum over
+    the PRECEDING hour: the row labelled ``T`` holds the rain of ``(T - 1 h, T]``. Each labelled
+    hour that overlaps the window contributes its value weighted by the fraction of the hour that
+    lies inside the window, so a window ending at 04:30 takes half of the 05:00 row and nothing is
+    lost to truncation. Missing hours count as 0. Values are returned in time order.
+    """
+    by_label = {r.time: r.precipitation_mm for r in rows}
+    t = start.replace(minute=0, second=0, microsecond=0) + HOUR
+    out: list[float] = []
+    while t - HOUR < end:
+        weight = (min(t, end) - max(t - HOUR, start)) / HOUR
+        if weight > 0:
+            out.append(by_label.get(t, 0.0) * weight)
+        t += HOUR
+    return out
+
+
+def _overlaps(row: HourlyRain, start: datetime, end: datetime) -> bool:
+    """Whether the hour ending at ``row.time`` overlaps ``[start, end)``."""
+    return row.time > start and row.time - HOUR < end
 
 
 def peak_sum(values: Sequence[float], hours: int) -> float:
@@ -285,18 +426,14 @@ def peak_sum(values: Sequence[float], hours: int) -> float:
     return float(max(sum(values[i:i + hours]) for i in range(len(values) - hours + 1)))
 
 
-def _hourly_series(rows: Sequence[HourlyRain], start: datetime, end: datetime) -> list[float]:
-    """Hourly values on a complete grid from ``start`` to ``end`` (missing hours count as 0)."""
-    by_hour = {r.time: r.precipitation_mm for r in rows}
-    n = int((end - start) / timedelta(hours=1))
-    return [by_hour.get(start + timedelta(hours=i), 0.0) for i in range(n)]
-
-
 @dataclass
 class PeakRainfall:
     peak_mm: dict[str, float]
     share: dict[str, float]
     notes: list[str]
+    rule: dict[str, str] = dataclasses.field(default_factory=dict)
+    """Rule that produced each gauge's peak: ``profile``, ``profile_median`` (profile sums to zero,
+    median share of the other gauges), ``fixed_share`` or ``measured``."""
 
 
 def peak_rainfall_by_zone(
@@ -304,33 +441,59 @@ def peak_rainfall_by_zone(
     profile: Sequence[HourlyRain],
     hours: int = 3,
     fixed_share: float | None = None,
+    measured: Mapping[str, MeasuredPeak] | None = None,
 ) -> PeakRainfall:
     """Peak ``hours`` rainfall per gauge: measured total times the profile's peak share.
 
-    ``fixed_share`` replaces the profile-derived share (sensitivity runs). A gauge whose profile
-    sums to zero takes the median share of the other gauges, and a note records it.
+    The profile is read with the hour-end convention of :func:`hour_end_series` over the gauge's
+    own accumulation window.
+
+    ``fixed_share`` replaces the profile-derived share for every gauge. ``measured`` (from
+    :func:`load_peak_measured`) overrides the result per gauge with a measured peak where one is
+    given; its share is then ``peak_mm / total_mm``. A gauge whose profile sums to zero takes the
+    median profile share of the other gauges, and a note records it.
     """
+    measured = dict(measured or {})
+    ids = {s.station_id for s in stations}
+    unknown = sorted(set(measured) - ids)
+    if unknown:
+        raise SchemaError(f"measured peaks for unknown stations: {', '.join(unknown)}")
+    for m in measured.values():
+        if m.peak_hours != hours:
+            raise SchemaError(f"measured peak of {m.station_id} covers {m.peak_hours} h, the "
+                              f"preregistration uses {hours} h")
     shares: dict[str, float | None] = {}
+    rule: dict[str, str] = {}
+    notes: list[str] = []
     for s in stations:
-        if fixed_share is not None:
-            shares[s.station_id] = fixed_share
+        sid = s.station_id
+        if sid in measured:
+            peak = measured[sid].peak_mm
+            shares[sid] = peak / s.total_mm if s.total_mm > 0 else 0.0
+            rule[sid] = "measured"
+            if peak > s.total_mm:
+                notes.append(f"{sid}: measured {hours} h peak {peak:.1f} mm exceeds the event "
+                             f"total {s.total_mm:.1f} mm")
             continue
-        rows = _window((r for r in profile if r.station_id == s.station_id), s.window_start,
-                       s.window_end)
-        series = _hourly_series(rows, s.window_start, s.window_end)
+        if fixed_share is not None:
+            shares[sid], rule[sid] = fixed_share, "fixed_share"
+            continue
+        rows = [r for r in profile if r.station_id == sid]
+        series = hour_end_series(rows, s.window_start, s.window_end)
         total = sum(series)
-        shares[s.station_id] = peak_sum(series, hours) / total if total > 0 else None
-    known = [v for v in shares.values() if v is not None]
+        shares[sid] = peak_sum(series, hours) / total if total > 0 else None
+        rule[sid] = "profile"
+    known = [v for sid, v in shares.items() if v is not None and rule[sid] == "profile"]
     fallback = statistics.median(known) if known else 1.0
-    notes = []
     for sid, v in shares.items():
         if v is None:
-            shares[sid] = fallback
+            shares[sid], rule[sid] = fallback, "profile_median"
             notes.append(f"{sid}: profile sums to zero in the event window; median share "
                          f"{fallback:.3f} used")
     final = {sid: float(v) for sid, v in shares.items()}  # type: ignore[arg-type]
-    peak = {s.station_id: s.total_mm * final[s.station_id] for s in stations}
-    return PeakRainfall(peak, final, notes)
+    peak_mm = {s.station_id: (measured[s.station_id].peak_mm if s.station_id in measured
+                              else s.total_mm * final[s.station_id]) for s in stations}
+    return PeakRainfall(peak_mm, final, notes, rule)
 
 
 def forecast_peak_by_zone(
@@ -340,14 +503,14 @@ def forecast_peak_by_zone(
     end: datetime,
     hours: int = 3,
 ) -> dict[str, float]:
-    """Peak ``hours`` forecast rainfall per gauge within ``[start, end)``.
+    """Peak ``hours`` forecast rainfall per gauge within ``[start, end)`` (hour-end labels).
 
     Gauges without forecast rows take the median of the others.
     """
     out: dict[str, float | None] = {}
     for s in stations:
-        rows = _window((r for r in forecast if r.station_id == s.station_id), start, end)
-        out[s.station_id] = peak_sum(_hourly_series(rows, start, end), hours) if rows else None
+        rows = [r for r in forecast if r.station_id == s.station_id and _overlaps(r, start, end)]
+        out[s.station_id] = peak_sum(hour_end_series(rows, start, end), hours) if rows else None
     known = [v for v in out.values() if v is not None]
     fallback = statistics.median(known) if known else 0.0
     return {k: (fallback if v is None else float(v)) for k, v in out.items()}

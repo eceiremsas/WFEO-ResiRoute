@@ -94,7 +94,11 @@ def load_dataset(name: str) -> RoadNetwork:
 
 
 def dataset_sha256(name: str) -> str:
-    """SHA-256 pinned by the preregistration: of the concatenated shard bytes ("" for the demo)."""
+    """SHA-256 of the concatenated shard bytes, as in metadata.json ("" for the demo).
+
+    A packaging checksum. The preregistration pins the content instead
+    (``validation.measured.network_fingerprint``), which does not change with gzip or sharding.
+    """
     _check(name)
     if name == "demo":
         return ""
