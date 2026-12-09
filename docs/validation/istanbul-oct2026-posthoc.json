@@ -1,0 +1,1227 @@
+{
+  "A_model": {
+    "baseline": {
+      "B0_random": {
+        "recall_at_k": {
+          "100": 0.0448,
+          "20": 0.0091,
+          "50": 0.0227
+        },
+        "recall_at_share": {
+          "0.01": 0.2098,
+          "0.05": 0.6697
+        }
+      },
+      "B1_underpass_rain": {
+        "recall_at_k": {
+          "100": 0.1667,
+          "20": 0.0,
+          "50": 0.0
+        },
+        "recall_at_share": {
+          "0.01": {
+            "k": 519,
+            "recall": 0.3333
+          },
+          "0.05": {
+            "k": 2594,
+            "recall": 0.6667
+          }
+        }
+      }
+    },
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "diagnostics": {
+      "B1_top_by_kind": {
+        "underpass": 519
+      },
+      "computed_without_points": true,
+      "k": 519,
+      "links_by_kind": {
+        "sag": 4061,
+        "street": 45801,
+        "torrent": 1129,
+        "underpass": 874
+      },
+      "model_top_by_kind": {
+        "sag": 304,
+        "torrent": 3,
+        "underpass": 212
+      },
+      "model_top_p_zero": 0,
+      "modelled_links": 51865,
+      "p_exceed_ge_0.5": {
+        "sag": 686,
+        "torrent": 26,
+        "underpass": 252
+      },
+      "p_exceed_gt_0": {
+        "sag": 4061,
+        "street": 557,
+        "torrent": 850,
+        "underpass": 874
+      },
+      "share": 0.01,
+      "top_overlap": 212,
+      "top_overlap_jaccard": 0.2567
+    },
+    "excluded_count": 0,
+    "first_hit_rank": {
+      "B1": {
+        "IST01": 283,
+        "IST02": 96,
+        "IST03": 2126,
+        "IST04": 2686,
+        "IST05": 1520,
+        "IST07": 3795
+      },
+      "B1_median": 1823.0,
+      "difference": -254.5,
+      "method": "exact paired permutation (2^6 patterns)",
+      "model": {
+        "IST01": 1046,
+        "IST02": 127,
+        "IST03": 2091,
+        "IST04": 2374,
+        "IST05": 834,
+        "IST07": 3571
+      },
+      "model_median": 1568.5,
+      "p_one_sided": 0.375,
+      "unranked_as": 51866
+    },
+    "hits": [],
+    "hypothesis": {
+      "alpha": 0.05,
+      "baseline": "B0_random",
+      "baseline_value": 0.2098,
+      "difference": -0.0431,
+      "difference_ci95": null,
+      "discordant": null,
+      "discordant_counts": null,
+      "mcnemar_p_one_sided": null,
+      "metric": "recall in the top 1% of modelled links (k = 519)",
+      "model": 0.1667,
+      "p_method": "exact one-sided Poisson-binomial test: P(at least this many hits) when each point is hit with its own B0 probability",
+      "p_one_sided": 0.762726,
+      "rule": "exact_one_sided",
+      "statement": "The model's recall in the top 1% of modelled links is higher than that of baseline B0 (random ranking), tested with an exact one-sided Poisson-binomial test at alpha = 0.05.",
+      "supported": false
+    },
+    "missed": [
+      {
+        "id": "IST01",
+        "kind": "underpass",
+        "name": "Zincirlikuyu alt geçidi (Nispetiye Cad.–Barbaros Bulvarı bağlantısı, Beşiktaş)",
+        "reason": "simulated depth below ranking cut-off",
+        "reason_code": "below_cutoff",
+        "reason_tr": "simüle derinlik sıralama eşiğinin altında"
+      },
+      {
+        "id": "IST02",
+        "kind": "underpass",
+        "name": "İncirli Köprüsü altındaki yol (İncirli Kavşağı, D-100 altı, Bahçelievler)",
+        "reason": "simulated depth below ranking cut-off",
+        "reason_code": "below_cutoff",
+        "reason_tr": "simüle derinlik sıralama eşiğinin altında"
+      },
+      {
+        "id": "IST03",
+        "kind": "underpass",
+        "name": "Mahmutbey Cad. alt geçidi, Eski Edirne Asfaltı altı (Selçuklu Bulvarı başı, Malkoçoğlu, Sultangazi)",
+        "reason": "simulated depth below ranking cut-off",
+        "reason_code": "below_cutoff",
+        "reason_tr": "simüle derinlik sıralama eşiğinin altında"
+      },
+      {
+        "id": "IST04",
+        "kind": "street",
+        "name": "Azerbaycan Caddesi, AVM önü (Ayazağa, Sarıyer)",
+        "reason": "simulated depth below ranking cut-off",
+        "reason_code": "below_cutoff",
+        "reason_tr": "simüle derinlik sıralama eşiğinin altında"
+      },
+      {
+        "id": "IST05",
+        "kind": "street",
+        "name": "Dereboyu Caddesi (Maslak/Ayazağa, Sarıyer)",
+        "reason": "simulated depth below ranking cut-off",
+        "reason_code": "below_cutoff",
+        "reason_tr": "simüle derinlik sıralama eşiğinin altında"
+      },
+      {
+        "id": "IST07",
+        "kind": "street",
+        "name": "Şile Otoyolu, Nevzat Demir Tesisleri önü (Ümraniye)",
+        "reason": "simulated depth below ranking cut-off",
+        "reason_code": "below_cutoff",
+        "reason_tr": "simüle derinlik sıralama eşiğinin altında"
+      }
+    ],
+    "missed_by_reason": {
+      "below_cutoff": 6
+    },
+    "modelled_links": 51865,
+    "nearest_link": {
+      "B1_underpass_rain": {
+        "recall_at_k": {
+          "100": 0.0,
+          "20": 0.0,
+          "50": 0.0
+        },
+        "recall_at_share": {
+          "0.01": {
+            "k": 519,
+            "recall": 0.3333
+          },
+          "0.05": {
+            "k": 2594,
+            "recall": 0.3333
+          }
+        }
+      },
+      "definition": "only the single nearest modelled link of each point counts",
+      "recall_at_k": {
+        "100": 0.0,
+        "20": 0.0,
+        "50": 0.0
+      },
+      "recall_at_share": {
+        "0.01": {
+          "k": 519,
+          "recall": 0.1667
+        },
+        "0.05": {
+          "k": 2594,
+          "recall": 0.5
+        }
+      }
+    },
+    "notes": [
+      "rain_peak_measured.csv: not preregistered and not present",
+      "POST-HOC: code fingerprint 08eb663359755472dd3d4d2cea7caaf64bdfef8fea641b5418d1ea3bf5b085c9 differs from the preregistered 0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420 (check bypassed explicitly by scripts/posthoc_istanbul.py)",
+      "AKOM-CRS and AKOM-CTL have identical coordinates; merged into rainfall zone AKOM-CRS+AKOM-CTL (rainfall = mean of their peaks)"
+    ],
+    "observed_points": 6,
+    "peak_rule": "fixed_share",
+    "points": [
+      {
+        "candidate_kinds": {
+          "sag": 6,
+          "street": 26,
+          "underpass": 1
+        },
+        "candidates": [
+          "w122154356-0",
+          "w1081946874-0",
+          "w837903920-0",
+          "w489332933-0",
+          "w627351402-0",
+          "w45498825-0",
+          "w227609812-0",
+          "w41213694-1",
+          "w229486681-0",
+          "w810734239-0",
+          "w1081946880-0",
+          "w45498786-0",
+          "w22767562-0",
+          "w45500605-0",
+          "w1074026289-0",
+          "w882353082-0",
+          "w45500603-0",
+          "w43035509-0",
+          "w175765723-0",
+          "w122157202-0",
+          "w175765688-0",
+          "w822259904-0",
+          "w1074026286-1",
+          "w837903921-0",
+          "w1074026286-0",
+          "w1202278944-0",
+          "w1074026288-3",
+          "w1074026288-2",
+          "w229486685-2",
+          "w1074026288-1",
+          "w1081946870-0",
+          "w41213694-0",
+          "w1074026288-0"
+        ],
+        "first_rank": 1046,
+        "hit": false,
+        "id": "IST01",
+        "kind": "underpass",
+        "n_candidates": 33,
+        "name": "Zincirlikuyu alt geçidi (Nispetiye Cad.–Barbaros Bulvarı bağlantısı, Beşiktaş)",
+        "nearest_link": "w122154356-0",
+        "nearest_rank": 1046,
+        "nearest_rank_B1": 283,
+        "snap_radius_m": 150.0
+      },
+      {
+        "candidate_kinds": {
+          "sag": 4,
+          "street": 25,
+          "underpass": 2
+        },
+        "candidates": [
+          "w875501178-0",
+          "w1343835994-0",
+          "w1343835993-0",
+          "w77223808-0",
+          "w76846059-1",
+          "w1510748507-0",
+          "w77223781-0",
+          "w77223787-0",
+          "w1343835990-0",
+          "w1448721832-0",
+          "w1343835996-0",
+          "w77223824-0",
+          "w1343835995-0",
+          "w1510748506-0",
+          "w902243501-0",
+          "w1343835989-1",
+          "w77223849-0",
+          "w83890979-0",
+          "w875501177-0",
+          "w83939081-0",
+          "w1343835988-0",
+          "w1343835987-0",
+          "w944700296-0",
+          "w944700299-0",
+          "w32322579-0",
+          "w881297239-0",
+          "w1343835989-0",
+          "w944682051-0",
+          "w858326336-0",
+          "w77223771-0",
+          "w881297238-0"
+        ],
+        "first_rank": 127,
+        "hit": false,
+        "id": "IST02",
+        "kind": "underpass",
+        "n_candidates": 31,
+        "name": "İncirli Köprüsü altındaki yol (İncirli Kavşağı, D-100 altı, Bahçelievler)",
+        "nearest_link": "w875501178-0",
+        "nearest_rank": 127,
+        "nearest_rank_B1": 160,
+        "snap_radius_m": 75.0
+      },
+      {
+        "candidate_kinds": {
+          "sag": 1,
+          "street": 32
+        },
+        "candidates": [
+          "w1033241219-0",
+          "w397789954-0",
+          "w927670915-0",
+          "w397789955-0",
+          "w824206369-0",
+          "w48740597-0",
+          "w1271353271-0",
+          "w1271353272-0",
+          "w824206415-0",
+          "w1271353270-0",
+          "w1033241217-0",
+          "w230448102-0",
+          "w230448103-0",
+          "w216929795-0",
+          "w1486741751-0",
+          "w230934948-0",
+          "w1552604724-0",
+          "w1058092035-0",
+          "w230448128-0",
+          "w1051380078-0",
+          "w1552604731-0",
+          "w1033241218-0",
+          "w230448117-0",
+          "w972358333-0",
+          "w1552604727-0",
+          "w1033241220-0",
+          "w1552604730-0",
+          "w685194541-0",
+          "w1552604728-0",
+          "w836103415-2",
+          "w98228313-1",
+          "w216929799-0",
+          "w397789956-0"
+        ],
+        "first_rank": 2091,
+        "hit": false,
+        "id": "IST03",
+        "kind": "underpass",
+        "n_candidates": 33,
+        "name": "Mahmutbey Cad. alt geçidi, Eski Edirne Asfaltı altı (Selçuklu Bulvarı başı, Malkoçoğlu, Sultangazi)",
+        "nearest_link": "w1033241219-0",
+        "nearest_rank": 15794,
+        "nearest_rank_B1": 18680,
+        "snap_radius_m": 150.0
+      },
+      {
+        "candidate_kinds": {
+          "sag": 5,
+          "street": 16
+        },
+        "candidates": [
+          "w1194307731-0",
+          "w1062272062-0",
+          "w683111663-0",
+          "w1221838541-0",
+          "w730527631-0",
+          "w585251416-0",
+          "w956367414-0",
+          "w227374952-0",
+          "w683111664-0",
+          "w583013657-0",
+          "w956367413-0",
+          "w683111665-0",
+          "w1060088505-0",
+          "w1060088511-1",
+          "w1060088512-0",
+          "w1060588145-1",
+          "w840241324-0",
+          "w1314155233-0",
+          "w1221838540-0",
+          "w637723169-0",
+          "w1062272066-0"
+        ],
+        "first_rank": 2374,
+        "hit": false,
+        "id": "IST04",
+        "kind": "street",
+        "n_candidates": 21,
+        "name": "Azerbaycan Caddesi, AVM önü (Ayazağa, Sarıyer)",
+        "nearest_link": "w1194307731-0",
+        "nearest_rank": 2374,
+        "nearest_rank_B1": 2696,
+        "snap_radius_m": 250.0
+      },
+      {
+        "candidate_kinds": {
+          "sag": 1,
+          "street": 15
+        },
+        "candidates": [
+          "w537275455-0",
+          "w537275456-0",
+          "w1123570056-0",
+          "w1123570057-0",
+          "w537275454-0",
+          "w1123570055-0",
+          "w231050538-0",
+          "w31361709-0",
+          "w163614267-0",
+          "w163614267-1",
+          "w1149362624-0",
+          "w231050964-0",
+          "w220579933-0",
+          "w1566605153-0",
+          "w220579944-0",
+          "w43735549-0"
+        ],
+        "first_rank": 834,
+        "hit": false,
+        "id": "IST05",
+        "kind": "street",
+        "n_candidates": 16,
+        "name": "Dereboyu Caddesi (Maslak/Ayazağa, Sarıyer)",
+        "nearest_link": "w537275455-0",
+        "nearest_rank": 35519,
+        "nearest_rank_B1": 14540,
+        "snap_radius_m": 250.0
+      },
+      {
+        "candidate_kinds": {
+          "sag": 2,
+          "street": 7
+        },
+        "candidates": [
+          "w692815667-0",
+          "w692815671-1",
+          "w229630596-0",
+          "w692815667-1",
+          "w1086510432-0",
+          "w229630596-1",
+          "w1490985315-0",
+          "w1490985314-0",
+          "w229630596-2"
+        ],
+        "first_rank": 3571,
+        "hit": false,
+        "id": "IST07",
+        "kind": "street",
+        "n_candidates": 9,
+        "name": "Şile Otoyolu, Nevzat Demir Tesisleri önü (Ümraniye)",
+        "nearest_link": "w692815667-0",
+        "nearest_rank": 3660,
+        "nearest_rank_B1": 3795,
+        "snap_radius_m": 250.0
+      }
+    ],
+    "primary_k": 20,
+    "rainfall_by_zone": {
+      "AKOM-AKM": {
+        "peak_mm": 50.39,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 132.6,
+        "zone": "AKOM-AKM"
+      },
+      "AKOM-ANF": {
+        "peak_mm": 62.02,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 163.2,
+        "zone": "AKOM-ANF"
+      },
+      "AKOM-ARN": {
+        "peak_mm": 55.37,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 145.7,
+        "zone": "AKOM-ARN"
+      },
+      "AKOM-ATB": {
+        "peak_mm": 33.78,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 88.9,
+        "zone": "AKOM-ATB"
+      },
+      "AKOM-AYD": {
+        "peak_mm": 44.73,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 117.7,
+        "zone": "AKOM-AYD"
+      },
+      "AKOM-BCK": {
+        "peak_mm": 52.1,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 137.1,
+        "zone": "AKOM-BCK"
+      },
+      "AKOM-BYK": {
+        "peak_mm": 102.41,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 269.5,
+        "zone": "AKOM-BYK"
+      },
+      "AKOM-CRS": {
+        "peak_mm": 36.33,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 95.6,
+        "zone": "AKOM-CRS+AKOM-CTL"
+      },
+      "AKOM-CTL": {
+        "peak_mm": 34.39,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 90.5,
+        "zone": "AKOM-CRS+AKOM-CTL"
+      },
+      "AKOM-DBE": {
+        "peak_mm": 39.82,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 104.8,
+        "zone": "AKOM-DBE"
+      },
+      "AKOM-DRL": {
+        "peak_mm": 45.11,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 118.7,
+        "zone": "AKOM-DRL"
+      },
+      "AKOM-EYP": {
+        "peak_mm": 76.84,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 202.2,
+        "zone": "AKOM-EYP"
+      },
+      "AKOM-GZT": {
+        "peak_mm": 31.24,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 82.2,
+        "zone": "AKOM-GZT"
+      },
+      "AKOM-HDK": {
+        "peak_mm": 31.77,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 83.6,
+        "zone": "AKOM-HDK"
+      },
+      "AKOM-ISK": {
+        "peak_mm": 33.06,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 87.0,
+        "zone": "AKOM-ISK"
+      },
+      "AKOM-ITU": {
+        "peak_mm": 70.95,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 186.7,
+        "zone": "AKOM-ITU"
+      },
+      "AKOM-KIB": {
+        "peak_mm": 33.9,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 89.2,
+        "zone": "AKOM-KIB"
+      },
+      "AKOM-OLM": {
+        "peak_mm": 52.82,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 139.0,
+        "zone": "AKOM-OLM"
+      },
+      "AKOM-OMC": {
+        "peak_mm": 47.16,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 124.1,
+        "zone": "AKOM-OMC"
+      },
+      "AKOM-OML": {
+        "peak_mm": 32.53,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 85.6,
+        "zone": "AKOM-OML"
+      },
+      "AKOM-POB": {
+        "peak_mm": 40.32,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 106.1,
+        "zone": "AKOM-POB"
+      },
+      "AKOM-SIL": {
+        "peak_mm": 39.82,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 104.8,
+        "zone": "AKOM-SIL"
+      },
+      "AKOM-SIS": {
+        "peak_mm": 54.8,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 144.2,
+        "zone": "AKOM-SIS"
+      },
+      "AKOM-SMD": {
+        "peak_mm": 32.41,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 85.3,
+        "zone": "AKOM-SMD"
+      },
+      "AKOM-SNC": {
+        "peak_mm": 42.07,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 110.7,
+        "zone": "AKOM-SNC"
+      },
+      "AKOM-SRY": {
+        "peak_mm": 78.32,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 206.1,
+        "zone": "AKOM-SRY"
+      },
+      "AKOM-TRK": {
+        "peak_mm": 33.44,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 88.0,
+        "zone": "AKOM-TRK"
+      },
+      "AKOM-UMR": {
+        "peak_mm": 39.06,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 102.8,
+        "zone": "AKOM-UMR"
+      },
+      "AKOM-USK": {
+        "peak_mm": 41.8,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 110.0,
+        "zone": "AKOM-USK"
+      },
+      "AKOM-YSS": {
+        "peak_mm": 58.71,
+        "peak_rule": "fixed_share",
+        "peak_share": 0.38,
+        "total_mm": 154.5,
+        "zone": "AKOM-YSS"
+      }
+    },
+    "recall_at_k": {
+      "100": 0.0,
+      "20": 0.0,
+      "50": 0.0
+    },
+    "recall_at_share": {
+      "0.01": {
+        "k": 519,
+        "recall": 0.1667
+      },
+      "0.05": {
+        "k": 2594,
+        "recall": 0.8333
+      }
+    },
+    "recall_by_kind": {
+      "cutoffs": {
+        "k0": 20,
+        "k_share": 519,
+        "share": 0.01
+      },
+      "kinds": {
+        "street": {
+          "B0": {
+            "k0": 0.0059,
+            "share": 0.1419
+          },
+          "B1": {
+            "k0": 0.0,
+            "share": 0.0
+          },
+          "model": {
+            "k0": 0.0,
+            "share": 0.0
+          },
+          "n": 3
+        },
+        "underpass": {
+          "B0": {
+            "k0": 0.0124,
+            "share": 0.2776
+          },
+          "B1": {
+            "k0": 0.0,
+            "share": 0.6667
+          },
+          "model": {
+            "k0": 0.0,
+            "share": 0.3333
+          },
+          "n": 3
+        }
+      }
+    },
+    "scenario": "T010-D180-uniform-working-wet",
+    "secondary_hypotheses": [
+      {
+        "alpha": 0.05,
+        "baseline": "B1_underpass_rain",
+        "baseline_value": 0.3333,
+        "difference": -0.1667,
+        "difference_ci95": [
+          -0.5,
+          0.0
+        ],
+        "discordant": {
+          "baseline_only": [
+            "IST01"
+          ],
+          "model_only": []
+        },
+        "discordant_counts": {
+          "baseline_only": 1,
+          "model_only": 0
+        },
+        "mcnemar_p_one_sided": 1.0,
+        "metric": "recall in the top 1% of modelled links (k = 519)",
+        "model": 0.1667,
+        "p_method": "exact one-sided McNemar (sign) test on discordant points",
+        "p_one_sided": 1.0,
+        "rule": "mcnemar_one_sided",
+        "statement": "The model's recall in the top 1% of modelled links is higher than that of baseline B1 (underpasses ordered by zone peak rainfall), tested with a one-sided exact McNemar test at alpha = 0.05.",
+        "supported": false
+      }
+    ],
+    "sensitivity": {
+      "drainage=pump_failure": {
+        "recall_at_k0": 0.0,
+        "recall_at_share": 0.3333
+      },
+      "peak_rule=profile": {
+        "recall_at_k0": 0.0,
+        "recall_at_share": 0.1667
+      },
+      "peak_share=0.3": {
+        "recall_at_k0": 0.0,
+        "recall_at_share": 0.1667
+      },
+      "peak_share=0.45": {
+        "recall_at_k0": 0.0,
+        "recall_at_share": 0.1667
+      },
+      "soil=dry": {
+        "recall_at_k0": 0.0,
+        "recall_at_share": 0.1667
+      },
+      "zoning=district_mean": {
+        "recall_at_k0": 0.0,
+        "recall_at_share": 0.1667
+      }
+    },
+    "snap_rule": "point_precision",
+    "status": "ok",
+    "top": [
+      "w415358288-0",
+      "w415345701-0",
+      "w1448697244-0",
+      "w726606269-0",
+      "w726606271-0",
+      "w176435065-0",
+      "w216916661-0",
+      "w176435066-0",
+      "w723788585-0",
+      "w31469529-1",
+      "w256681254-0",
+      "w693909502-0",
+      "w723775940-0",
+      "w230568592-0",
+      "w230788304-0",
+      "w1065515973-2",
+      "w1253828996-0",
+      "w230565848-0",
+      "w1138501966-0",
+      "w1329405540-0"
+    ]
+  },
+  "B_decision": {
+    "coverage_with_moves": 0.9118,
+    "coverage_without_moves": 0.9093,
+    "forecast_issue_verified": true,
+    "forecast_issued_at": [
+      "2026-10-13T00:00:00+00:00"
+    ],
+    "forecast_peak_mm": {
+      "AKOM-AKM": 9.0,
+      "AKOM-ANF": 6.69,
+      "AKOM-ARN": 7.59,
+      "AKOM-ATB": 14.4,
+      "AKOM-AYD": 13.8,
+      "AKOM-BCK": 6.81,
+      "AKOM-BYK": 13.8,
+      "AKOM-CRS": 14.4,
+      "AKOM-CTL": 14.4,
+      "AKOM-DBE": 9.0,
+      "AKOM-DRL": 8.4,
+      "AKOM-EYP": 9.0,
+      "AKOM-GZT": 9.0,
+      "AKOM-HDK": 6.81,
+      "AKOM-ISK": 10.71,
+      "AKOM-ITU": 9.0,
+      "AKOM-KIB": 13.8,
+      "AKOM-OLM": 6.81,
+      "AKOM-OMC": 13.8,
+      "AKOM-OML": 13.8,
+      "AKOM-POB": 13.8,
+      "AKOM-SIL": 8.4,
+      "AKOM-SIS": 9.0,
+      "AKOM-SMD": 13.8,
+      "AKOM-SNC": 13.8,
+      "AKOM-SRY": 6.69,
+      "AKOM-TRK": 7.59,
+      "AKOM-UMR": 9.0,
+      "AKOM-USK": 9.0,
+      "AKOM-YSS": 6.69
+    },
+    "forecast_return_period_by_zone": {
+      "AKOM-AKM": 2,
+      "AKOM-ANF": 2,
+      "AKOM-ARN": 2,
+      "AKOM-ATB": 2,
+      "AKOM-AYD": 2,
+      "AKOM-BCK": 2,
+      "AKOM-BYK": 2,
+      "AKOM-CRS": 2,
+      "AKOM-CTL": 2,
+      "AKOM-DBE": 2,
+      "AKOM-DRL": 2,
+      "AKOM-EYP": 2,
+      "AKOM-GZT": 2,
+      "AKOM-HDK": 2,
+      "AKOM-ISK": 2,
+      "AKOM-ITU": 2,
+      "AKOM-KIB": 2,
+      "AKOM-OLM": 2,
+      "AKOM-OMC": 2,
+      "AKOM-OML": 2,
+      "AKOM-POB": 2,
+      "AKOM-SIL": 2,
+      "AKOM-SIS": 2,
+      "AKOM-SMD": 2,
+      "AKOM-SNC": 2,
+      "AKOM-SRY": 2,
+      "AKOM-TRK": 2,
+      "AKOM-UMR": 2,
+      "AKOM-USK": 2,
+      "AKOM-YSS": 2
+    },
+    "forecast_scenario": "T005-D180-uniform-working-wet",
+    "framing": "forecast plan vs hindcast-model plan (model consistency): the reference passability is the model driven by the gauge peaks, not observed road closures",
+    "framing_tr": "tahmin planı ile geriye dönük model planı (model tutarlılığı): referans geçilebilirlik istasyon zirve yağışlarıyla çalışan modeldir, gözlenmiş yol kapanmaları değildir",
+    "label": "forecast issued no later than 2026-10-13T12:00:00Z; teams synthetic",
+    "moves": [
+      "T-H-n10612631170-1→n350187760",
+      "T-H-n1226555941-1→n457310283",
+      "T-H-n13006734570-1→n611256231"
+    ],
+    "protected_coverage": 0.0025,
+    "reference_passability": "hindcast model (gauge peak rainfall), not observed closures",
+    "rule": "nearest IDF return period, stepped up one level under uncertainty",
+    "status": "ok"
+  },
+  "C_dem_correction": {
+    "contribution": 0.0,
+    "label": "sensitivity to the OSM tunnel/bridge correction",
+    "label_tr": "OSM tünel/köprü düzeltmesine duyarlılık",
+    "lost_without_correction": [],
+    "recall_with_correction": 0.0,
+    "recall_without_correction": 0.0,
+    "status": "ok",
+    "status_text": "ran: sensitivity to the OSM tunnel/bridge correction (recall@20 with and without the correction)"
+  },
+  "D_sensitivity": {
+    "first_move_stable_share": 0.5,
+    "identical_share": 0.5,
+    "mean_jaccard": 0.675,
+    "runs": 4,
+    "unstable_cases": [
+      "threshold x0.8",
+      "threshold x1.2"
+    ]
+  },
+  "E_transfer": {
+    "note": "wildfire transfer is reported by the synthetic validation suite",
+    "status": "not_run_synthetic_only"
+  },
+  "baseline": {
+    "B0_random": {
+      "recall_at_k": {
+        "100": 0.0448,
+        "20": 0.0091,
+        "50": 0.0227
+      },
+      "recall_at_share": {
+        "0.01": 0.2098,
+        "0.05": 0.6697
+      }
+    },
+    "B1_underpass_rain": {
+      "recall_at_k": {
+        "100": 0.1667,
+        "20": 0.0,
+        "50": 0.0
+      },
+      "recall_at_share": {
+        "0.01": {
+          "k": 519,
+          "recall": 0.3333
+        },
+        "0.05": {
+          "k": 2594,
+          "recall": 0.6667
+        }
+      }
+    }
+  },
+  "ci95": [
+    0.0,
+    0.0
+  ],
+  "comparison_with_frozen_run": {
+    "frozen": {
+      "B0_recall_at_share": {
+        "0.01": 0.2098,
+        "0.05": 0.6697
+      },
+      "B1_recall_at_k": {
+        "100": 0.1667,
+        "20": 0.0,
+        "50": 0.0
+      },
+      "B1_recall_at_share": {
+        "0.01": 0.3333,
+        "0.05": 0.6667
+      },
+      "ci95_recall_at_k0": [
+        0.0,
+        0.5
+      ],
+      "diagnostics": {
+        "model_top_by_kind": {
+          "sag": 73,
+          "torrent": 197,
+          "underpass": 249
+        },
+        "model_top_p_zero": 278,
+        "p_exceed_ge_0.5": {
+          "underpass": 7
+        },
+        "p_exceed_gt_0": {
+          "underpass": 241
+        },
+        "top_overlap": 249
+      },
+      "first_hit_rank_median": {
+        "B1": 1823.0,
+        "model": 3708.5,
+        "p_one_sided": 1.0
+      },
+      "first_rank_by_point": {
+        "IST01": 4095,
+        "IST02": 9,
+        "IST03": 2360,
+        "IST04": 3322,
+        "IST05": 5943,
+        "IST07": 4528
+      },
+      "hits_at_k0": [
+        "IST02"
+      ],
+      "primary_hypothesis": {
+        "baseline": 0.2098,
+        "model": 0.1667,
+        "p_one_sided": 0.762726,
+        "supported": false
+      },
+      "recall_at_k": {
+        "100": 0.1667,
+        "20": 0.1667,
+        "50": 0.1667
+      },
+      "recall_at_share": {
+        "0.01": 0.1667,
+        "0.05": 0.3333
+      },
+      "secondary_hypothesis_B1": {
+        "baseline": 0.3333,
+        "model": 0.1667,
+        "p_one_sided": 1.0,
+        "supported": false
+      },
+      "sensitivity": {
+        "drainage=pump_failure": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.3333
+        },
+        "peak_rule=profile": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.0
+        },
+        "peak_share=0.3": {
+          "recall_at_k0": 0.1667,
+          "recall_at_share": 0.1667
+        },
+        "peak_share=0.45": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.3333
+        },
+        "soil=dry": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.1667
+        },
+        "zoning=district_mean": {
+          "recall_at_k0": 0.1667,
+          "recall_at_share": 0.1667
+        }
+      },
+      "test_b": {
+        "coverage_with_moves": 0.9828,
+        "coverage_without_moves": 0.9657,
+        "forecast_scenario": "T005-D180-uniform-working-wet",
+        "protected_coverage": 0.0172
+      },
+      "test_c": {
+        "recall_with_correction": 0.1667,
+        "recall_without_correction": 0.0
+      },
+      "test_d": {
+        "identical_share": 0.5,
+        "mean_jaccard": 0.6
+      }
+    },
+    "posthoc": {
+      "B0_recall_at_share": {
+        "0.01": 0.2098,
+        "0.05": 0.6697
+      },
+      "B1_recall_at_k": {
+        "100": 0.1667,
+        "20": 0.0,
+        "50": 0.0
+      },
+      "B1_recall_at_share": {
+        "0.01": 0.3333,
+        "0.05": 0.6667
+      },
+      "ci95_recall_at_k0": [
+        0.0,
+        0.0
+      ],
+      "diagnostics": {
+        "model_top_by_kind": {
+          "sag": 304,
+          "torrent": 3,
+          "underpass": 212
+        },
+        "model_top_p_zero": 0,
+        "p_exceed_ge_0.5": {
+          "sag": 686,
+          "torrent": 26,
+          "underpass": 252
+        },
+        "p_exceed_gt_0": {
+          "sag": 4061,
+          "street": 557,
+          "torrent": 850,
+          "underpass": 874
+        },
+        "top_overlap": 212
+      },
+      "first_hit_rank_median": {
+        "B1": 1823.0,
+        "model": 1568.5,
+        "p_one_sided": 0.375
+      },
+      "first_rank_by_point": {
+        "IST01": 1046,
+        "IST02": 127,
+        "IST03": 2091,
+        "IST04": 2374,
+        "IST05": 834,
+        "IST07": 3571
+      },
+      "hits_at_k0": [],
+      "primary_hypothesis": {
+        "baseline": 0.2098,
+        "model": 0.1667,
+        "p_one_sided": 0.762726,
+        "supported": false
+      },
+      "recall_at_k": {
+        "100": 0.0,
+        "20": 0.0,
+        "50": 0.0
+      },
+      "recall_at_share": {
+        "0.01": 0.1667,
+        "0.05": 0.8333
+      },
+      "secondary_hypothesis_B1": {
+        "baseline": 0.3333,
+        "model": 0.1667,
+        "p_one_sided": 1.0,
+        "supported": false
+      },
+      "sensitivity": {
+        "drainage=pump_failure": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.3333
+        },
+        "peak_rule=profile": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.1667
+        },
+        "peak_share=0.3": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.1667
+        },
+        "peak_share=0.45": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.1667
+        },
+        "soil=dry": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.1667
+        },
+        "zoning=district_mean": {
+          "recall_at_k0": 0.0,
+          "recall_at_share": 0.1667
+        }
+      },
+      "test_b": {
+        "coverage_with_moves": 0.9118,
+        "coverage_without_moves": 0.9093,
+        "forecast_scenario": "T005-D180-uniform-working-wet",
+        "protected_coverage": 0.0025
+      },
+      "test_c": {
+        "recall_with_correction": 0.0,
+        "recall_without_correction": 0.0
+      },
+      "test_d": {
+        "identical_share": 0.5,
+        "mean_jaccard": 0.675
+      }
+    }
+  },
+  "labels": {
+    "code_commit": "9e3114e",
+    "code_sha256": "08eb663359755472dd3d4d2cea7caaf64bdfef8fea641b5418d1ea3bf5b085c9",
+    "data": "gauge totals measured (AKOM); peak share fixed at 0.38 for every gauge (assumption); flooded points from official statements and news reports; road network measured; teams synthetic",
+    "data_tr": "istasyon toplamları ölçülmüş (AKOM); zirve payı tüm istasyonlarda 0.38 (varsayım); su basan noktalar resmî açıklama ve haberlerden; yol ağı measured; ekipler sentetik",
+    "dataset": "istanbul-oct2026",
+    "event_window": {
+      "end": "2026-10-15T10:00:00Z",
+      "start": "2026-10-13T20:00:00Z"
+    },
+    "flow_hazard_floor_m": 0.1,
+    "forecast_cutoff": "2026-10-13T12:00:00Z",
+    "frozen_code_sha256": "0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420",
+    "frozen_report": "docs/validation/istanbul-oct2026.json (tag v1.2.0)",
+    "network": "measured",
+    "network_fingerprint": "75b0b8a405c4b54ddec421c7d701361e0e4bda567834801106b541f1eee837f1",
+    "peak_rule": "fixed_share",
+    "posthoc": true,
+    "runtime_s": 242.4,
+    "statement": "Post-hoc analysis, run after the frozen preregistered run and not preregistered. Same frozen inputs (network fingerprint and input SHA-256 verified) and the same preregistered settings; new model code (improvement round: 5-minute storage routing of the hyetograph, corrected sag/street class defaults, ARR vehicle envelope with the flow-hazard floor in the engine, wider Monte Carlo, scenario library to T500). The model changes follow the engineering jury report and physical reasoning; no parameter was tuned against the flooded points, and the result is published whatever it shows. The frozen run remains the result of record (reproducible at tag v1.2.0).",
+    "statement_tr": "Ön kayıtlı dondurulmuş çalıştırmadan sonra yapılan, ön kayda bağlı olmayan (post-hoc) analiz. Aynı dondurulmuş girdiler ve ayarlar, yeni model kodu. Hiçbir parametre su basan noktalara göre ayarlanmadı; sonuç ne olursa olsun yayımlanır. Kayıt sonucu dondurulmuş çalıştırmadır (v1.2.0 etiketinde yeniden üretilebilir).",
+    "status": "POST-HOC (after the frozen run, not preregistered)",
+    "test_b": "forecast plan vs hindcast-model plan (model consistency): the reference passability is the model driven by the gauge peaks, not observed road closures",
+    "test_b_tr": "tahmin planı ile geriye dönük model planı (model tutarlılığı): referans geçilebilirlik istasyon zirve yağışlarıyla çalışan modeldir, gözlenmiş yol kapanmaları değildir",
+    "test_c": "sensitivity to the OSM tunnel/bridge correction",
+    "test_c_tr": "OSM tünel/köprü düzeltmesine duyarlılık"
+  },
+  "preregistration_sha256": "9ebd5c43b7261d0393f79833e7e9d574a5f8bbd11e3ab77cf84dc402262a0e7b",
+  "recall_at_k": {
+    "100": 0.0,
+    "20": 0.0,
+    "50": 0.0
+  },
+  "recall_at_share": {
+    "0.01": {
+      "k": 519,
+      "recall": 0.1667
+    },
+    "0.05": {
+      "k": 2594,
+      "recall": 0.8333
+    }
+  }
+}

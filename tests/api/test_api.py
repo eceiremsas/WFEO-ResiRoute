@@ -26,8 +26,8 @@ def test_health_and_meta(client):
 
 
 def test_scenarios_and_live_selection(client):
-    assert len(client.get("/api/scenarios").json()) == 6 * 3 * 3 * 2 * 2
-    assert len(client.get("/api/scenarios", params={"pattern": "uniform"}).json()) == 72
+    assert len(client.get("/api/scenarios").json()) == 8 * 3 * 3 * 2 * 2
+    assert len(client.get("/api/scenarios", params={"pattern": "uniform"}).json()) == 96
     sel = client.get("/api/live-selection").json()
     assert sel["mode"] == "apply" and sel["selected"]
 

@@ -4,9 +4,18 @@
 Status                 Condition
 =====================  ==================================================
 Closed                 P_exceed >= 0.8
-Likely closed          0.3 <= P_exceed < 0.8, or data missing or stale
-No known obstruction   P_exceed < 0.3 and data current
+Likely closed          p_t <= P_exceed < 0.8, or data missing or stale
+No known obstruction   P_exceed < p_t and data current
 =====================  ==================================================
+
+``p_t`` is the tolerable probability of being stopped: 0.10 for civilian classes and 0.05 for
+emergency classes (an assumption, not a calibrated risk criterion; see below).
+
+Why 0.10: with ``P_exceed`` counted from the Monte Carlo sample, ``P_exceed < 0.10`` implies that
+fewer than 10 % of the samples exceed the vehicle's still-water limit, i.e. the P90 depth does not
+exceed it. A link whose P90 depth is above the vehicle limit can therefore never be labelled
+"no known obstruction" (jury finding B5). Emergency vehicles use the stricter 0.05 because a
+stalled ambulance costs a patient's time as well as the vehicle (assumption).
 
 The system never declares a link "safe". When data is missing the default status is
 "likely closed".
@@ -17,7 +26,8 @@ from __future__ import annotations
 from enum import StrEnum
 
 CLOSED_THRESHOLD = 0.8
-LIKELY_CLOSED_THRESHOLD = 0.3
+LIKELY_CLOSED_THRESHOLD = 0.10
+EMERGENCY_LIKELY_CLOSED_THRESHOLD = 0.05
 
 
 class LinkStatus(StrEnum):
@@ -51,12 +61,14 @@ class LinkStatus(StrEnum):
         }[self]
 
 
-def classify_status(p_exceed: float | None, data_current: bool = True) -> LinkStatus:
+def classify_status(p_exceed: float | None, data_current: bool = True,
+                    emergency: bool = False) -> LinkStatus:
     """Map an exceedance probability to a link status.
 
     Args:
         p_exceed: Probability that the link is impassable, or ``None`` if unknown.
         data_current: False if the underlying data is missing or stale.
+        emergency: Use the stricter emergency-vehicle threshold.
 
     Returns:
         The conservative status. Missing or stale data never yields ``NO_KNOWN_OBSTRUCTION``.
@@ -67,6 +79,7 @@ def classify_status(p_exceed: float | None, data_current: bool = True) -> LinkSt
         raise ValueError(f"probability out of range: {p_exceed}")
     if p_exceed >= CLOSED_THRESHOLD:
         return LinkStatus.CLOSED
-    if p_exceed >= LIKELY_CLOSED_THRESHOLD or not data_current:
+    likely = EMERGENCY_LIKELY_CLOSED_THRESHOLD if emergency else LIKELY_CLOSED_THRESHOLD
+    if p_exceed >= likely or not data_current:
         return LinkStatus.LIKELY_CLOSED
     return LinkStatus.NO_KNOWN_OBSTRUCTION

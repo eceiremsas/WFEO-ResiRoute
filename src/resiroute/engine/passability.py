@@ -168,8 +168,9 @@ def assess_passability(
                     if not a.is_current(now):
                         current = False
             p_block = None if unknown else 1.0 - remaining
-            status = classify_status(p_block, data_current=current)
-            if unknown and classify_status(1.0 - other_remaining, current) is LinkStatus.CLOSED:
+            status = classify_status(p_block, data_current=current, emergency=v.emergency)
+            if unknown and classify_status(1.0 - other_remaining, current,
+                                           v.emergency) is LinkStatus.CLOSED:
                 # Missing flood data can only add to the blockage: evidence from the other
                 # hazards (e.g. a verified field report) that already closes the link stands.
                 status = LinkStatus.CLOSED

@@ -90,6 +90,8 @@ class SelectionResult:
     relative_error: float
     stepped_up: bool
     reasons: list[str]
+    capped: bool = False
+    """True if the observation exceeds the library or the step-up hit the top of the library."""
 
     def to_dict(self) -> dict:
         return {
@@ -98,6 +100,7 @@ class SelectionResult:
             "rmse_mm": round(self.rmse_mm, 2),
             "relative_error": round(self.relative_error, 3),
             "stepped_up": self.stepped_up,
+            "capped": self.capped,
             "reasons": self.reasons,
         }
 
@@ -158,10 +161,21 @@ def select_scenario(
         reasons.append(f"Scenario under-predicts: {', '.join(sorted(under))}.")
         step = True
 
-    selected = library.next_higher(matched) if step else matched
+    above = sorted(d for d in districts if library.exceeds_library(
+        observed_district_mm[d], matched.duration_min, matched.pattern.key, d))
+    capped = bool(above)
+    if above:
+        reasons.append(f"WARNING: observed rainfall exceeds the top of the library "
+                       f"(T{library.top_return_period}) in {', '.join(above)}; depths are "
+                       "under-estimated there.")
+    if step and matched.return_period_years == library.top_return_period:
+        selected = matched
+        capped = True
+        reasons.append("WARNING: already at the highest return period in the library; step-up "
+                       "capped.")
+    else:
+        selected = library.next_higher(matched) if step else matched
     stepped = selected is not matched
-    if step and not stepped:
-        reasons.append("Already at the highest return period in the library.")
-    elif stepped:
+    if stepped:
         reasons.append(f"Stepped up to {selected.scenario_id} (conservative choice).")
-    return SelectionResult(matched, selected, error, relative, stepped, reasons)
+    return SelectionResult(matched, selected, error, relative, stepped, reasons, capped)
