@@ -99,7 +99,7 @@ def test_zero_moves_means_no_change(net, heavy):
 def test_sensitivity_report(net, heavy):
     plan = plan_relocation(net, heavy, "ambulance", max_moves=2)
     s = sensitivity_analysis(net, heavy, plan, max_moves=2)
-    assert s["runs"] == 2 * len({f.kind for f in net.facilities.values()}) + 2
+    assert s["runs"] == 2 * len({f.kind for f in net.facilities.values()}) + 5 + 2
     assert 0.0 <= s["identical_share"] <= 1.0
     assert plan.sensitivity is s
 

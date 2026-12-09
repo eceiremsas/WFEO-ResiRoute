@@ -182,7 +182,7 @@ def test_max_candidates_limits_search_to_nearest_sites(grid):
                         if c != m.from_node and reach.get(c, UNREACHABLE)
                         <= MAX_REPOSITION_TIME_S)
         assert grid.staging_nodes.index(m.to_node) in [i for _, i in ranked[:k]]
-    s = sensitivity_analysis(grid, None, limited, 3, max_candidates=k)
+    s = sensitivity_analysis(grid, None, limited, 3, max_candidates=k, n_random=0)
     assert s["runs"] == 2 * 3 + 2
     with pytest.raises(ValueError):
         plan_relocation(grid, None, "ambulance", 3, max_candidates=-1)
