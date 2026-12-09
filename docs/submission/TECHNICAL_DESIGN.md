@@ -71,12 +71,14 @@ records), which is the first data request of the pilot (FEASIBILITY §2.2, phase
 that do not depend on the ranking (vehicle-class closures, coverage, approval and dissemination)
 are shown on synthetic data only.
 
-**Cost.** Pilot year €55,205, then about €17,601 a year; 5-year total cost of ownership about
-€125,600, of which staff time is 88–94 % (estimate). Data licences cost nothing; infrastructure and
-SMS cost under €2,200 a year at published prices. Break-even: the system pays for itself within
-five years if, from year 2, the approved closures keep about 4 vehicles a year out of flood water
-(range about 3–10), or save about 34,300 person-hours of delay a year; every unit value is an
-assumption (FEASIBILITY §10).
+**Cost.** About €55,200 a year to run, all-in (3.06 M TRY including 20 % KDV, overhead,
+contingency, domestic hosting, a paid on-call rota and security testing), after a pilot year of
+about €126,200 and a go-live year of about €97,300; 5-year total cost of ownership about €389,200
+(range €332k–524k), about three quarters of it staff time (estimate, FEASIBILITY §3). Against the
+free B1 rule, the system pays for itself within five years only if its vehicle-class closures
+keep about 10 vehicles a year out of flood water that B1 would not have stopped (range 9–28);
+every unit value is an assumption (FEASIBILITY §10). A printed-book configuration for cities with
+few resources costs about €6,900 a year in Istanbul and €1,400 in Accra (FEASIBILITY §7.2).
 
 **Readiness.** Version 1.2.0 runs end to end (automated test suite, CI on Python 3.11–3.13) and
 an online dashboard runs on a snapshot computed by the real engine (§9). The citywide Istanbul
@@ -106,8 +108,8 @@ basis is given in the feasibility study.
 | Synthetic | 8-minute ambulance coverage, before → during → after three proposed moves (dashboard scenario: 50-year step-up with field reports) | 86.6 % → 76.2 % → 100 % | §8.1 |
 | Synthetic | Test B, plan from the 13 October forecast, scored on the event replay (25-year, flood only) | 78.5 % → 100 % | §8.1 |
 | Synthetic | Event-time chain on the 168-node demo network, on a laptop | about 1 s or less | §3.1 |
-| Assumed | 5-year total cost of ownership (staff 88–94 %); infrastructure, data and SMS | ≈ €125,600; under €2,200 a year | FEASIBILITY §3 |
-| Assumed | Break-even from year 2: vehicles kept out of flood water, or person-hours of delay saved, per year | ≈ 4 (range 3–10); ≈ 34,300 | FEASIBILITY §10 |
+| Assumed | Running cost a year, all-in; 5-year total cost of ownership (staff about three quarters) | ≈ €55,200; ≈ €389,200 | FEASIBILITY §3 |
+| Assumed | Break-even over the free B1 rule, from year 2: vehicles a year kept out of flood water that B1 would not have stopped | ≈ 10 (range 9–28) | FEASIBILITY §10 |
 
 **Pilot KPIs (proposed acceptance criteria, FEASIBILITY §2.3) and how AKOM would measure them.**
 
