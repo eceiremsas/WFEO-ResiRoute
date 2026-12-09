@@ -38,6 +38,9 @@ def test_forecast_decision_protects_access(report):
     b = report.test_b
     assert b["coverage_with_moves"] >= b["coverage_without_moves"]
     assert b["protected_coverage"] >= 0
+    cf = b["counterfactuals"]["plans"]
+    assert cf["no_moves"]["coverage"] == b["coverage_without_moves"]
+    assert cf["forecast"]["coverage"] == b["coverage_with_moves"]
 
 
 def test_sensitivity_and_transfer(report):
@@ -51,6 +54,7 @@ def test_markdown_report(report):
     md = report.to_markdown()
     assert md.startswith("# ResiRoute validation report")
     assert "recall@20" in md and "synthetic" in md
+    assert "Counterfactual plans" in md and "Value of the forecast" in md
 
 
 def test_ranking_without_rain_finds_nothing(net):

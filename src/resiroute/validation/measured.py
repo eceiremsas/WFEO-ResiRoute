@@ -38,6 +38,7 @@ from pathlib import Path
 
 import numpy as np
 
+from resiroute.access.counterfactual import plan_counterfactuals
 from resiroute.access.coverage import (
     SERVICE_THRESHOLDS_S,
     GraphCache,
@@ -1044,10 +1045,16 @@ def run_validation_measured(
             "coverage_with_moves": round(with_moves.coverage, 4),
             "protected_coverage": round(with_moves.coverage - without.coverage, 4),
         }
+        # Added after the frozen run (v1.3): the plans test B is compared against.
+        obs_plan = plan_relocation(zoned, obs_pass, service, max_moves=reloc["max_moves"])
+        report.test_b["counterfactuals"] = plan_counterfactuals(
+            zoned, obs_pass, fc_pass, service, max_moves=reloc["max_moves"],
+            hindcast_plan=obs_plan)
 
     # --- D: sensitivity of the recommendation -----------------------------------------------
     if has_teams:
-        obs_plan = plan_relocation(zoned, obs_pass, service, max_moves=reloc["max_moves"])
+        if report.test_b.get("status") != "ok":
+            obs_plan = plan_relocation(zoned, obs_pass, service, max_moves=reloc["max_moves"])
         report.test_d = sensitivity_analysis(zoned, obs_pass, obs_plan,
                                              max_moves=reloc["max_moves"])
     else:

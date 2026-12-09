@@ -26,6 +26,7 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
+from resiroute.access.counterfactual import plan_counterfactuals
 from resiroute.access.coverage import GraphCache, demand_points, demand_times, evaluate_coverage
 from resiroute.access.relocation import plan_relocation, sensitivity_analysis
 from resiroute.core.status import LinkStatus
@@ -165,8 +166,17 @@ class ValidationReport:
             "- none"]
         lines += ["", "## B. Scenario chosen from the forecast", "",
                   f"- Selected: `{b['selected_scenario']}` — " + "; ".join(b["selection_reasons"]),
-                  f"- Moves: {', '.join(b['moves']) or 'none'}", "",
-                  "## D. Unstable cases", ""]
+                  f"- Moves: {', '.join(b['moves']) or 'none'}", ""]
+        cf = b.get("counterfactuals")
+        if cf:
+            lines += ["### B. Counterfactual plans (coverage on the hindcast state)", "",
+                      "| Plan | Coverage |", "|---|---|"]
+            lines += [f"| {name} | {row['coverage']:.1%} |" for name, row in cf["plans"].items()]
+            v = cf["value_of_forecast"]
+            lines += ["", "- Value of the forecast (forecast - dry) / (hindcast - dry): "
+                      + ("n/a (hindcast plan does not beat the dry plan)" if v is None
+                         else f"{v:.2f}"), ""]
+        lines += ["## D. Unstable cases", ""]
         lines += [f"- {u}" for u in d["unstable_cases"]] or ["- none"]
         return "\n".join(lines) + "\n"
 
@@ -227,9 +237,11 @@ def run_validation(network: RoadNetwork, library: ScenarioLibrary | None = None,
         "coverage_with_moves": round(with_moves.coverage, 4),
         "protected_coverage": round(with_moves.coverage - without.coverage, 4),
     }
+    obs_plan = plan_relocation(network, obs_pass, "ambulance", max_moves=3)
+    report.test_b["counterfactuals"] = plan_counterfactuals(
+        network, obs_pass, fc_pass, "ambulance", max_moves=3, hindcast_plan=obs_plan)
 
     # --- D: sensitivity --------------------------------------------------------------------
-    obs_plan = plan_relocation(network, obs_pass, "ambulance", max_moves=3)
     report.test_d = sensitivity_analysis(network, obs_pass, obs_plan, max_moves=3)
 
     # --- E: transfer -----------------------------------------------------------------------

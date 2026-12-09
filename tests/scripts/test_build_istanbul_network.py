@@ -116,3 +116,11 @@ def test_long_tunnel_chains_and_building_passages_are_not_underpasses():
     for w in (2, 4, 6):
         assert bn.keep_way(ways[w]["tags"]) and bn.structure_of(ways[w]["tags"]) == "tunnel"
     assert bn.long_tunnel_ways(ways, nodes, min_length_m=500.0) == set()
+
+
+def test_orient_applies_oneway_only_when_directed():
+    geom = [(41.0, 29.0), (41.0, 29.01)]
+    assert bn.orient("a", "b", geom, {"oneway": "yes"}, False) == ("a", "b", geom, False)
+    assert bn.orient("a", "b", geom, {"oneway": "yes"}, True) == ("a", "b", geom, True)
+    assert bn.orient("a", "b", geom, {"oneway": "-1"}, True) == ("b", "a", geom[::-1], True)
+    assert bn.orient("a", "b", geom, {"highway": "residential"}, True)[3] is False

@@ -106,3 +106,9 @@ def test_istanbul_largest_component(meta, istanbul):
     assert share >= 0.9, f"largest connected component share {share:.3f}"
     assert all(f.node in largest for f in istanbul.facilities.values())
     assert all(t.node in largest for t in istanbul.teams.values())
+
+
+@needs_istanbul
+def test_istanbul_shards_carry_no_direction(istanbul):
+    """The frozen v1.2 shards were built without ``oneway``: routing on them is undirected."""
+    assert not istanbul.directed

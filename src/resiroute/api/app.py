@@ -167,7 +167,7 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         if vehicle not in run.passability.states:
             raise HTTPException(400, f"unknown vehicle '{vehicle}'")
         g = vehicle_graph(svc.network, vehicle, run.passability)
-        r = shortest_route(svc.network, g, origin, destination)
+        r = shortest_route(svc.network, g, origin, destination, run.passability, vehicle)
         if r is None:
             raise HTTPException(404, "no route for this vehicle class")
         return route_feature(svc.network, r, vehicle)
