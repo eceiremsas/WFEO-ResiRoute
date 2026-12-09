@@ -45,6 +45,11 @@ gives ``Ku = 0.56`` in US units with ``n = 0.016`` (asphalt) and ``Sx = 0.02``
 (https://www.oregon.gov/odot/hydraulics/Docs_Hydraulics_Manual/Hydraulics-13-D.pdf); 0.376 is
 the SI conversion (cfs -> m3/s and ft -> m: 0.56 x 0.3048^3 / 0.3048^(8/3) = 0.377)."""
 GUTTERS_PER_STREET = 2
+WHEEL_PATH_OFFSET_M = 0.75
+"""Distance from the kerb face to the nearside wheel track of a vehicle driven in the kerb lane
+(assumption: a 2.0–2.3 m wide vehicle centred in a 3.5 m lane). Vehicles are exposed to the
+water depth there, which on a straight cross slope is the kerb depth minus ``Sx`` times this
+offset; the kerb depth itself overstates what a wheel meets."""
 DEM_CELL_AREA_M2 = 30.0 * 30.0
 UNCORRECTED_POND_AREA_M2 = 4 * DEM_CELL_AREA_M2
 """Pond area of an underpass that the 30 m DEM smears into its neighbourhood."""
@@ -170,6 +175,17 @@ def gutter_flow(
     with np.errstate(divide="ignore", invalid="ignore"):
         v = np.where(d > 0, q / area, 0.0)
     return d, np.nan_to_num(v)
+
+
+def wheel_path_depth(kerb_depth_m: np.ndarray | float,
+                     offset_m: float = WHEEL_PATH_OFFSET_M) -> np.ndarray:
+    """Water depth at the nearside wheel track: ``max(0, d_kerb - Sx * offset)``.
+
+    On a straight cross slope ``Sx`` the gutter-flow surface is level across the street, so the
+    depth falls linearly from the kerb. The nearside wheel is the deeper of the two tracks.
+    """
+    d = np.asarray(kerb_depth_m, dtype=float)
+    return np.maximum(d - GUTTER_CROSS_SLOPE * offset_m, 0.0)
 
 
 def effective_geometry(link: HydroLink, dem_corrected: bool) -> tuple[float, float, float]:

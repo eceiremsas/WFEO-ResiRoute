@@ -126,3 +126,11 @@ def test_streets_convey_bypass_flow_along_the_kerb():
     sim = simulate_depths([street], ScenarioLibrary().find(50, 60, "uniform", "working", "wet"),
                           n_samples=100, seed=1)
     assert sim.depth_m.max() > 0.02 and sim.velocity_ms.max() > 0
+
+
+def test_wheel_path_depth_is_kerb_depth_less_the_cross_slope_drop():
+    from resiroute.flood.hydrology import GUTTER_CROSS_SLOPE, WHEEL_PATH_OFFSET_M, wheel_path_depth
+
+    drop = GUTTER_CROSS_SLOPE * WHEEL_PATH_OFFSET_M
+    assert float(wheel_path_depth(0.12)) == pytest.approx(0.12 - drop)
+    assert float(wheel_path_depth(drop / 2)) == 0.0

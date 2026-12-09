@@ -10,7 +10,8 @@ hyetograph; an observed total is spread with the same profile shape) is routed t
   pump capacity ``D``);
 * ponded depth ``h = g(max_k S_k)`` from the volume-depth relation of the low point;
 * torrent links convey the peak 5-minute excess ``max_k Q_in,k - D`` as sheet flow (Manning);
-* street links convey the same peak bypass flow along their kerbs (gutter flow; kerb depth).
+* street links convey the same peak bypass flow along their kerbs (gutter flow); the depth
+  reported is the depth at the nearside wheel track, not at the kerb face.
 
 For every link and vehicle class the exceedance probability is
 
@@ -44,6 +45,7 @@ from resiroute.flood.hydrology import (
     gutter_flow,
     ponding_depth_m,
     sheet_flow,
+    wheel_path_depth,
 )
 from resiroute.flood.rainfall import BLOCK_MIN
 from resiroute.flood.scenarios import FloodScenario
@@ -301,7 +303,7 @@ def simulate_depths(
         flow_depth, flow_velocity = sheet_flow(bypass, slope[sl, None])
         kerb_depth, kerb_velocity = gutter_flow(bypass, slope[sl, None])
         is_torrent, is_street = torrent[sl, None], street[sl, None]
-        flow_depth = np.where(is_street, kerb_depth, flow_depth)
+        flow_depth = np.where(is_street, wheel_path_depth(kerb_depth), flow_depth)
         flow_velocity = np.where(is_street, kerb_velocity, flow_velocity)
         conveys = is_torrent | is_street
         depth[sl] = np.where(conveys, flow_depth, pond_depth)
