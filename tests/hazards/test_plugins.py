@@ -92,8 +92,11 @@ def test_earthquake_fragility_orders_structures(net):
     assert max(a.block_probability.get(b, 0) for b in bridges) > max(
         a.block_probability.get(r, 0) for r in roads
     )
-    shake = EarthquakePlugin(ev, shakemap_pga_g={"L0806h": 2.0}).assess(net, NOW)
+    shake = EarthquakePlugin(ev, shakemap_pga_g={"L0806h": 2.0},
+                             provenance=Provenance.MEASURED).assess(net, NOW)
     assert shake.provenance is Provenance.MEASURED
+    assert EarthquakePlugin(ev, provenance=Provenance.MEASURED).assess(
+        net, NOW).provenance is Provenance.SIMULATED
 
 
 def test_field_report_decay_and_reset():
@@ -134,3 +137,40 @@ def test_vehicle_override(net):
     a.vehicle_overrides["fire_high_water"] = {"L0000h": 0.1}
     assert a.probability("L0000h", get_vehicle("car")) == 0.5
     assert a.probability("L0000h", get_vehicle("fire_high_water")) == 0.1
+
+
+def _instances(net):
+    lat, lon = net.link_midpoint("L0902h")
+    cell = GridCell(-90, 90, -180, 180, 0.5)
+    scenario = ScenarioLibrary().find(50, 60, "uniform", "working", "wet")
+    return {
+        "flood": lambda **kw: FloodPlugin(scenario, NOW, n_samples=10, **kw),
+        "wildfire": lambda **kw: WildfirePlugin([FireHotspot(lat, lon, 120, NOW)], **kw),
+        "landslide": lambda **kw: LandslidePlugin([cell], NOW, **kw),
+        "earthquake": lambda **kw: EarthquakePlugin(
+            EarthquakeEvent("e", lat, lon, 8.0, 6.8, NOW), {"L0806h": 2.0}, **kw),
+        "field_reports": lambda **kw: FieldReportPlugin(
+            [FieldReport("a", "L0000h", "tree", NOW)], **kw),
+        "observed_flood": lambda **kw: ObservedFloodPlugin({"L0000h"}, set(), NOW, **kw),
+    }
+
+
+def test_every_plugin_accepts_provenance_and_never_defaults_to_measured(net):
+    """Contract C6."""
+    makers = _instances(net)
+    assert set(makers) == set(PLUGIN_REGISTRY)
+    for key, make in makers.items():
+        assert make().assess(net, NOW).provenance is not Provenance.MEASURED, key
+        synthetic = make(provenance=Provenance.SYNTHETIC).assess(net, NOW)
+        assert synthetic.provenance is Provenance.SYNTHETIC, key
+        assert synthetic.summary(NOW)["provenance"] == "synthetic", key
+
+
+def test_measured_inputs_keep_their_label(net):
+    makers = _instances(net)
+    for key in ("wildfire", "landslide", "earthquake", "field_reports", "observed_flood"):
+        a = makers[key](provenance=Provenance.MEASURED).assess(net, NOW)
+        assert a.provenance is Provenance.MEASURED, key
+    # Flood depths are simulated even from measured rainfall.
+    flood = makers["flood"](provenance=Provenance.MEASURED).assess(net, NOW)
+    assert flood.provenance is Provenance.SIMULATED

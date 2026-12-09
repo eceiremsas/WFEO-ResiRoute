@@ -19,13 +19,36 @@ import networkx as nx
 
 from resiroute.core.speed import effective_speed_kmh
 from resiroute.core.status import LinkStatus
-from resiroute.core.vehicles import get_vehicle
+from resiroute.core.vehicles import VehicleClass, get_vehicle
 from resiroute.engine.passability import PassabilityResult
-from resiroute.network.model import RoadNetwork
+from resiroute.network.model import RoadLink, RoadNetwork
 
 LIKELY_CLOSED_FACTOR = 4.0
 LIKELY_CLOSED_PENALTY_S = 180.0
 MIN_SPEED_KMH = 5.0
+
+
+def link_weight(
+    link: RoadLink,
+    vclass: VehicleClass,
+    passability: PassabilityResult | None = None,
+    congestion: Mapping[str, float] | None = None,
+) -> tuple[float, LinkStatus] | None:
+    """Routing weight (s) and status of one link for ``vclass``; ``None`` if it is closed."""
+    status = LinkStatus.NO_KNOWN_OBSTRUCTION
+    depth = 0.0
+    if passability is not None:
+        st = passability.state(link.link_id, vclass.key)
+        status, depth = st.status, st.depth_p50_m
+    if status is LinkStatus.CLOSED:
+        return None
+    if status is LinkStatus.LIKELY_CLOSED:
+        weight = link.free_travel_time_s * LIKELY_CLOSED_FACTOR + LIKELY_CLOSED_PENALTY_S
+    else:
+        speed = max(effective_speed_kmh(link.free_speed_kmh, depth, vclass), MIN_SPEED_KMH)
+        weight = link.length_m / (speed / 3.6)
+    weight *= (congestion or {}).get(link.link_id, 1.0)
+    return weight, status
 
 
 def vehicle_graph(
@@ -48,19 +71,10 @@ def vehicle_graph(
     for node in network.nodes.values():
         g.add_node(node.node_id, district=node.district)
     for link in network.links.values():
-        status = LinkStatus.NO_KNOWN_OBSTRUCTION
-        depth = 0.0
-        if passability is not None:
-            st = passability.state(link.link_id, vehicle)
-            status, depth = st.status, st.depth_p50_m
-        if status is LinkStatus.CLOSED:
+        lw = link_weight(link, vclass, passability, congestion)
+        if lw is None:
             continue
-        if status is LinkStatus.LIKELY_CLOSED:
-            weight = link.free_travel_time_s * LIKELY_CLOSED_FACTOR + LIKELY_CLOSED_PENALTY_S
-        else:
-            speed = max(effective_speed_kmh(link.free_speed_kmh, depth, vclass), MIN_SPEED_KMH)
-            weight = link.length_m / (speed / 3.6)
-        weight *= congestion.get(link.link_id, 1.0)
+        weight, status = lw
         if g.has_edge(link.u, link.v) and g[link.u][link.v]["weight"] <= weight:
             continue
         g.add_edge(link.u, link.v, weight=weight, link_id=link.link_id, status=status.value)

@@ -14,8 +14,12 @@ varies weights by +/-50 % and thresholds by +/-20 % and reports how stable the r
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from itertools import compress
+
+import numpy as np
 
 from resiroute.access.coverage import (
     SERVICE_THRESHOLDS_S,
@@ -23,7 +27,6 @@ from resiroute.access.coverage import (
     DemandPoint,
     GraphCache,
     demand_points,
-    demand_times,
     evaluate_coverage,
     team_positions,
 )
@@ -104,27 +107,83 @@ def plan_relocation(
     threshold_s: float | None = None,
     weight_scale: Mapping[str, float] | None = None,
     cache: GraphCache | None = None,
+    max_candidates: int | None = None,
 ) -> RelocationPlan:
-    """Greedy constrained MCLP relocation of ``service`` teams."""
-    cache = cache or GraphCache(network, passability)
+    """Greedy constrained MCLP relocation of ``service`` teams.
+
+    Args:
+        max_candidates: Consider only the ``max_candidates`` staging sites nearest to each team
+            (by travel time). ``None`` (default) considers every reachable staging site.
+    """
     threshold = threshold_s if threshold_s is not None else SERVICE_THRESHOLDS_S[service]
+    return _plan(network, cache or GraphCache(network, passability), service, max_moves, surge,
+                 threshold, weight_scale, max_candidates, cutoff_s=threshold)
+
+
+def _plan(
+    network: RoadNetwork,
+    cache: GraphCache,
+    service: str,
+    max_moves: int,
+    surge: Mapping[str, float] | None,
+    threshold: float,
+    weight_scale: Mapping[str, float] | None,
+    max_candidates: int | None,
+    cutoff_s: float,
+) -> RelocationPlan:
+    """Greedy search; ``cutoff_s >= threshold`` bounds the Dijkstra searches.
+
+    Only whether a demand point is reached within ``threshold`` affects the plan, so travel times
+    are computed by Dijkstra searches bounded at ``cutoff_s`` and kept as one array per
+    (vehicle, node). A trial move is scored against the precomputed best time of the other teams.
+    The arithmetic (summation order, gain accumulation, tie-breaking) is that of the plain
+    evaluation with :func:`evaluate_coverage`, so the plan is identical.
+    """
+    if max_candidates is not None and max_candidates < 0:
+        raise ValueError("max_candidates must be >= 0 or None")
     demand: list[DemandPoint] = demand_points(network, surge, weight_scale)
     positions = team_positions(network, service)
     required = set(_districts_with_teams(network, positions))
+    targets = cache.target_set(tuple(d.node for d in demand))
+    weights = [d.weight for d in demand]
+    total = math.fsum(weights)
+    district_of = {n: network.nodes[n].district for n in network.nodes}
+
+    def arrivals(team_id: str, node: str) -> np.ndarray:
+        return cache.arrivals(network.teams[team_id].vehicle_class, node, targets, cutoff_s)
+
+    def coverage_of(best: np.ndarray) -> float:
+        # Correctly rounded sum of the covered weights, exactly as in evaluate_coverage.
+        # math.fsum does not depend on the Python version (sum() of floats is compensated only
+        # from 3.12 on) nor on the summation order, unlike numpy sums.
+        if not total:
+            return 0.0
+        return math.fsum(compress(weights, (best <= threshold).tolist())) / total
+
+    def best_times(pos: Mapping[str, str]) -> np.ndarray:
+        best = np.full(len(demand), UNREACHABLE)
+        for team_id, node in pos.items():
+            np.minimum(best, arrivals(team_id, node), out=best)
+        return best
+
+    def score(pos: Mapping[str, str]):
+        best = best_times(pos)
+        times = {d.demand_id: float(t) for d, t in zip(demand, best, strict=True)}
+        return evaluate_coverage(service, demand, times, threshold)
 
     candidates: dict[str, list[tuple[str, float]]] = {}
     for team_id, node in positions.items():
         vclass = network.teams[team_id].vehicle_class
-        reach = cache.times_from(vclass, node)
-        candidates[team_id] = [
+        reach = cache.times_within(vclass, node, MAX_REPOSITION_TIME_S)
+        cands = [
             (c, reach[c])
             for c in network.staging_nodes
             if c != node and reach.get(c, UNREACHABLE) <= MAX_REPOSITION_TIME_S
         ]
-
-    def score(pos: Mapping[str, str]):
-        return evaluate_coverage(service, demand, demand_times(network, cache, service, pos, demand),
-                                 threshold)
+        if max_candidates is not None and len(cands) > max_candidates:
+            order = sorted(range(len(cands)), key=lambda i: (cands[i][1], i))[:max_candidates]
+            cands = [cands[i] for i in sorted(order)]
+        candidates[team_id] = cands
 
     before = score(positions)
     current = dict(positions)
@@ -132,16 +191,32 @@ def plan_relocation(
     moves: list[Move] = []
     moved: set[str] = set()
     for _ in range(max_moves):
+        team_ids = sorted(current)
+        arrs = [arrivals(t, current[t]) for t in team_ids]
+        # best time of all teams except team k: min of prefix and suffix minima
+        prefix = [np.full(len(demand), UNREACHABLE)]
+        for a in arrs[:-1]:
+            prefix.append(np.minimum(prefix[-1], a))
+        suffix = [np.full(len(demand), UNREACHABLE)]
+        for a in reversed(arrs[1:]):
+            suffix.append(np.minimum(suffix[-1], a))
+        suffix.reverse()
+        counts: dict[str, int] = {}
+        for node in current.values():
+            counts[district_of[node]] = counts.get(district_of[node], 0) + 1
+
         best: tuple[float, str, str, float] | None = None
-        for team_id in sorted(current):
+        for k, team_id in enumerate(team_ids):
             if team_id in moved:
                 continue
+            others = np.minimum(prefix[k], suffix[k])
+            from_d = district_of[current[team_id]]
             for cand, t_move in candidates[team_id]:
-                trial = dict(current)
-                trial[team_id] = cand
-                if not required <= set(_districts_with_teams(network, trial)):
-                    continue
-                gain = score(trial).coverage - current_cov
+                if (from_d in required and counts[from_d] == 1
+                        and district_of[cand] != from_d):
+                    continue  # the district would lose its last team
+                trial = np.minimum(others, arrivals(team_id, cand))
+                gain = coverage_of(trial) - current_cov
                 if gain > MIN_GAIN and (best is None or gain > best[0] + MIN_GAIN):
                     best = (gain, team_id, cand, t_move)
         if best is None:
@@ -168,23 +243,29 @@ def sensitivity_analysis(
     surge: Mapping[str, float] | None = None,
     weight_factors: tuple[float, ...] = (0.5, 1.5),
     threshold_factors: tuple[float, ...] = (0.8, 1.2),
+    cache: GraphCache | None = None,
+    max_candidates: int | None = None,
 ) -> dict:
     """One-at-a-time perturbation of weights (+/-50 %) and threshold (+/-20 %).
 
     Returns the share of perturbed runs whose recommended move set equals the base plan and the
-    mean Jaccard similarity of move sets.
+    mean Jaccard similarity of move sets. ``cache`` may be the cache of the base plan (same
+    network state); shortest-path trees are then shared between all perturbed runs.
     """
-    cache = GraphCache(network, passability)
+    cache = cache or GraphCache(network, passability)
+    # One bounded search per node serves every perturbed threshold.
+    cutoff = base.threshold_s * max((1.0, *threshold_factors))
     kinds = sorted({f.kind for f in network.facilities.values()})
     runs: list[tuple[str, RelocationPlan]] = []
     for kind in kinds:
         for factor in weight_factors:
-            plan = plan_relocation(network, passability, base.service, max_moves, surge,
-                                   base.threshold_s, {kind: factor}, cache)
+            plan = _plan(network, cache, base.service, max_moves, surge, base.threshold_s,
+                         {kind: factor}, max_candidates, cutoff)
             runs.append((f"weight[{kind}] x{factor}", plan))
     for factor in threshold_factors:
-        plan = plan_relocation(network, passability, base.service, max_moves, surge,
-                               base.threshold_s * factor, None, cache)
+        threshold = base.threshold_s * factor
+        plan = _plan(network, cache, base.service, max_moves, surge, threshold, None,
+                     max_candidates, max(cutoff, threshold))
         runs.append((f"threshold x{factor}", plan))
 
     def jaccard(a: frozenset, b: frozenset) -> float:

@@ -3,7 +3,9 @@
 Each scenario is the combination of four axes:
 
 1. rainfall intensity and duration — design storm for 2-100 year return periods and
-   30/60/180 minute durations with a 5-minute hyetograph;
+   30/60/180 minute durations with a 5-minute hyetograph; longer events (6-24 h) use the same
+   engine constants through ``ScenarioLibrary(durations=(180, 360, 720, 1440), ...)``
+   (contract C7), with identifiers such as ``T100-D1440-uniform-working-wet``;
 2. spatial pattern — district multipliers derived from past events (IMERG Final, gauges);
 3. drainage state — pumps working or failed;
 4. soil moisture — dry or wet antecedent conditions (ERA5-Land).
@@ -16,6 +18,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 
 from resiroute.flood.rainfall import (
+    BLOCK_MIN,
     DEFAULT_IDF,
     DURATIONS_MIN,
     RETURN_PERIODS_YEARS,
@@ -118,6 +121,10 @@ class ScenarioLibrary:
         self.patterns = {p.key: p for p in patterns}
         self.return_periods = tuple(sorted(return_periods))
         self.durations = tuple(sorted(durations))
+        for d in self.durations:
+            if d <= 0 or d % BLOCK_MIN:
+                raise ValueError(
+                    f"duration {d} min must be a positive multiple of {BLOCK_MIN} min")
         self.drainage_states = tuple(drainage_states)
         self.soil_states = tuple(soil_states)
         self.idf = idf

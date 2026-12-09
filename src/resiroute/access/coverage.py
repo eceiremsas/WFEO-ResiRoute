@@ -11,10 +11,14 @@ During an event the call surge of a district multiplies its demand weights.
 
 from __future__ import annotations
 
+import heapq
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from itertools import count
 
 import networkx as nx
+import numpy as np
 
 from resiroute.engine.passability import PassabilityResult
 from resiroute.engine.routing import travel_times_from, vehicle_graph
@@ -85,8 +89,11 @@ def evaluate_coverage(
     threshold_s: float,
 ) -> CoverageResult:
     """Weighted coverage of ``demand`` given travel times per demand id."""
-    total = sum(d.weight for d in demand)
+    # math.fsum: correctly rounded and identical on every Python version (sum() of floats is
+    # compensated only from 3.12 on); relocation.py relies on the same arithmetic.
+    total = math.fsum(d.weight for d in demand)
     covered = {d.demand_id: times_s.get(d.demand_id, UNREACHABLE) <= threshold_s for d in demand}
+    covered_weight = math.fsum(d.weight for d in demand if covered[d.demand_id])
     by_d_total: dict[str, float] = {}
     by_d_cov: dict[str, float] = {}
     for d in demand:
@@ -96,7 +103,7 @@ def evaluate_coverage(
     return CoverageResult(
         service=service,
         threshold_s=threshold_s,
-        coverage=(sum(d.weight for d in demand if covered[d.demand_id]) / total) if total else 0.0,
+        coverage=covered_weight / total if total else 0.0,
         by_district={k: by_d_cov.get(k, 0.0) / v for k, v in sorted(by_d_total.items())},
         times_s={d.demand_id: times_s.get(d.demand_id, UNREACHABLE) for d in demand},
         covered=covered,
@@ -118,6 +125,10 @@ class GraphCache:
         self.congestion = dict(congestion or {})
         self._graphs: dict[str, nx.Graph] = {}
         self._times: dict[tuple[str, str], dict[str, float]] = {}
+        self._bounded: dict[tuple[str, str], tuple[float, dict[str, float]]] = {}
+        self._target_sets: dict[tuple[str, ...], int] = {}
+        self._arrays: dict[tuple[str, str, int], tuple[float, np.ndarray]] = {}
+        self._adjacency: dict[str, dict[str, list[tuple[str, float]]]] = {}
 
     def graph(self, vehicle: str) -> nx.Graph:
         if vehicle not in self._graphs:
@@ -131,6 +142,86 @@ class GraphCache:
         if key not in self._times:
             self._times[key] = travel_times_from(self.graph(vehicle), [node])
         return self._times[key]
+
+    def times_within(self, vehicle: str, node: str, cutoff_s: float) -> dict[str, float]:
+        """Travel times from ``node`` that are exact for every node reached within ``cutoff_s``.
+
+        Nodes farther than ``cutoff_s`` may be missing (a bounded Dijkstra stops there) or
+        present with their true time. Callers must only compare the result against thresholds
+        ``<= cutoff_s``; distances within the cutoff equal those of :meth:`times_from`.
+        """
+        key = (vehicle, node)
+        full = self._times.get(key)
+        if full is not None:
+            return full
+        hit = self._bounded.get(key)
+        if hit is not None and hit[0] >= cutoff_s:
+            return hit[1]
+        adjacency = self.adjacency(vehicle)
+        times = bounded_dijkstra(adjacency, node, cutoff_s)
+        self._bounded[key] = (cutoff_s, times)
+        return times
+
+    def adjacency(self, vehicle: str) -> dict[str, list[tuple[str, float]]]:
+        """Plain adjacency lists ``{node: [(neighbour, weight), ...]}`` of the vehicle graph."""
+        if vehicle not in self._adjacency:
+            self._adjacency[vehicle] = {
+                v: [(u, e.get("weight", 1)) for u, e in nbrs.items()]
+                for v, nbrs in self.graph(vehicle).adj.items()
+            }
+        return self._adjacency[vehicle]
+
+    def target_set(self, nodes: tuple[str, ...]) -> int:
+        """Register an ordered tuple of target nodes; returns a key for :meth:`arrivals`."""
+        return self._target_sets.setdefault(nodes, len(self._target_sets))
+
+    def arrivals(self, vehicle: str, node: str, targets: int, cutoff_s: float) -> np.ndarray:
+        """Travel times from ``node`` to the registered targets (``inf`` beyond ``cutoff_s``)."""
+        key = (vehicle, node, targets)
+        hit = self._arrays.get(key)
+        if hit is not None and hit[0] >= cutoff_s:
+            return hit[1]
+        nodes = next(t for t, i in self._target_sets.items() if i == targets)
+        times = self.times_within(vehicle, node, cutoff_s)
+        arr = np.fromiter((times.get(n, UNREACHABLE) for n in nodes), dtype=float,
+                          count=len(nodes))
+        arr[arr > cutoff_s] = UNREACHABLE
+        arr.setflags(write=False)
+        self._arrays[key] = (cutoff_s, arr)
+        return arr
+
+
+def bounded_dijkstra(adjacency: Mapping[str, list[tuple[str, float]]], source: str,
+                     cutoff: float) -> dict[str, float]:
+    """Single-source Dijkstra with a cutoff on plain adjacency lists.
+
+    Mirrors ``networkx.single_source_dijkstra_path_length`` step for step (same relaxation
+    arithmetic and comparisons), without its per-edge call overhead, so the distances are equal.
+    Returns only nodes within ``cutoff``; an unknown ``source`` reaches nothing.
+    """
+    if source not in adjacency:
+        return {}
+    dist: dict[str, float] = {}
+    seen: dict[str, float] = {source: 0}
+    tie = count()
+    fringe: list[tuple[float, int, str]] = [(0, next(tie), source)]
+    pop, push = heapq.heappop, heapq.heappush
+    while fringe:
+        d, _, v = pop(fringe)
+        if v in dist:
+            continue
+        dist[v] = d
+        for u, cost in adjacency[v]:
+            vu = d + cost
+            if vu > cutoff or u in dist:
+                continue
+            if u not in seen or vu < seen[u]:
+                seen[u] = vu
+                push(fringe, (vu, next(tie), u))
+    return dist
+
+
+_bounded_dijkstra = bounded_dijkstra  # former private name, kept for existing imports
 
 
 def team_positions(network: RoadNetwork, service: str) -> dict[str, str]:

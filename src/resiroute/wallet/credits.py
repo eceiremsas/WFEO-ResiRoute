@@ -162,8 +162,13 @@ def compute_wallets(
     taps: Iterable[Tap],
     alerts: Iterable[AlertWindow] = (),
     enrolled: set[str] | None = None,
+    tap_provenance: Provenance = Provenance.MEASURED,
 ) -> dict[str, WalletStatement]:
-    """Compute green and resilience points for enrolled cards with all caps applied."""
+    """Compute green and resilience points for enrolled cards with all caps applied.
+
+    ``tap_provenance`` labels the card taps (``SYNTHETIC`` for demonstration taps); resilience
+    credits, which are counted from taps, carry that label.
+    """
     taps = sorted(taps, key=lambda t: t.tapped_at)
     alerts = [a for a in alerts if a.approved]
     wallets: dict[str, WalletStatement] = {}
@@ -217,7 +222,7 @@ def compute_wallets(
                 credit(card, alert.start.date(), "resilience", pts,
                        f"alert {alert.alert_id}: {deferred:.2f} road trips avoided, "
                        f"{shifted:.2f} shifted to safe rail vs 4-week habit",
-                       Provenance.MEASURED)
+                       tap_provenance)
     return wallets
 
 
@@ -225,6 +230,7 @@ def aggregate_report(
     wallets: Mapping[str, WalletStatement],
     card_district: Mapping[str, str],
     k: int = K_ANONYMITY,
+    tap_provenance: Provenance = Provenance.MEASURED,
 ) -> dict:
     """District totals with k-anonymity: groups smaller than ``k`` cards are suppressed."""
     groups: dict[str, list[WalletStatement]] = defaultdict(list)
@@ -248,5 +254,5 @@ def aggregate_report(
         "suppressed_cards": suppressed,
         "total_cards": len(wallets),
         "total_points": round(sum(w.total_points for w in wallets.values()), 1),
-        "provenance": "estimate (emissions), measured (taps)",
+        "provenance": f"estimate (emissions), {tap_provenance.value} (taps)",
     }

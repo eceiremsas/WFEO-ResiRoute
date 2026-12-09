@@ -7,13 +7,17 @@
   --water: #1f6fa8;
   --closed: #c8102e;
   --likely: #e0a100;
-  --open: #7d9a86;
+  --likely-line: #a36f00;
+  --open: #5f7d68;
+  --team: #6b4fa0;
   --focus: #1f6fa8;
   --font: "Fira Sans", "Segoe UI", system-ui, sans-serif;
   --num: "Fira Sans Condensed", "Fira Sans", "Segoe UI", sans-serif;
 }
 
 * { box-sizing: border-box; }
+/* `hidden` always wins over component display rules (.button, grid, flex). */
+[hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body {
   font-family: var(--font);
@@ -50,6 +54,24 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--water);
 }
 .status-strip { font-size: 13px; opacity: 0.92; }
+.top-right { display: flex; align-items: center; gap: 12px; }
+.lang-toggle { display: inline-flex; border: 1px solid #fff; border-radius: 4px; overflow: hidden; }
+.lang-toggle button {
+  padding: 4px 10px; min-width: 40px; min-height: 30px; border: 0; background: transparent; color: #fff;
+  font-weight: 600; cursor: pointer;
+}
+.lang-toggle button + button { border-left: 1px solid #fff; }
+.lang-toggle button[aria-pressed="true"] { background: #fff; color: var(--ink); }
+.lang-toggle button:focus-visible { outline: 3px solid #ffd166; outline-offset: -3px; }
+.skip-link {
+  position: absolute; left: 8px; top: -40px; z-index: 20; padding: 6px 10px;
+  background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 4px;
+}
+.skip-link:focus { top: 8px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 .provenance {
   font-family: var(--num); font-size: 13px; padding: 3px 10px; border-radius: 3px;
   background: var(--likely); color: var(--ink); font-weight: 600;
@@ -98,24 +120,24 @@ select, input[type="text"] {
 .legend ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; font-size: 12.5px; }
 .sw { display: inline-block; width: 22px; height: 4px; margin-right: 8px; vertical-align: middle; border-radius: 2px; }
 .sw.closed { background: var(--closed); }
-.sw.likely { background: var(--likely); }
+.sw.likely { background: repeating-linear-gradient(90deg, var(--likely-line) 0 7px, transparent 7px 10px); }
 .sw.open { background: var(--open); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 14px 0 6px; vertical-align: middle; }
 .dot.fac { border: 2px solid var(--ink); background: #fff; }
-.dot.team { background: var(--water); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--water); }
+.dot.team { background: var(--team); box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--team); }
 
 /* Map + depth ladder (the signature element) ----------------------------- */
 .map-wrap { position: relative; min-height: 0; }
 #map { position: absolute; inset: 0; background: #dfe6ea; }
 .ladder {
-  position: absolute; left: 16px; bottom: 28px; width: 330px;
+  position: absolute; left: 16px; bottom: 28px; width: 366px;
   background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
   padding: 12px 14px; box-shadow: 0 2px 10px rgba(20, 50, 74, 0.18);
 }
 .ladder-head strong { display: block; font-size: 14px; }
 .ladder-head span { font-size: 12px; color: var(--ink-2); }
 .ladder-body { margin-top: 10px; }
-.gauge { position: relative; height: 210px; margin-left: 46px; border-left: 2px solid var(--ink); }
+.gauge { position: relative; height: 210px; margin: 0 38px 0 46px; border-left: 2px solid var(--ink); }
 .gauge .tick { position: absolute; left: -46px; width: 40px; text-align: right; font-family: var(--num); font-size: 11px; color: var(--ink-2); transform: translateY(50%); }
 .gauge .water {
   position: absolute; left: 0; right: 0; bottom: 0;
@@ -123,14 +145,18 @@ select, input[type="text"] {
   border-top: 2px solid var(--water);
   transition: height 0.5s ease;
 }
-.gauge .p90 { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--water); }
-.gauge .p90 span { position: absolute; right: 0; top: -15px; font-size: 11px; color: var(--water); }
-.gauge .limit {
-  position: absolute; left: 0; right: 0; display: flex; justify-content: space-between;
-  border-top: 1px solid var(--rule); font-size: 11.5px; padding: 0 4px; transform: translateY(-1px);
+/* Every line is a zero-height box whose 1px top border is centred on its depth (bottom: y(d));
+ * labels sit above the line, the P90 label in a gutter right of the gauge so no badge hides it. */
+.gauge .p90, .gauge .limit { position: absolute; left: 0; right: 0; height: 0; transform: translateY(0.5px); }
+.gauge .p90 { border-top: 1px dashed var(--water); z-index: 1; }
+.gauge .p90 span {
+  position: absolute; left: 100%; top: -8px; padding-left: 4px; font-family: var(--num);
+  font-size: 11px; font-weight: 600; line-height: 14px; color: var(--water); white-space: nowrap;
 }
-.gauge .limit span:first-child { transform: translateY(-100%); background: #fff; padding: 0 2px; }
-.gauge .limit em { font-style: normal; font-family: var(--num); font-weight: 600; transform: translateY(-100%); padding: 0 2px; border-radius: 2px; }
+.gauge .limit { border-top: 1px solid var(--ink-2); font-size: 11.5px; line-height: 15px; }
+.gauge .limit span, .gauge .limit em { position: absolute; bottom: 2px; padding: 0 2px; white-space: nowrap; }
+.gauge .limit span { left: 4px; background: rgba(255, 255, 255, 0.85); }
+.gauge .limit em { right: 4px; font-style: normal; font-family: var(--num); font-weight: 600; border-radius: 2px; }
 .gauge .limit.over { border-top-color: var(--closed); }
 .gauge .limit.over em { background: var(--closed); color: #fff; }
 .gauge .limit.ok em { background: #e7efe9; color: #2d5a3a; }
@@ -150,6 +176,10 @@ select, input[type="text"] {
 .finding {
   border-left: 4px solid var(--closed); background: #fbeef0; padding: 9px 12px; font-size: 13px;
 }
+.closed-links { margin-top: 8px; font-size: 13px; }
+.closed-links summary { cursor: pointer; color: var(--ink); font-weight: 500; padding: 4px 0; }
+.closed-links ul { margin-top: 4px; max-height: 220px; overflow-y: auto; }
+.closed-links small { color: var(--ink-2); }
 .finding strong { font-family: var(--num); font-size: 22px; display: block; line-height: 1.1; }
 
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
@@ -208,6 +238,8 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; }
   html, body { height: auto; }
   .layout { display: flex; flex-direction: column; }
   .map-wrap { order: -1; height: 70vh; min-height: 420px; }
+  .panel { order: 0; }       /* the decisions come before the scenario controls */
+  .controls { order: 1; }
   .controls, .panel { border: 0; overflow: visible; }
   .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 28px; }
   .tabs { position: static; }
@@ -227,3 +259,66 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; }
   background: #fff7df; border-bottom: 1px solid #ecd9a0;
 }
 .static-banner code { font-size: 12.5px; background: #fff; padding: 1px 5px; border-radius: 3px; border: 1px solid #ecd9a0; }
+
+/* Tabs: five fit on two lines at most -------------------------------------- */
+.tabs button { min-height: 44px; line-height: 1.2; }
+.tab-title { font-size: 16px; margin: 0 0 10px; }
+
+/* CAP from approved items ------------------------------------------------- */
+.cap-compose { border: 1px solid var(--rule); border-radius: 4px; padding: 4px 12px 12px; margin: 10px 0; }
+.cap-compose fieldset { border: 0; padding: 0; margin: 8px 0; }
+.cap-compose legend { font-size: 12.5px; color: var(--ink-2); margin-bottom: 4px; }
+.cap-compose > label { display: block; font-size: 12.5px; color: var(--ink-2); margin: 8px 0 4px; }
+.cap-items label { display: flex; gap: 6px; align-items: baseline; cursor: pointer; }
+.cap-items input { width: 16px; height: 16px; flex: none; }
+.cap-status { font-size: 12.5px; color: var(--ink); margin: 6px 0; }
+.button {
+  display: inline-block; padding: 7px 12px; border-radius: 4px; background: var(--ink); color: #fff;
+  text-decoration: none; font-weight: 600;
+}
+.button:hover { background: #0e2537; }
+.cap-preview {
+  max-height: 220px; overflow: auto; font-size: 11px; background: #f6f8f9; border: 1px solid var(--rule);
+  border-radius: 4px; padding: 8px; white-space: pre-wrap; word-break: break-all;
+}
+input[type="checkbox"]:focus-visible, .outputs a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Measured Istanbul case -------------------------------------------------- */
+body[data-view="istanbul"] .ladder { display: none; }
+/* The static-demo banner describes the synthetic runs; the measured view has its own labels. */
+body[data-view="istanbul"] .static-banner { display: none; }
+.provenance[data-provenance="mixed"] { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--likely); }
+.data-banner {
+  background: #fff7df; border: 1px solid #ecd9a0; border-left: 4px solid var(--likely);
+  padding: 8px 10px; font-size: 12.5px; border-radius: 4px;
+}
+.data-banner p { margin: 0 0 6px; }
+.layer-labels { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.layer-labels li { display: flex; justify-content: space-between; gap: 8px; }
+.label { font-family: var(--num); font-weight: 600; padding: 0 6px; border-radius: 3px; white-space: nowrap; }
+.label-measured { background: #14324a; color: #fff; }
+.label-simulated { background: #1f6fa8; color: #fff; }
+.label-synthetic, .label-estimate { background: #e0a100; color: #14324a; }
+.label-reported { background: #5b3f8c; color: #fff; }
+.vtable th[scope="row"] { font-weight: 500; }
+.ist-points button, .linkish {
+  display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; padding: 6px 4px;
+  border: 0; border-bottom: 1px solid var(--rule); background: none; cursor: pointer; color: var(--ink);
+}
+.linkish { display: inline; width: auto; padding: 0; border: 0; text-decoration: underline; }
+.ist-points button:hover { background: #f6f8f9; }
+.ist-points small { color: var(--ink-2); }
+.pt-mark { flex: none; width: 14px; height: 14px; border-radius: 50%; margin-top: 3px; border: 2px solid #fff; }
+.pt-hit .pt-mark { background: #14324a; box-shadow: 0 0 0 1px #14324a; }
+.pt-miss .pt-mark { background: #fff; border: 3px solid #c8102e; }
+.pt-excluded .pt-mark { background: #c9d3db; border-color: #3d5568; }
+.ist-legend li { display: flex; align-items: center; gap: 8px; }
+.lg { flex: none; display: inline-block; }
+.lg-line { width: 22px; height: 5px; border-radius: 2px; }
+.lg-hit, .lg-miss, .lg-excluded, .lg-gauge { width: 14px; height: 14px; border-radius: 50%; }
+.lg-hit { background: #14324a; }
+.lg-miss { background: #fff; border: 3px solid #c8102e; }
+.lg-excluded { background: #c9d3db; border: 2px solid #3d5568; }
+.lg-gauge { background: rgba(31, 111, 168, 0.35); border: 2px solid #1f6fa8; }
+.ist-notes { font-size: 12px; color: var(--ink-2); }
+.sha code { word-break: break-all; font-size: 11px; }

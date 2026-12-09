@@ -105,8 +105,13 @@ def run_scenario(
     with_sensitivity: bool = False,
     services: Iterable[str] = SERVICES,
     scenario_meta: dict | None = None,
+    max_candidates: int | None = None,
 ) -> ScenarioRun:
-    """Execute the full decision chain for one network state."""
+    """Execute the full decision chain for one network state.
+
+    ``max_candidates`` limits relocation to the nearest staging sites per team (``None``: all),
+    for city-scale networks.
+    """
     started = time.perf_counter()
     assessments = [plugin.assess(network, now) for plugin in plugins]
     passability = assess_passability(network, assessments, now, VEHICLE_CLASSES)
@@ -120,9 +125,11 @@ def run_scenario(
         baseline[service] = service_coverage(network, None, service, surge=surge, cache=base_cache)
         impacted[service] = service_coverage(network, passability, service, surge=surge,
                                              cache=hit_cache)
-        plan = plan_relocation(network, passability, service, max_moves, surge, cache=hit_cache)
+        plan = plan_relocation(network, passability, service, max_moves, surge, cache=hit_cache,
+                               max_candidates=max_candidates)
         if with_sensitivity:
-            sensitivity_analysis(network, passability, plan, max_moves, surge)
+            sensitivity_analysis(network, passability, plan, max_moves, surge, cache=hit_cache,
+                                 max_candidates=max_candidates)
         relocation[service] = plan
         cut[service] = cut_off_facilities(network, baseline[service], impacted[service])
         equity[service] = dict(equity_report(baseline[service], impacted[service]))
@@ -171,7 +178,7 @@ def register_recommendations(run: ScenarioRun, register: DecisionRegister) -> li
             f"Binek araç durumu: {STATUS_TR[c['status']]}, P(engel)={c['p_block']}.",
             c | {"reason": "safety"},
             sid,
-            c["p_block"] or 0.0,
+            c["p_block"] if c["p_block"] is not None else float(c["status"] == "closed"),
         ))
     for c in run.priority_closures:
         recs.append(register.propose(

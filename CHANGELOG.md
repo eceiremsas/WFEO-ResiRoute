@@ -4,6 +4,130 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [1.2.0] — 2026-12-09
+
+Measured validation on the Istanbul flood of 13–15 October 2026 (preregistration frozen, one
+measured run: neither the primary nor the secondary hypothesis is supported, see
+`docs/validation/istanbul-oct2026.md`), bilingual dashboard and WFEO submission documents.
+
+### Added
+
+- Measured validation (`resiroute.validation.measured`): tests A–D on observed event data with
+  recall@20/50/100 and recall in the top 1 % / 5 % of links, a bootstrap interval, a random
+  baseline (B0) and an "underpasses ordered by zone rain" baseline (B1), every miss explained,
+  sensitivity runs, test B from the day-ahead forecast only and test D on observed passability.
+- Loaders with schema checks for flooded points, gauge totals and hourly rainfall; point-to-link
+  snapping; Thiessen rainfall zones; peak-3 h rainfall from gauge totals and an hourly profile.
+- Preregistration (`data/istanbul/preregistration.json`, `docs/PREREGISTRATION.md`) in canonical
+  JSON whose SHA-256 is embedded in the report; machine-readable `hypothesis_test` (model recall in
+  the top 1 % above B1) with a paired bootstrap interval of the difference; network fingerprint
+  (`network_sha256`) and input file hashes (`inputs_sha256`).
+- Data set `istanbul-oct2026`: event window sources, 30 AKOM gauge totals for one stated
+  accumulation period, ERA5 hourly profile, one ECMWF IFS 0.25° forecast run issued 2026-10-13
+  00:00 UTC (with `issued_at`), 6 reported flooded road points (3 underpasses, 3 streets), each
+  checked by hand against an archived source and OSM (`SOURCES.md`), and the road network
+  (OSM as of 2026-10-12, the day before the event, Copernicus GLO-30 DEM: 37,780 nodes, 51,865 links, 874 underpasses,
+  4,061 DEM sags, 1,129 torrent links in 38 districts; two gzip shards).
+- `scripts/fetch_rain_timing.py` (Open-Meteo ERA5 profile and single-run forecast, with
+  `--forecast-run`, `--only` and retries) and `scripts/fill_results.py`, which writes the
+  measured results into the documentation from the report JSON (`--check`, `--dry-run`).
+- `resiroute validate --dataset NAME [--data-dir DIR] [--network FILE] [--draft]` runs the
+  measured validation; plain `resiroute validate` keeps the synthetic suite.
+- `python -m resiroute.static_istanbul` builds `web/demo/istanbul.js` for the dashboard tab
+  "Measured: Istanbul, 13–15 Oct 2026" (links by rank, flooded points with hit or miss and reason,
+  gauges, recall against B0/B1, tests B–E, per-layer labels, preregistration SHA-256).
+- Dashboard in Turkish and English (`web/i18n.js`, `#lang=en|tr`, TR/EN switch), skip link, ARIA
+  tabs with arrow keys, labelled inputs and visible focus.
+- CAP from approved items in the serverless dashboard: snapshot keys `outputs.cap_template`
+  (placeholders `{{operator}}`, `{{n}}`, `{{districts}}`), `outputs.cap_alert_id`,
+  `outputs.cap_closed_links` and `outputs.sms_public_template`; the operator ticks approved
+  closures and names the issuer, and the issue is written to the audit chain.
+- `resiroute export --approve R0001 R0004 ...` approves exactly the listed recommendations, and
+  only with `--run-fingerprint HEX`: the listing call prints `Run fingerprint: <12 hex>` and
+  approves nothing; a missing or mismatching fingerprint is refused with exit status 2.
+- `--audit-path FILE` for `serve` and `export`: the SHA-256 audit log is persisted as JSON Lines,
+  verified when it is loaded (a broken chain is refused with exit status 2) and recommendation ids
+  continue after the highest id in it. Without it the log stays in memory and `serve` says so.
+- `RESIROUTE_API_TOKEN`: when set, approve and reject require `Authorization: Bearer <token>`
+  (401 otherwise); `/api/health` reports `decisions_require_token`. Unset means demo mode.
+- Decision tab: a list of the closed and likely-closed links for keyboard and screen-reader users,
+  each opening the link's depth ladder.
+- Long-duration scenario libraries (`ScenarioLibrary(durations=(180, 360, 720, 1440))`).
+- `max_candidates` option for `plan_relocation`, `sensitivity_analysis` and `run_scenario`.
+- WFEO Challenge 4 submission: technical design, feasibility study with sourced costs and 5-year
+  TCO, criteria map, video script with English subtitles and submission checklist
+  (`docs/submission/`).
+- Data and limitations: measured Istanbul inputs, what remains synthetic, and one definition of
+  the provenance labels.
+
+### Changed
+
+- Every hazard plug-in takes `provenance`; plug-ins with possibly synthetic input default to
+  `synthetic` and the demonstration service labels all its inputs `synthetic`.
+- Relocation and sensitivity analysis use bounded, cached shortest-path trees and incremental
+  scoring (20 000-link grid: plan 34 s -> 1.9 s, sensitivity 230 s -> 2.7 s; identical results).
+- Measured data sets are loaded through `resiroute.network.datasets` (contract C2).
+- The measured validation refuses an unfrozen preregistration unless `--draft` is given (the
+  report is then labelled DRAFT), refuses a network or input file whose hash differs from the
+  preregistration, and records the code commit and network fingerprint.
+- Test B drops forecast rows issued after the cut-off and states whether the issue time was
+  verified; the hypothesis moved from the top 5 % to the top 1 % of links.
+- Flooded points need a web-archive snapshot and a hand verification (`verified_by`).
+- `docs/VALIDATION.md` separates the measured Istanbul section from the synthetic replay.
+- The GitHub Pages build copies `i18n.js` and, when present, `demo/istanbul.js`. Pages deploys
+  only after CI passed on `main`; a manual run lints and tests first.
+- Public texts are marked as exercise material and name no agency: the public SMS starts with
+  "TATBIKAT - ResiRoute:" instead of "AFAD UYARI", the CAP sender is `resiroute-demo@example.org`
+  and every `senderName` is a generic directorate marked as an exercise example.
+- The team SMS names the vehicle class and both districts; queue titles, corridor lists and the
+  event panel show names instead of engine ids.
+- The decision book's SMS draft uses the public SMS wording (`public_alert_text`).
+- The synthetic map has no basemap and is credited "Road network: synthetic lattice (not real
+  streets)"; the Istanbul view credits Esri, OpenStreetMap (ODbL) and the Copernicus DEM. The
+  flood hazard is labelled "Flood (rainfall scenario)".
+- The dashboard loads `demo/istanbul.js` on first use of its tab and skips the `/api/health`
+  probe on known static hosts; MapLibre is loaded with Subresource Integrity hashes.
+- Corridor-priority closures screen candidates with an exact travel-time lower bound and evaluate
+  at most 200 on networks with more than 2,000 links (`max_candidates="auto"`); on the Istanbul
+  network the screen leaves 49 of 25,433 links (1.4 s, one measurement).
+- Run ids carry `~moves=N` when `max_moves` is not 3 and `~sensitivity` when sensitivity is on.
+- Approve/reject bodies are validated: operator 2–80 characters, note at most 1,000 (422).
+- Audit entry details are restricted to `str`, `list[str]` and integers within ±(2^53 − 1).
+- The decision book is served as a named download (`Content-Disposition`).
+- Ruff is pinned to 0.17.6 in the `dev` extra.
+- The server's SMS output returns `public_blocked: true` and `public_blocked_reason` when the
+  public alert is approved but none of its safety closures is, instead of silently omitting the
+  public text.
+- The offline dashboard's public SMS names only the districts of approved safety closures
+  (snapshot key `outputs.sms_districts`, template placeholders `{{districts}}` and `{{n}}`),
+  shortened with "vd." to stay within 160 GSM-7 characters; older snapshots still work.
+
+### Fixed
+
+- `resiroute export --approve-as NAME` no longer approves every recommendation; without
+  `--approve` nothing is approved or published.
+- The static demo no longer ships a CAP message pre-approved as `static-demo-build`, nor a public
+  SMS that counted every proposed closure; public SMS and CAP count only approved safety closures.
+- Demo field reports, hotspots, landslide cells, rainfall and card taps were labelled `measured`.
+- ARCHITECTURE.md claimed `require_approved` guards GeoJSON layers and the decision book.
+- The synthetic validation text described the ranking as "median depth"; it is car `P_exceed`,
+  then depth P90, then link id.
+- Event window times without a UTC offset are rejected.
+- CAP answers 409 and the SMS has no public text when the approved alert has no approved safety
+  closure; the static demo produces no public SMS then either (it offered "0 yol kapali").
+- A link without flood data that other hazards' evidence (e.g. a verified field report) already
+  closes is now closed, not likely closed; safety closures list closed links first and unknown
+  P(block) last.
+- Coverage sums use `math.fsum`, so results agree across Python 3.11–3.13.
+- A missing preregistered input file is an error in the measured validation, also with `--draft`.
+- CLI errors exit with status 2 on one line; unencodable console characters print as `?`.
+- The static-demo banner says that decisions are lost when the page is reloaded.
+- Depth-ladder thresholds are drawn at their depth, with the P90 label right of the gauge.
+- The printed decision book no longer prints a public SMS draft ("0 yol kapali") for a scenario
+  without safety closures; it states that no public SMS is produced.
+
 ## [1.1.0] — 2026-12-06
 
 ### Added
@@ -58,5 +182,7 @@ First complete release for WFEO Hackathon 2027, Challenge 4.
 - FastAPI service, operator dashboard with depth ladder and command-line interface.
 - Documentation, CI workflow and container image.
 
+[Unreleased]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/eceiremsas/WFEO-ResiRoute/releases/tag/v1.0.0

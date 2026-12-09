@@ -88,6 +88,8 @@ class Facility:
     district: str
     population: int = 0
     elderly_share: float = 0.0
+    source: str = ""
+    """Origin of the record, for example ``"osm:node/123456"`` (empty for synthetic data)."""
 
     @property
     def weight(self) -> float:

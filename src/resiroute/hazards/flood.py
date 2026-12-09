@@ -15,7 +15,7 @@ from resiroute.flood.montecarlo import DEFAULT_SAMPLES, simulate_depths
 from resiroute.flood.scenarios import FloodScenario
 from resiroute.hazards.base import HazardAssessment, HazardPlugin
 from resiroute.network.model import RoadNetwork
-from resiroute.provenance import Provenance
+from resiroute.provenance import Provenance, combine
 
 
 class FloodPlugin(HazardPlugin):
@@ -33,13 +33,18 @@ class FloodPlugin(HazardPlugin):
         seed: int = 2027,
         dem_corrected: bool = True,
         rainfall_override_mm: dict[str, float] | None = None,
+        provenance: Provenance = Provenance.SIMULATED,
     ) -> None:
+        """``provenance`` labels the rainfall input (design storm: simulated; demonstration
+        replay: synthetic; gauge totals: measured). Depths are always simulated, so the
+        assessment carries the weaker of ``SIMULATED`` and ``provenance``."""
         self.scenario = scenario
         self.observed_at = observed_at
         self.n_samples = n_samples
         self.seed = seed
         self.dem_corrected = dem_corrected
         self.rainfall_override_mm = rainfall_override_mm
+        self.provenance = provenance
 
     def assess(self, network: RoadNetwork, now: datetime) -> HazardAssessment:
         hydro = network.hydro_links()
@@ -63,7 +68,7 @@ class FloodPlugin(HazardPlugin):
         return HazardAssessment(
             plugin=self.key,
             hazard=self.hazard,
-            provenance=Provenance.SIMULATED,
+            provenance=combine(Provenance.SIMULATED, self.provenance),
             observed_at=self.observed_at,
             max_age=self.max_age,
             flood=sim,

@@ -39,7 +39,8 @@ class LandslidePlugin(HazardPlugin):
     max_age = timedelta(hours=8)
 
     def __init__(self, cells: list[GridCell], observed_at: datetime | None,
-                 provenance: Provenance = Provenance.MEASURED):
+                 provenance: Provenance = Provenance.SYNTHETIC):
+        """``provenance`` labels the nowcast cells; a real LHASA layer passes ``MEASURED``."""
         self.cells = list(cells)
         self.observed_at = observed_at
         self.provenance = provenance

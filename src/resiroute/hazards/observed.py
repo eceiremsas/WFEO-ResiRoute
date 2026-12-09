@@ -32,7 +32,9 @@ class ObservedFloodPlugin(HazardPlugin):
         dry_link_ids: set[str],
         observed_at: datetime,
         outage_districts: set[str] | None = None,
+        provenance: Provenance = Provenance.SYNTHETIC,
     ) -> None:
+        """``provenance`` labels the observations; real GFM/OPERA products pass ``MEASURED``."""
         overlap = wet_link_ids & dry_link_ids
         if overlap:
             raise ValueError(f"links observed both wet and dry: {sorted(overlap)}")
@@ -40,6 +42,7 @@ class ObservedFloodPlugin(HazardPlugin):
         self.dry = set(dry_link_ids)
         self.observed_at = observed_at
         self.outage_districts = set(outage_districts or ())
+        self.provenance = provenance
 
     def assess(self, network: RoadNetwork, now: datetime) -> HazardAssessment:
         wet = {lid for lid in self.wet if lid in network.links}
@@ -47,7 +50,7 @@ class ObservedFloodPlugin(HazardPlugin):
         return HazardAssessment(
             plugin=self.key,
             hazard=self.hazard,
-            provenance=Provenance.MEASURED,
+            provenance=self.provenance,
             observed_at=self.observed_at,
             max_age=self.max_age,
             block_probability=dict.fromkeys(wet, OBSERVED_WET_PROBABILITY),

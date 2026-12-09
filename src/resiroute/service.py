@@ -5,12 +5,19 @@ The API and the CLI are thin adapters over this class.
 
 from __future__ import annotations
 
+import dataclasses
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.audit import AuditLog
-from resiroute.decision.workflow import DecisionRegister, Recommendation, RecommendationKind
+from resiroute.decision.workflow import (
+    DecisionRegister,
+    Recommendation,
+    RecommendationKind,
+    run_fingerprint,
+)
 from resiroute.demo_data import (
     DEMO_SURGE,
     EVENT_TIME,
@@ -35,8 +42,15 @@ from resiroute.hazards.base import HazardPlugin
 from resiroute.network.demo import build_demo_network
 from resiroute.network.model import RoadNetwork
 from resiroute.pipeline import ScenarioRun, register_recommendations, run_scenario
+from resiroute.provenance import Provenance
 
 AVAILABLE_HAZARDS = ("flood", "field_reports", "wildfire", "landslide")
+
+DEMO_INPUT_PROVENANCE = Provenance.SYNTHETIC
+"""Label of every demonstration input (rainfall replay, field reports, hotspots, nowcast)."""
+
+DEFAULT_MAX_MOVES = 3
+"""Team moves proposed per service when a caller does not ask for a different number."""
 
 
 class ResiRouteService:
@@ -46,14 +60,21 @@ class ResiRouteService:
         now: datetime = EVENT_TIME,
         audit_path: str | Path | None = None,
         n_samples: int = 400,
+        audit: AuditLog | None = None,
     ) -> None:
+        """``audit_path`` persists the audit log as JSON Lines (loaded and verified if it
+        exists); alternatively pass a ready ``audit`` log."""
         self.network = network or build_demo_network()
         self.library = demo_library()
         self.now = now
         self.n_samples = n_samples
-        self.register = DecisionRegister(AuditLog(audit_path))
+        self.register = DecisionRegister(audit if audit is not None else AuditLog(audit_path))
         self.runs: dict[str, ScenarioRun] = {}
         self.run_recs: dict[str, list[str]] = {}
+        # Guards runs/run_recs/_run_locks; one further lock per run id makes concurrent
+        # requests for the same run wait for a single computation (single flight).
+        self._lock = threading.Lock()
+        self._run_locks: dict[str, threading.Lock] = {}
         self._validation: dict | None = None
 
     # ------------------------------------------------------------------ metadata
@@ -85,45 +106,75 @@ class ResiRouteService:
         mode = determine_mode(observed_rainfall_available=True)
         sel = select_scenario(self.library, observed, duration_min=180, uncertain=uncertain)
         return {"mode": mode.mode.value, "mode_reasons": mode.reasons, "observed_mm": observed,
-                "observed_label": "synthetic replay of 14 Oct 2026", **sel.to_dict()}
+                "observed_label": "synthetic replay of 14 Oct 2026",
+                "observed_provenance": DEMO_INPUT_PROVENANCE.value, **sel.to_dict()}
 
     # ------------------------------------------------------------------ runs
     def _plugins(self, scenario_id: str, hazards: tuple[str, ...]) -> list[HazardPlugin]:
+        # Every input below is a demonstration input and is labelled synthetic (contract C6).
+        prov = DEMO_INPUT_PROVENANCE
         plugins: list[HazardPlugin] = []
         observed_at = self.now - timedelta(minutes=15)
         for h in hazards:
             if h == "flood":
                 plugins.append(FloodPlugin(self.library.get(scenario_id), observed_at,
-                                           n_samples=self.n_samples))
+                                           n_samples=self.n_samples, provenance=prov))
             elif h == "field_reports":
-                plugins.append(FieldReportPlugin(demo_field_reports(self.network, self.now)))
+                plugins.append(FieldReportPlugin(demo_field_reports(self.network, self.now),
+                                                 provenance=prov))
             elif h == "wildfire":
-                plugins.append(WildfirePlugin(demo_wildfire_hotspots(self.network, self.now)))
+                plugins.append(WildfirePlugin(demo_wildfire_hotspots(self.network, self.now),
+                                              provenance=prov))
             elif h == "landslide":
-                plugins.append(LandslidePlugin(demo_landslide_cells(self.network), observed_at))
+                plugins.append(LandslidePlugin(demo_landslide_cells(self.network), observed_at,
+                                               provenance=prov))
             else:
                 raise ValueError(f"unknown hazard '{h}'; available: {AVAILABLE_HAZARDS}")
         return plugins
 
     @staticmethod
-    def run_id(scenario_id: str, hazards: tuple[str, ...]) -> str:
-        return scenario_id + "+" + "+".join(sorted(hazards))
+    def run_id(scenario_id: str, hazards: tuple[str, ...], max_moves: int = DEFAULT_MAX_MOVES,
+               with_sensitivity: bool = False) -> str:
+        """Identifier and cache key of a run.
+
+        Every option that changes the result is part of the key. The default options add
+        nothing, so ``T050-...+field_reports+flood`` keeps its established form.
+        """
+        rid = scenario_id + "+" + "+".join(sorted(hazards))
+        if max_moves != DEFAULT_MAX_MOVES:
+            rid += f"~moves={max_moves}"
+        if with_sensitivity:
+            rid += "~sensitivity"
+        return rid
 
     def run(self, scenario_id: str, hazards: tuple[str, ...] = ("flood", "field_reports"),
-            max_moves: int = 3, with_sensitivity: bool = False) -> ScenarioRun:
+            max_moves: int = DEFAULT_MAX_MOVES, with_sensitivity: bool = False) -> ScenarioRun:
         hazards = tuple(sorted(set(hazards)))
-        rid = self.run_id(scenario_id, hazards)
-        if rid in self.runs:
-            return self.runs[rid]
-        scenario = self.library.get(scenario_id)
-        run = run_scenario(
-            self.network, self._plugins(scenario_id, hazards), self.now, scenario_id,
-            scenario.describe_tr(), max_moves=max_moves, surge=DEMO_SURGE,
-            with_sensitivity=with_sensitivity,
-            scenario_meta=scenario.to_dict() | {"hazards": list(hazards), "run_id": rid},
-        )
-        self.runs[rid] = run
-        self.run_recs[rid] = [r.rec_id for r in register_recommendations(run, self.register)]
+        # Validate before a per-run lock is created: otherwise every request with an unknown
+        # scenario or hazard would leave a lock in _run_locks for good.
+        self.library.get(scenario_id)
+        unknown = [h for h in hazards if h not in AVAILABLE_HAZARDS]
+        if unknown:
+            raise ValueError(f"unknown hazard '{unknown[0]}'; available: {AVAILABLE_HAZARDS}")
+        rid = self.run_id(scenario_id, hazards, max_moves, with_sensitivity)
+        with self._lock:
+            if rid in self.runs:
+                return self.runs[rid]
+            run_lock = self._run_locks.setdefault(rid, threading.Lock())
+        with run_lock:
+            if rid in self.runs:                # computed while this thread was waiting
+                return self.runs[rid]
+            scenario = self.library.get(scenario_id)
+            run = run_scenario(
+                self.network, self._plugins(scenario_id, hazards), self.now, scenario_id,
+                scenario.describe_tr(), max_moves=max_moves, surge=DEMO_SURGE,
+                with_sensitivity=with_sensitivity,
+                scenario_meta=scenario.to_dict() | {"hazards": list(hazards), "run_id": rid},
+            )
+            rec_ids = [r.rec_id for r in register_recommendations(run, self.register)]
+            with self._lock:
+                self.run_recs[rid] = rec_ids
+                self.runs[rid] = run
         return run
 
     def get_run(self, run_id: str) -> ScenarioRun:
@@ -138,16 +189,43 @@ class ResiRouteService:
         ids = set(self.run_recs.get(run_id, []))
         return [r for r in self.register.all() if r.rec_id in ids]
 
+    def fingerprint(self, run_id: str) -> str:
+        """Fingerprint of the run's recommendations (see :func:`run_fingerprint`)."""
+        return run_fingerprint(self.recommendations(run_id))
+
     # ------------------------------------------------------------------ outputs
     def _approved(self, run_id: str, kind: RecommendationKind) -> list[Recommendation]:
         return [r for r in self.recommendations(run_id)
                 if r.kind is kind and r.status.value == "approved"]
 
-    def cap_xml(self, run_id: str) -> str:
+    def _approved_alert(self, run_id: str) -> Recommendation:
+        """The approved public alert, restricted to the closures that were approved as well.
+
+        The alert's district list and closure count are rebuilt from the approved civil
+        closures, so a CAP message or public SMS never announces a closure nobody approved.
+        Raises :class:`LookupError` when no public alert is approved, or when none of the
+        alert's closures is approved: an alert would then name districts and a closure count
+        ("0 road sections") that no operator signed off.
+        """
         alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
         if not alerts:
             raise LookupError("no approved public alert for this run")
-        return build_cap_alert(alerts[0], self.network, self.now)
+        alert = alerts[0]
+        proposed = set(alert.payload.get("closed_links", []))
+        closures = [c for c in self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
+                    if c.payload.get("link_id") in proposed]
+        if not closures:
+            raise LookupError("the approved public alert has no approved road closure; approve "
+                              "at least one of its civil closures first")
+        districts = sorted({c.payload["district"] for c in closures if c.payload.get("district")})
+        payload = alert.payload | {
+            "districts": districts,
+            "closed_links": [c.payload["link_id"] for c in closures],
+        }
+        return dataclasses.replace(alert, payload=payload)
+
+    def cap_xml(self, run_id: str) -> str:
+        return build_cap_alert(self._approved_alert(run_id), self.network, self.now)
 
     def waze(self, run_id: str, fmt: str = "json") -> str:
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
@@ -157,10 +235,19 @@ class ResiRouteService:
         return builder(closures, self.network, self.now)
 
     def sms(self, run_id: str) -> dict:
+        """SMS texts of the approved recommendations.
+
+        An approved public alert none of whose safety closures is approved yields no public
+        text; ``public_blocked`` and ``public_blocked_reason`` say why, as the offline
+        dashboard does (static-api.js), so the text does not just go missing.
+        """
         out: dict[str, object] = {}
-        alerts = self._approved(run_id, RecommendationKind.PUBLIC_ALERT)
-        if alerts:
-            out["public"] = public_alert_sms(alerts[0])
+        if self._approved(run_id, RecommendationKind.PUBLIC_ALERT):
+            try:
+                out["public"] = public_alert_sms(self._approved_alert(run_id))
+            except LookupError as exc:
+                out["public_blocked"] = True
+                out["public_blocked_reason"] = str(exc)
         closures = self._approved(run_id, RecommendationKind.CIVIL_CLOSURE)
         if closures:
             out["closures"] = closure_sms(closures)
@@ -182,13 +269,14 @@ class ResiRouteService:
 
         alert = demo_alert(self.now.replace(hour=7, minute=0))
         taps, districts = synthetic_taps(alert, n_cards=240)
-        wallets = compute_wallets(taps, [alert])
+        wallets = compute_wallets(taps, [alert], tap_provenance=Provenance.SYNTHETIC)
         sample = sorted(wallets.values(), key=lambda w: -w.resilience_points)[:5]
         return {
             "provenance": "synthetic card taps",
             "alert": {"id": alert.alert_id, "start": alert.start.isoformat(),
                       "end": alert.end.isoformat()},
             "taps": len(taps),
-            "aggregate": aggregate_report(wallets, districts),
+            "aggregate": aggregate_report(wallets, districts,
+                                          tap_provenance=Provenance.SYNTHETIC),
             "sample_statements": [w.to_dict() for w in sample],
         }

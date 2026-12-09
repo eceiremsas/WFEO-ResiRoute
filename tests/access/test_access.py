@@ -1,3 +1,4 @@
+import math
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -101,3 +102,15 @@ def test_sensitivity_report(net, heavy):
     assert s["runs"] == 2 * len({f.kind for f in net.facilities.values()}) + 2
     assert 0.0 <= s["identical_share"] <= 1.0
     assert plan.sensitivity is s
+
+
+def test_coverage_sum_is_correctly_rounded_on_every_python():
+    # Left-to-right float addition (sum() before Python 3.12) loses the two 1.0 weights:
+    # 0.5 instead of the correctly rounded 0.5000000000000001.
+    weights = [1e16, 1.0, 1.0, 1e16]
+    demand = [DemandPoint(f"D{i}", f"D{i}", "population", f"N{i}", "X", w)
+              for i, w in enumerate(weights)]
+    times = {"D0": 0.0, "D1": 0.0, "D2": 0.0, "D3": 1e9}
+    result = evaluate_coverage("ambulance", demand, times, 480.0)
+    assert result.coverage == math.fsum(weights[:3]) / math.fsum(weights)
+    assert result.coverage == 0.5000000000000001
