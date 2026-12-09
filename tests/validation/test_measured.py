@@ -581,3 +581,12 @@ def test_sensitivity_reports_the_hypothesis_share(report):
         assert set(run) == {"recall_at_k0", "recall_at_share"}
         assert 0.0 <= run["recall_at_share"] <= 1.0
     assert "recall in top 1%" in report.to_markdown()
+
+
+def test_test_b_reports_counterfactual_plans(report):
+    b = report.test_b
+    plans = b["counterfactuals"]["plans"]
+    assert set(plans) >= {"no_moves", "dry", "forecast", "hindcast"}
+    assert plans["no_moves"]["coverage"] == b["coverage_without_moves"]
+    assert plans["forecast"]["coverage"] == b["coverage_with_moves"]
+    assert "value_of_forecast" in b["counterfactuals"]
