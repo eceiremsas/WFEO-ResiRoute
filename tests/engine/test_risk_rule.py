@@ -11,6 +11,7 @@ from resiroute.engine.routing import (
     STATUS_RULE_ONLY,
     RoutingOptions,
     link_weight,
+    route_reliability,
     shortest_route,
     vehicle_graph,
 )
@@ -89,3 +90,14 @@ def test_unknown_or_stale_probability_keeps_penalty():
     assert status is LinkStatus.LIKELY_CLOSED and w == pytest.approx(4 * t + 180)
     w, _ = link_weight(net.links["ab"], amb, passability(net, 0.1, current=False))
     assert w == pytest.approx(4 * t + 180)
+
+
+def test_route_reliability_is_product_of_link_survival():
+    net = triangle()
+    pas = passability(net, 0.2)
+    car = shortest_route(net, vehicle_graph(net, "car", pas), "a", "b", pas, "car")
+    assert car.link_ids == ["ab"] and car.reliability == pytest.approx(0.8)
+    assert car.to_dict()["reliability"] == 0.8
+    r, unknown = route_reliability(["ab", "ac"], passability(net, None, current=False), "car")
+    assert r == 1.0 and unknown == 1
+    assert route_reliability(["ab"], None, "car") == (1.0, 0)

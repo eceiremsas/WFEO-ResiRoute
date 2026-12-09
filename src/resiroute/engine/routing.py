@@ -160,6 +160,10 @@ class Route:
     link_ids: list[str]
     travel_time_s: float
     length_m: float
+    reliability: float | None = None
+    """Probability that every link of the route is passable (:func:`route_reliability`)."""
+    unknown_links: int = 0
+    """Links of the route whose blockage probability is unknown (missing or stale data)."""
 
     def to_dict(self) -> dict:
         return {
@@ -168,19 +172,51 @@ class Route:
             "travel_time_s": round(self.travel_time_s, 1),
             "travel_time_min": round(self.travel_time_s / 60, 2),
             "length_m": round(self.length_m, 1),
+            "reliability": None if self.reliability is None else round(self.reliability, 4),
+            "unknown_links": self.unknown_links,
         }
 
 
-def shortest_route(network: RoadNetwork, graph: nx.Graph, origin: str, destination: str
+def route_reliability(link_ids: Iterable[str], passability: PassabilityResult | None,
+                      vehicle: str) -> tuple[float, int]:
+    """Probability that a route is passable for ``vehicle``, and its count of unknown links.
+
+    ``R = prod_i (1 - p_i)`` over the links with a known blockage probability. Flood blockages
+    on one route are positively correlated (they share the rainfall and the sampled drainage
+    state), and for positively associated events the product is a lower bound of the joint
+    probability (Harris-FKG inequality); the Monte Carlo estimate of
+    :func:`resiroute.access.expected.expected_coverage` uses the joint draws instead. Links
+    with unknown probability are counted, not guessed.
+    """
+    if passability is None:
+        return 1.0, 0
+    r, unknown = 1.0, 0
+    for lid in link_ids:
+        p = passability.state(lid, vehicle).p_block
+        if p is None:
+            unknown += 1
+        else:
+            r *= 1.0 - p
+    return r, unknown
+
+
+def shortest_route(network: RoadNetwork, graph: nx.Graph, origin: str, destination: str,
+                   passability: PassabilityResult | None = None, vehicle: str | None = None,
                    ) -> Route | None:
-    """Dijkstra route between two nodes, or ``None`` if unreachable."""
+    """Dijkstra route between two nodes, or ``None`` if unreachable.
+
+    With ``passability`` and ``vehicle`` the route carries its reliability.
+    """
     try:
         time_s, path = nx.single_source_dijkstra(graph, origin, destination, weight="weight")
     except (nx.NetworkXNoPath, nx.NodeNotFound):
         return None
     link_ids = [graph[a][b]["link_id"] for a, b in zip(path, path[1:], strict=False)]
     length = sum(network.links[lid].length_m for lid in link_ids)
-    return Route(path, link_ids, time_s, length)
+    route = Route(path, link_ids, time_s, length)
+    if passability is not None and vehicle is not None:
+        route.reliability, route.unknown_links = route_reliability(link_ids, passability, vehicle)
+    return route
 
 
 def transit_line_status(network: RoadNetwork, passability: PassabilityResult) -> list[dict]:

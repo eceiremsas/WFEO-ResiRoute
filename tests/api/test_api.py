@@ -44,6 +44,7 @@ def test_run_layers(client, run_id):
     route = client.get(f"/api/runs/{run_id}/route",
                        params={"origin": "n0207", "destination": "n0202", "vehicle": "car"})
     assert route.status_code == 200 and route.json()["geometry"]["type"] == "LineString"
+    assert 0.0 <= route.json()["properties"]["reliability"] <= 1.0
     assert client.get("/api/runs/nope/brief").status_code == 404
 
 
