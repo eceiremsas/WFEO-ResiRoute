@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ResiRoute</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Sans+Condensed:wght@500;600&display=swap">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
-        integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V"
-        crossorigin="anonymous">
+  <!-- Everything the dashboard needs is served locally, so it works without internet
+       (vendor/: MapLibre GL JS 4.7.1, BSD-3-Clause; Fira Sans, SIL OFL 1.1). -->
+  <link rel="stylesheet" href="vendor/fonts/fonts.css">
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css"
+        integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V">
   <link rel="stylesheet" href="app.css">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
@@ -78,6 +78,7 @@
 
     <section class="map-wrap" data-i18n-attr="aria-label:map.aria">
       <div id="map"></div>
+      <p class="map-note" id="basemap-off" role="status" hidden data-i18n="map.basemap_offline"></p>
       <div class="ladder" id="ladder" aria-live="polite">
         <div class="ladder-head">
           <strong id="ladder-title" data-i18n="ladder.title"></strong>
@@ -176,9 +177,8 @@
     </aside>
   </main>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
-          integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj"
-          crossorigin="anonymous"></script>
+  <script src="vendor/maplibre/maplibre-gl.js"
+          integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj"></script>
   <script src="i18n.js"></script>
   <script src="static-api.js"></script>
   <script src="app.js"></script>

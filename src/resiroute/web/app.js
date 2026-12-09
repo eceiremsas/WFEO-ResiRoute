@@ -77,6 +77,10 @@ function initMap() {
   state.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   applyAttribution();
   state.mapReady = new Promise((resolve) => state.map.on("load", resolve));
+  // Offline: basemap tiles fail. The map keeps working on a plain background, and says so.
+  state.map.on("error", (e) => {
+    if (e && e.sourceId === "basemap") $("basemap-off").hidden = state.view !== "istanbul";
+  });
   state.mapReady.then(() => {
     const m = state.map;
     m.addSource("links", { type: "geojson", data: empty() });
@@ -801,6 +805,7 @@ function setView(view) {
   for (const id of DEMO_LAYERS) m.setLayoutProperty(id, "visibility", ist ? "none" : "visible");
   for (const id of IST_LAYERS) if (m.getLayer(id)) m.setLayoutProperty(id, "visibility", ist ? "visible" : "none");
   if (istPopupRef && !ist) istPopupRef.remove();
+  if (!ist) $("basemap-off").hidden = true;
   const b = ist ? state.istanbul.bounds : state.meta && state.meta.bounds;
   if (b) m.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 40, duration: 0 });
 }
