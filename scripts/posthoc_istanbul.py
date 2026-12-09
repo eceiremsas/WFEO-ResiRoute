@@ -3,8 +3,8 @@
 **Post-hoc, after the frozen run, not preregistered.** The frozen run (docs/validation/
 istanbul-oct2026.*, reproducible at tag v1.2.0) stays the result of record. This script reruns
 the same analysis, with the same frozen inputs and preregistered settings, on the code of the
-improvement round (5-minute storage routing, corrected sag/street defaults, ARR envelope,
-extended scenario library), and writes the result next to the frozen one:
+improvement round (hydrology, vehicle thresholds and transport; listed in STATEMENT
+below), and writes the result next to the frozen one:
 
     docs/validation/istanbul-oct2026-posthoc.json
     docs/validation/istanbul-oct2026-posthoc.md
@@ -52,16 +52,22 @@ STATUS = "POST-HOC (after the frozen run, not preregistered)"
 STATEMENT = (
     "Post-hoc analysis, run after the frozen preregistered run and not preregistered. Same "
     "frozen inputs (network fingerprint and input SHA-256 verified) and the same preregistered "
-    "settings; new model code (improvement round: 5-minute storage routing of the hyetograph, "
-    "corrected sag/street class defaults, ARR vehicle envelope with the flow-hazard floor in "
-    "the engine, wider Monte Carlo, scenario library to T500). The model changes follow the "
-    "engineering jury report and physical reasoning; no parameter was tuned against the flooded "
-    "points, and the result is published whatever it shows. The frozen run remains the result "
-    "of record (reproducible at tag v1.2.0)."
+    "settings; new model code from the v1.3 improvement round. Hydrology: 5-minute storage "
+    "routing of the hyetograph, corrected sag/street class defaults, kerb gutter flow on streets "
+    "read at the wheel track, wider Monte Carlo, scenario library to T500. Vehicles: ARR "
+    "envelope with the flow-hazard floor in the engine; likely-closed thresholds 0.10 (civilian) "
+    "and 0.05 (emergency). Transport: emergency vehicles never use a link with P >= 0.3 and pay "
+    "P x 900 s below it, storm rain speeds, person-weighted demand, a move must add at least one "
+    "point of coverage, counterfactual plans for test B and seeded weight perturbations for test "
+    "D. The changes follow the engineering jury report and physical reasoning; no parameter was "
+    "tuned against the flooded points, and the result is published whatever it shows. An earlier "
+    "post-hoc run on the hydraulics changes alone (commit 907ac90) is kept in the git history. "
+    "The frozen run remains the result of record (reproducible at tag v1.2.0)."
 )
 STATEMENT_TR = (
     "Ön kayıtlı dondurulmuş çalıştırmadan sonra yapılan, ön kayda bağlı olmayan (post-hoc) "
-    "analiz. Aynı dondurulmuş girdiler ve ayarlar, yeni model kodu. Hiçbir parametre su basan "
+    "analiz. Aynı dondurulmuş girdiler ve ayarlar, v1.3 iyileştirme turunun yeni model kodu "
+    "(hidroloji, araç eşikleri ve ulaşım; ayrıntı İngilizce metinde). Hiçbir parametre su basan "
     "noktalara göre ayarlanmadı; sonuç ne olursa olsun yayımlanır. Kayıt sonucu dondurulmuş "
     "çalıştırmadır (v1.2.0 etiketinde yeniden üretilebilir)."
 )
