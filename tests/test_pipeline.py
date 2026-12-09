@@ -82,3 +82,10 @@ def test_demo_service_never_labels_synthetic_inputs_as_measured():
     wallet = svc.wallet_demo()
     assert "measured" not in wallet["aggregate"]["provenance"]
     assert "measured" not in json.dumps(brief)
+
+
+def test_brief_reports_expected_next_to_deterministic(run):
+    amb = run.brief()["coverage"]["ambulance"]
+    exp = amb["expected"]
+    assert exp["deterministic"] == amb["impacted"]["coverage"]
+    assert exp["expected_planned_route"] <= exp["expected_rerouting"] + 1e-9

@@ -19,6 +19,12 @@ from resiroute.access.coverage import (
     service_coverage,
 )
 from resiroute.access.equity import equity_report
+from resiroute.access.expected import (
+    DEFAULT_DRAWS,
+    DrawSampler,
+    ExpectedCoverage,
+    expected_coverage,
+)
 from resiroute.access.relocation import RelocationPlan, plan_relocation, sensitivity_analysis
 from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.recommendations import (
@@ -57,6 +63,7 @@ class ScenarioRun:
     runtime_s: float
     scenario_meta: dict = field(default_factory=dict)
     options: RoutingOptions | None = None
+    expected: dict[str, ExpectedCoverage] = field(default_factory=dict)
 
     def brief(self) -> dict:
         """JSON-serialisable decision brief."""
@@ -81,6 +88,7 @@ class ScenarioRun:
                     "baseline": self.baseline[s].to_dict(),
                     "impacted": self.impacted[s].to_dict(),
                     "after_relocation": round(self.relocation[s].coverage_after, 4),
+                    **({"expected": self.expected[s].to_dict()} if s in self.expected else {}),
                 }
                 for s in self.baseline
             },
@@ -109,13 +117,15 @@ def run_scenario(
     scenario_meta: dict | None = None,
     max_candidates: int | None = None,
     options: RoutingOptions | None = None,
+    expected_draws: int | None = DEFAULT_DRAWS,
 ) -> ScenarioRun:
     """Execute the full decision chain for one network state.
 
     ``max_candidates`` limits relocation to the nearest staging sites per team (``None``: all),
     for city-scale networks. ``options`` sets the routing risk rule and storm speeds of the
     event state; by default the rain speed factor follows the flood scenario's mean intensity.
-    The baseline stays the dry, free-flow network.
+    The baseline stays the dry, free-flow network. ``expected_draws`` Monte Carlo draws give
+    the expected coverage next to the deterministic one (``None`` skips it).
     """
     started = time.perf_counter()
     assessments = [plugin.assess(network, now) for plugin in plugins]
@@ -126,12 +136,17 @@ def run_scenario(
     base_cache = GraphCache(network, None)
     hit_cache = GraphCache(network, passability, options=options)
     baseline, impacted, relocation, cut, equity = {}, {}, {}, {}, {}
+    expected: dict[str, ExpectedCoverage] = {}
+    sampler = DrawSampler(network, passability, expected_draws) if expected_draws else None
     for service in services:
         if not any(t.service == service for t in network.teams.values()):
             continue
         baseline[service] = service_coverage(network, None, service, surge=surge, cache=base_cache)
         impacted[service] = service_coverage(network, passability, service, surge=surge,
                                              cache=hit_cache)
+        if sampler is not None:
+            expected[service] = expected_coverage(network, passability, service, surge=surge,
+                                                  options=options, sampler=sampler)
         plan = plan_relocation(network, passability, service, max_moves, surge, cache=hit_cache,
                                max_candidates=max_candidates)
         if with_sensitivity:
@@ -160,6 +175,7 @@ def run_scenario(
         runtime_s=time.perf_counter() - started,
         scenario_meta=scenario_meta or {},
         options=options,
+        expected=expected,
     )
 
 
