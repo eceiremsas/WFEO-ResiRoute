@@ -122,7 +122,7 @@ wrong argument.
 * **What it says / what is correct:**
   * **IST05** (Dereboyu Caddesi) is a **pedestrian incident**. SOURCES summarises it as "a person
     fell into floodwater … and died". Gazete Oksijen's entry of 15 Oct 01:52 TRT says S.Y.,
-    crossing the road, slipped ("ayağının kayması sonucu düşerek"), hit his head on the kerb
+    crossing the road, slipped ("ayağının kayması sonucu düşerek"), hit the head on the kerb
     ("başını kaldırıma çarptı") and could not get out of the water pooled on the road ("Yoldaki
     su birikintisinden çıkamayan S.Y."). It meets the preregistered inclusion rule (water on the
     carriageway), as SOURCES says, but it is not a report of a road impassable to vehicles.
