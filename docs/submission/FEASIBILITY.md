@@ -485,10 +485,16 @@ What changes for a new city, and what does not:
 | Languages | CAP `info` block per language | Translation of templates (`dissemination/i18n.py`) |
 | Other hazards | Plug-ins exist (wildfire, landslide, earthquake) | Local calibration; currently synthetic only |
 
-**Estimate:** about 3–5 person-months (≈ €6,600–11,000 at the §3.3 rate) plus about €1,850 per
-year in hosting (about €2,120 with the crew SMS package) for each additional city. A shared
-multi-city deployment would lower the per-city hosting cost. For cities with fewer resources, the
-printed decision book and SMS work without a control room or a reliable network.
+**Estimate, reconciled with Istanbul.** Of the 26.5 PM of the Istanbul pilot year, 10.5 PM are
+one-off product work (routing profiles, live feeds, security and offline assets) that no other city
+pays again, and 16 PM are Istanbul-specific (§3.5). Istanbul's share is large because of its 874
+underpasses, 39 districts, seven partner institutions and a six-month shadow phase. For a city of
+1–5 million with one operating institution we estimate **4–7 PM of city-specific set-up**: network
+review 1, local IDF curve 0.5, drainage and pump inventory 1–3, protocols 0.5–1, one scored shadow
+event 1, training 0.5. That is €12,200–21,300 at the loaded Turkish rate (§3.3: 4 × 3,041.57 and
+7 × 3,041.57), before contingency and taxes. **It is not the whole cost**: the city also pays the
+running cost of the tier it chooses (§7.2), which at Istanbul's full configuration is about 9 PM of
+staff time a year. A shared multi-city deployment would lower the per-city hosting cost.
 
 ### 7.1 Transfer to the Global South: the rainfall source
 
@@ -513,7 +519,61 @@ local gauges, where they exist, enter as a measured feed.
 **What changes in the code.** Nothing in the engine. A rainfall source is an input to scenario
 selection (`flood/selection.py`), which takes district rainfall depths; an IMERG reader would be one
 more adapter of the same kind as the FIRMS and AFAD parsers (`hazards/adapters.py`). It is not
-implemented yet; we estimate it within the 3–5 person-months per city above.
+implemented yet; we estimate it within the 4–7 person-months of city set-up above.
+
+### 7.2 Configurations for areas with limited resources
+
+The binding constraints in a low-resource city are people and data (a drainage inventory, a 24/7
+duty desk, OSM underpass tags, a local IDF curve), not servers. ResiRoute therefore comes in three
+tiers; a city can start at Tier 0 and move up.
+
+| Tier | What it is | Staff | What is lost against Tier 2 |
+|---|---|---|---|
+| **0. Decision book** | An existing office laptop or PC (not costed); OSM import and DEM sags; the B1 underpass list ranked by observed rain; the printed decision book; crew SMS | Set-up 3 PM, then 1.5 PM a year | No live feeds, no probabilities per vehicle class, no coverage moves, no dashboard; decisions from paper |
+| **1. One server** | Tier 0 plus one small server running the engine: forecast-driven scenario selection, vehicle-class status, coverage and moves, dashboard for one duty desk | Set-up 6 PM, then 3 PM a year | No high availability, no 24/7 on-call, no penetration test; one site |
+| **2. Full (Istanbul)** | Everything in §3: domestic hosting on two sites, on-call rota, security testing, split approval queue | Set-up per §7 (Istanbul: the pilot year), then about 9 PM a year | — |
+
+**Reference city: Accra (Greater Accra Region, Ghana).** Chosen because it lies inside the Meteosat
+disk (so the H SAF rainfall product of §7.1 applies) and because ILOSTAT has 2025 earnings data for
+Ghana. Its flood history is not part of this estimate.
+
+* **Local wages.** ILOSTAT, mean monthly earnings of professionals (ISCO-08 major group 2), 2025:
+  Ghana **US$279.26** (GHS 3,506.65; PPP$667.94), Türkiye **US$1,603.64** (TRY 63,271; PPP$3,565.71)
+  ([ILOSTAT, indicator EAR_EMTA_SEX_OCU_CUR_NB, queried 2026-12-09](https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_OCU_CUR_NB_A&ref_area=GHA&sex=SEX_T&classif1=OCU_ISCO08_2&timefrom=2015&format=.csv);
+  [Türkiye](https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_OCU_CUR_NB_A&ref_area=TUR&sex=SEX_T&classif1=OCU_ISCO08_2&timefrom=2015&format=.csv)).
+  We scale our Turkish rate by the ratio of the US-dollar values, 279.26 ÷ 1,603.64 = 0.174:
+  €2,433.26 × 0.174 = **€423.73 per PM** (2027 basis; loaded €529.66). In purchasing-power terms the
+  ratio is 667.94 ÷ 3,565.71 = 0.187, so a Ghanaian budget feels the cost about 7 % more heavily than
+  the exchange-rate figure shows.
+* **Population.** Greater Accra Region, 5,455,692 (2021 census, Ghana Statistical Service, via
+  [City Population](https://www.citypopulation.de/en/ghana/admin/03__greater_accra)). Istanbul,
+  15,754,053 (§3.6).
+* **OSM completeness (checked).** An Overpass API query on 2026-12-09 for the box 5.50–5.75 N,
+  0.35–0.05 W found 47,118 road ways from motorway to residential, 625 road ways tagged as bridges
+  and 58 tagged as tunnels. Road geometry is dense; tunnels and underpasses are few, so the DEM sag
+  detection carries more of the load, and a one-person-month mapping check of underpass tags is
+  part of the set-up.
+* **Hosting.** Tier 1 at Accra uses the Hetzner CPX32 benchmark (€431.88 a year); Tier 2 the
+  three-server benchmark with backups (€1,813.97 a year, §3.4). Ghana's data-residency rules were not
+  checked. In Istanbul, Tier 1 uses the domestic "Cloud Server 4" (689.99 TRY a month = €149.36 a
+  year).
+
+| Tier | Istanbul (Turkish rates, incl. 20 % KDV and 10 % contingency): year 1 / per year after / 5 years | per 100,000 residents a year | Accra (local rates, 10 % contingency, local taxes not included): year 1 / per year after / 5 years | per 100,000 residents a year |
+|---|---|---:|---|---:|
+| 0. Decision book | €12,647 / €6,918 / €40,318 | €44 | €2,250 / €1,376 / €7,752 (no SMS priced) | €25 |
+| 1. One server | €24,888 / €13,137 / €77,438 | €83 | €4,472 / €2,725 / €15,371 (no SMS priced) | €50 |
+| 2. Full | €126,235 / €55,209 / €389,171 | €350 | €5,993 / €7,741 / €36,955 (set-up 6 PM; 9 PM a year; no pentest, insurance or SMS priced) | €142 |
+
+Arithmetic, Istanbul Tier 0: year 1 = (3 × 3,041.57 + 456 printing) × 1.10 × 1.20 = €12,647;
+each later year = (1.5 × 3,041.57 + 456) × 1.10 × 1.20 + 266.95 SMS × 1.10 = €6,918. Accra Tier 0:
+year 1 = (3 × 529.66 + 456) × 1.10 = €2,250; later years (1.5 × 529.66 + 456) × 1.10 = €1,376.
+The other rows follow the same pattern with the staff and hosting given above (script-checked).
+
+**Reading the table.** At Tier 0 a city of Accra's size pays about €1,400 a year once set up; the
+expensive part of a full deployment is people, and it scales with local wages. The step from Tier 0
+to Tier 1 buys vehicle-class status and coverage moves; the step to Tier 2 buys 24/7 resilience
+and security for a city that will rely on the tool. Each step is only worth it if the pilot shows
+that the added layers beat B1 (§10).
 
 ## 8. Affordability compared with alternatives
 
@@ -706,7 +766,7 @@ mechanism for each target. Target texts are quoted from the UN SDG pages (access
 | **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road is never shown as usable to a vehicle that cannot wade it, and never labelled "safe" (TECHNICAL_DESIGN Annex A.2); bus-line status; public alerts in Turkish, English, Arabic and Persian and GSM-7 SMS for basic phones |
 | **11.5** "significantly reduce the number of deaths and the number of people affected … caused by disasters … with a focus on protecting the poor and people in vulnerable situations" (same page) | Approved closures are designed to keep vehicles out of flooded underpasses (benefit not yet measured, §10); coverage is weighted by vulnerability (dialysis 5, care home 4, maternity and school 3, population cell 1 + share aged 65+) |
 | **11.b** "… adopting and implementing integrated policies and plans towards … resilience to disasters, and develop and implement, in line with the Sendai Framework … holistic disaster risk management at all levels" (same page) | Fits into AKOM's existing workflow through open standards (CAP 1.2, Waze CIFS, GeoJSON); the 12-month pilot ends in a written İBB decision (§2.2) |
-| **13.1** "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries" ([SDG 13](https://sdgs.un.org/goals/goal13)) | A 216-scenario library up to the 100-year storm, recalibrated after each event (§4); transfer to other cities in about 3–5 person-months (§7) |
+| **13.1** "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries" ([SDG 13](https://sdgs.un.org/goals/goal13)) | A 216-scenario library up to the 100-year storm, recalibrated after each event (§4); transfer to other cities with 4–7 person-months of set-up, and a Tier 0 for cities with few resources (§7) |
 | **9.1** "Develop quality, reliable, sustainable and resilient infrastructure … with a focus on affordable and equitable access for all" ([SDG 9](https://sdgs.un.org/goals/goal9)) | Shows which links and pumped underpasses fail under which scenario, and measures the inequality of access loss across districts with a Gini coefficient (`access/equity.py`) |
 | **3.6** "By 2020, halve the number of global deaths and injuries from road traffic accidents" (the target date has passed; the aim stands); **3.8** "Achieve universal health coverage, including … access to quality essential health-care services" ([SDG 3](https://sdgs.un.org/goals/goal3)) | Closures for drivers address road deaths in floodwater; the 8-minute ambulance coverage of critical facilities, and the team moves that restore it, address access to essential care during the event |
 
