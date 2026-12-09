@@ -46,32 +46,88 @@ rebuilds the per-class graphs and runs relocation. At city scale, routing will m
 pgRouting profiles per vehicle class, which take their weights from `vehicle_graph` (ARCHITECTURE
 §4). **City-scale latency has not been measured yet.** It is pilot acceptance criterion P2 (§2.3).
 
-## 2. Implementation plan: 12-month pilot with İBB AKOM
+## 2. Implementation plan: 12-month shadow pilot, coordinated by İBB AKOM
 
-### 2.1 Roles
+### 2.1 Who decides what: the institutional map
+
+ResiRoute produces four kinds of output. Each one belongs to a different authority in Türkiye, and
+**no single body can approve all of them**. AKOM (İBB's Disaster Coordination Centre, a municipal
+unit) is the pilot host and the coordinating viewer, not the approver of ambulance moves or of
+public alerts. The approval queue is therefore split by competent authority: each recommendation
+type goes to the officer of the body that may legally decide it.
+
+| Output | Competent approver | Legal basis (source read) | Executing agency | ResiRoute's role |
+|---|---|---|---|---|
+| Ambulance team moves (staging) | Ministry of Health: the provincial health command-control centre (*Sağlık Komuta Kontrol Merkezi*, SKKM) of İstanbul İl Sağlık Müdürlüğü | Ambulance regulation of the Ministry of Health (*Ambulanslar ve Acil Sağlık Araçları ile Ambulans Hizmetleri Yönetmeliği*, RG 8 Jan 2025, No. 32776): the SKKM, inside the provincial 112 call centre, receives health emergency calls and dispatches and directs ambulances (Art. 4, Art. 16) ([text](https://www.alomaliye.com/2025/01/08/ambulanslar-ve-acil-saglik-araclari-ile-ambulans-hizmetleri-yonetmeligi-2025/)) | 112 health teams | Proposes moves with the coverage each one adds; the SKKM officer approves or rejects |
+| Call taking and inter-agency dispatch coordination | Ministry of Interior: **İstanbul İl 112 Acil Çağrı ve Koordinasyon Müdürlüğü**, attached to the Valilik | Presidential Decree No. 201 (RG 31 Oct 2026, No. 33416) created the *112 Acil Çağrı ve Koordinasyon Genel Müdürlüğü* in the Ministry of Interior and turned the 81 provincial 112 centres into directorates under the governors ([Yeni Asır, 31 Oct 2026](https://www.yeniasir.com.tr/gundem/2026/10/31/bakan-ciftci-duyurdu-112-acil-cagri-sisteminde-yeni-donem-basliyor)); paramedic and EMT posts stay with the Ministry of Health ([memurlar.net](https://www.memurlar.net/haber/1182662/)) | 112 call centre | Receives the same picture; no approval role in the pilot |
+| Fire and rescue team moves | İBB İtfaiye Daire Başkanlığı | Law 5216 Art. 7(u): the metropolitan municipality runs "itfaiye ve acil yardım hizmetleri" and makes disaster plans "il düzeyinde yapılan plânlara uygun olarak" ([Law 5216](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.5216.pdf)) | İBB İtfaiye | Proposes moves; the İtfaiye duty officer approves |
+| Road and underpass closures on İBB roads | İBB Ulaşım Dairesi / UKOME for traffic arrangements; the police traffic teams close the road on site | Law 5216 Art. 7(f) (traffic arrangements given to municipalities) and Art. 9 (UKOME uses the powers of the provincial traffic commission inside the metropolitan boundary). On 25 July 2026 "trafik ekipleri" closed the Güngören underpass in both directions ([GZT](https://www.gzt.com/gundem/gungorende-yagisin-ardindan-alt-gecidi-su-basti-4244703)); the statute under which the police close a road (Law 2918) is **to be confirmed in phase 0** | İstanbul Emniyet Müdürlüğü traffic teams; İBB and İSKİ crews for pumping | Proposes closures per vehicle class; İBB's officer approves; the approved closure goes to the police liaison desk in AKOM |
+| Closures on motorways and state roads | Karayolları Genel Müdürlüğü (KGM), 1st Regional Directorate, İstanbul | KGM's 1st Region is responsible for 792 km of motorway and 2,043 km of state road ([KGM 1st Region](https://www.kgm.gov.tr/Sayfalar/KGM/SiteTr/Bolgeler/1Bolge/Bolge1.aspx)) | KGM with the police | Each link carries its road owner; closures on KGM links go to KGM, not to İBB |
+| Closures on local streets | The district municipality (ilçe belediyesi) | Main roads are İBB's under Law 5216 Art. 7(g); the remaining streets are district roads (**assumption** from the scope of Art. 7(g), to be confirmed) | District municipality with the police | Forwarded as information through AKOM |
+| Public alerts (CAP) | AFAD İstanbul İl Müdürlüğü under the governor (Valilik) | Presidential Decree No. 4 (RG 15 Jul 2018, No. 30479), Part 2: AFAD coordinates the bodies that prepare for, respond to and recover from disasters (Art. 30), and the provincial AFAD directorates are attached to the governor, who is responsible for disaster and emergency management in the province (Art. 52) ([mevzuat.gov.tr, CBK 4](https://www.mevzuat.gov.tr/MevzuatMetin/19.5.4.pdf)) | AFAD / Valilik channels | Drafts the CAP message in four languages; never sends it |
+| Coordination of all of the above | AKOM (İBB) below the disaster threshold; the AFAD-led provincial coordination above it | Law 5216 Art. 7(u); TAMP (below) | — | One shared picture, the audit chain, and the split approval queue |
+
+**Mandate: where ResiRoute sits in the national disaster-response plan.**
+
+* **Law 5902** set up AFAD. Most of its articles were repealed by Decree-Law 703 in 2018, and the
+  mevzuat.gov.tr text records that the Constitutional Court annulled that repeal on 7 Dec 2023
+  (E. 2021/125, K. 2023/213) ([Law 5902](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.5902.pdf)).
+  AFAD's current organisation is in Presidential Decree No. 4 (above). Two articles of 5902 that
+  stand matter here: Art. 15 lets AFAD commission research and projects outside the procurement
+  law 4734, and Additional Art. 1(5) obliges a metropolitan municipality to spend at least one
+  thousandth of its last realised budget expenditure on disaster and civil-defence investment
+  projects that AFAD approves (§2.5).
+* **TAMP** (Türkiye Afet Müdahale Planı), in force by Presidential Decision No. 6053 (RG 15 Sep 2022,
+  No. 31954). Its basis is the *Afet ve Acil Durum Müdahale Hizmetleri Yönetmeliği* (RG 24 Feb 2022,
+  No. 31760). It organises response into service groups, each with a lead partner and support
+  partners ([summary and decision](https://www.alomaliye.com/2022/09/15/turkiye-afet-mudahale-plani/)).
+* **İstanbul İl Afet Müdahale Planı.** At provincial level the plan defines the roles of the
+  service groups and coordination units for Istanbul; TAMP has 28 service groups at national and 26
+  at local level (AFAD İstanbul, [Marmara University chapter](https://mupress-source.marmara.edu.tr/169-chapter-tamp-plani-ve-istanbul-uygulamasi_1786620631.pdf)).
+  İstanbul's local operational plans were updated at a meeting chaired by a deputy governor on 9 April 2026
+  ([Aile ve Sosyal Hizmetler İl Müdürlüğü](https://aile.gov.tr/istanbul/haberler/turkiye-afet-mudahale-plani-tamp-kapsaminda-istanbul-yerel-duzey-operasyonel-planlarinin-guncellenmesine-iliskin-calismalar-gerceklestirilmistir/)).
+* **What follows for ResiRoute.** Each output must be written into the operation plan of the
+  service group that owns it (health, fire, transport, security and traffic). We could not read the
+  current list of Istanbul service groups and their lead partners (the TAMP annex in the Official
+  Gazette is a scanned image); **mapping each output to its service group with AFAD İstanbul is a
+  phase 0 deliverable**. Below a declared disaster, AKOM coordinates İBB's own response; above it,
+  the governor and AFAD coordinate, and ResiRoute's outputs reach the same approvers through the
+  provincial coordination centre.
+
+**Who runs the pilot.**
 
 | Role | Organisation (proposed) | Responsibility |
 |---|---|---|
+| Contractor and developer | A company founded by the team in a university technopark, with the academic adviser's university as research partner (§2.5) | Software, calibration, hosting operations, on-call, reporting |
 | Project lead (young engineer, team leader) | ResiRoute team | Plan, partner liaison, preregistration of each test event, reporting |
-| Software/GIS engineer | ResiRoute team | City network, routing profiles, feeds, hosting, security |
+| Software/GIS engineer | ResiRoute team | Network, routing profiles, feeds, hosting, security |
 | Hydrology/drainage engineer | ResiRoute team (with an academic adviser) | IDF calibration, catchments, curve numbers, recalibration after events |
-| Duty operators (system users) | İBB AKOM | Shadow use, feedback, approval workflow tests |
-| Data owners | İSKİ (drainage, pumps), İBB Transport Dept. (underpass inventory), MGM (IDF values) | Provide inventories under a data-sharing protocol |
-| Emergency services | İstanbul İl Sağlık Müdürlüğü / 112, İBB İtfaiye | Fleet mix and wading depths, stations, staging points |
+| Pilot host and coordinating viewer | İBB AKOM | Shadow use, feedback, debrief, liaison with the approvers above |
+| Approvers (shadow) | SKKM (İl Sağlık), İBB İtfaiye, İBB Ulaşım with the police liaison, KGM 1st Region | Record what they would have decided; never act on ResiRoute in the pilot |
+| Data owners | İSKİ (drainage, pumps, underpass SCADA levels), İBB Ulaşım (underpass inventory), AKOM (rain gauges), MGM (IDF values, sold through its revolving fund, §3.2), 112 (AVL and dispatch logs for after-event comparison) | Provide data under a protocol |
 | Alert authority | AFAD İstanbul / İstanbul Valiliği | Decides whether and how CAP output is ever used; owns public channels |
-| IT host | İBB Bilgi İşlem (preferred) or contracted cloud | Infrastructure, backups, access control |
-| Data protection officer | İBB | KVKK assessment, retention rules (§6) |
+| IT host | İBB Bilgi İşlem (preferred) or a domestic provider (§3.1) | Infrastructure, backups, identity provider |
+| Named İBB counterpart | İBB Bilgi İşlem, from month 3 | Receives the knowledge transfer (§3.5); co-maintains from go-live |
+| Data protection officer | İBB | KVKK assessment, VERBİS entry, retention rules (§6) |
 
 ### 2.2 Phases
 
-| Phase | Months | Work | Exit criterion |
+The pilot year starts only when phase 0 is signed. In Turkish metropolitan practice, protocols
+between İBB, İSKİ (a separate legal entity), a ministry's provincial directorate and the governor's
+office, together with a DPO opinion, take months, and some need a council (Meclis) or Encümen
+decision. We therefore plan **3–9 months for phase 0 (6 months central)**, so the decision gate
+falls **15–21 months** after the first letter, not 12.
+
+| Phase | Months (central) | Work | Exit criterion |
 |---|---|---|---|
-| 0. Agreement | 0–1 | Memorandum with AKOM; data-sharing protocol; KVKK assessment; shadow-mode rules (no output leaves the system) | Signed protocol |
-| 1. Calibration | 1–4 | MGM IDF coefficients; İSKİ drainage and pump inventory; underpass geometry; 112 fleet mix and wading depths; staging points | Illustrative parameters replaced; each replacement logged |
-| 2. City network | 3–6 | OSM → PostGIS; catchments from Copernicus DEM with OSM underpass/bridge correction; OSRM/pgRouting profiles for 8 classes | P1, P2 met (§2.3) |
-| 3. Live feeds | 5–8 | H SAF H60B/H90, ECMWF open ensemble, field reports from AKOM; staleness rules tested | 30 days of unattended ingestion with alarms on stale data |
-| 4. Shadow operation | 7–12 | During the rain events of the pilot period, recommendations are shown next to AKOM's real decisions and never published. Each significant rain event is preregistered and scored with tests A, B, D | ≥ 3 scored events; operator feedback recorded |
-| 5. Decision gate | 12 | İBB decides: stop, extend shadow mode, or move approved outputs (CIFS to Waze for Cities, CAP to AFAD) into live use | Written decision |
+| −1. Letters of intent | −3–0 | AKOM walkthrough of the demo; letters of intent from AKOM and the academic adviser's university; GovTech İstanbul problem submission by an eligible public body (§2.5) | Signed letters; funding route chosen |
+| 0. Agreement | 0–6 (3–9) | Protocol with AKOM; data-sharing protocols (İSKİ, İBB Ulaşım, AKOM gauges, 112 logs); output-to-service-group mapping with AFAD İstanbul (§2.1); KVKK assessment and VERBİS entry (§6); shadow-mode rules (no output leaves the system); named İBB counterpart | Signed protocols. Start with AKOM-only data; use the İSKİ inventory only once signed |
+| 1. Calibration | +1–4 | MGM IDF coefficients; İSKİ drainage and pump inventory; underpass geometry; 112 fleet mix and wading depths; staging points | Illustrative parameters replaced; each replacement logged |
+| 2. Network | +3–6 | OSM → PostGIS (all 39 districts, closing the gap of the test network); catchments from Copernicus DEM with OSM underpass/bridge correction; OSRM/pgRouting profiles for 8 classes; road owner (İBB, KGM, district) per link | P1, P2 met (§2.3) |
+| 3. Live feeds and security | +5–8 | H SAF H60B/H90, ECMWF open ensemble, AKOM gauges, field reports; staleness rules; per-user accounts through İBB's identity provider; bundled map assets (§6); penetration test | 30 days of unattended ingestion with alarms on stale data; P4 |
+| 4. Shadow operation | +7–12 | During rain events the recommendations are recorded next to the real decisions of each approver and never published. A team member sits in AKOM on event nights as shadow analyst; 112 AVL/dispatch logs are compared after each event. Each significant rain event is preregistered and scored | P3, P5 data collected (§2.3) |
+| 5. Decision gate | +12 | İBB, with the approvers of §2.1, decides by the go/no-go matrix of §2.3 | Written decision |
+| Go-live (year 2, only if the gate says so) | +13–18 | Production hardening, high availability, 112 MDT/CAD and police liaison integration, Waze for Cities onboarding, CAP channel agreement with AFAD, DPIA update for live crew SMS, handover to İBB Bilgi İşlem (§3.5) | Signed go-live acceptance |
 
 ### 2.3 Pilot acceptance criteria (proposed, to be agreed with AKOM)
 
@@ -86,49 +142,60 @@ pgRouting profiles per vehicle class, which take their weights from `vehicle_gra
 ### 2.4 Stakeholders and users
 
 **Status of contacts: no partner has been contacted yet.** Nothing below reports a conversation,
-an endorsement or a quote. The roles follow from public mandates and from what each output needs.
+an endorsement or a quote. The roles follow from the public mandates in §2.1.
 
 | Group | Who | Role in ResiRoute |
 |---|---|---|
-| Decides | İBB / AKOM management | Whether to run the pilot and, at month 12, whether to continue (§2.2, phase 5) |
-| Decides | AFAD İstanbul / İstanbul Valiliği | Whether CAP output is ever used, and through which official channel |
-| Decides | İSKİ, İBB Transport Department, MGM | Whether to share inventories and IDF values |
-| Operates | AKOM duty operators | Read recommendations, approve or reject them with their name |
-| Operates | ResiRoute team, İBB IT | Calibration, hosting, maintenance (§2.1, §4) |
-| Uses outputs | 112 dispatch (İl Sağlık Müdürlüğü), İBB İtfaiye, field crews | Vehicle-class routes, team moves, SMS |
-| Uses outputs | Drivers (through Waze for Cities), bus operator İETT | Approved closures; bus-line status (suspended / disrupted) |
+| Decides | İBB / AKOM management | Whether to host the pilot and, at the gate, whether to continue (§2.2) |
+| Decides | İl Sağlık Müdürlüğü (SKKM), İBB İtfaiye, İBB Ulaşım / UKOME, KGM 1st Region | Whether their officers use the recommendations for their own outputs (§2.1) |
+| Decides | AFAD İstanbul / İstanbul Valiliği | Whether CAP output is ever used, and through which official channel; place of the tool in the İstanbul İl Afet Müdahale Planı |
+| Decides | İSKİ, İBB Ulaşım, MGM, İl 112 Acil Çağrı ve Koordinasyon Müdürlüğü | Whether to share inventories, gauge and SCADA data, IDF values, dispatch logs |
+| Operates | AKOM duty operators (coordinating view); SKKM, İtfaiye and İBB Ulaşım duty officers (approvers); police liaison desk in AKOM (closure execution) | Read recommendations; each approver approves or rejects with their own account |
+| Operates | ResiRoute company, İBB Bilgi İşlem | Calibration, hosting, maintenance, on-call (§3.5, §4) |
+| Uses outputs | 112 health teams, İBB İtfaiye crews, field crews | Vehicle-class routes, team moves; SMS only as third channel after the 112 mobile data terminals and radio |
+| Uses outputs | Drivers, bus operator İETT | Approved closures through Waze for Cities (feeds Google Maps), İBB's variable message signs and its own traffic channels; Yandex Navigasyon is also widely used in Türkiye (we have no verified market-share figure) and we found no public closure-feed programme for it, so it is a phase-0 question. The share of drivers reached is **unknown** and is a pilot measurement |
 | Affected | Residents who depend on critical facilities | Weighted in the coverage metric (`network/model.py`, `access/coverage.py`): dialysis centres 5, care homes 4, maternity units 3, schools 3, population cells 1 + share aged 65+ |
 | Affected | Arabic and Persian speakers; people with basic phones | Public alert templates in four languages; GSM-7 SMS |
 
 **User journey (illustrative, shadow mode).** The persona is a composite, not a real person, and the
-times are an example of how the system would be used, not a record of what happened.
+times are an example of how the system would be used, not a record of what happened. ResiRoute
+supports each competent authority; AKOM coordinates.
 
-1. **13 October, afternoon.** The day-ahead forecast selects a high scenario. The duty operator
+1. **13 October, afternoon.** The day-ahead forecast selects a high scenario. The AKOM duty operator
    prints the decision-book pages for that scenario and its neighbours, in case power or the
-   network fails overnight.
+   network fails overnight, and sends the same pages to the SKKM and the İtfaiye duty desk.
 2. **14 October, evening.** Rain intensifies over the Asian side. The observation is flagged as
-   uncertain, so ResiRoute steps up one return period. The *Decision* tab shows that 2x4 panel-van
-   ambulances lose 8-minute access to two dialysis centres and a care home, while 4x4 ambulances
-   and fire vehicles still reach them.
-3. **Night of 14–15 October.** The operator reads three proposed ambulance moves, each with the
-   coverage it adds, approves two with her name and rejects one with a note ("staging point
-   occupied by the fire brigade"). The approval queue proposes closing two underpasses to civil
-   traffic; she approves them. Each decision enters the audit chain.
-4. **In a live deployment** (after the pilot decision, not during it) the approved closures would
-   reach Waze for Cities as CIFS, crews would receive SMS, and the CAP draft would go to the alert
-   authority, which decides whether to send it. **In the shadow pilot nothing leaves the system**:
-   the recommendations are stored next to AKOM's actual decisions for the debrief (P5).
-5. **After the event.** The event is preregistered and scored against AKOM's incident log (P3);
-   recalibration happens only between events (§4).
+   uncertain, so ResiRoute steps up one return period. The shared picture shows that 2x4
+   panel-van ambulances lose 8-minute access to two dialysis centres and a care home, while 4x4
+   ambulances and fire vehicles still reach them.
+3. **Night of 14–15 October.** The **SKKM duty officer** of the health directorate sees three
+   proposed ambulance moves in her own queue, each with the coverage it adds; she approves two and
+   rejects one with a note ("staging point occupied by the fire brigade"). The **İBB Ulaşım
+   officer** in AKOM sees two proposed underpass closures for cars and 2x4 vans on İBB roads and
+   approves them; the police liaison desk in AKOM passes them to the traffic teams. A third
+   proposed closure lies on a KGM state road, so it goes to the KGM 1st Region duty officer. The
+   AKOM operator follows all queues and the coordination log. Each decision enters the audit chain
+   under the approver's own account.
+4. **In a live deployment** (after the gate, not during the pilot) approved closures would reach
+   Waze for Cities as CIFS and İBB's message signs, crews would get the move on their 112 terminal
+   or radio first and by SMS as a fallback, and the CAP draft would go to AFAD İstanbul, which
+   decides whether to send it. **In the shadow pilot nothing leaves the system**: the
+   recommendations are stored next to each approver's actual decisions for the debrief (P5).
+5. **After the event.** The event is preregistered and scored against AKOM's incident log and the
+   112 dispatch log (P3); recalibration happens only between events (§4).
 
 **Planned outreach (not yet started).**
 
 | Organisation | What we will ask | Why |
 |---|---|---|
-| İBB AKOM | A 30-minute walkthrough of the online demo with a duty-shift lead; whether the approval workflow matches their shift practice; interest in a shadow pilot | They are the intended operators and the pilot host |
-| İSKİ | Which underpass, drain and pump attributes exist and could be shared under a protocol | Replaces the class defaults that limit the measured test (§5, first risk) |
-| İstanbul İl Sağlık Müdürlüğü / 112 | Ambulance fleet mix, wading guidance, station and staging points | Replaces the conservative 2x4 threshold and the synthetic teams |
-| A university hydrology group in Istanbul | Review of the scenario library, IDF calibration with MGM data, co-supervision of the recalibration | Independent technical review; the team's academic adviser role in §2.1 |
+| İBB AKOM | A 30-minute walkthrough of the online demo with a duty-shift lead; whether the split approval queue matches their coordination practice; interest in hosting a shadow pilot; read-only access to AKOM's rain-gauge feed (station, time, rainfall) | Pilot host; the gauges are the best measured feed |
+| İstanbul İl Sağlık Müdürlüğü (SKKM) | Ambulance fleet mix, wading guidance, station and staging points; an SKKM observer on event nights; AVL and dispatch logs after events, under protocol | Approver of ambulance moves; replaces the conservative 2x4 threshold and the synthetic teams |
+| İstanbul İl 112 Acil Çağrı ve Koordinasyon Müdürlüğü | How a shared picture could reach the call centre without adding load | Coordinates dispatch since Decree 201 |
+| İBB İtfaiye | Fleet and stations; a duty officer for the debrief | Approver of fire moves |
+| İBB Ulaşım / UKOME, İstanbul Emniyet traffic, KGM 1st Region | Who receives an approved closure and how (radio, AKOM liaison desk, UKOME protocol); underpass inventory | Executing agencies of closures |
+| İSKİ | Underpass, drain and pump attributes; read-only SCADA water levels (underpass, time, level) | Replaces the class defaults that limit the measured test (§5, first risk) |
+| AFAD İstanbul | Mapping of each output to the service groups of the İstanbul İl Afet Müdahale Planı; CAP channel rules | Mandate (§2.1) |
+| A university hydrology group in Istanbul | Review of the scenario library, IDF calibration with MGM data, co-supervision of the recalibration; research partner for the funding route (§2.5) | Independent technical review; the academic adviser role |
 
 ## 3. Costs
 
@@ -240,9 +307,15 @@ time.
 | Wrong vehicle threshold for the actual fleet | Medium | High | Calibrate with 112 in phase 1; keep the conservative value until then |
 | Unapproved output escapes | Low | Very high | `require_approved` in every channel, HTTP 409, tests; security test P4; shadow mode publishes nothing |
 | Audit log rewritten wholesale | Low | High | Anchor the head hash outside the system each shift |
-| Feed or server outage during an event | Medium | High | Stale data → likely closed; printed decision book; second server in a different location |
-| Key-person dependency in a student team | High | Medium | Open-source code (MIT), documentation, CI; İBB IT co-maintains from phase 2 |
+| Feed or server outage during an event | Medium | High | Stale data → likely closed; if ResiRoute is stale for more than 15 minutes, approvers switch to the printed decision book and the B1 underpass list; from go-live a standby node in a second domestic data centre (§3.4) |
+| Key-person dependency in a small team | High | Medium | Open-source code (MIT), documentation, CI, run-books; two-person on-call rota (§3.5); a named İBB Bilgi İşlem counterpart from month 3 and a costed knowledge transfer (§3.5). If İBB declines to take over, the exit plan is to export the decision book and the B1 list, archive the audit log under the retention rules (§6) and switch the servers off |
 | Alert fatigue or confusion with official alerts | Medium | High | ResiRoute never publishes to the public; the authority decides; default CAP `status = Exercise`, an example sender address (`resiroute-demo@example.org`) and a sender name marked as an exercise example; the public SMS starts with "TATBIKAT - ResiRoute:" and names no real authority |
+| Central–local coordination delays (İBB with the governor, AFAD, the health directorate, 112 and the police) | High | High: every phase slides with phase 0 | Phase 0 planned at 3–9 months (§2.2); start with AKOM-only data; add each partner's data only when its protocol is signed; the split approval queue lets one approver join without the others |
+| Approver competence: an output approved by someone not competent to decide it | Medium | Very high (legally void decision, *hizmet kusuru*) | Approval queue split by competent authority (§2.1); output-to-service-group mapping with AFAD İstanbul in phase 0 |
+| Competing priority: earthquake preparedness dominates AKOM's agenda | High | Medium | Present the engine as hazard-agnostic (earthquake road blockage uses the same access and approval chain); keep the pilot's demand on AKOM to the debriefs |
+| Change of leadership or political priorities at İBB | Medium | High | Protocols signed at directorate level; open code and data so any successor can continue or stop cleanly |
+| Data-sharing protocol revoked mid-pilot | Low | High | Each feed optional; fall back to OSM defaults with their labels; the exit plan above |
+| A commercial vendor offers a "free" pilot | Medium | Medium | Open standards and MIT licence keep the city free to switch; the comparison is on preregistered scores, not demos |
 
 ## 6. Legal and ethical
 
@@ -258,8 +331,8 @@ time.
 * **The wallet module is excluded from the pilot.** It would process fare-card data, which needs a
   separate assessment.
 * **Public alerts through official channels only.** ResiRoute produces CAP 1.2 and CIFS files. Only
-  the competent authority (AFAD, Valilik, AKOM) decides whether to send a public warning and through
-  which channel. During the pilot nothing is sent.
+  the alert authority (AFAD İstanbul under the governor, §2.1) decides whether to send a public warning
+  and through which channel; AKOM is a municipal coordination centre, not an alert authority. During the pilot nothing is sent.
 * **Liability.** The system recommends and never commands. A named official approves every
   decision, and the approval is in the audit chain.
 * **Licences.** OSM (ODbL) and Copernicus DEM attribution are carried in outputs. The code is MIT.
