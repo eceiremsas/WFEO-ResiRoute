@@ -147,3 +147,29 @@ def test_decisions_require_bearer_token_when_configured(monkeypatch):
     ok = c.post(url, json=body, headers={"Authorization": "Bearer s3cret-token"})
     assert ok.status_code == 200 and ok.json()["status"] == "approved"
     assert c.get("/api/health").json()["decisions_require_token"] is True
+
+
+def test_route_with_unknown_vehicle_is_a_client_error(client, run_id):
+    r = client.get(f"/api/runs/{run_id}/route",
+                   params={"origin": "n0207", "destination": "n0202", "vehicle": "tank"})
+    assert r.status_code == 400 and "tank" in r.json()["detail"]
+
+
+def test_decision_error_codes(client, run_id):
+    unknown = client.post("/api/recommendations/R9999/approve", json={"operator": "AFAD 1"})
+    assert unknown.status_code == 404 and "R9999" in unknown.json()["detail"]
+    rec = next(r for r in client.get("/api/recommendations", params={"run_id": run_id}).json()
+               if r["status"] == "proposed")
+    blank = client.post(f"/api/recommendations/{rec['id']}/reject", json={"operator": "   "})
+    assert blank.status_code == 422
+    short = client.post(f"/api/recommendations/{rec['id']}/reject", json={"operator": " a "})
+    assert short.status_code == 422
+    assert client.get("/api/recommendations", params={"run_id": run_id}).json()
+    assert next(r for r in client.get("/api/recommendations").json()
+                if r["id"] == rec["id"])["status"] == "proposed"
+
+
+def test_not_found_details_are_plain_text(client):
+    assert client.get("/api/runs/nope/brief").json()["detail"] == "unknown run 'nope'"
+    bad = client.post("/api/runs", json={"scenario_id": "nope"})
+    assert bad.status_code == 400 and not bad.json()["detail"].startswith('"')

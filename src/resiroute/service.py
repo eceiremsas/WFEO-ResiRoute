@@ -150,6 +150,12 @@ class ResiRouteService:
     def run(self, scenario_id: str, hazards: tuple[str, ...] = ("flood", "field_reports"),
             max_moves: int = DEFAULT_MAX_MOVES, with_sensitivity: bool = False) -> ScenarioRun:
         hazards = tuple(sorted(set(hazards)))
+        # Validate before a per-run lock is created: otherwise every request with an unknown
+        # scenario or hazard would leave a lock in _run_locks for good.
+        self.library.get(scenario_id)
+        unknown = [h for h in hazards if h not in AVAILABLE_HAZARDS]
+        if unknown:
+            raise ValueError(f"unknown hazard '{unknown[0]}'; available: {AVAILABLE_HAZARDS}")
         rid = self.run_id(scenario_id, hazards, max_moves, with_sensitivity)
         with self._lock:
             if rid in self.runs:

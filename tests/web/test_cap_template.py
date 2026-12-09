@@ -117,3 +117,74 @@ def test_cap_is_built_only_from_ticked_approved_items(tmp_path):
     assert r["smsDistrictOne"].startswith("TATBIKAT - ResiRoute: Ilce02 bolgesinde sel. 1 yol")
     assert r["smsDistrictAll"] == fill_public_sms(PUBLIC_SMS_TEMPLATE, names, 30)
     assert " vd. " in r["smsDistrictAll"] and gsm7_length(r["smsDistrictAll"]) <= 160
+
+
+ORDER_CHECK = r"""
+const fs = require("fs"), vm = require("vm");
+globalThis.window = globalThis;
+vm.runInThisContext(fs.readFileSync(process.argv[2], "utf8"));
+vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
+(async () => {
+  await ResiStatic.load();
+  const ids = ["O1", "O2", "O3", "O4"];
+  for (const id of ids) await ResiStatic.request(`/api/recommendations/${id}/approve`,
+    { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+  console.log(JSON.stringify({ cap: ResiStatic.renderCap("O+flood", ["O2", "O3", "O4"], "Ada") }));
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_browser_cap_lists_districts_in_the_server_order(tmp_path):
+    # The server sorts the districts of the approved closures with sorted() (code points,
+    # service._approved_alert); the browser CAP must name them in the same order.
+    rec = {"scenario_id": "S", "status": "proposed", "decided_by": None, "title_tr": "",
+           "title_en": "", "rationale": "", "priority": 1.0}
+    districts = ["Kadıköy", "Çekmeköy", "Ümraniye"]
+    recs = [{**rec, "id": "O1", "kind": "public_alert", "payload": {"districts": districts}}]
+    recs += [{**rec, "id": f"O{i}", "kind": "civil_closure",
+              "payload": {"district": d, "link_id": f"K{i}"}} for i, d in enumerate(districts, 2)]
+    snap = {"version": "x", "audit": [], "runs": {"O+flood": {"recommendations": recs, "outputs": {
+        "cap_template": TEMPLATE, "team_sms": {}, "cap_closed_links": ["K2", "K3", "K4"],
+        "closures": {f"O{i}": {"link_id": f"K{i}"} for i in (2, 3, 4)}}}}}
+    (tmp_path / "snapshot.js").write_text(
+        "window.RESIROUTE_SNAPSHOT=" + json.dumps(snap) + ";", encoding="utf-8")
+    (tmp_path / "check.js").write_text(ORDER_CHECK, encoding="utf-8")
+    out = subprocess.run(["node", str(tmp_path / "check.js"), str(tmp_path / "snapshot.js"),
+                          str(WEB / "static-api.js")],
+                         capture_output=True, text=True, check=True, timeout=60)
+    cap = json.loads(out.stdout)["cap"]
+    assert f"<areaDesc>{', '.join(sorted(districts))}</areaDesc>" in cap
+
+
+ENGINE_CHECK = r"""
+const fs = require("fs"), vm = require("vm");
+globalThis.window = globalThis;
+vm.runInThisContext(fs.readFileSync(process.argv[2], "utf8"));
+vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
+(async () => {
+  await ResiStatic.load();
+  const out = {};
+  try {
+    await ResiStatic.request("/api/recommendations/R2/approve",
+      { method: "POST", body: JSON.stringify({ operator: " resiroute-engine " }) });
+    out.engine = "approved";
+  } catch (e) { out.engine = "refused"; }
+  const recs = await ResiStatic.request("/api/recommendations?run_id=R%2Bflood");
+  out.status = recs.find((r) => r.id === "R2").status;
+  out.audit = (await ResiStatic.request("/api/audit")).entries.length;
+  console.log(JSON.stringify(out));
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_browser_refuses_the_engine_as_operator(tmp_path):
+    # Same rule as DecisionRegister: the engine never approves its own recommendations.
+    (tmp_path / "snapshot.js").write_text(
+        "window.RESIROUTE_SNAPSHOT=" + json.dumps(_snapshot()) + ";", encoding="utf-8")
+    (tmp_path / "check.js").write_text(ENGINE_CHECK, encoding="utf-8")
+    out = subprocess.run(["node", str(tmp_path / "check.js"), str(tmp_path / "snapshot.js"),
+                          str(WEB / "static-api.js")],
+                         capture_output=True, text=True, check=True, timeout=60)
+    assert json.loads(out.stdout) == {"engine": "refused", "status": "proposed", "audit": 0}

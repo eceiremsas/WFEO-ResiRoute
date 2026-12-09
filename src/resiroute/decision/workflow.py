@@ -123,7 +123,9 @@ class DecisionRegister:
                 ) -> Recommendation:
         if not operator or not operator.strip():
             raise DecisionError("a named human operator is required")
-        if operator == SYSTEM_ACTOR:
+        # Compared after stripping: decided_by and the audit actor are the stripped name, so
+        # " resiroute-engine" would otherwise be recorded as the engine approving itself.
+        if operator.strip() == SYSTEM_ACTOR:
             raise DecisionError("the engine cannot approve its own recommendations")
         with self._lock:
             rec = self.get(rec_id)

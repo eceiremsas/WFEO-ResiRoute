@@ -53,7 +53,7 @@ is part of the id: `~moves=N` is appended when `max_moves` is not 3 and `~sensit
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/recommendations?run_id=` | Recommendations with status (`proposed`, `approved`, `rejected`) |
-| POST | `/api/recommendations/{id}/approve` | Body `{"operator": "Name, unit", "note": "..."}`. Requires a named operator; 401 without a valid token when one is configured; 409 if already decided |
+| POST | `/api/recommendations/{id}/approve` | Body `{"operator": "Name, unit", "note": "..."}`. Requires a named operator (422 if blank or shorter than 2 characters); 401 without a valid token when one is configured; 404 for an unknown id; 409 if already decided |
 | POST | `/api/recommendations/{id}/reject` | Same body and rules |
 | GET | `/api/audit` | Hash-chained audit trail and `intact` flag |
 
