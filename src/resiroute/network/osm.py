@@ -24,7 +24,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from resiroute.flood.hydrology import HydroLink
-from resiroute.network.model import Node, RoadLink, RoadNetwork
+from resiroute.network.model import Facility, Node, RoadLink, RoadNetwork, Station
 from resiroute.provenance import Provenance
 
 OSM_ATTRIBUTION = "© OpenStreetMap contributors (ODbL)"
@@ -186,3 +186,100 @@ def load_osm_network(place: str, district_of: Callable[[float, float], str] | No
                            "'resiroute[osm]'") from exc
     graph = ox.graph_from_place(place, network_type="drive", simplify=True)
     return network_from_osmnx_graph(graph, name=f"OSM: {place}", district_of=district_of)
+
+
+# ------------------------------------------------------------------ demand and 112 stations
+SOCIAL_FACILITY_KIND = {"senior": "care_home", "disabled": "disability_home"}
+VULNERABLE_KINDS = ("dialysis", "care_home", "disability_home", "maternity", "school")
+
+
+def demand_kind(tags: dict) -> str | None:
+    """Facility kind of an OSM feature for the demand model, or ``None``.
+
+    * ``healthcare=dialysis`` or ``healthcare:speciality`` containing ``dialysis`` -> dialysis;
+    * ``amenity=social_facility`` (or legacy ``amenity=nursing_home``): ``social_facility=
+      nursing_home`` or ``social_facility:for=senior`` -> care home, ``social_facility:for=
+      disabled`` -> disability group home;
+    * ``healthcare=birthing_centre`` or a ``healthcare:speciality`` containing ``obstetrics``
+      -> maternity;
+    * ``amenity=school`` -> school.
+    """
+    t = {k: str(_first(v)).lower() for k, v in tags.items() if v is not None}
+    speciality = t.get("healthcare:speciality", "").replace(" ", "").split(";")
+    if t.get("healthcare") == "dialysis" or "dialysis" in speciality:
+        return "dialysis"
+    if t.get("amenity") in ("social_facility", "nursing_home"):
+        target = t.get("social_facility:for", "")
+        if target in SOCIAL_FACILITY_KIND:
+            return SOCIAL_FACILITY_KIND[target]
+        if t.get("social_facility") == "nursing_home" or t.get("amenity") == "nursing_home":
+            return "care_home"
+        return None
+    if t.get("healthcare") == "birthing_centre" or "obstetrics" in speciality:
+        return "maternity"
+    if t.get("amenity") == "school":
+        return "school"
+    return None
+
+
+def is_ambulance_station(tags: dict) -> bool:
+    """OSM ``emergency=ambulance_station`` (112 station)."""
+    return str(_first(tags.get("emergency"))).lower() == "ambulance_station"
+
+
+def capacity_of(tags: dict) -> int:
+    """Occupants from the OSM ``capacity`` tag (``0`` if absent or not a number)."""
+    try:
+        return max(int(float(str(_first(tags.get("capacity"))).split()[0])), 0)
+    except (TypeError, ValueError, IndexError):
+        return 0
+
+
+def overpass_demand_query(bbox: tuple[float, float, float, float], timeout: int = 180) -> str:
+    """Overpass QL for 112 stations and vulnerable facilities in ``(min_lon, min_lat, max_lon,
+    max_lat)``; ways and relations return their centre."""
+    min_lon, min_lat, max_lon, max_lat = bbox
+    b = f"{min_lat},{min_lon},{max_lat},{max_lon}"
+    selectors = [
+        '["emergency"="ambulance_station"]',
+        '["healthcare"="dialysis"]',
+        '["healthcare:speciality"~"dialysis|obstetrics"]',
+        '["healthcare"="birthing_centre"]',
+        '["amenity"="social_facility"]',
+        '["amenity"="nursing_home"]',
+        '["amenity"="school"]',
+    ]
+    body = "".join(f"nwr{s}({b});\n" for s in selectors)
+    return f"[out:json][timeout:{timeout}];\n(\n{body});\nout center tags qt;\n"
+
+
+def demand_from_overpass(
+    elements: Iterable[dict],
+    nearest_node: Callable[[float, float], str],
+    district_of: Callable[[float, float], str],
+) -> tuple[list[Facility], list[Station]]:
+    """Facilities (vulnerable demand) and 112 stations from Overpass ``elements``.
+
+    Each feature is snapped with ``nearest_node``; ``capacity`` becomes the occupant count. The
+    source of every record is kept as ``osm:<type>/<id>``.
+    """
+    facilities: list[Facility] = []
+    stations: list[Station] = []
+    for el in elements:
+        tags = el.get("tags") or {}
+        lat = el.get("lat", (el.get("center") or {}).get("lat"))
+        lon = el.get("lon", (el.get("center") or {}).get("lon"))
+        if lat is None or lon is None:
+            continue
+        ref = f"{el.get('type', 'node')}/{el['id']}"
+        node = nearest_node(float(lat), float(lon))
+        district = district_of(float(lat), float(lon))
+        name = str(tags.get("name") or ref)
+        if is_ambulance_station(tags):
+            stations.append(Station(f"AMB-{ref}", name, "ambulance", node, district))
+            continue
+        kind = demand_kind(tags)
+        if kind is not None:
+            facilities.append(Facility(f"{kind}-{ref}", name, kind, node, district,
+                                       population=capacity_of(tags), source=f"osm:{ref}"))
+    return facilities, stations
