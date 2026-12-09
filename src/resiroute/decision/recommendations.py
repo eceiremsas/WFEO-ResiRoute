@@ -124,7 +124,7 @@ def _priority_screen(
         for node, t in times.items():
             if t < best.get(node, UNREACHABLE):
                 best[node] = t
-    to_demand = {(vc, d.demand_id): cache.times_within(vc, d.node, threshold)
+    to_demand = {(vc, d.demand_id): cache.times_to_within(vc, d.node, threshold)
                  for vc in by_vclass for d in uncovered}
     limit = threshold + _BOUND_EPS_S
     scores: dict[str, float] = {}
@@ -146,7 +146,8 @@ def _priority_screen(
                     continue
                 back = to_demand[(vc, d.demand_id)]
                 if (tu + w + back.get(link.v, UNREACHABLE) <= limit
-                        or tv + w + back.get(link.u, UNREACHABLE) <= limit):
+                        or (not link.oneway
+                            and tv + w + back.get(link.u, UNREACHABLE) <= limit)):
                     reachable.add(d.demand_id)
         if reachable:
             scores[lid] = sum(d.weight for d in uncovered if d.demand_id in reachable)
@@ -222,7 +223,9 @@ def corridor_priority_closures(
             w = lw[0]
             adj = dict(adjacency)
             adj[link.u] = [(x, min(c, w) if x == link.v else c) for x, c in adjacency[link.u]]
-            adj[link.v] = [(x, min(c, w) if x == link.u else c) for x, c in adjacency[link.v]]
+            if not link.oneway:
+                adj[link.v] = [(x, min(c, w) if x == link.u else c)
+                               for x, c in adjacency[link.v]]
             relieved_times[t] = bounded_dijkstra(adj, n, threshold)
         cov = coverage(relieved_times)
         gain = cov.coverage - base.coverage

@@ -125,14 +125,16 @@ class GraphCache:
         self.passability = passability
         self.congestion = dict(congestion or {})
         self.options = options
-        self._graphs: dict[str, nx.Graph] = {}
+        self._graphs: dict[str, nx.DiGraph] = {}
         self._times: dict[tuple[str, str], dict[str, float]] = {}
         self._bounded: dict[tuple[str, str], tuple[float, dict[str, float]]] = {}
         self._target_sets: dict[tuple[str, ...], int] = {}
         self._arrays: dict[tuple[str, str, int], tuple[float, np.ndarray]] = {}
         self._adjacency: dict[str, dict[str, list[tuple[str, float]]]] = {}
+        self._reverse: dict[str, dict[str, list[tuple[str, float]]]] = {}
+        self._bounded_to: dict[tuple[str, str], tuple[float, dict[str, float]]] = {}
 
-    def graph(self, vehicle: str) -> nx.Graph:
+    def graph(self, vehicle: str) -> nx.DiGraph:
         if vehicle not in self._graphs:
             self._graphs[vehicle] = vehicle_graph(
                 self.network, vehicle, self.passability, self.congestion, self.options
@@ -162,6 +164,25 @@ class GraphCache:
         adjacency = self.adjacency(vehicle)
         times = bounded_dijkstra(adjacency, node, cutoff_s)
         self._bounded[key] = (cutoff_s, times)
+        return times
+
+    def times_to_within(self, vehicle: str, node: str, cutoff_s: float) -> dict[str, float]:
+        """Travel times *to* ``node`` (on the reversed graph), exact within ``cutoff_s``.
+
+        Equal to :meth:`times_within` on networks without one-way links.
+        """
+        key = (vehicle, node)
+        hit = self._bounded_to.get(key)
+        if hit is not None and hit[0] >= cutoff_s:
+            return hit[1]
+        if vehicle not in self._reverse:
+            rev: dict[str, list[tuple[str, float]]] = {v: [] for v in self.adjacency(vehicle)}
+            for v, nbrs in self.adjacency(vehicle).items():
+                for u, w in nbrs:
+                    rev[u].append((v, w))
+            self._reverse[vehicle] = rev
+        times = bounded_dijkstra(self._reverse[vehicle], node, cutoff_s)
+        self._bounded_to[key] = (cutoff_s, times)
         return times
 
     def adjacency(self, vehicle: str) -> dict[str, list[tuple[str, float]]]:

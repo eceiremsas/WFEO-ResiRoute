@@ -57,7 +57,7 @@ class Node:
 
 @dataclass
 class RoadLink:
-    """An undirected road segment between two nodes."""
+    """A road segment between two nodes, drivable both ways unless ``oneway``."""
 
     link_id: str
     u: str
@@ -73,6 +73,15 @@ class RoadLink:
     hydro: HydroLink | None = None
     geometry: list[tuple[float, float]] = field(default_factory=list)
     """Polyline as ``(lat, lon)`` pairs."""
+    oneway: bool = False
+    """Drivable only from ``u`` to ``v`` (OSM ``oneway=yes``; ``-1`` is stored reversed).
+
+    Not serialised when false, so networks without direction data (the shipped Istanbul shards)
+    keep their content fingerprint."""
+
+    def arcs(self) -> tuple[tuple[str, str], ...]:
+        """Directed arcs ``(from, to)`` that traffic may use."""
+        return ((self.u, self.v),) if self.oneway else ((self.u, self.v), (self.v, self.u))
 
     @property
     def free_travel_time_s(self) -> float:
@@ -197,10 +206,16 @@ class RoadNetwork:
         lons = [n.lon for n in self.nodes.values()]
         return min(lons), min(lats), max(lons), max(lats)
 
-    def base_graph(self) -> nx.Graph:
-        """Undirected graph with free-flow travel time as ``weight``.
+    @property
+    def directed(self) -> bool:
+        """True if any link carries direction data (``oneway``)."""
+        return any(lk.oneway for lk in self.links.values())
 
-        Parallel links between the same node pair keep the fastest one.
+    def base_graph(self) -> nx.Graph:
+        """Undirected graph with free-flow travel time as ``weight`` (connectivity checks).
+
+        Parallel links between the same node pair keep the fastest one. Routing uses the
+        directed vehicle graphs of :mod:`resiroute.engine.routing`.
         """
         g = nx.Graph()
         for node in self.nodes.values():
@@ -239,7 +254,8 @@ class RoadNetwork:
             "attribution": self.attribution,
             "nodes": [asdict(n) for n in self.nodes.values()],
             "links": [
-                {**{k: v for k, v in asdict(lk).items() if k != "hydro"},
+                {**{k: v for k, v in asdict(lk).items()
+                    if k != "hydro" and not (k == "oneway" and not v)},
                  "hydro": asdict(lk.hydro) if lk.hydro else None}
                 for lk in self.links.values()
             ],

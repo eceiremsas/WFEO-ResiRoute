@@ -26,6 +26,10 @@ vehicle:
 
 Civil vehicle classes keep the status-based rule (closed removed, likely closed penalised).
 
+The graphs are directed: a link with ``oneway`` gives one arc ``u -> v``, any other link two.
+Divided carriageways are separate one-way OSM ways and stay separate links. Networks without
+direction data (the shipped Istanbul shards) give two arcs per link, i.e. an undirected graph.
+
 Shortest paths are computed with Dijkstra. City-scale deployments use OSRM or pgRouting with the
 same weights exported per vehicle class.
 """
@@ -120,8 +124,8 @@ def vehicle_graph(
     passability: PassabilityResult | None = None,
     congestion: Mapping[str, float] | None = None,
     options: RoutingOptions | None = None,
-) -> nx.Graph:
-    """Build the routing graph of ``vehicle``.
+) -> nx.DiGraph:
+    """Build the directed routing graph of ``vehicle``.
 
     Args:
         network: Road network.
@@ -132,7 +136,7 @@ def vehicle_graph(
     """
     vclass = get_vehicle(vehicle)
     congestion = congestion or {}
-    g = nx.Graph()
+    g = nx.DiGraph()
     for node in network.nodes.values():
         g.add_node(node.node_id, district=node.district)
     for link in network.links.values():
@@ -140,13 +144,14 @@ def vehicle_graph(
         if lw is None:
             continue
         weight, status = lw
-        if g.has_edge(link.u, link.v) and g[link.u][link.v]["weight"] <= weight:
-            continue
-        g.add_edge(link.u, link.v, weight=weight, link_id=link.link_id, status=status.value)
+        for a, b in link.arcs():
+            if g.has_edge(a, b) and g[a][b]["weight"] <= weight:
+                continue
+            g.add_edge(a, b, weight=weight, link_id=link.link_id, status=status.value)
     return g
 
 
-def travel_times_from(graph: nx.Graph, sources: Iterable[str]) -> dict[str, float]:
+def travel_times_from(graph: nx.DiGraph, sources: Iterable[str]) -> dict[str, float]:
     """Shortest travel time (s) from the nearest of ``sources`` to every reachable node."""
     sources = [s for s in sources if s in graph]
     if not sources:
@@ -200,7 +205,7 @@ def route_reliability(link_ids: Iterable[str], passability: PassabilityResult | 
     return r, unknown
 
 
-def shortest_route(network: RoadNetwork, graph: nx.Graph, origin: str, destination: str,
+def shortest_route(network: RoadNetwork, graph: nx.DiGraph, origin: str, destination: str,
                    passability: PassabilityResult | None = None, vehicle: str | None = None,
                    ) -> Route | None:
     """Dijkstra route between two nodes, or ``None`` if unreachable.

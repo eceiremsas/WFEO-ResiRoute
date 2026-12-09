@@ -78,6 +78,7 @@ from resiroute.network.osm import (  # noqa: E402
     DEFAULT_UNDERPASS,
     OSM_ATTRIBUTION,
     SPEED_BY_HIGHWAY,
+    oneway_direction,
 )
 from resiroute.provenance import Provenance  # noqa: E402
 
@@ -597,7 +598,20 @@ def round_pt(p: tuple[float, float]) -> tuple[float, float]:
     return (round(p[0], COORD_DECIMALS), round(p[1], COORD_DECIMALS))
 
 
-def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool) -> tuple[RoadNetwork, dict]:
+def orient(u: str, v: str, geom: list, tags: dict, directed: bool
+           ) -> tuple[str, str, list, bool]:
+    """Apply the OSM ``oneway`` tag: ``(u, v, geometry, oneway)`` with ``-1`` ways reversed.
+
+    Without ``directed`` every link stays two-way, which reproduces the shipped (frozen) shards.
+    """
+    d = oneway_direction(tags) if directed else 0
+    if d < 0:
+        return v, u, list(reversed(geom)), True
+    return u, v, geom, d > 0
+
+
+def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool,
+          directed: bool = False) -> tuple[RoadNetwork, dict]:
     nodes_xy = osm["nodes"]
     ways = osm["ways"]
     if drop_tertiary:
@@ -761,9 +775,12 @@ def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool) -> tuple[R
                               dem_artifact="bridge_dam" if dam else None, **params)
         hw = tags.get("highway", "road")
         name = tags.get("name") or tags.get("ref") or hw
-        links.append(RoadLink(lid, lk["u"], lk["v"], round(lk["length"], 1), hw, speed_of(tags),
+        u, v, geom, oneway = orient(lk["u"], lk["v"], lk["geom"], tags, directed)
+        if oneway:
+            stats["oneway_links"] += 1
+        links.append(RoadLink(lid, u, v, round(lk["length"], 1), hw, speed_of(tags),
                               name, district, structure=structure, slope=slope, hydro=hydro,
-                              geometry=lk["geom"]))
+                              geometry=geom, oneway=oneway))
 
     used_nodes = {lk.u for lk in links} | {lk.v for lk in links}
     nodes = {k: v for k, v in nodes.items() if k in used_nodes}
@@ -1058,6 +1075,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-dem", action="store_true", help="build without the DEM")
     p.add_argument("--drop-tertiary", action="store_true",
                    help="drop tertiary roads (underpasses kept) if the data set is too large")
+    p.add_argument("--directed", action="store_true",
+                   help="keep OSM oneway direction (the shipped v1.2 shards were built without "
+                        "it, i.e. undirected)")
     p.add_argument("--fetch-only", action="store_true")
     p.add_argument("--osm-date", type=parse_osm_date, default=None,
                    help='OSM state at this UTC instant (YYYY-MM-DDTHH:MM:SSZ): adds [date:"..."] '
@@ -1068,7 +1088,7 @@ def main(argv: list[str] | None = None) -> int:
     log(f"{len(osm['ways'])} ways, {len(osm['nodes'])} nodes, OSM base {osm['stamp']}")
     if args.fetch_only:
         return 0
-    network, info = build(osm, args.cache, not args.no_dem, args.drop_tertiary)
+    network, info = build(osm, args.cache, not args.no_dem, args.drop_tertiary, args.directed)
     meta = write_outputs(network, info, osm["stamp"], args.drop_tertiary, args.osm_date)
     log(json.dumps({k: meta[k] for k in ("counts", "largest_component_node_share", "files",
                                           "sha256", "dem", "fallback_counts")}, indent=1))

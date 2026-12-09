@@ -6,7 +6,10 @@ Real deployments build the network from OSM. The importer converts an OSMnx grap
 * ``tunnel=*`` or ``layer < 0`` on a drivable way -> underpass whose geometry is inventoried from
   OSM tags (proposal, section 4.2);
 * ``bridge=*`` -> bridge structure (burned into the DEM);
-* everything else -> street with conservative defaults.
+* everything else -> street with conservative defaults;
+* ``oneway`` (explicit, or implied by ``highway=motorway`` and ``junction=roundabout``) -> a
+  one-way link from ``u`` to ``v``; ``oneway=-1`` is stored reversed. Divided carriageways are
+  separate one-way ways in OSM and stay separate links.
 
 Catchment areas, curve numbers (GCN250 / ESA WorldCover) and drainage capacities must be
 attached afterwards from municipal records; until then the defaults below apply and every link
@@ -62,6 +65,35 @@ def _layer(value: Any) -> int:
         return 0
 
 
+ONEWAY_FORWARD = ("yes", "true", "1")
+ONEWAY_REVERSE = ("-1", "reverse")
+IMPLIED_ONEWAY_HIGHWAY = ("motorway",)
+IMPLIED_ONEWAY_JUNCTION = ("roundabout",)
+"""Tags that imply ``oneway=yes`` per the OSM wiki (Key:oneway); ``oneway=no`` overrides."""
+
+
+def oneway_direction(tags: dict) -> int:
+    """Direction of travel of an OSM way: ``1`` along the way, ``-1`` against it, ``0`` both.
+
+    Values that are neither one-way nor two-way (``reversible``, ``alternating``) count as
+    two-way: the network has no time-of-day state.
+    """
+    raw = _first(tags.get("oneway"))
+    value = str(raw).strip().lower() if raw is not None else None
+    if raw is True:
+        return 1
+    if value in ONEWAY_FORWARD:
+        return 1
+    if value in ONEWAY_REVERSE:
+        return -1
+    if raw is False or value in ("no", "false", "0"):
+        return 0
+    if value is None and (_first(tags.get("highway")) in IMPLIED_ONEWAY_HIGHWAY
+                          or _first(tags.get("junction")) in IMPLIED_ONEWAY_JUNCTION):
+        return 1
+    return 0
+
+
 def classify_osm_edge(tags: dict) -> tuple[str, str]:
     """Return ``(structure, hydro_kind)`` for an OSM way's tags."""
     if _is_truthy_tag(tags.get("tunnel")) or _layer(tags.get("layer")) < 0:
@@ -78,7 +110,9 @@ def network_from_osmnx_graph(
 ) -> RoadNetwork:
     """Convert an OSMnx ``MultiDiGraph`` into a :class:`RoadNetwork`.
 
-    Directed duplicates (u->v and v->u) are merged into one undirected link.
+    A two-way street appears in OSMnx as two edges (u->v and v->u); they are merged into one
+    link. A one-way edge (OSMnx sets ``oneway=True`` and already orients ``oneway=-1`` ways)
+    becomes a one-way link ``u -> v``.
     """
     district_of = district_of or (lambda lat, lon: "unknown")
     nodes = {}
@@ -86,11 +120,12 @@ def network_from_osmnx_graph(
         lat, lon = float(data["y"]), float(data["x"])
         nodes[str(nid)] = Node(str(nid), lat, lon, district_of(lat, lon))
 
-    seen: set[tuple[str, str]] = set()
+    seen: set[tuple[str, ...]] = set()
     links: list[RoadLink] = []
     for u, v, key, data in _iter_edges(graph):
         su, sv = str(u), str(v)
-        pair = (min(su, sv), max(su, sv))
+        oneway = oneway_direction(data) != 0
+        pair = (su, sv, str(key)) if oneway else (min(su, sv), max(su, sv))
         if su == sv or pair in seen:
             continue
         seen.add(pair)
@@ -118,6 +153,7 @@ def network_from_osmnx_graph(
                 structure=structure,
                 hydro=hydro,
                 geometry=geometry,
+                oneway=oneway,
             )
         )
     return RoadNetwork(name, nodes.values(), links, provenance=Provenance.MEASURED,
