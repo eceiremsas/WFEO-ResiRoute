@@ -137,7 +137,7 @@ def _priority_screen(
             tu, tv = arrive.get(link.u, UNREACHABLE), arrive.get(link.v, UNREACHABLE)
             if tu > threshold and tv > threshold:
                 continue
-            lw = link_weight(link, get_vehicle(vc), passability)
+            lw = link_weight(link, get_vehicle(vc), passability, options=cache.options)
             if lw is None:
                 continue
             w = lw[0]
@@ -214,7 +214,8 @@ def corridor_priority_closures(
         for t, n in teams.items():
             if link.u not in team_times[t] and link.v not in team_times[t]:
                 continue  # the link lies beyond the threshold: times within it are unchanged
-            lw = link_weight(link, get_vehicle(vclass[t]), passability)
+            lw = link_weight(link, get_vehicle(vclass[t]), passability,
+                             options=cache.options)
             adjacency = cache.adjacency(vclass[t])
             if lw is None or link.v not in {x for x, _ in adjacency.get(link.u, ())}:
                 continue

@@ -21,7 +21,7 @@ import networkx as nx
 import numpy as np
 
 from resiroute.engine.passability import PassabilityResult
-from resiroute.engine.routing import travel_times_from, vehicle_graph
+from resiroute.engine.routing import RoutingOptions, travel_times_from, vehicle_graph
 from resiroute.network.model import RoadNetwork
 
 SERVICE_THRESHOLDS_S: dict[str, float] = {"ambulance": 8 * 60.0, "fire": 10 * 60.0}
@@ -119,10 +119,12 @@ class GraphCache:
         network: RoadNetwork,
         passability: PassabilityResult | None,
         congestion: Mapping[str, float] | None = None,
+        options: RoutingOptions | None = None,
     ) -> None:
         self.network = network
         self.passability = passability
         self.congestion = dict(congestion or {})
+        self.options = options
         self._graphs: dict[str, nx.Graph] = {}
         self._times: dict[tuple[str, str], dict[str, float]] = {}
         self._bounded: dict[tuple[str, str], tuple[float, dict[str, float]]] = {}
@@ -133,7 +135,7 @@ class GraphCache:
     def graph(self, vehicle: str) -> nx.Graph:
         if vehicle not in self._graphs:
             self._graphs[vehicle] = vehicle_graph(
-                self.network, vehicle, self.passability, self.congestion
+                self.network, vehicle, self.passability, self.congestion, self.options
             )
         return self._graphs[vehicle]
 

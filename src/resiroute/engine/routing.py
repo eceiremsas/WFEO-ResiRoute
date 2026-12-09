@@ -6,6 +6,26 @@ One graph per vehicle class:
 * "likely closed" links receive a penalty weight;
 * all other links have their travel time updated with the depth-speed function.
 
+Emergency vehicles follow a risk-averse rule (:class:`RoutingOptions`) instead of the status
+classes alone, so that a route never runs through a link that is more likely than not to stop the
+vehicle:
+
+* a link whose blockage probability ``p`` is at least ``emergency_p_max`` (default 0.3, the
+  "likely closed" boundary) is removed from the emergency graph (a per-link chance constraint);
+* below that, the expected delay of meeting a blocked link is added to the travel time::
+
+      w = t(depth) + p * C_stall
+
+  ``C_stall`` (default 900 s) is the time lost when the vehicle meets the obstruction and the
+  call has to be served another way (turn back and re-route, or a second unit). It is an
+  **assumption** of the order of one urban response time; the sensitivity of coverage to
+  ``emergency_p_max`` and ``C_stall`` is reported by :func:`resiroute.access.expected.
+  risk_rule_sensitivity`.
+* a link whose probability is unknown (missing or stale data, ``p`` is ``None``) keeps the
+  status penalty below: excluding it would disconnect the network wherever data is missing.
+
+Civil vehicle classes keep the status-based rule (closed removed, likely closed penalised).
+
 Shortest paths are computed with Dijkstra. City-scale deployments use OSRM or pgRouting with the
 same weights exported per vehicle class.
 """
@@ -26,6 +46,38 @@ from resiroute.network.model import RoadLink, RoadNetwork
 LIKELY_CLOSED_FACTOR = 4.0
 LIKELY_CLOSED_PENALTY_S = 180.0
 MIN_SPEED_KMH = 5.0
+EMERGENCY_P_MAX = 0.3
+STALL_COST_S = 900.0
+
+
+@dataclass(frozen=True)
+class RoutingOptions:
+    """How link probabilities and storm conditions enter the routing weights.
+
+    Attributes:
+        emergency_p_max: Emergency classes never use a link with blockage probability at or
+            above this value. ``None`` switches the risk rule off (status rule only, as before
+            v1.3).
+        stall_cost_s: Expected time lost (s) when an emergency vehicle meets a blocked link;
+            ``p * stall_cost_s`` is added to the link's travel time. Assumption.
+    """
+
+    emergency_p_max: float | None = EMERGENCY_P_MAX
+    stall_cost_s: float = STALL_COST_S
+
+    def __post_init__(self) -> None:
+        if self.emergency_p_max is not None and not 0.0 < self.emergency_p_max <= 1.0:
+            raise ValueError("emergency_p_max must be in (0, 1] or None")
+        if self.stall_cost_s < 0.0:
+            raise ValueError("stall_cost_s must be >= 0")
+
+    def to_dict(self) -> dict:
+        return {"emergency_p_max": self.emergency_p_max, "stall_cost_s": self.stall_cost_s}
+
+
+DEFAULT_OPTIONS = RoutingOptions()
+STATUS_RULE_ONLY = RoutingOptions(emergency_p_max=None, stall_cost_s=0.0)
+"""The rule of v1.2 and earlier: emergency vehicles are routed by status class only."""
 
 
 def link_weight(
@@ -33,20 +85,31 @@ def link_weight(
     vclass: VehicleClass,
     passability: PassabilityResult | None = None,
     congestion: Mapping[str, float] | None = None,
+    options: RoutingOptions | None = None,
 ) -> tuple[float, LinkStatus] | None:
     """Routing weight (s) and status of one link for ``vclass``; ``None`` if it is closed."""
+    options = options or DEFAULT_OPTIONS
     status = LinkStatus.NO_KNOWN_OBSTRUCTION
     depth = 0.0
+    p_block: float | None = 0.0
+    current = True
     if passability is not None:
         st = passability.state(link.link_id, vclass.key)
-        status, depth = st.status, st.depth_p50_m
+        status, depth, p_block, current = st.status, st.depth_p50_m, st.p_block, st.data_current
     if status is LinkStatus.CLOSED:
         return None
-    if status is LinkStatus.LIKELY_CLOSED:
+    risk_rule = vclass.emergency and options.emergency_p_max is not None and p_block is not None
+    if risk_rule and p_block >= options.emergency_p_max:
+        return None
+    # A current probability below the emergency cut-off is priced by the expected delay; a
+    # "likely closed" status that rests on missing or stale data keeps the status penalty.
+    if status is LinkStatus.LIKELY_CLOSED and not (risk_rule and current):
         weight = link.free_travel_time_s * LIKELY_CLOSED_FACTOR + LIKELY_CLOSED_PENALTY_S
     else:
         speed = max(effective_speed_kmh(link.free_speed_kmh, depth, vclass), MIN_SPEED_KMH)
         weight = link.length_m / (speed / 3.6)
+        if risk_rule:
+            weight += p_block * options.stall_cost_s
     weight *= (congestion or {}).get(link.link_id, 1.0)
     return weight, status
 
@@ -56,6 +119,7 @@ def vehicle_graph(
     vehicle: str,
     passability: PassabilityResult | None = None,
     congestion: Mapping[str, float] | None = None,
+    options: RoutingOptions | None = None,
 ) -> nx.Graph:
     """Build the routing graph of ``vehicle``.
 
@@ -64,6 +128,7 @@ def vehicle_graph(
         vehicle: Vehicle class key.
         passability: Engine result; ``None`` gives the undisturbed baseline graph.
         congestion: Optional travel-time multipliers per link (civil traffic on emergency routes).
+        options: Risk rule and storm settings (default :data:`DEFAULT_OPTIONS`).
     """
     vclass = get_vehicle(vehicle)
     congestion = congestion or {}
@@ -71,7 +136,7 @@ def vehicle_graph(
     for node in network.nodes.values():
         g.add_node(node.node_id, district=node.district)
     for link in network.links.values():
-        lw = link_weight(link, vclass, passability, congestion)
+        lw = link_weight(link, vclass, passability, congestion, options)
         if lw is None:
             continue
         weight, status = lw
