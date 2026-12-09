@@ -584,14 +584,22 @@ the upper bound with a standby site is about one tonne of CO₂ a year.
 | Development-bank resilience lending (e.g. World Bank) | As a component of a larger urban resilience programme | Not explored |
 | Research grants with a university partner | Calibration and validation work (phase 1, phase 4) | Depends on the planned outreach (§2.4) |
 
-## 10. Benefits and break-even
+## 10. Economic cost-benefit analysis and break-even
 
-This section sets the costs of §3 against the benefits ResiRoute could bring. **No benefit has been
-measured.** Each benefit below rests on an **assumption** about what an approved output changes,
-and each assumption is labelled as one. ResiRoute only recommends. A benefit arises only when a
-named official approves a recommendation and the competent authority acts on it (TECHNICAL_DESIGN
-§7). During the pilot year (shadow mode, §2.2) nothing leaves the system, so **the pilot year
+This is an **economic (societal) cost-benefit analysis**: most of the benefits counted below would
+accrue to vehicle owners and insurers, while İBB pays the cost. §10.5 lists what İBB itself would
+save. **No benefit has been measured.** Each benefit rests on a labelled **assumption** about what
+an approved output changes. ResiRoute only recommends; a benefit arises only when the competent
+approver (§2.1) approves a recommendation and the executing agency acts on it (TECHNICAL_DESIGN
+§3). During the pilot year (shadow mode, §2.2) nothing leaves the system, so **the pilot year
 brings no benefit by design**.
+
+**The counterfactual is not "nothing".** Today İBB, AKOM and the police already close notorious
+underpasses, İSKİ's SCADA already alarms at 62 of them (TECHNICAL_DESIGN Annex C.1), and the
+preregistered test showed that the free rule B1 ("watch the underpasses where it rained most")
+found at least as many flooded places as the model (§1). The benefit that can be credited to
+ResiRoute is therefore only what it adds **over B1 plus current practice**, and its cost is only
+what it costs **over the B1 option**.
 
 ### 10.1 Scale of the problem (reported, cited)
 
@@ -607,62 +615,85 @@ brings no benefit by design**.
   insurance (kasko) files; Istanbul alone accounts for 311,801,281 TRY. No payments had been made
   yet ([Gazete Oksijen, quoting AA, 19 Oct 2026](https://gazeteoksijen.com/ekonomi/istanbul-ve-5-ildeki-sel-ve-su-baskinlarinin-sigorta-maliyeti-2-milyar-liraya-yaklasti-293150)).
 
-### 10.2 Unit values
+### 10.2 What ResiRoute adds over B1, and the unit value
+
+| Layer | Does B1 plus current practice already deliver it? | Credited here |
+|---|---|---|
+| Ranking of underpasses by flood probability | **Yes**, at least as well on the one measured event | **Nothing** |
+| Closures **by vehicle class** (a road closed to cars and 2x4 vans but kept open to 4x4 ambulances and fire engines) | No: B1 closes or leaves open, for everyone | Vehicles kept out of water that B1 would not have stopped; emergency vehicles not blocked by an all-vehicle closure |
+| Coverage-based ambulance and fire moves | No | Not monetised (below) |
+| Approval queue, audit chain, CAP/CIFS dissemination | Partly (closures are already decided and announced) | Not monetised |
 
 | ID | Benefit unit | Value | Arithmetic and source | Label |
 |---|---|---|---|---|
-| V1 | One vehicle kept out of flood water | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided when one vehicle is kept out of the water |
-| V2 | One person-hour of delay avoided | 50.82 TRY ≈ **€0.917** | 30 % of hourly household income for non-work time, the World Bank default of Gwilliam (1997), as reported by [Whittington and Cook (2019), *J. Benefit-Cost Analysis* 10(S1), 51–72](https://doi.org/10.1017/bca.2018.21). Hourly income: 2026 gross minimum wage 33,030 TRY per month (§3.1) ÷ 195 h (45 h a week, [Labour Law No. 4857, Art. 63](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.4857.pdf), × 52 ÷ 12) = 169.38 TRY; × 0.30 = 50.82 TRY | **Assumption:** one gross minimum wage stands in for household income |
+| V1 | One vehicle kept out of flood water **that B1 and current practice would not have stopped** | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided. A median or a settled-claim figure would be better; we will ask the insurers' association (TSB) and the insurance information centre (SBM) for one |
 | — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as vulnerability-weighted coverage (TECHNICAL_DESIGN Annex A.3); on the synthetic demonstration, three proposed moves restore 8-minute ambulance coverage from 76.2 % to 100 % (dashboard scenario). Test B on Istanbul gives 96.6 % → 98.3 %, but it is **model against model, not a measurement**: the plan from the day-ahead forecast is scored on the hindcast-model passability, the teams are synthetic and placed at OSM hospitals, and the facilities are OSM hospitals only (TECHNICAL_DESIGN Annex D.2) | Not counted below |
+| — | Emergency response time | physical KPI, not monetised | Minutes of 112 response time on event nights, from the 112 dispatch logs (§2.2, phase 4) | Pilot measurement |
 
-**Why the values are probably low.** Most households earn more than one minimum wage. V1 leaves
-out uninsured vehicles, towing, rescue-crew time and the loss of the vehicle's use. Lives,
-injuries and ambulance access are not counted at all.
+**Why we no longer count "person-hours of delay saved".** A closure *adds* delay for most drivers
+through detours; it saves time only for the vehicles that would otherwise be trapped and for
+emergency vehicles routed better. Netting the two needs traffic counts and detour lengths that we do
+not have, so the delay metric is dropped; response time is tracked as a physical KPI instead.
 
-**Why they may be high.** Reserves are early estimates and may fall when claims are settled. Some
-kasko files will concern parked vehicles, which no road closure could have saved (the source does
-not say how many); only vehicles *driven* into water can be kept out by a closure. The low case in
-§10.4 halves both unit values to cover this.
+**Why V1 is probably low.** It leaves out uninsured vehicles, towing, rescue-crew time and the loss
+of the vehicle's use. **Why it may be high.** Reserves are early estimates; some kasko files concern
+parked vehicles, which no closure could save (the source does not say how many); the average is
+pulled up by expensive cars. The low case in §10.4 halves V1.
 
-### 10.3 Break-even
+### 10.3 Break-even over B1
 
-**Assumption:** benefits start in year 2, after the decision gate (§2.2), and the 5-year total cost
-of ownership (§3.6) must be recovered in years 2–5. No discounting and no inflation, as in §3.6.
+**The B1 option** (Tier 0 of §7.2 for Istanbul): an engineer keeps the underpass list ranked by
+observed rain, the printed book and crew SMS. Set-up 3 PM, then 1.5 PM a year, decision books and
+one SMS package, with the same loaded rate, contingency and KDV as §3: **€12,647 in year 1, then
+€6,918 a year, €40,318 over five years**.
+
+**Assumption:** benefits start in year 2, after the gate (§2.2), and the incremental 5-year cost must
+be recovered in years 2–5. No discounting, as in §3.6.
 
 ```
-Cost to recover per year (years 2–5)  = 125,600 / 4      = €31,400
-Vehicles kept out of water per year   = 31,400 / 8,417   = 3.7
-Person-hours of delay saved per year  = 31,400 / 0.917   = 34,254  (≈ 34,300)
-One mix                               = 2 vehicles (€16,834) + 14,566 / 0.917 ≈ 15,900 person-hours
+Incremental 5-year cost                 = 389,171 − 40,318        = €348,853
+Cost to recover per year (years 2–5)    = 348,853 / 4             = €87,213
+Vehicles kept out of water per year     = 87,213 / 8,417.15       = 10.4
+Steady state, incremental per year      = 55,209 − 6,918          = €48,291
+Vehicles per year, steady state         = 48,291 / 8,417.15       = 5.7
 ```
 
-> **ResiRoute pays for itself within five years if, in each of years 2–5, the closures and routes
-> it recommends, once approved, keep about 4 vehicles a year out of flood water, or save about
-> 34,300 person-hours of delay a year, or any equivalent mix (estimate).**
+> **Over the free B1 rule, ResiRoute pays for itself within five years only if, in each of years
+> 2–5, its vehicle-class closures, once approved, keep about 10 vehicles a year out of flood water
+> that B1 and current practice would not have stopped (estimate; range about 9–28, §10.4). Once
+> the pilot and go-live are paid for, about 6 such vehicles a year cover the running cost.**
 
-For scale only, not as a claim: 34,300 person-hours is 10 minutes for each of about 205,500
-person-trips in a year. On a single day of the October 2026 event the Valilik recorded 47 people
-trapped and 76 vehicle-related reports (§10.1); we do not know how many of them an approved
-closure could have prevented. Once the pilot year is paid for, the steady-state cost of €17,601 a
-year (§3.5) breaks even at 2.1 vehicles or about 19,200 person-hours a year.
+For scale only, not as a claim: on a single day of the October 2026 event the Valilik recorded 47
+people trapped and 76 vehicle-related reports (§10.1); we do not know how many of them a
+vehicle-class closure, rather than a B1 closure, could have prevented. This is exactly what the
+shadow pilot measures (P3, P5 in §2.3). If the pilot cannot show it, the B1 option at about
+€6,900 a year is the rational choice, and the go/no-go matrix says so.
 
 ### 10.4 Sensitivity
 
-| Case | Staff cost (§3.3) | Unit values | Cost per year, years 2–5 | Vehicles per year | Person-hours per year |
+| Case | Staff cost (§3.3) | V1 | Incremental cost per year, years 2–5 | Vehicles per year | Steady state, vehicles per year |
 |---|---|---|---:|---:|---:|
-| Low (pessimistic) | 4 × minimum-wage employer cost | V1, V2 halved (€4,209; €0.458) | 163,900 / 4 = €40,975 | 9.7 | ≈ 89,400 |
-| Central | 3 × | as in §10.2 | €31,400 | 3.7 | ≈ 34,300 |
-| High (optimistic) | 2 × | as in §10.2 | 87,300 / 4 = €21,825 | 2.6 | ≈ 23,800 |
+| Low (pessimistic) | 4.5 × | halved (€4,208.58) | (524,338 − 58,385) / 4 = €116,488 | 27.7 | 14.7 |
+| Central | 3.0 × / 3.5 × | €8,417.15 | €87,213 | 10.4 | 5.7 |
+| High (optimistic) | 2.5 × | €8,417.15 | (331,624 − 34,296) / 4 = €74,332 | 8.8 | 5.0 |
 
-The break-even therefore lies between about 3 and 10 vehicles a year kept out of flood water.
+The B1 option is recomputed at the same staff rate in each case.
 
-**What the measured validation changes.** The break-even concerns the whole system: vehicle-class
-closures, coverage-based team moves and the approval and dissemination chain. It does not depend on
-the flood model beating baseline B1. On the October 2026 event the preregistered comparison with
-B1 (secondary endpoint) was not supported, so no part of the benefit can yet be credited to the
-hydrological ranking of underpasses (§5, first risk). The shadow-mode pilot (§2.2, phase 4)
-is where the assumptions above can first be checked: for each scored event, AKOM's real decisions
-are recorded next to ResiRoute's recommendations.
+**What the measured validation changes.** No part of the benefit is credited to the hydrological
+ranking of underpasses, because on the October 2026 event the preregistered comparison with B1 was
+not supported (§5, first risk). The vehicle-class and coverage layers are shown on synthetic data
+only. The shadow pilot is where they can first be checked: for each scored event, each approver's
+real decisions are recorded next to ResiRoute's recommendations and next to what B1 would have
+proposed.
+
+### 10.5 What İBB itself would save (fiscal view)
+
+The direct savings to İBB's budget are fewer water-rescue call-outs by İBB İtfaiye, fewer tows of
+stranded vehicles, fewer pumping operations at underpasses where cars stalled, and less damage to
+İBB's own fleet, including İETT buses. We found **no published unit cost** for an İtfaiye water
+rescue or pumping operation, so these savings are not priced here. In the pilot we will ask İBB
+İtfaiye and İSKİ for their cost per operation and count operations per event; the fiscal break-even
+is then the incremental steady-state cost (€48,291 a year) divided by that unit cost.
 
 ## 11. Contribution to the SDGs and the Sendai Framework
 
