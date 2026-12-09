@@ -29,7 +29,7 @@ read files, and the connectors are planned for pilot phase 3 ([ROADMAP.md](ROADM
 |---|---|---|
 | Road network, hydrological attributes | `network/demo.py` | offline, deterministic, testable demonstration |
 | Facilities, stations, teams, staging points | `network/demo.py` | proposal: team positions are synthetic |
-| 3-hour rainfall replay and 13 Oct forecast | `demo_data.py` | short-duration fields not bundled |
+| 3-hour rainfall replay and 13 Oct forecast (not the real ECMWF run) | `demo_data.py` | short-duration fields not bundled |
 | Flooded-point list (16) | `validation/suite.py` | stand-in for the news-compiled list |
 | Field reports, hotspots, landslide cells | `demo_data.py` | demonstration of plug-ins |
 | Fare-card taps | `wallet/synthetic.py` | proposal: card taps are synthetic |
@@ -37,8 +37,11 @@ read files, and the connectors are planned for pilot phase 3 ([ROADMAP.md](ROADM
 The Beykoz gauge total of 269.5 mm (AKOM 30-station release of 15 Oct 2026, accumulation period
 13 Oct 00:00 – 15 Oct 07:30 TRT, about 55.5 h) is cited as context only; the 277.1 mm that İBB
 published later on 15 Oct states no period (see
-[`SOURCES.md`](../src/resiroute/data/istanbul/SOURCES.md#rain-gauges)). District
-names are used for orientation; the lattice does not reproduce real streets. The dashboard
+[`SOURCES.md`](../src/resiroute/data/istanbul/SOURCES.md#rain-gauges)). The demonstration's
+"observed" 3-hour values (`OBSERVED_3H_MM_2026_10_14`, Beykoz 118 mm) are synthetic and are not
+the measured data: the measured run takes 0.38 × 269.5 = 102.4 mm as Beykoz's 3-hour peak. District
+names are used for orientation; the lattice does not reproduce real streets, and a "sag in
+Beykoz" on the dashboard is a synthetic link labelled Beykoz. The dashboard
 therefore draws it on a plain background without a basemap, credited "Road network: synthetic
 lattice (not real streets)"; over real map tiles its straight streets would cross the Bosphorus
 and read as a wrong map of Istanbul. Basemap tiles appear only in the measured Istanbul view,
@@ -53,15 +56,16 @@ relocation gain reflects the initial layout, not only the hazard.
 The measured validation ([VALIDATION.md](VALIDATION.md#measured-istanbul-1315-october-2026),
 [PREREGISTRATION.md](PREREGISTRATION.md)) uses the data set `istanbul-oct2026` in
 `src/resiroute/data/istanbul/`. Every source, quote, archive link and access date is listed in
-[`SOURCES.md`](../src/resiroute/data/istanbul/SOURCES.md).
+[`SOURCES.md`](../src/resiroute/data/istanbul/SOURCES.md). Errors found in these frozen files
+after the freeze are listed in [ERRATA.md](ERRATA.md).
 
 | Input | Label | File | Source |
 |---|---|---|---|
 | Event totals of 30 AKOM rain gauges, one stated accumulation period (13 Oct 00:00 – 15 Oct 07:30 TRT) | **measured** | `rain_stations.csv` | İBB AKOM release as quoted by Anadolu Ajansı; coordinates from İBB open data or OpenStreetMap (basis noted per row) |
 | Hourly profile at each gauge, used only by the `profile` sensitivity run (the primary run takes 0.38 of each total as the wettest 3 h, an **assumption**, PREREGISTRATION §4) | **simulated** | `rain_profile_hourly.csv` | ECMWF ERA5 reanalysis (about 25 km) via the Open-Meteo Historical Weather API |
-| Day-ahead forecast for test B | **simulated** | `forecast_day1_hourly.csv` | One ECMWF IFS 0.25° run issued 2026-10-13 00:00 UTC (before the 12:00 UTC cut-off), via the Open-Meteo Single Runs API; `issued_at` on every row |
+| Day-ahead forecast for test B | **simulated** | `forecast_day1_hourly.csv` | One ECMWF IFS 0.25° run issued 2026-10-13 00:00 UTC (before the 12:00 UTC cut-off), via the Open-Meteo Single Runs API; `issued_at` on every row. It missed the storm: 3-hour peaks of 6.7–14.4 mm per zone (a 2-year storm everywhere) against gauge-derived 31–102 mm |
 | Road network | **measured** geometry (OpenStreetMap, ODbL); hydrology **simulated** (DEM) and **assumption** (class defaults) | `network-0{0,1}.json.gz`, `metadata.json` | Loaded through `resiroute.network.datasets`; see [Istanbul road network](#istanbul-road-network) below |
-| Flooded road points (6: 3 underpasses, 3 streets) | **reported** | `flooded_points.geojson` | Official statements and news reports; each point was checked by hand against its archived source and against OSM before the freeze (`verified_by`; the loader rejects PENDING) |
+| Flooded road points (6: 3 underpasses, 3 streets; IST05 is a pedestrian incident) | **reported** | `flooded_points.geojson` | Official statements and news reports; before the freeze each point was checked against its archived source and against OSM by an AI assistant (Claude) at the technical lead's request, as `verified_by` records (the loader rejects PENDING). A hand review by the team is still outstanding ([ERRATA](ERRATA.md) E5, E6) |
 | Preregistration | fixed protocol | `preregistration.json` | Canonical JSON; its SHA-256 is embedded in the report |
 
 ### Istanbul road network
@@ -75,10 +79,16 @@ preregistration and every default or simulated attribute.
 * **Area and roads (measured, OSM state of 2026-10-12T00:00Z):** the OSM data as it was the day
   before the 13–15 Oct 2026 event (Overpass attic query, `--osm-date`), so that edits made after
   the flood news cannot shape the network. Lon 28.50–29.45, lat 40.80–41.32,
-  restricted to the 38 Istanbul districts in that box (Kocaeli parts dropped). Motorway to
+  restricted to the 38 Istanbul districts in that box (Kocaeli parts dropped, 1,805 links).
+  Istanbul has 39 districts: **Silivri** is outside the box, and so are most of Çatalca and Şile
+  and the west of Büyükçekmece; the network is not the whole province. 6 of the 30 rain gauges
+  (Şile, Şile Darlık, Şile İsaköy, Çatalca, Çatalca Radar Sahası, Arnavutköy Terkos Barajı) lie
+  outside the box ([ERRATA](ERRATA.md) E10). Motorway to
   tertiary plus `_link` roads, and every drivable way tagged as a tunnel, building passage,
   covered or below ground (underpasses of any class). 37,780 nodes, 51,865 links; 97.4 % of the
   nodes lie in the largest connected component (isolated underpasses of minor roads remain).
+* **What "measured" covers:** topology and geometry only. The frozen report's label "road network
+  measured" does not extend to the hydrology below ([ERRATA](ERRATA.md) E3).
 * **Hydrology:** 874 underpasses from OSM tags (inventory geometry); building passages and links
   of road tunnels longer than 300 m are ordinary street links, not underpasses (assumption: they
   have their own drainage and are not pumped underpass sumps). 4,061 sags and 1,129 torrent links
@@ -98,9 +108,9 @@ preregistration and every default or simulated attribute.
 
 | Item | Label | Consequence |
 |---|---|---|
-| Ambulance teams and staging points (tests B and D) | **synthetic** | Coverage gains show how the decision rule behaves, not the gain for the real 112 fleet. |
+| Ambulance teams and staging points (tests B and D) | **synthetic** (one ambulance station per district, at a hospital) | Coverage gains show how the decision rule behaves, not the gain for the real 112 fleet. The demand points are the same OSM hospitals, so the baseline coverage is high by construction. |
 | Hydrological attributes of OSM links | Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; **simulated**); catchment, curve number, drainage and pumps are class defaults (**assumption**) | Not calibrated against İSKİ inventories; see §6. |
-| Peak share of each gauge total | **assumption** (0.38 for every gauge) | Fixed from one MGM station and the SCS Type II curve; sensitivity runs use 0.30, 0.45 and the ERA5 profile (**simulated**; it smooths convective peaks, shares 0.16–0.23) ([PREREGISTRATION.md](PREREGISTRATION.md) §4). |
+| Peak share of each gauge total | **assumption** (0.38 for every gauge) | Fixed in [PREREGISTRATION.md](PREREGISTRATION.md) §4 from an MGM figure (104 mm in 3 h at Beykoz) that has no source and from the SCS Type II curve, which in fact gives about 0.59, not 0.40, in its wettest 3 h ([ERRATA](ERRATA.md) E1). The true share was likely higher, so the model is biased towards under-prediction. Sensitivity runs use 0.30, 0.45 and the ERA5 profile (**simulated**; it smooths convective peaks, shares 0.16–0.23). |
 | IDF curve, drainage capacity, runoff parameters | proposal defaults | See §6. |
 | DEM for the network and test C | **measured** surface model (Copernicus GLO-30) | GLO-30 includes buildings; some DEM-derived sags may be artefacts of dense blocks. Test C runs (`dem_available: true`). |
 | Test E (transfer) | **synthetic** only | Reported by the synthetic replay. |
