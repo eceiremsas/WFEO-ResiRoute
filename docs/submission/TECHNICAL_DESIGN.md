@@ -59,12 +59,14 @@ depend on which ranking is used (§4). <!-- SYNC: model numbers -->
 care-home residents, people with disabilities in group homes, women in labour, older people, and
 the pedestrians who were the two people who died that night (§5).
 
-**Cost.** Pilot year €55,205, then about €17,601 a year; 5-year total cost of ownership about
-€125,600, of which staff time is 88–94 % (estimate). Data licences cost nothing; infrastructure and
-SMS cost under €2,200 a year at published prices. Break-even: the system pays for itself within
-five years if, from year 2, the approved closures keep about 4 vehicles a year out of flood water
-(range about 3–10), or save about 34,300 person-hours of delay a year; every unit value is an
-assumption (FEASIBILITY §10).
+**Cost.** About €55,200 a year to run, all-in (3.06 M TRY including 20 % KDV, overhead,
+contingency, domestic hosting, a paid on-call rota and security testing), after a pilot year of
+about €126,200 and a go-live year of about €97,300; 5-year total cost of ownership about €389,200
+(range €332k–524k), about three quarters of it staff time (estimate, FEASIBILITY §3). Against the
+free B1 rule, the system pays for itself within five years only if its vehicle-class closures
+keep about 10 vehicles a year out of flood water that B1 would not have stopped (range 9–28);
+every unit value is an assumption (FEASIBILITY §10). A printed-book configuration for cities with
+few resources costs about €6,900 a year in Istanbul and €1,400 in Accra (FEASIBILITY §7.2).
 
 **What we ask.** A 12-month shadow pilot with Istanbul's disaster coordination centre (AKOM) that
 publishes nothing and uses only data the city already holds (§9).
@@ -344,8 +346,8 @@ one.
 | Synthetic | 8-minute ambulance coverage before → during → after three moves (demo scenario) | 86.6 % → 76.2 % → 100 % <!-- SYNC: model numbers --> | §4.1, Annex D.1 |
 | Measured (test result) | Flooded places among the 519 roads flagged first: model, engineer's rule, random guess (expected) | 1, 2 and 1.3 of 6; not better than either reference <!-- SYNC: model numbers --> | §4.2, Annex D.2 |
 | Model consistency (not measured) | Istanbul plan from the day-ahead forecast, scored on the hindcast model; synthetic teams at OSM hospitals | coverage 96.6 % → 98.3 %; the forecast saw only a 2-year storm <!-- SYNC: model numbers --> | Annex D.2 |
-| Assumed | 5-year total cost of ownership (staff 88–94 %); infrastructure, data and SMS | ≈ €125,600; under €2,200 a year | FEASIBILITY §3 |
-| Assumed | Break-even from year 2: vehicles kept out of flood water, or person-hours of delay saved, per year | ≈ 4 (range 3–10); ≈ 34,300 | FEASIBILITY §10 |
+| Assumed | Running cost a year, all-in; 5-year total cost of ownership (staff about three quarters) | ≈ €55,200; ≈ €389,200 (range €332k–524k) | FEASIBILITY §3 |
+| Assumed | Break-even over the free B1 rule, from year 2: vehicles a year kept out of flood water that B1 would not have stopped | ≈ 10 (range 9–28) | FEASIBILITY §10 |
 
 **How the pilot will measure impact (proposed acceptance criteria, FEASIBILITY §2.3).**
 
@@ -445,7 +447,7 @@ rescue crew out of it. Benefits in money are in FEASIBILITY §10.
 | Vehicles | Eight classes | Classes are data, not code (`core/vehicles.py`). A new city adds its own, such as a motorcycle ambulance or a minibus, with a depth limit from the manufacturer or the service |
 | Facilities | Official lists | Where formal lists do not exist, temporary settlements and health posts can be added from OSM or HOT field mapping |
 | Other hazards | One plug-in interface | Istanbul's earthquake risk is why the engine is hazard-agnostic: road blockage from collapse uses the same access and approval chain (synthetic today) |
-| Effort | About 3–5 person-months of a GIS engineer and a hydrologist per city, plus hosting and SMS (FEASIBILITY §7) | **Estimate, not yet tested on a second city.** At Turkish rates; scale with local salaries |
+| Effort | About 4–7 person-months of set-up per city (a GIS engineer and a hydrologist, €12,200–21,300 loaded at Turkish rates), plus the running cost of the chosen tier (FEASIBILITY §7, §7.2) | **Estimate, not yet tested on a second city.** At Turkish rates; scale with local salaries |
 
 ## 7. Cost
 
