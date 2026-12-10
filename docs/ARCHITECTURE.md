@@ -102,9 +102,11 @@ relocation run (sub-second on the demo network).
   not enforced, SECURITY.md). A group can be approved at once behind a confirmation dialog, each
   item logged separately. A public alert is approved only from a dialog that previews the SMS, the
   CAP message and the Waze feed with the area, the named roads and a recipient estimate (synthetic
-  population cells), after the operator types `ONAY` (Turkish) or `CONFIRM` (English). Known open
-  items: recommendations do not expire, server mode has no SMS preview in this dialog, and the CAP
-  sender name is generic.
+  population cells), after the operator types `ONAY` (Turkish) or `CONFIRM` (English). A proposal
+  can be approved for 3 hours after it is made (`decision.workflow.VALID_FOR`, an assumption tied
+  to the 180-minute design storm); after that the server refuses it and the scenario must be
+  rerun. Known open items: server mode has no SMS preview in this dialog, and the CAP sender name
+  is generic.
 * **Public SMS format** — `dissemination.sms.PUBLIC_SMS_TEMPLATE`, one 160-character GSM-7
   message: `TATBIKAT-ResiRoute {{time}}, {{hours}} sa gecerli. Sel: {{districts}}. Kapali:
   {{roads}}. Suya aracla/yaya girmeyin, gereksiz yola cikmayin. Acil 112`. The time is Turkish
