@@ -36,7 +36,7 @@ The van limit depends on the fleet (a Mercedes Sprinter 4x2 is rated 0.50 m), so
 each city sets. The same road can be open to civilians and closed to the ambulance, and the
 navigation and disaster tools we reviewed do not document that distinction.
 
-**ResiRoute makes it.** It computes, for every road link and **every vehicle class**, the
+**ResiRoute makes it.** It computes, for every road link and **each of seven road-user classes**, the
 probability that the link is impassable, measures how many people lose ambulance access (with
 more weight for care homes, dialysis centres, group homes for people with disabilities and
 maternity units), and proposes team relocations, closures and emergency corridors. Nothing takes
