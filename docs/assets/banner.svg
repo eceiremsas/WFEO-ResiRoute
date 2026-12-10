@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img"
-     aria-label="ResiRoute: the same 0.34 m of water closes the road to a 2x4 ambulance but not to a large SUV">
+     aria-label="ResiRoute: the same 0.34 m of water closes the road to a 4x2 ambulance but not to a large SUV">
   <defs>
     <pattern id="waves" width="24" height="8" patternUnits="userSpaceOnUse">
       <path d="M0 4 Q6 0 12 4 T24 4" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.4"/>
@@ -51,7 +51,7 @@
       <!-- ambulance 0.20 m: y=196 -->
       <line x1="72" y1="196" x2="496" y2="196" stroke="#c8102e" stroke-width="3"/>
       <rect x="80" y="178" width="262" height="20" rx="3" fill="#fff" fill-opacity="0.95"/>
-      <text x="84" y="193" fill="#14324a">2x4 panel-van ambulance · 0.20 m</text>
+      <text x="84" y="193" fill="#14324a">4x2 panel-van ambulance · 0.20 m</text>
       <rect x="412" y="178" width="84" height="20" rx="3" fill="#c8102e"/>
       <text x="454" y="193" fill="#fff" text-anchor="middle" font-weight="600">closed</text>
     </g>
