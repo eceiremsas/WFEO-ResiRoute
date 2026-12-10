@@ -856,7 +856,9 @@ what it costs **over the B1 option**.
   Valiliği). For the same period the Valilik's incident register lists 1,277 water inundations,
   47 people trapped ("mahsur kalma") and 76 vehicle-related reports
   ([Euronews, 14 Oct 2026](https://tr.euronews.com/2026/10/14/istanbulda-yagisin-bilancosu-aciklandi-1277-su-baskini-15-heyelan)).
-  Two people died during the event (SOURCES.md, rows 11 and 14). The sources do not say how many
+  Two people died during the event (SOURCES.md, rows 11 and 14); as the missing were found, the
+  governor's office counted six deaths in Istanbul by 19 October
+  ([Gazete Oksijen, 19 Oct 2026](https://gazeteoksijen.com/turkiye/istanbuldaki-sel-felaketinde-olenlerin-sayisi-6ya-yukseldi-293094); ERRATA E14). The sources do not say how many
   of these cases involved vehicles driven into flooded underpasses or roads, and we claim none.
 * **Vehicle damage.** For the October 2026 floods in Istanbul, Kocaeli, Antalya, Yalova, Bursa and
   Sakarya, insurers set aside 345,751,026 TRY in outstanding-claim reserves for 741 motor
