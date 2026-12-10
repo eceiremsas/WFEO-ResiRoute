@@ -52,7 +52,7 @@ the vehicle-class, coverage and approval layers work on top of either ranking
 preregistered, gives the same verdict on both hypotheses.
 
 <p align="center">
-  <a href="https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=ambulance_2x4&link=L0707h">
+  <a href="https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=ambulance_2x4&link=L0605v">
     <img src="docs/assets/dashboard.png" alt="Operator dashboard: road links coloured by status for a 4x2 ambulance, depth ladder for a flooded sag in Beykoz, coverage figures and proposed team moves" width="100%">
   </a>
   <br><sub>Operator dashboard, 4x2 ambulance view. The depth ladder compares the simulated water depth with each vehicle class's threshold. Click the image to open this exact view.</sub>

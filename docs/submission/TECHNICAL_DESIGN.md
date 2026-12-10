@@ -244,7 +244,7 @@ at the start of a rain warning. Four steps follow.
 ![Dashboard, 4x2 ambulance view: roads coloured by status, the depth ladder of one flooded sag, coverage figures](figures/dashboard-ambulance.png)
 
 *Figure 4. Dashboard, ambulance view (synthetic demonstration data, labelled on screen).*
-<!-- FIGURE: screenshot of https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&vehicle=ambulance_2x4&link=L0707h
+<!-- FIGURE: screenshot of https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&vehicle=ambulance_2x4&link=L0605v
 at 1920x1080, English interface, "synthetic demo" label visible; docs/assets/dashboard.png is the
 current version. -->
 

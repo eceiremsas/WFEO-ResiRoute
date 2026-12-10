@@ -12,7 +12,7 @@ Build the snapshot into a *copy* of ``src/resiroute/web``: ``snapshot.js``, ``is
 Writes, at 1440 px CSS width and device scale factor 2 (2880 px PNG):
 
 * ``docs/submission/figures/dashboard-ambulance.png`` and ``docs/assets/dashboard.png``: the 4x2
-  ambulance view with the flooded sag L0707h selected (its depth ladder open);
+  ambulance view with the flooded sag L0605v selected (its depth ladder open);
 * ``docs/submission/figures/dashboard-approval.png``: the approval queue with the operator name
   filled in and the three ambulance moves approved, next to the outputs panel after approval.
 
@@ -33,7 +33,7 @@ ASSETS = ROOT / "docs" / "assets"
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010/"
 WIDTH, HEIGHT, SCALE = 1440, 900, 2
 APPROVAL_HEIGHT = 1150    # taller window: more of the queue and the outputs in one view
-LINK = "L0707h"            # a sag in Beykoz, closed for the 4x2 ambulance in the live run
+LINK = "L0605v"            # a sag: likely closed for the 4x2 ambulance, open for a large SUV
 OPERATOR = "Duty officer (demo)"
 ROLE = "kkm"               # 112 dispatch centre: the authority for ambulance moves
 
