@@ -28,7 +28,8 @@ read files, and the connectors are planned for pilot phase 3 ([ROADMAP.md](ROADM
 | Item | Where | Why |
 |---|---|---|
 | Road network, hydrological attributes | `network/demo.py` | offline, deterministic, testable demonstration |
-| Facilities, stations, teams, staging points | `network/demo.py` | proposal: team positions are synthetic |
+| Facilities (including two disability group homes), population cells, stations, teams, staging points | `network/demo.py` | proposal: team positions are synthetic |
+| Spatial rainfall patterns (3 hand-set district multipliers; 288 scenarios) | `demo_data.py` | the Istanbul network uses the uniform pattern only (96 scenarios) |
 | 3-hour rainfall replay and 13 Oct forecast (not the real ECMWF run) | `demo_data.py` | short-duration fields not bundled |
 | Flooded-point list (16) | `validation/suite.py` | stand-in for the news-compiled list |
 | Field reports, hotspots, landslide cells | `demo_data.py` | demonstration of plug-ins |
@@ -46,7 +47,13 @@ therefore draws it on a plain background without a basemap, credited "Road netwo
 lattice (not real streets)"; over real map tiles its straight streets would cross the Bosphorus
 and read as a wrong map of Istanbul. Basemap tiles appear only in the measured Istanbul view,
 which credits Esri's required line, OpenStreetMap contributors (ODbL) for the road network and
-the Copernicus GLO-30 DEM for the hydrology.
+the Copernicus GLO-30 DEM for the hydrology. Because the sags and torrent links are derived from
+the DEM (adapted data), the notice the Copernicus Data Space Ecosystem collection page requires
+for adapted GLO-30 data applies: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and
+© Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and
+ESA; all rights reserved"
+([COP-DEM collection page, "User Obligations"](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM),
+read 2026-12-10; the linked licence PDF could not be read as text).
 
 The synthetic team positions are not optimised (two teams share a station), so part of the
 relocation gain reflects the initial layout, not only the hazard.
@@ -94,13 +101,23 @@ preregistration and every default or simulated attribute.
   have their own drainage and are not pumped underpass sumps). 4,061 sags and 1,129 torrent links
   derived from the DEM (simulated); 734 street links next to waterway bridges carry
   the bridge-dam DEM artefact. Catchment, curve number, drainage capacity, pond area and pumps
-  are class defaults (assumption), not municipal records; all underpasses count as pumped.
+  are class defaults (assumption), not municipal records; all 874 underpasses count as pumped at
+  0.15 m³/s, although İSKİ's own SCADA case study names 62 monitored underpasses on major roads.
+  The flat sag and street defaults in the shards cannot hold water (ERRATA E11); since v1.3 they
+  are corrected at model input (`flood/defaults.py`), and the shards and their fingerprint are
+  unchanged.
+* **Direction:** the shards carry no one-way data, so the routing graph is undirected and
+  Istanbul travel times are optimistic. A rebuild with direction would be a new data set, not the
+  frozen one.
 * **DEM caveat:** GLO-30 is a surface model; a 3×3 minimum filter suppresses buildings, but sags
   in dense blocks can still be artefacts and small underpasses are invisible to it.
 * **Facilities and teams:** 408 OSM hospitals and 106 OSM fire stations (locations measured;
   facilities carry `source="osm:<type>/<id>"`). Ambulance stations (one per district, at a
   hospital), all teams and staging points are synthetic. Hospitals are the only demand points;
-  Adalar has no modelled roads, so its hospitals snap to the mainland.
+  there are no population cells for Istanbul. Adalar has no modelled roads, so its hospitals snap
+  to the mainland. An importer for 112 stations and vulnerable facilities from OSM exists
+  (`network/osm.py`, `with_demand()`) but was not run for Istanbul: the Overpass servers were
+  unavailable.
 * **Independence:** the network is derived from OSM and the DEM only; the flooded-point list was
   not used.
 
@@ -109,7 +126,7 @@ preregistration and every default or simulated attribute.
 | Item | Label | Consequence |
 |---|---|---|
 | Ambulance teams and staging points (tests B and D) | **synthetic** (one ambulance station per district, at a hospital) | Coverage gains show how the decision rule behaves, not the gain for the real 112 fleet. The demand points are the same OSM hospitals, so the baseline coverage is high by construction. |
-| Hydrological attributes of OSM links | Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; **simulated**); catchment, curve number, drainage and pumps are class defaults (**assumption**) | Not calibrated against İSKİ inventories; see §6. |
+| Hydrological attributes of OSM links | Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; **simulated**); catchment, curve number, drainage and pumps are class defaults (**assumption**); sag and street defaults corrected at model input since v1.3 (**assumption**) | Not calibrated against İSKİ inventories; see §6. In the post-hoc v1.3 rerun the model is too wet at sags and underpasses (964 links with P ≥ 0.5). |
 | Peak share of each gauge total | **assumption** (0.38 for every gauge) | Fixed in [PREREGISTRATION.md](PREREGISTRATION.md) §4 from an MGM figure (104 mm in 3 h at Beykoz) that has no source and from the SCS Type II curve, which in fact gives about 0.59, not 0.40, in its wettest 3 h ([ERRATA](ERRATA.md) E1). The true share was likely higher, so the model is biased towards under-prediction. Sensitivity runs use 0.30, 0.45 and the ERA5 profile (**simulated**; it smooths convective peaks, shares 0.16–0.23). |
 | IDF curve, drainage capacity, runoff parameters | proposal defaults | See §6. |
 | DEM for the network and test C | **measured** surface model (Copernicus GLO-30) | GLO-30 includes buildings; some DEM-derived sags may be artefacts of dense blocks. Test C runs (`dem_available: true`). |
@@ -123,8 +140,25 @@ preregistration and every default or simulated attribute.
   Every hazard plug-in takes the provenance of its input as a constructor argument; plug-ins
   whose input can be synthetic default to `synthetic`, so a real feed must be declared
   `measured` explicitly. The demonstration service labels all of its inputs `synthetic`.
-* The ambulance threshold rests on one manufacturer's manual; the Turkish fleet mix could not be
-  found, so the conservative value is used.
+* The 4x2 ambulance wading depth rests on one manufacturer's manual and its stability depth is
+  assumed; the 4x4 ambulance depth is a 2013 Mercedes-Benz figure read in a secondary copy of the
+  press release; the fire-vehicle depth is an assumption. The Turkish fleet mix could not be
+  found.
+* `P(exceed | scenario)` is conditional on the selected scenario, not a calibrated frequency. The
+  status thresholds (0.10 civilian, 0.05 emergency, 0.80 closed), the emergency routing cut-off
+  (0.3) and the stall cost (900 s) are assumptions.
+* The v1.3 hydraulics are too wet at sags and underpasses: every one of the 874 Istanbul
+  underpasses is treated as pumped at 0.15 m³/s, and the Monte Carlo spreads are assumptions.
+  Street water is not routed from one link to the next; the IDF curve is illustrative, not fitted.
+* Not done in v1.3: a pumped-underpass inventory, storm duration in scenario selection,
+  antecedent moisture and initial abstraction for impervious catchments, torrent width and
+  catchment, a separate bus envelope, and the 10 km/h speed cap of the 4x2 ambulance, which
+  applies from 1 mm of water.
+* Transport: the rain speed factor (FHWA) was derived on freeways and is applied to every road
+  class; the storm congestion factor defaults to 1.0 (no Istanbul source); route reliability
+  `Π (1 − P)` is a lower bound because blockages are positively correlated; expected coverage
+  treats links without flood data as dry and other hazards as independent; relocation is a static
+  greedy plan.
 * The accuracy of fill-and-spill at underpasses has not been measured in the literature. The
   measured test A on the October 2026 event did not show skill against chance or the
   underpass-and-rain rule ([VALIDATION.md](VALIDATION.md#measured-istanbul-1315-october-2026));
@@ -145,6 +179,8 @@ preregistration and every default or simulated attribute.
 
 ## 6. Parameters requiring calibration before operational use
 
-IDF coefficients (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic
-counts), emission factors (official national factors), drainage capacities and pump inventory
-(municipality), staging points and team rosters (112 / AFAD).
+IDF coefficients (MGM standard-duration annual maxima), fragility curves (bridge inventory),
+civil and storm congestion factors (traffic counts), emission factors (official national
+factors), drainage capacities, inlet design return periods and the pumped-underpass inventory
+(İSKİ / İBB), Monte Carlo spreads, status thresholds and the stall cost, person weights (112 and
+the provincial health directorate), staging points and team rosters (112 / AFAD).

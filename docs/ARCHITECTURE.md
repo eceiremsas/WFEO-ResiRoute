@@ -29,8 +29,9 @@ assess_passability(network, assessments, now) ──► PassabilityResult
          ┌───────────┼───────────────────────────────────┐
          ▼           ▼                                   ▼
  vehicle_graph   service_coverage / plan_relocation   emergency_corridors,
- (per class)     (GraphCache, multi-source Dijkstra)   safety & priority closures,
-                                                       reopening candidates
+ (per class,     (GraphCache, multi-source Dijkstra)   safety & priority closures,
+  directed)      expected_coverage (Monte Carlo draws) reopening candidates
+                 plan_counterfactuals (validation B)
                      │
                      ▼
 run_scenario(...) ──► ScenarioRun.brief()  (JSON decision brief)
@@ -55,7 +56,9 @@ situation and planning products: links_layer, facilities_layer, build_decision_b
 | Plug-in interface with two output kinds (depth sample, blockage probability) | New hazards are added without touching the engine (proposal, section 2). |
 | Independent-mechanism combination `1 - Π(1 - p_i)` | Transparent and conservative; documented in the methodology. |
 | Status classification in one function (`classify_status`) | A single place guarantees that missing/stale data never yields "no known obstruction". |
-| One routing graph per vehicle class | Mirrors proposal section 5; the same weights could be exported to OSRM/pgRouting (exporter not yet implemented). |
+| One routing graph per vehicle class | Mirrors proposal section 5; the same weights could be exported to OSRM/pgRouting (exporter not yet implemented). Graphs are directed when the network carries OSM `oneway` (the frozen Istanbul shards do not). Emergency classes use a risk rule (no link with P ≥ 0.3, expected stall delay below it) instead of the status classes alone. |
+| One vectorised vehicle envelope (`flood.montecarlo.exceeds_envelope`) | `P_exceed` and the per-draw expected coverage use the same rule, so the two cannot drift apart. |
+| Class-default correction at model input (`flood.defaults`) | The frozen Istanbul shards keep their bytes and fingerprint; links carrying the flat sag and street defaults are corrected each time the model runs. |
 | `GraphCache` of single-source Dijkstra trees | Greedy MCLP and closure ranking evaluate thousands of configurations in milliseconds. |
 | `require_approved` guard in every channel that publishes a decision (CAP, Waze CIFS, SMS) | Makes "recommends, never commands" a property of the code, not of the UI. GeoJSON status layers and the printed decision book are situation and planning products, not decisions, and are not guarded. Draft helpers without the guard (`build_cap_template`, `cifs_incident_draft`, `team_move_text`, `public_alert_text`) exist only for the static dashboard, which applies the approval in the browser. |
 | Hash-chained JSON Lines audit log | Tamper evidence without external infrastructure. In memory by default; `--audit-path FILE` (serve, export) persists it, verifies it on load, refuses a broken chain and continues the recommendation ids. Entry details are restricted to `str`, `list[str]` and integers within ±(2^53 − 1), the values that Python and the browser serialise identically. |
@@ -68,7 +71,7 @@ situation and planning products: links_layer, facilities_layer, build_decision_b
 |---|---|---|
 | Network | 168-node synthetic lattice | OSM via `load_osm_network`, stored in PostGIS |
 | Routing | NetworkX Dijkstra | OSRM or pgRouting profiles per vehicle class, weights from `vehicle_graph` |
-| Monte Carlo | 400 samples, vectorised NumPy | Same code; per-district batching; pre-computed per scenario before the event |
+| Monte Carlo | 400 samples, 5-minute storage routing, vectorised NumPy in link chunks (16–19 s per scenario on the 51,865-link Istanbul network on a laptop) | Same code; per-district batching; pre-computed per scenario before the event |
 | Raster hydrology | Inventoried attributes | rasterio + richdem/whitebox (sink filling, flow direction) to derive catchments |
 | Map | MapLibre with GeoJSON | MapLibre / deck.gl with vector tiles |
 

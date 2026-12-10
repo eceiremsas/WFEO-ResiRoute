@@ -7,7 +7,11 @@ Validation follows section 10 of the proposal and has two parts:
    under a preregistration frozen on 2026-12-09 before the points were scored. Neither
    preregistered hypothesis is supported. Errors found after the freeze in the frozen material
    are listed in [ERRATA.md](ERRATA.md); they change no number in the frozen report.
-2. **[Synthetic replay](#synthetic-replay-demonstration-network)** — tests A–E on the synthetic
+2. **[Post-hoc rerun with the v1.3 model](#post-hoc-rerun-with-the-v13-model-after-the-frozen-run-not-preregistered)**
+   — the same measured test rerun after the freeze on the same frozen inputs with the corrected
+   v1.3 model. Post-hoc, after the frozen run, not preregistered; the frozen run remains the result
+   of record. The verdict does not change.
+3. **[Synthetic replay](#synthetic-replay-demonstration-network)** — tests A–E on the synthetic
    demonstration network. It shows that the method and its tests run end to end; it is not a
    skill score.
 
@@ -133,8 +137,9 @@ The measured result therefore supports the parts of ResiRoute that do not depend
 (vehicle classes, coverage, approval and dissemination) no more and no less than before, and it
 says that underpass ranking needs İSKİ's inventory (depths, pumps, drain records) before it can
 claim more than B1. The markdown report `docs/validation/istanbul-oct2026.md` prints `None` under
-test C because of a display bug in `to_markdown`; the JSON holds the values shown here. The code is
-frozen, so the bug is left in place and recorded here instead.
+test C because of a display bug in `to_markdown`; the JSON holds the values shown here. The bug is
+fixed in the code after the freeze (commit 3186775, "fix(validation): print the test C result in
+the measured report"); the frozen report is left unedited (ERRATA E9).
 
 **Missed points.** 5 of 6, all with the same reason code `not_low_point` (ERRATA E9). For IST01
 and IST03 the code text is inaccurate: IST01 has an underpass link the model leaves dry, and IST03 has no underpass
@@ -212,6 +217,66 @@ not_run_synthetic_only: the wildfire transfer is part of the synthetic replay be
   source (ERRATA E1). The true share was therefore likely higher than 0.38, which biases the model
   towards under-prediction.
 
+## Post-hoc rerun with the v1.3 model (after the frozen run, not preregistered)
+
+> **Post-hoc, after the frozen run, not preregistered.** Same frozen inputs (network fingerprint
+> and input SHA-256 verified) and the same preregistered settings, run with the model code of the
+> v1.3 improvement round (5-minute storage routing, corrected sag and street defaults, kerb gutter
+> flow at the wheel track, wider Monte Carlo, library to T500; ARR envelope with the flow-hazard
+> floor in the engine; likely-closed thresholds 0.10 / 0.05; emergency risk rule, storm speeds,
+> person weights, the one-point move rule, test B counterfactuals and test D perturbations). The
+> changes follow the engineering jury report and physical reasoning; no parameter was tuned
+> against the flooded points. The frozen run above remains the result of record (reproducible at
+> tag v1.2.0); nothing above was changed. Full report:
+> [`docs/validation/istanbul-oct2026-posthoc.md`](validation/istanbul-oct2026-posthoc.md) and
+> `.json` (`scripts/posthoc_istanbul.py`, code commit 46dd50d, 274 s for tests A–D).
+
+| Metric | Frozen (v1.2.0) | Post-hoc (v1.3) | B0 random (post-hoc) | B1 underpass + rain (post-hoc) |
+|---|---|---|---|---|
+| recall top 20 | 17 % | 0 % | 1 % | 0 % |
+| recall top 50 | 17 % | 0 % | 2 % | 0 % |
+| recall top 100 | 17 % | 0 % | 4 % | 17 % |
+| **recall top 1 % (hypotheses)** | 17 % | 17 % | 21 % | 33 % |
+| recall top 5 % (descriptive) | 33 % | 83 % | 67 % | 67 % |
+| Primary (vs B0, top 1 %): one-sided p | 0.763, not supported | 0.763, not supported | | |
+| Secondary (vs B1, top 1 %): one-sided p | 1.000, not supported | 1.000, not supported | | |
+| Median first-hit rank, model / B1 | 3708 / 1823 | 1568 / 1823 (p = 0.375) | | |
+| Links with P > 0 | 241 | 6342 | | |
+| Links with P ≥ 0.5 | 7 | 964 | | |
+| Top-1 % links with P = 0 | 278 | 0 | | |
+| Test B coverage, no moves → moves | 96.6 % → 98.3 % | 92.4 % → 92.4 % (no move) | | |
+| Test C recall@20, with / without correction | 17 % / 0 % | 0 % / 0 % | | |
+| Test D identical share | 50 % | 57 % | | |
+
+First candidate rank per point, frozen → post-hoc: IST01 4095 → 1046, IST02 9 → 127, IST03 2360 →
+2091, IST04 3322 → 2374, IST05 5943 → 834, IST07 4528 → 3571.
+
+**Reading (post-hoc; descriptive).**
+
+* **Both hypotheses remain not supported.** Recall in the top 1 % is 17 % as before, below B0's
+  expected 21 % and B1's 33 %.
+* **recall@20 fell to 0 %.** IST02's first candidate link moves from rank 9 to 127; recall@50 and
+  @100 are also 0 % (B1 17 % at 100). The one early hit of the frozen run does not survive the
+  model change.
+* **Top 5 % rose to 83 % (5 of 6).** This is descriptive, not a preregistered endpoint, and it is
+  not presented as a result: a model that wets many links catches more points in a wide cut-off.
+* **The model is now too wet.** 6,342 links have P > 0 (frozen 241) and 964 have P ≥ 0.5 (frozen
+  7); the top 1 % holds 304 sags, 212 underpasses and 3 torrent links, and none has P = 0. Every
+  one of the 874 underpasses is still treated as pumped at 0.15 m³/s, and the Monte Carlo spreads
+  are assumptions. The fix is İSKİ's pumped-underpass inventory, not further tuning.
+* **Test B: no move worth proposing.** With synthetic teams at OSM hospitals, no move adds a full
+  point, so the forecast, dry and hindcast plans are all empty (92.4 % → 92.4 %). 20 random plans
+  average 92.2 % (91.2–92.9 %), below no moves. The value of the forecast is undefined. The frozen
+  +1.7 points came from repositioning unoptimised synthetic teams, not from the flood forecast.
+* **Test C:** 0 % with and without the correction; the frozen evidence for the correction does not
+  survive the model change.
+* **Test D:** 7 informative runs (the two hospital-only weight runs are skipped: they cannot change
+  the plan); identical in 57 % (random weights 2 of 5, thresholds 2 of 2), mean Jaccard 0.57. The
+  base plan is empty, so "identical" means "also no move" and the reported first-move stability
+  of 100 % is a convention for an empty plan.
+* **Run time:** `simulate_depths` on Istanbul takes 16–19 s (N = 400, 36 five-minute steps); the
+  whole post-hoc analysis 274 s.
+
 ## Synthetic replay (demonstration network)
 
 Reproduce with:
@@ -228,52 +293,78 @@ The same report is served at `GET /api/validation` (JSON) and `GET /api/validati
 
 ### Summary (synthetic)
 
+Values from the v1.3 code; the v1.2 values are given where they changed.
+
 | Test | Question | Metric | Result |
 |---|---|---|---|
-| A. Model | Does the model find the points that actually flooded? | recall@20 of 16 flooded points | 50 % (8/16) |
-| B. Decision | Would a decision based only on the synthetic 13 October forecast have helped? | critical access protected | +21.5 points (78.5 % → 100 %), scored on the matched 25-year flood-only replay |
-| C. DEM correction | Does the OSM tunnel/bridge correction help? | recall@20 with vs without | 50 % vs 44 % (Δ +6 points) |
-| D. Sensitivity | Are recommendations robust to weights ±50 % and thresholds ±20 %? | identical recommendation share | 88 %; first move stable in 100 %; mean Jaccard 0.93 |
-| E. Transfer | Does the same engine run a second hazard? | links closed + likely closed; runtime | wildfire: 1 + 13 (car), 2 team moves, 0.02 s |
+| A. Model | Does the model find the points that actually flooded? | recall@20 of 16 flooded points | 44 % (7/16) (v1.2: 50 %) |
+| B. Decision | Would a plan made only from the synthetic 13 October forecast have helped, and better than the alternatives? | coverage on the matched 25-year flood-only replay | forecast plan 71.7 % against no moves 38.9 %, dry-network plan 45.4 %, random plans 46.6 %, hindcast plan 67.6 %; +32.8 points protected (v1.2: 78.5 % → 100 %, no counterfactual) |
+| C. DEM correction | How sensitive is the ranking to the OSM tunnel/bridge correction? | recall@20 with vs without | 44 % vs 56 % (Δ −12 points; v1.2: 50 % vs 44 %) |
+| D. Sensitivity | Are recommendations robust to weights ±50 % and thresholds ±20 %? | identical recommendation share | 78 % of 23 runs; first move stable in 87 %; mean Jaccard 0.85 (v1.2: 88 %, 100 %, 0.93) |
+| E. Transfer | Does the same engine run a second hazard? | links closed + likely closed; runtime | wildfire: 1 + 26 (car), 2 team moves, 0.02 s |
 
 ### A. Model — flooded points (synthetic)
 
 The 16 flooded points (7 underpasses, 6 sags, 3 ordinary streets) are compared with the top 20
-links of the selected scenario, ranked by the probability that a passenger car cannot pass
-(`P_exceed`, descending), then simulated depth P90 (descending), then link id. Every miss carries
-a reason code:
+links of the matched scenario (`T025-D180-north_convective-working-wet`), ranked by the
+probability that a passenger car cannot pass (`P_exceed`, descending), then simulated depth P90
+(descending), then link id. Every miss carries a reason code:
 
 | Link | Type | Reason |
 |---|---|---|
 | L0103h, L0201v, L0202v | underpass | simulated depth below the ranking cut-off |
-| L0410v, L0812h | sag | simulated depth below the ranking cut-off |
+| L0410v, L0812h, L0911v | sag | simulated depth below the ranking cut-off |
 | L0409h, L0410h, L0411h | street | not a modelled low point; local drain blockage is not represented |
 
+Recall fell from 50 % to 44 % because the routed storage gives the steep torrent streets their
+storm peak: nine torrent links now sit in the top 20, and the sag L0911v drops below the cut-off.
 Ordinary streets are a structural limit of a low-point model: they can only be reached through
 field reports (field-report plug-in) or post-event imagery.
 
 ### B. Decision — forecast only (synthetic)
 
 Using only the synthetic 13 October forecast (not the real ECMWF run), live selection picks the
-nearest scenario (`T005-D180-north_convective-working-wet`, RMSE 2.8 mm), flags the infrared observation as
-uncertain and steps up to `T010-D180-north_convective-working-wet`. The relocation chosen there
-(T-UMR-2 → n0909, T-CKM-1 → n0310, T-USK-1 → n0901) is then evaluated against the event scenario:
-ambulance coverage rises from 78.5 % to 100 %. The event scenario here is the matched 25-year,
-180-minute replay with the flood hazard only; the dashboard's key results (86.6 % → 76.2 % →
-100 %) use the stepped-up 50-year scenario with field reports, so the two sets of figures differ.
+nearest scenario (`T005-D180-north_convective-working-wet`, RMSE 2.8 mm), flags the infrared
+observation as uncertain and steps up to `T010-D180-north_convective-working-wet`. The relocation
+chosen there (T-UMR-2 → n0909, T-USK-1 → n0503, T-UMR-1 → n0310) is scored on the event scenario,
+the matched 25-year, 180-minute replay with the flood hazard only, against four other plans:
+
+| Plan | Moves | Coverage on the replay |
+|---|---|---|
+| No moves | — | 38.9 % |
+| Random (20 seeded feasible plans) | 3 each | 46.6 % mean (35.9–61.2 %) |
+| Dry network (no flood information) | T-UMR-1 → n0909, T-CKM-1 → n0310, T-USK-1 → n0901 | 45.4 % |
+| **Forecast** | T-UMR-2 → n0909, T-USK-1 → n0503, T-UMR-1 → n0310 | **71.7 %** |
+| Hindcast (the replay itself) | T-UMR-2 → n0611, T-CKM-1 → n0503, T-USK-1 → n0310 | 67.6 % |
+
+Value of the forecast, `(forecast − dry) / (hindcast − dry)`: 1.18. It exceeds 1 because the
+greedy planner is not optimal: the plan made on perfect information is not the best plan. The
+forecast plan beats the dry plan and every random plan, so on this synthetic case the flood
+information, not just any repositioning, protects access. The dashboard's key results (83.0 % →
+33.1 % → 51.6 %) use the stepped-up 50-year scenario with field reports and moves made during the
+storm, so the two sets of figures differ: moves made after the storm starts recover only part of
+the loss, while the forecast-based pre-positioning protects it.
 
 ### C. DEM correction (synthetic)
 
 Without the correction an underpass is smeared over four 30 m DEM cells and links upstream of
-bridges see a spurious dam. Recall improves from 44 % to 50 % with the correction.
+bridges see a spurious dam. Recall is 44 % with the correction and 56 % without (v1.2: 50 % and
+44 %), so the test now favours no correction. It is a sensitivity run, not evidence of a benefit:
+without the correction two underpasses that did not flood (L0205v, L0208v) leave the top 20 and
+two flooded sags (L0911v, L0410v) enter it at ranks 18 and 20. The difference is two links at the
+cut-off.
 
 ### D. Sensitivity (synthetic)
 
-One-at-a-time perturbation of each facility weight (× 0.5, × 1.5) and of the coverage threshold
-(× 0.8, × 1.2). The plan changes only when the coverage threshold itself changes, which is
-expected; the first and most valuable move is the same in every case.
+Per facility kind, its weights × 0.5 and × 1.5 one at a time (16 runs); five seeded joint
+perturbations of every demand point's weight (each × U(0.5, 1.5)); the coverage threshold × 0.8
+and × 1.2. 23 informative runs, none skipped. The plan is identical in all 16 kind-level runs, in
+2 of the 5 random-weight runs and in neither threshold run: 78 % identical, first move stable in
+87 %, mean Jaccard 0.85. The plan changes when the coverage threshold changes, which is expected,
+and under some joint weight perturbations, which the one-at-a-time runs of v1.2 could not show.
 
 ### E. Transfer to wildfire (synthetic)
 
 A synthetic six-point fire front (one low-confidence detection ignored) is passed through the
-wildfire plug-in and the unchanged engine, producing closures and two relocation moves in 0.02 s.
+wildfire plug-in and the unchanged engine, producing 1 closed and 26 likely-closed links for cars
+and two relocation moves in 0.02 s.
