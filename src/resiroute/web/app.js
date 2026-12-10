@@ -42,6 +42,8 @@ const t = (key, vars) => I.t(key, vars);
 const $ = (id) => document.getElementById(id);
 const pct = (x) => I.pct(x);
 const num = (x, d = 2) => I.num(x, d);
+// Coverage gains are differences of shares: percentage points, not per cent.
+const pts = (x) => t("unit.points", { v: num(100 * x, 1) });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const opt = (prefix, key, fallback) => (I.has(`${prefix}.${key}`) ? t(`${prefix}.${key}`) : (fallback ?? key ?? "—"));
 // Turkish and European usage is 4x2 (wheels x driven wheels); older snapshots still say 2x4.
@@ -518,7 +520,7 @@ function renderDecision() {
 
   const moves = Object.values(b.relocation).flatMap((p) => p.moves);
   $("moves").innerHTML = moves.length
-    ? moves.map((m) => `<li><strong>${esc(m.team_id)}</strong> <small>${esc(vehicleName(m.vehicle_class))}</small> ${esc(m.from_district)} → ${esc(m.to_district)} <span>${esc(t("unit.min_value", { v: num(m.travel_time_min, 0) }))} · +${pct(m.coverage_gain)}</span></li>`).join("")
+    ? moves.map((m) => `<li><strong>${esc(m.team_id)}</strong> <small>${esc(vehicleName(m.vehicle_class))}</small> ${esc(m.from_district)} → ${esc(m.to_district)} <span>${esc(t("unit.min_value", { v: num(m.travel_time_min, 0) }))} · +${esc(pts(m.coverage_gain))}</span></li>`).join("")
     : `<li class="empty">${esc(t("decision.no_moves"))}</li>`;
 
   // Hospitals, dialysis and care homes first; schools last, with a note at night.
@@ -622,7 +624,7 @@ function recRationale(r) {
   if (r.kind === "team_move" && p.coverage_gain != null) {
     // Why this vehicle goes there: its route is computed on the roads open to its own class.
     return t("rationale.team_move", { vehicle: vehicleName(p.vehicle_class), min: num(p.travel_time_min, 0),
-      service: opt("service.short", p.service), gain: pct(p.coverage_gain) });
+      service: opt("service.short", p.service), gain: pts(p.coverage_gain) });
   }
   if (r.kind === "civil_closure" && p.reason === "safety") {
     const report = ((state.meta && state.meta.field_reports) || []).find((x) => x.link_id === p.link_id);
@@ -632,7 +634,7 @@ function recRationale(r) {
     return t("rationale.closure_safety", { status: opt("status", p.status), p: pct(p.p_block) });
   }
   if (r.kind === "civil_closure" && p.reason === "corridor_priority" && p.coverage_gain != null) {
-    return t("rationale.closure_priority", { gain: pct(p.coverage_gain) });
+    return t("rationale.closure_priority", { gain: pts(p.coverage_gain) });
   }
   if (I.has(`rationale.${r.kind}`)) return t(`rationale.${r.kind}`);
   return r.rationale;
@@ -653,7 +655,7 @@ async function loadQueue() {
     const pending = items.filter((r) => r.status === "proposed");
     const isOpen = g in open ? open[g] : !narrow || g === "ambulance";
     return `<li class="group" data-group="${esc(g)}"><details${isOpen ? " open" : ""}>` +
-      `<summary><span class="g-title">${esc(t(`queue.group.${g}`))} <span class="count">${pending.length}/${items.length}</span></span>` +
+      `<summary><span class="g-title">${esc(t(`queue.group.${g}`))} <span class="count">${esc(t("queue.pending_of", { n: pending.length, total: items.length }))}</span></span>` +
       `<small>${esc(t("queue.authority", { who: t(GROUP_AUTHORITY[g]) }))}</small></summary>` +
       (pending.length > 1 && g !== "public_alert" ? `<button type="button" class="group-approve" data-group="${esc(g)}">${esc(t("queue.approve_group", { n: pending.length }))}</button>` : "") +
       `<ul class="cards">${items.map((r) => card(r)).join("")}</ul></details></li>`;

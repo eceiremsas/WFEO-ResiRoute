@@ -58,3 +58,9 @@ def test_vehicle_labels_use_4x2():
     d = load_dictionary()
     assert not any("2x4" in v for lang in d.values() for v in lang.values())
     assert '.replace("2x4", "4x2")' in APP  # older snapshots are normalised on display
+
+
+def test_coverage_gains_are_shown_in_points_and_counters_say_pending():
+    assert 'const pts = (x) => t("unit.points"' in APP
+    assert "pct(m.coverage_gain)" not in APP and "pct(p.coverage_gain)" not in APP
+    assert 'queue.pending_of' in APP
