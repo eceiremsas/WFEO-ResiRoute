@@ -6,6 +6,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layers, data flow, design decisions, scaling |
 | [METHODOLOGY.md](METHODOLOGY.md) | Every equation and parameter, with the module that implements it |
 | [VALIDATION.md](VALIDATION.md) | Measured Istanbul test (both hypotheses not supported) and synthetic tests A–E |
+| [submission/PENDING_INPUTS.md](submission/PENDING_INPUTS.md) | Team inputs still missing before submission (names, music licence, Zealous limits, point review) |
 | [ERRATA.md](ERRATA.md) | Errors found after the preregistration freeze, with their effect on the frozen result |
 | [PREREGISTRATION.md](PREREGISTRATION.md) | Parameters and hypothesis of the measured Istanbul validation (frozen 2026-12-09, before scoring) |
 | [DATA_AND_LIMITATIONS.md](DATA_AND_LIMITATIONS.md) | Data sources, provenance labels, what is synthetic, measured Istanbul data, known limits, calibration needs |
