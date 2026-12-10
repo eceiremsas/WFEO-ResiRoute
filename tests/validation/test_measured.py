@@ -601,3 +601,8 @@ def test_markdown_prints_test_c_result_after_the_recall_by_kind_table(report):
     md = report.to_markdown()
     section = md.split("## C.")[1].split("## D.")[0]
     assert "with vs without" in section and "None" not in section
+
+
+def test_turkish_data_label_has_no_english_provenance_words(report):
+    tr = report.labels["data_tr"]
+    assert not any(w in tr.split() for w in ("measured", "simulated", "synthetic", "estimated"))

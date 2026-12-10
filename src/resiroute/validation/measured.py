@@ -296,10 +296,16 @@ _PEAK_TEXT = {
 }
 
 
+_PROVENANCE_TR = {"measured": "ölçülmüş", "simulated": "simüle", "synthetic": "sentetik",
+                  "estimated": "tahmini"}
+
+
 def _peak_label(prereg: Mapping, lang: int) -> str:
     cfg = rainfall_settings(prereg)
-    fallback = _PEAK_TEXT[cfg["measured_fallback"]][lang].format(share=cfg["peak_share"])
-    return _PEAK_TEXT[cfg["peak_rule"]][lang].format(share=cfg["peak_share"], fallback=fallback)
+    share = cfg["peak_share"]
+    share = str(share).replace(".", ",") if lang == 1 else share  # Turkish decimal comma
+    fallback = _PEAK_TEXT[cfg["measured_fallback"]][lang].format(share=share)
+    return _PEAK_TEXT[cfg["peak_rule"]][lang].format(share=share, fallback=fallback)
 
 
 def flow_hazard_floor(prereg: Mapping) -> float | None:
@@ -711,7 +717,8 @@ def run_validation_measured(
                     f"road network {network.provenance.value}; teams synthetic",
             "data_tr": f"istasyon toplamları ölçülmüş (AKOM); {_peak_label(prereg, 1)}; su basan "
                        "noktalar resmî açıklama ve haberlerden; "
-                       f"yol ağı {network.provenance.value}; ekipler sentetik",
+                       f"yol ağı {_PROVENANCE_TR.get(network.provenance.value, network.provenance.value)}; "
+                       "ekipler sentetik",
             "peak_rule": rain_cfg["peak_rule"],
             "flow_hazard_floor_m": flow_hazard_floor(prereg),
             "test_b": TEST_B_FRAMING[0],
