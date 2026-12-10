@@ -124,6 +124,6 @@ No partner has agreed to a pilot yet.
 A **shadow pilot** with Istanbul's AKOM: 12 months after a 3–9-month agreement phase, publishing
 nothing. Three things decide whether ResiRoute saves lives: **İSKİ's underpass inventory**,
 **112's fleet mix** and **one shift lead each at AKOM and at the provincial health command
-centre** willing to try it for one rainy season. We are asking for that first conversation.
+centre** willing to try it through the pilot. We are asking for that first conversation.
 
 *Every number in our documents is labelled measured, simulated, synthetic or assumed.*
