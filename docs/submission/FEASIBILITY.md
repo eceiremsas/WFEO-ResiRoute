@@ -692,9 +692,9 @@ tiers; a city can start at Tier 0 and move up.
 
 | Tier | What it is | Staff | What is lost against Tier 2 |
 |---|---|---|---|
-| **0. Decision book** | An existing office laptop or PC (not costed); OSM import and DEM sags; the B1 underpass list ranked by observed rain; the printed decision book; crew SMS | Set-up 3 PM, then 1.5 PM a year | No live feeds, no probabilities per vehicle class, no coverage moves, no dashboard; decisions from paper |
-| **1. One server** | Tier 0 plus one small server running the engine: forecast-driven scenario selection, vehicle-class status, coverage and moves, dashboard for one duty desk | Set-up 6 PM, then 3 PM a year | No high availability, no 24/7 on-call, no penetration test; one site |
-| **2. Full (Istanbul)** | Everything in §3: domestic hosting on two sites, on-call rota, security testing, split approval queue | Set-up per §7 (Istanbul: the pilot year), then about 9 PM a year | — |
+| **0. Decision book** | The engineer's rule (the B1 underpass list ranked by observed rain) plus our printed decision book: closures by vehicle class and team moves for each library scenario, computed once by the set-up team on an existing office laptop (not costed); crew SMS. **No model runs at event time** | Set-up 3 PM (book only), then 1.5 PM a year | No live feeds, no live probabilities, no re-planning during the event, no dashboard; decisions from paper |
+| **1. One server** | Tier 0 plus one small server running the engine: forecast-driven scenario selection, vehicle-class status, coverage and moves, dashboard for one duty desk | Set-up 6 PM (within the 4–7 PM of §7), then 3 PM a year | No high availability, no 24/7 on-call, no penetration test; one site |
+| **2. Full (Istanbul)** | Everything in §3: domestic hosting on two sites, on-call rota, security testing, split approval queue | Set-up 4–7 PM city-specific (§7; Istanbul: the pilot year), then about 9 PM a year | — |
 
 **Reference city: Accra (Greater Accra Region, Ghana).** Chosen because it lies inside the Meteosat
 disk (so the H SAF rainfall product of §7.1 applies) and because ILOSTAT has 2025 earnings data for
@@ -715,25 +715,26 @@ Ghana. Its flood history is not part of this estimate.
   and 58 tagged as tunnels. Road geometry is dense; tunnels and underpasses are few, so the DEM sag
   detection carries more of the load, and a one-person-month mapping check of underpass tags is
   part of the set-up.
-* **Hosting.** Tier 1 at Accra uses the Hetzner CPX32 benchmark (€431.88 a year); Tier 2 the
-  three-server benchmark with backups (€1,813.97 a year, §3.4). Ghana's data-residency rules were not
-  checked. In Istanbul, Tier 1 uses the domestic "Cloud Server 4" (689.99 TRY a month = €149.36 a
+* **Hosting.** Tier 1 at Accra uses the Hetzner CPX32 benchmark (€431.88 a year). Ghana's
+  data-residency rules were not checked. In Istanbul, Tier 1 uses the domestic "Cloud Server 4" (689.99 TRY a month = €149.36 a
   year).
 
 | Tier | Istanbul (Turkish rates, incl. 20 % KDV and 10 % contingency): year 1 / per year after / 5 years | per 100,000 residents a year | Accra (local rates, 10 % contingency, local taxes not included): year 1 / per year after / 5 years | per 100,000 residents a year |
 |---|---|---:|---|---:|
 | 0. Decision book | €12,647 / €6,918 / €40,318 | €44 | €2,250 / €1,376 / €7,752 (no SMS priced) | €25 |
 | 1. One server | €24,888 / €13,137 / €77,438 | €83 | €4,472 / €2,725 / €15,371 (no SMS priced) | €50 |
-| 2. Full | €126,235 / €55,209 / €389,171 | €350 | €5,993 / €7,741 / €36,955 (set-up 6 PM; 9 PM a year; no pentest, insurance or SMS priced) | €142 |
+| 2. Full | €126,235 / €55,209 / €389,171 | €350 | **Not costed.** A like-for-like Tier 2 needs the 4–7 PM set-up, a 24/7 on-call rota, a penetration test and insurance at international prices, and hosting that meets Ghana's data rules, which we have not checked | — |
 
 Arithmetic, Istanbul Tier 0: year 1 = (3 × 3,041.57 + 456 printing) × 1.10 × 1.20 = €12,647;
 each later year = (1.5 × 3,041.57 + 456) × 1.10 × 1.20 + 266.95 SMS × 1.10 = €6,918. Accra Tier 0:
 year 1 = (3 × 529.66 + 456) × 1.10 = €2,250; later years (1.5 × 529.66 + 456) × 1.10 = €1,376.
 The other rows follow the same pattern with the staff and hosting given above (script-checked).
 
-**Reading the table.** At Tier 0 a city of Accra's size pays about €1,400 a year once set up; the
+**Reading the table.** For Accra, Tiers 0 and 1 are the credible figures. At Tier 0 a city of
+Accra's size pays about €1,400 a year once set up; the
 expensive part of a full deployment is people, and it scales with local wages. The step from Tier 0
-to Tier 1 buys vehicle-class status and coverage moves; the step to Tier 2 buys 24/7 resilience
+to Tier 1 buys live scenario selection, re-planning during the event and a dashboard; the step to
+Tier 2 buys 24/7 resilience
 and security for a city that will rely on the tool. Each step is only worth it if the pilot shows
 that the added layers beat B1 (§10).
 
@@ -870,9 +871,11 @@ pulled up by expensive cars. The low case in §10.4 halves V1.
 
 ### 10.3 Break-even over B1
 
-**The B1 option** (Tier 0 of §7.2 for Istanbul): an engineer keeps the underpass list ranked by
-observed rain, the printed book and crew SMS. Set-up 3 PM, then 1.5 PM a year, decision books and
-one SMS package, with the same loaded rate, contingency and KDV as §3: **€12,647 in year 1, then
+**The B1 option:** an engineer keeps the underpass list ranked by observed rain, prints it, and
+alerts crews by SMS; there is no vehicle-class book. We price it with the staff time and printing
+of Tier 0 (§7.2), which if anything overstates what B1 costs (the €0 check below covers the other
+extreme). Set-up 3 PM, then 1.5 PM a year, printing and one SMS package, with the same loaded rate,
+contingency and KDV as §3: **€12,647 in year 1, then
 €6,918 a year, €40,318 over five years**.
 
 **Assumption:** benefits start in year 2, after the gate (§2.2), and the incremental 5-year cost must
