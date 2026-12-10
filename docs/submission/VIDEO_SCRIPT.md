@@ -38,7 +38,7 @@ script and SRT were checked by script for every cue.
   for the 1.3.0 release; before recording, check on screen that the *Decision* tab shows 27 links
   and 83.0 → 33.1 → 50.5 % with two moves. If it does not, record with `resiroute serve` instead.
 * **Basemap.** The Esri tiles of the *Measured: Istanbul* view are not cleared for video or
-  print (FEASIBILITY §6: their terms have not been cleared). Do not record that view online.
+  print (FEASIBILITY §3.2: their terms have not been cleared). Do not record that view online.
   Either record it offline (it then draws roads and points without a basemap and shows "Basemap
   unavailable (offline)") or use Figure 1 of the Technical Design (OpenStreetMap and Copernicus
   data only) for cues 38–39. Keep the OpenStreetMap attribution visible.
