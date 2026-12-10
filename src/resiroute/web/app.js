@@ -349,9 +349,26 @@ function renderMode() {
   if (!live) return;
   const period = (id) => { const m = SCENARIO_ID.exec(id || ""); return m ? Number(m[1]) : "—"; };
   const obs = Object.entries(live.observed_mm || {}).sort((a, b) => b[1] - a[1])[0];
+  // The scenario actually shown: the live selection, or the operator's own choice after "Run".
+  const shown = (state.brief && state.brief.scenario_id) || live.selected;
+  const manual = shown !== live.selected;
+  const depths = (id) => ((state.scenarios || []).find((x) => x.id === id) || {}).district_depths_mm || {};
+  const shownDepths = depths(shown);
+  // Per district: what was observed against the matched scenario and the one planned for, so
+  // that a high district value is read against the same district's scenario depth.
+  const rows = (live.districts || []).map((r) => `<tr><td>${esc(r.district)}</td><td class="n">${num(r.observed_mm, 0)}</td>` +
+    `<td class="n">${num(r.matched_mm, 0)}</td><td class="n">${shownDepths[r.district] != null ? num(shownDepths[r.district], 0) : manual ? "—" : num(r.selected_mm, 0)}</td></tr>`).join("");
+  const table = rows ? `<dd class="wide"><table class="mode-table"><tr><th>${esc(t("mode.col_district"))}</th><th>${esc(t("mode.col_observed"))}</th>` +
+    `<th>${esc(t("mode.col_matched", { t: period(live.matched) }))}</th><th>${esc(t(manual ? "mode.col_operator" : "mode.col_planned", { t: period(shown) }))}</th></tr>${rows}</table></dd>` : "";
+  const planning = manual
+    ? t("mode.planning_operator", { t: period(shown), live: period(live.selected) })
+    : t(live.stepped_up ? "mode.planning_up" : "mode.planning_same", { t: period(live.selected) });
   $("mode").innerHTML = `<dt>${esc(t("mode.phase"))}</dt><dd>${esc(live.mode === "apply" ? t("mode.phase_apply") : live.mode)}</dd>` +
-    (obs ? `<dt>${esc(t("mode.observed"))}</dt><dd>${esc(t("mode.observed_text", { mm: num(obs[1], 0), district: obs[0], t: period(live.matched) }))}</dd>` : "") +
-    `<dt>${esc(t("mode.planning"))}</dt><dd title="${esc(scenarioName(live.selected))}">${esc(t(live.stepped_up ? "mode.planning_up" : "mode.planning_same", { t: period(live.selected) }))}</dd>`;
+    (obs ? `<dt>${esc(t("mode.observed"))}</dt><dd>${esc(t("mode.observed_text", { min: live.duration_min || 180, mm: num(obs[1], 0), district: obs[0] }))}</dd>` : "") +
+    (live.rmse_mm != null ? `<dt>${esc(t("mode.match"))}</dt><dd>${esc(t("mode.match_text", { rmse: num(live.rmse_mm, 1), t: period(live.matched) }))}</dd>` : "") +
+    table +
+    (live.capped ? `<dd class="wide warn">${esc(t("mode.capped"))}</dd>` : "") +
+    `<dt>${esc(t("mode.planning"))}</dt><dd title="${esc(scenarioName(shown))}">${esc(planning)}</dd>`;
 }
 
 // Order in which provenance labels are listed on the chip.
@@ -389,6 +406,7 @@ async function runScenario() {
     // Tick exactly the hazards of the run that is shown (after a static fallback, fewer).
     syncHazards(String(res.run_id).split("+").slice(1));
     state.brief = res.brief;
+    renderMode();
     state.linksByVehicle = {};
     state.capTicks = new Set();
     renderStatus();
