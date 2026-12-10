@@ -86,8 +86,8 @@ class ResiRouteService:
             "now": self.now.isoformat(),
             # Turkish and European usage is 4x2 (wheels x driven wheels), not "2x4".
             "vehicles": [
-                {"key": v.key, "label_tr": v.label_tr.replace("2x4", "4x2"),
-                 "label_en": v.label_en.replace("2x4", "4x2"),
+                {"key": v.key, "label_tr": v.label_tr,
+                 "label_en": v.label_en,
                  "still_depth_m": v.still_depth_m, "flow_depth_m": v.flow_depth_m,
                  "flow_dv_m2s": v.flow_dv_m2s, "emergency": v.emergency, "source": v.source,
                  "assumption": v.assumption, "notes": list(v.notes)}

@@ -149,8 +149,8 @@ VEHICLE_CLASSES: dict[str, VehicleClass] = {
         _arr("large_suv", "Büyük SUV (>2.000 kg)", "Large SUV (>2,000 kg)", 0.50, 0.60),
         VehicleClass(
             key="ambulance_2x4",
-            label_tr="Ambulans (2x4 panelvan)",
-            label_en="Ambulance (2x4 panel van)",
+            label_tr="Ambulans (4x2 panelvan)",
+            label_en="Ambulance (4x2 panel van)",
             wading_depth_m=0.20,
             stability_depth_m=0.40,
             flow_depth_m=0.0,
@@ -164,7 +164,7 @@ VEHICLE_CLASSES: dict[str, VehicleClass] = {
                 "Wading 0.20 m: Ford Transit owner's manual (no public URL recorded).",
                 "Flowing water deeper than the 0.10 m flow-hazard floor: impassable.",
                 "Stability: ARR large-passenger-car envelope (> 4.3 m, > 1,250 kg) assumed for a "
-                "2x4 panel van.",
+                "4x2 panel van.",
             ),
         ),
         VehicleClass(

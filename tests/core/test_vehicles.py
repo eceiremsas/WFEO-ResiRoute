@@ -98,3 +98,10 @@ def test_emergency_vehicles_listed():
 def test_unknown_vehicle_raises_with_helpful_message():
     with pytest.raises(KeyError, match="known classes"):
         get_vehicle("tank")
+
+
+def test_ambulance_labels_use_wheels_by_driven_wheels():
+    from resiroute.core.vehicles import get_vehicle
+
+    amb = get_vehicle("ambulance_2x4")
+    assert "4x2" in amb.label_tr and "4x2" in amb.label_en and "2x4" not in amb.label_en
