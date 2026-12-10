@@ -121,7 +121,7 @@ falls **15–21 months** after the first letter, not 12.
 
 | Phase | Months (central) | Work | Exit criterion |
 |---|---|---|---|
-| −1. Letters of intent | −3–0 | AKOM walkthrough of the demo; letters of intent from AKOM and the academic adviser's university; GovTech İstanbul problem submission by an eligible public body (§2.5) | Signed letters; funding route chosen |
+| −1. Letters of intent | −3–0 | AKOM walkthrough of the demo; letters of intent from AKOM and the academic adviser's university; GovTech İstanbul problem filed by İBB (AKOM) by 30 April 2027; company founded; bridge financing checked (§2.5) | Signed letters; funding route and bridge chosen |
 | 0. Agreement | 0–6 (3–9) | Protocol with AKOM; data-sharing protocols (İSKİ, İBB Ulaşım, AKOM gauges, 112 logs); output-to-service-group mapping with AFAD İstanbul (§2.1); KVKK assessment and VERBİS entry (§6); shadow-mode rules (no output leaves the system); named İBB counterpart | Signed protocols. Start with AKOM-only data; use the İSKİ inventory only once signed |
 | 1. Calibration | +1–4 | MGM IDF coefficients; İSKİ drainage and pump inventory; underpass geometry; 112 fleet mix and wading depths; staging points | Illustrative parameters replaced; each replacement logged |
 | 2. Network | +3–6 | OSM → PostGIS (all 39 districts, closing the gap of the test network); catchments from Copernicus DEM with OSM underpass/bridge correction; OSRM/pgRouting profiles for 8 classes; road owner (İBB, KGM, district) per link | P1, P2 met (§2.3) |
@@ -253,15 +253,63 @@ adviser's university as research partner. A company is needed both to receive a 
 to bid for İBB service contracts; the university leads any TÜBİTAK project. The team has no legal
 entity today; founding it is a phase −1 task.
 
-**Year 1: who pays (options checked on 2026-12-09).**
+**Year 1: who pays (sources checked on 2026-12-09 and 2026-12-10).**
 
-| Option | What the source says | Fit for the 5.84 M TRY pilot year | Role |
-|---|---|---|---|
-| **GovTech İstanbul (İSTKA)** | Public bodies in Istanbul (including İBB, İSKİ, İETT and İstanbul Valiliği) submit a problem until 31 May 2027; selected startups receive grants of up to 500,000 TRY for a solution concept (four weeks, up to three startups) and up to 5 M TRY for an MVP (four months, extendable by three), paid after the institution accepts it; the institution has no financial obligation and the startup keeps the IP ([ShiftDelete, programme description](https://shiftdelete.net/govtech-istanbul-destek-programi); portal [govtech.istanbul](https://govtech.istanbul/)). Startup eligibility rules were not published in what we read | Up to 5.5 M TRY covers phases 1–3 and the start of phase 4; no İBB money and no tender. Competitive, and the MVP window (4–7 months) is shorter than the pilot | **Primary**, if AKOM (through İBB) submits the problem |
-| **TÜBİTAK 1001** | Up to 3,000,000 TRY per project without an annual cap, up to 36 months; the project leader must hold a doctorate; public institutions are eligible implementing bodies ([TÜBİTAK 1001](https://tubitak.gov.tr/tr/destekler/akademik/ulusal-destek-programlari/1001-bilimsel-ve-teknolojik-arastirma-projelerini-destekleme-programi)) | Covers the calibration and validation work (phases 1 and 4) over 18–24 months; outside 4734 by Art. 3(f) | **Fallback**, and complement for the shadow months |
-| İBB–university protocol paid from İBB's budget | R&D financed in full by İBB for its own use is not exempt (Art. 3(f)) | Above the 21(f) limit, so an open procedure (Art. 19): slow for year 1 | Year 2 onwards only |
-| TÜBİTAK 1505 | The customer must be a capital company (SME or large) ([TÜBİTAK 1505](https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1505-universite-sanayi-isbirligi-destek-programi)) | İBB itself cannot be the customer | Not used |
-| TÜBİTAK 1711 | The 2026 call closed (pre-registration 14 Sep, applications 18 Sep 2026); the customer is a company that needs AI for its own operations ([TÜBİTAK, 2026 call](https://tubitak.gov.tr/tr/duyuru/1711-yapay-zeka-ekosistem-2026-yili-cagrisi-acildi)) | Closed, and İBB is not a company | Not used |
+| Option | What the source says | Role |
+|---|---|---|
+| **GovTech İstanbul (İSTKA)** | İBB, the district municipalities, İSKİ, İETT and İstanbul Valiliği may submit a problem until 31 May 2027, in monthly periods; municipal companies may not. Selected startups receive up to 500,000 TRY for a solution concept (four weeks) and up to 5 M TRY for an MVP (four months, extendable by three). The MVP grant is **paid after the institution accepts the product**; the institution has no financial obligation, may use the MVP free of charge, and the startup keeps the IP ([ShiftDelete, 23 Oct 2026](https://shiftdelete.net/govtech-istanbul-destek-programi); portal [govtech.istanbul](https://govtech.istanbul/)). Startup eligibility rules were not published in what we read | **Primary** for phases 0–3 |
+| **İBB service contract** (Law 4734 Art. 21(f)) | Limit 3,406,508 TRY excl. KDV (table above) | **Co-funding** for phase 4 (shadow operation) |
+| **TÜBİTAK 1001** | The project leader must hold a doctorate and be on the staff of the host (a university, a public body, or a private organisation where the leader has worked for at least six months); up to 3,000,000 TRY, up to 36 months ([TÜBİTAK 1001](https://tubitak.gov.tr/tr/destekler/akademik/ulusal-destek-programlari/1001-bilimsel-ve-teknolojik-arastirma-projelerini-destekleme-programi)). Routine data collection and infrastructure projects are not funded, and **no member of the project team may have a project with the same or similar content running, finished or proposed at TÜBİTAK or another institution** ([1001: points to check before applying](https://tubitak.gov.tr/sites/default/files/2024-04/1001_basvurudan_once.pdf)) | **Research only, separate from the pilot budget** (below) |
+| İBB–university protocol paid from İBB's budget | R&D financed in full by İBB for its own use is not exempt (Art. 3(f)) | Not used in year 1 |
+| TÜBİTAK 1505 / 1711 | 1505: the customer must be a capital company ([TÜBİTAK 1505](https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1505-universite-sanayi-isbirligi-destek-programi)); 1711: the 2026 call closed in September and the customer is a company ([2026 call](https://tubitak.gov.tr/tr/duyuru/1711-yapay-zeka-ekosistem-2026-yili-cagrisi-acildi)) | Not used: İBB is not a company |
+
+**Cost allocation: each work package has one payer** (pilot year, excl. KDV, with the 10 %
+contingency, at €3,345.73 per software or lead PM and €3,903.35 per hydrology PM; arithmetic in
+§3.5).
+
+| Work package (§3.5) | M TRY | Paid by |
+|---|---:|---|
+| Routing profiles 4 PM, live feeds 3 PM, security and offline 2 PM, network 3 PM | 2.225 | GovTech (MVP) |
+| Hydrology calibration 6 PM | 1.298 | GovTech (MVP) |
+| Protocols, liaison, KVKK file 3 PM | 0.556 | GovTech (concept stage, then MVP) |
+| Pilot hosting and burst; penetration test | 0.470 | GovTech (MVP) |
+| **GovTech total** (cap 0.5 + 5.0 = 5.5 M TRY) | **4.550** | |
+| Shadow operation 4 PM, training 1.5 PM; legal work, decision books, MGM data | 1.292 | İBB, Art. 21(f) service contract (1.55 M TRY with KDV) |
+| **Pilot year** | **5.842** | = €105,379 (§3.5) |
+
+**No cost is claimed from two programmes.** The pilot budget assigns nothing to TÜBİTAK 1001. Because
+of the similarity rule above, team members on the GovTech project cannot also sit on a 1001
+project with similar content. A 1001 project is therefore possible only as **the university
+hydrology group's own research**, led by its doctoral researcher, on a distinct question: for
+example, how well probabilistic passability matches incident logs and SCADA alarms over two rain
+seasons. Its outputs would be licensed MIT to the project. The second rain season of P3 (§2.3,
+0.59 M TRY) is the only pilot cost such a project could replace; if it does, İBB does not pay it.
+
+**Cash flow and bridge.** GovTech pays only after acceptance, so the company pre-finances the work.
+The concept-stage work (0.556 M TRY) is repaid after four weeks except 0.056 M TRY. The MVP work
+(3.993 M TRY) runs at about **0.57 M TRY a month for seven months** (phases 1–3, months +1 to +8,
+which needs the three-month extension) and is repaid at acceptance. Peak exposure:
+3.993 + 0.056 = **4.05 M TRY (about €73,000)**, just before acceptance. The bridge is **not
+secured**. Named options:
+
+* TÜBİTAK BiGG Yatırım (1812): in the 2026-1 pre-seed call, 1,350,000 TRY for 3 % equity, after an
+  accelerator programme ([TÜBİTAK, 2 Mar 2026](https://tubitak.gov.tr/tr/duyuru/1812-yatirim-tabanli-girisimcilik-destek-programi-2026-1-tohum-oncesi-yatirim-cagrisi-basvuruya-acildi)).
+  The 2027 calls are not yet published, and the timing may not fit. It would leave 2.70 M TRY open.
+* Founders' or angel equity, or a bank working-capital loan against the signed GovTech contract
+  (no bank asked; interest not budgeted).
+
+**Rule:** if, at the end of phase −1, the bridge covers less than the peak, the MVP scope is cut to
+what the bridge covers (software first, hydrology last), and the rest of phases 1–3 moves to the
+İBB service contract in the next budget year. The shadow phase (months +7–12) falls in 2028 at the
+earliest, so its contract needs a line in İBB's 2028 budget, adopted in November 2027; İBB's 2027
+budget is already adopted.
+
+**Phase −1 calendar (proposed; no partner contacted).** January 2027: request the AKOM walkthrough.
+February: walkthrough; letters of intent from AKOM and the adviser's university. March: company
+founded; technopark application; bridge options checked. **By 30 April 2027:** İBB (AKOM) files the
+problem on govtech.istanbul, one monthly period before the 31 May 2027 deadline, which stays as
+the fallback. If İBB does not file by 31 May 2027, GovTech is closed to us and the pilot needs the
+İBB route of Art. 19 (open procedure) in a later budget year.
 
 **Year 2 onwards: budget owner.** İBB (AKOM, or Bilgi İşlem for hosting), bought as a yearly service
 contract under Art. 21(f) and the go-live block under Art. 19. For scale, the steady state of
@@ -271,6 +319,16 @@ A second route to check with AFAD: Law 5902 Additional Art. 1(5) requires a metr
 municipality to spend at least one thousandth of its last realised budget expenditure on
 AFAD-approved disaster investment projects; whether a software go-live qualifies is not known.
 If neither İBB nor AFAD takes the cost at the gate, the exit plan of §5 applies.
+
+**Procurement points for the yearly service.** (1) A yearly Art. 21(f) contract renewed for four
+years needs the appropriation programmed for each year (Law 4734 Art. 62(a)); continuing services
+for the next year may be tendered before the current year ends (Art. 62(b)). (2) The incumbent
+wrote the system, so the three invited bidders could look pro forma. The MIT licence, the open
+standards and the run-books (§3.5, §4) let any qualified firm bid; the technical specification
+must describe the service, not the team. (3) Hosting, the penetration test, legal review and MGM
+data are different services, bought separately under Art. 22(d); Art. 5 forbids splitting a
+purchase to stay below a threshold, so each must be a distinct need, not a slice of the staff
+contract.
 
 ## 3. Costs
 
@@ -719,7 +777,7 @@ the upper bound with a standby site is about one tonne of CO₂ a year.
 | Horizon Europe | Türkiye is listed among the countries associated to Horizon Europe ([EU list of participating countries, V4.2, 07.10.2026](https://ec.europa.eu/info/funding-tenders/opportunities/docs/2021-2027/common/guidance/list-3rd-country-participation_horizon-euratom_en.pdf)); a pilot extension or multi-city transfer would need a consortium and a matching call | Not applied for; no call identified yet |
 | EU territorial cooperation programmes (Interreg / IPA) | Multi-city transfer with neighbouring countries | Eligibility not checked |
 | Development-bank resilience lending (e.g. World Bank) | As a component of a larger urban resilience programme | Not explored |
-| Research grants with a university partner | Calibration and validation work (phase 1, phase 4) | Depends on the planned outreach (§2.4) |
+| Research grants with a university partner (e.g. TÜBİTAK 1001, led by the university) | The university's own validation research, on a question distinct from the funded work; no cost claimed twice (§2.5) | Depends on the planned outreach (§2.4) |
 
 ## 10. Economic cost-benefit analysis and break-even
 
