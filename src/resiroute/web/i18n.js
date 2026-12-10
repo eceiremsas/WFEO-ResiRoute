@@ -225,6 +225,7 @@ window.RESIROUTE_I18N = /*I18N-BEGIN*/
     "validation.b_metric": "Yalnızca tahmin kullanılarak korunan kritik erişim (sentetik tekrar)",
     "validation.c": "C. DEM düzeltmesi",
     "validation.c_metric": "Düzeltmenin recall katkısı",
+    "validation.c_note": "Sentetik veride düzeltme recall'ı düşürüyor: bu bir duyarlılık testidir, fayda iddiası değildir. Ölçülmüş İstanbul olayındaki sonuç Ölçülmüş sekmesindedir.",
     "validation.d": "D. Duyarlılık",
     "validation.d_metric": "Ağırlık ±%50, eşik ±%20 altında aynı öneri",
     "validation.e": "E. Aktarım",
@@ -649,6 +650,7 @@ window.RESIROUTE_I18N = /*I18N-BEGIN*/
     "validation.b_metric": "Critical access protected using only the forecast (synthetic replay)",
     "validation.c": "C. DEM correction",
     "validation.c_metric": "Contribution of the correction to recall",
+    "validation.c_note": "On the synthetic data the correction lowers recall: this is a sensitivity run, not a claimed benefit. The result on the measured Istanbul event is on the Measured tab.",
     "validation.d": "D. Sensitivity",
     "validation.d_metric": "Same recommendation under weights ±50 % and threshold ±20 %",
     "validation.e": "E. Transfer",
@@ -885,7 +887,8 @@ window.ResiI18n = (() => {
   }
   function num(x, d = 2) {
     if (x == null || Number.isNaN(Number(x))) return "—";
-    const s = Number(x).toFixed(d);
+    // A typographic minus (U+2212), not a hyphen, before negative numbers.
+    const s = Number(x).toFixed(d).replace(/^-(?=.*[1-9])/, "−").replace(/^-/, "");
     return lang === "tr" ? s.replace(".", ",") : s;
   }
   // Whole numbers with the language's thousands separator (51.865 / 51,865).

@@ -54,6 +54,8 @@ const pct = (x) => I.pct(x);
 const num = (x, d = 2) => I.num(x, d);
 // Coverage gains are differences of shares: percentage points, not per cent.
 const pts = (x) => t("unit.points", { v: num(100 * x, 1) });
+// A change in points with its sign: "+9,1 puan", "−12,5 puan" (num prints U+2212).
+const signedPts = (x) => (x > 0 ? "+" : "") + pts(x);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const opt = (prefix, key, fallback) => (I.has(`${prefix}.${key}`) ? t(`${prefix}.${key}`) : (fallback ?? key ?? "—"));
 // Turkish and European usage is 4x2 (wheels x driven wheels); older snapshots still say 2x4.
@@ -546,7 +548,10 @@ function renderDecision() {
       `<td class="n">${pct(c.baseline.coverage)}</td><td class="n drop">${pct(c.impacted.coverage)}</td>` +
       `<td class="n gain">${pct(c.after_relocation)}</td></tr>`;
   }
-  rows += `<tr><td colspan="4" class="hint">${esc(t("kpi.after_hint"))}</td></tr>`;
+  // The note explains an after-move value above the pre-event one; shown only when that happens.
+  if (Object.values(b.coverage).some((c) => c.after_relocation > c.baseline.coverage)) {
+    rows += `<tr><td colspan="4" class="hint">${esc(t("kpi.after_hint"))}</td></tr>`;
+  }
   $("kpi").innerHTML = rows;
   // Statistics and method names stay out of the operator view (expert details).
   $("expert").innerHTML = `<summary>${esc(t("expert.title"))}</summary><p>${esc(t("expert.gini", {
@@ -1032,8 +1037,8 @@ async function loadValidation() {
   $("validation").innerHTML = `
     <tr><th>${esc(t("validation.test"))}</th><th>${esc(t("validation.metric"))}</th><th>${esc(t("validation.result"))}</th></tr>
     <tr><td>${esc(t("validation.a"))}</td><td>${esc(t("validation.a_metric"))}</td><td class="n">${pct(a.recall_at_20)}</td></tr>
-    <tr><td>${esc(t("validation.b"))}</td><td>${esc(t("validation.b_metric"))}</td><td class="n">+${pct(b.protected_coverage)}</td></tr>
-    <tr><td>${esc(t("validation.c"))}</td><td>${esc(t("validation.c_metric"))}</td><td class="n">+${pct(c.contribution)}</td></tr>
+    <tr><td>${esc(t("validation.b"))}</td><td>${esc(t("validation.b_metric"))}</td><td class="n">${signedPts(b.protected_coverage)}</td></tr>
+    <tr><td>${esc(t("validation.c"))}</td><td>${esc(t("validation.c_metric"))}</td><td class="n">${signedPts(c.contribution)}</td></tr>${c.contribution < 0 ? `<tr><td colspan="3" class="hint">${esc(t("validation.c_note"))}</td></tr>` : ""}
     <tr><td>${esc(t("validation.d"))}</td><td>${esc(t("validation.d_metric"))}</td><td class="n">${pct(d.identical_share)}</td></tr>
     <tr><td>${esc(t("validation.e"))}</td><td>${esc(t("validation.e_metric"))}</td><td class="n">${esc(t("validation.e_value", { closed: e.closed_links.car, likely: e.likely_closed_links, s: num(e.runtime_s, 2) }))}</td></tr>`;
   $("missed").innerHTML = a.missed.map((m) => `<li><strong>${esc(m.link_id)}</strong> (${esc(opt("hydro", m.kind))}): ${esc(missReason(m))}</li>`).join("") || `<li class="empty">${esc(t("validation.no_missed"))}</li>`;
@@ -1260,7 +1265,7 @@ function renderIstanbul() {
     moves: moves || t("common.none"),
     scenario: B.forecast_scenario ? scenarioName(B.forecast_scenario) : "—",
     before: pct(B.coverage_without_moves), after: pct(B.coverage_with_moves),
-    delta: `${B.protected_coverage >= 0 ? "+" : ""}${pct(B.protected_coverage)}`,
+    delta: signedPts(B.protected_coverage),
   });
   const cText = st(C) || t("ist.tests.c_ok", { with: pct(C.recall_with_correction), without: pct(C.recall_without_correction) });
   const dText = st(D) || (D.identical_share != null
