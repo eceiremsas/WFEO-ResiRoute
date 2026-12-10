@@ -106,6 +106,8 @@ function toast(msg, isError = false) {
   el.className = `toast${isError ? " err" : ""}`;
   el.setAttribute("role", isError ? "alert" : "status");
   el.textContent = msg;
+  el.title = t("toast.dismiss");
+  el.addEventListener("click", () => el.remove());
   box.appendChild(el);
   while (box.children.length > 4) box.firstElementChild.remove();
   setTimeout(() => el.remove(), isError ? 6000 : 4000);

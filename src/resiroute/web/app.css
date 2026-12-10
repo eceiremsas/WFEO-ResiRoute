@@ -419,6 +419,18 @@ body[data-view="istanbul"] .controls > .extras { display: none; }
 .hazards label, .cap-items label { min-height: 26px; align-items: center; }
 .hazards input[type="checkbox"], .cap-items input { width: 18px; height: 18px; }
 .closed-links .linkish { min-height: 24px; display: inline-block; }
+.toast { cursor: pointer; }   /* a tap dismisses it */
+
+/* Phones (390 px): 24 px targets, no text under 14 px in the decision lists, toasts along the
+   bottom edge above the safe area so that they cover nothing for long. */
+@media (max-width: 760px) {
+  input[type="checkbox"] { width: 24px; height: 24px; }
+  .hazards label, .cap-items label { min-height: 32px; }
+  .queue .why, .queue .why small, .queue li.group summary small, .outputs small, .sms small,
+  .audit, .closed-links small, .ist-points small { font-size: 14px; }
+  .toasts { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+            max-width: none; align-items: stretch; }
+}
 
 /* Mobile: vehicle choice right above the map, scenario controls after the decisions */
 @media (max-width: 1100px) {
