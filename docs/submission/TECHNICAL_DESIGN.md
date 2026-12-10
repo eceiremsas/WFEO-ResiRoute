@@ -246,7 +246,9 @@ at the start of a rain warning. Four steps follow.
 3. **Decide.** The approval queue lists ranked proposals in plain words, for example a move
    of a 4x4 ambulance within Ümraniye (synthetic demo), with the nearest facility named. Each
    group names the body that owns the decision. The officer types a name, chooses the role, and
-   approves or rejects each item.
+   approves or rejects each item. A role that is not competent for an item is blocked in the
+   dashboard and refused by the server (HTTP 403); AKOM coordinates and approves nothing
+   (`decision/roles.py`). The role is self-asserted until per-user sign-on is added in the pilot.
 4. **Send.** Approved decisions become a team SMS, a Waze closure feed and a draft public alert
    for the competent authority, and they are written to the decision log.
 
@@ -268,7 +270,7 @@ that approves it.*
 | Field crews | Which road to take with *this* vehicle | A route for their own vehicle; a 160-character SMS fallback | SMS |
 | Drivers | Avoid closed roads | Approved closures only | Waze for Cities closure feed, sent by the authority |
 | Citizens | Delay a trip, stay out of underpasses and flood water | A draft public alert (CAP) and SMS text for the alert authority (Valilik / AFAD), naming the closed roads, in Turkish local time and valid for 6 hours by default; before approval the operator sees a preview of every channel, the area, the named roads and the recipient estimate, and types ONAY (CONFIRM). The authority decides and sends it | The authority's own official channels |
-| Institutions during power or network loss | Act without the system | A printed decision book, one page per pre-computed scenario | Paper |
+| Institutions during power or network loss | Act without the system | A printed decision book: by default 28 scenarios on 48 pages, ordered so that the next page is the step-up, with a paper depth ladder and a table of 3-hour district totals on page 1 | Paper |
 
 **Five safety rules, enforced in code and tested.**
 
@@ -535,10 +537,11 @@ figures are in the executive summary above. Every input data set has a free lice
   manufacturer figure read in a secondary copy; the fire-vehicle limit is an assumption; the ARR
   velocity limit (3.0 m/s) is for passenger vehicles and is applied to every class as a
   conservative assumption. Istanbul's ambulance fleet mix was not found.
-* **Live selection uses 3-hour totals only.** The duration is fixed at 180 minutes, so short
-  bursts are under-selected: with the illustrative rainfall curves, 43 mm in 30 minutes is close to
-  the 100-year 30-minute depth (45 mm) but matches the 2-year 3-hour scenario (43 mm). The 30- and
-  60-minute scenarios are reachable only by manual choice.
+* **Live selection uses 3-hour totals by default.** With 3-hour totals alone, short bursts are
+  under-selected: with the illustrative rainfall curves, 43 mm in 30 minutes is close to the
+  100-year 30-minute depth (45 mm) but matches the 2-year 3-hour scenario (43 mm). The engine can
+  match 30-, 60- and 180-minute maxima and keep the most severe (that burst then selects a 30-minute
+  scenario), but the demo feeds 3-hour totals only; a live feed needs gauge maxima per duration.
 * **Probabilities are conditional.** P(blocked) is the chance under the selected scenario, not a
   calibrated frequency; the decision thresholds (10 %, 5 %, 80 %, the 0.3 routing cut-off and the
   900 s stall cost) are assumptions.
@@ -666,9 +669,10 @@ scenario, not to supply millimetres. Uncertainty is carried as probability.
   nearest scenario minimises the RMSE of district depths. If the observation is flagged uncertain,
   if the relative error exceeds 15 %, or if any district is under-predicted by more than 15 %, the
   next higher return period is used; if the observation exceeds the top of the library, the
-  selection is reported as capped. **Limit:** the live service matches 3-hour totals only
-  (`duration_min = 180` in `service.py`), so a short convective burst is matched to a long, weaker
-  storm (§8). Matching the 30-, 60- and 180-minute maxima at once is the fix.
+  selection is reported as capped. By default the service matches 3-hour district totals
+  (`duration_min = 180`, reported in the result); `select_scenario_by_duration` matches 30-, 60-
+  and 180-minute maxima and keeps the most severe, so 43 mm in 30 minutes selects a 30-minute
+  scenario instead of the 2-year 3-hour storm. **Limit:** the demo feeds 3-hour totals only (§8).
 * **Run time.** One Monte Carlo run on the Istanbul network (51,865 links, N = 400, 36 five-minute
   steps) takes 16–19 s on a laptop; the lumped 1.2 model took about 6.5 s. The library is computed
   before the event.
