@@ -259,12 +259,16 @@ window.ResiStatic = (() => {
     if (!rec) throw new Error(T("static.unknown_rec", { id: recId }));
     const cur = withDecision(rec);
     if (cur.status !== "proposed") throw new Error(T(cur.status === "approved" ? "static.already_approved" : "static.already_rejected", { id: recId }));
+    // As the API (resiroute.decision.roles.check_role): a claimed role must be competent.
+    if (body.role && Array.isArray(rec.approvers) && !rec.approvers.includes(body.role)) {
+      throw new Error(T("static.role_refused", { id: recId }));
+    }
     decisions[recId] = {
       status: act === "approve" ? "approved" : "rejected",
       decided_by: operator, decided_at: new Date().toISOString(), note: body.note || "",
-      role: body.role || "",
+      decided_role: body.role || "",
     };
-    // The approver's institution/role (Emniyet, 112 KKM, Valilik, AKOM) goes into the chain.
+    // The approver's role key (skkm, itfaiye, emniyet, ...) goes into the chain.
     appendAudit(operator, act, recId, body.role ? { note: body.note || "", role: body.role } : { note: body.note || "" });
     return withDecision(rec);
   }

@@ -22,13 +22,19 @@ const FACILITY_STYLE = {
   school: { color: "#8a6100", shape: "triangle" },
 };
 const FACILITY_ORDER = ["hospital", "dialysis", "care_home", "maternity", "assembly_area", "school"];
-// Who decides what (shown on the queue groups; the demo itself has one role).
+// Who decides what (shown on the queue groups). The approving role of each item comes from the
+// backend (`approvers`, resiroute.decision.roles); a role that is not competent cannot approve.
 const GROUP_ORDER = ["ambulance", "public_alert", "fire", "civil_closure", "emergency_corridor", "reopen_candidate"];
 const GROUP_AUTHORITY = {
   ambulance: "authority.ambulance", fire: "authority.fire", public_alert: "authority.alert",
   civil_closure: "authority.road", emergency_corridor: "authority.road", reopen_candidate: "authority.road",
 };
-const ROLES = ["emniyet", "kkm", "valilik", "akom", "ibb"];
+// Fallback for older snapshots without meta.roles.
+const ROLES_FALLBACK = ["skkm", "itfaiye", "emniyet", "ibb_ulasim", "kgm", "valilik", "akom"];
+const roleKeys = () => {
+  const roles = (state.meta && state.meta.roles) || [];
+  return roles.length ? roles.map((r) => r.key) : ROLES_FALLBACK;
+};
 
 const state = {
   backend: "api", meta: null, runId: null, brief: null, vehicle: "ambulance_2x4",
@@ -516,7 +522,7 @@ function renderDecision() {
   // Statistics and method names stay out of the operator view (expert details).
   $("expert").innerHTML = `<summary>${esc(t("expert.title"))}</summary><p>${esc(t("expert.gini", {
     a: num(b.equity.ambulance && b.equity.ambulance.gini), f: num(b.equity.fire && b.equity.fire.gini) }))}</p>` +
-    `<p>${esc(t("expert.method"))}</p><p>${esc(t("expert.runtime", { s: num(b.runtime_s, 2) }))}</p>`;
+    `<p>${esc(t("expert.method", thresholdVars() || { closed: "…", civ: "…", emg: "…" }))}</p><p>${esc(t("expert.runtime", { s: num(b.runtime_s, 2) }))}</p>`;
 
   const moves = Object.values(b.relocation).flatMap((p) => p.moves);
   $("moves").innerHTML = moves.length
@@ -700,9 +706,9 @@ function operatorOk() {
 }
 
 async function sendDecision(r, act, who) {
-  // The API keeps the role in the note; the static backend records it in the audit details.
+  // Both backends check the role key against the item's approvers and write it to the audit.
   await api(`/api/recommendations/${r.id}/${act}`, { method: "POST",
-    body: JSON.stringify({ operator: who.operator, note: `panel · ${who.roleLabel}`, role: who.roleLabel }) });
+    body: JSON.stringify({ operator: who.operator, note: `panel · ${who.roleLabel}`, role: who.role }) });
 }
 
 async function decide(id, act) {
@@ -710,6 +716,12 @@ async function decide(id, act) {
   if (!who) return;
   const r = state.recs.find((x) => x.id === id);
   if (!r) return;
+  if (!roleOk(r, who)) {
+    toast(t("queue.role_mismatch", { who: authorityOf(r), role: who.roleLabel }), true);
+    $("role").classList.add("missing");
+    $("role").focus();
+    return;
+  }
   try {
     if (act === "approve" && r.kind === "public_alert") {
       if (!(await confirmAlert(r, who))) return;
@@ -727,9 +739,16 @@ async function approveGroup(g) {
   if (!who) return;
   const items = state.recs.filter((r) => groupOf(r) === g && r.status === "proposed");
   if (!items.length) return;
+  const refused = items.filter((r) => !roleOk(r, who));
+  if (refused.length) {
+    toast(t("queue.role_blocked", { who: authorityOf(refused[0]), role: who.roleLabel }), true);
+    $("role").classList.add("missing");
+    $("role").focus();
+    return;
+  }
   const ok = await confirmDialog({
     title: t("dlg.group_title", { n: items.length, group: t(`queue.group.${g}`) }),
-    body: `<p>${esc(t("dlg.group_body"))}</p>${roleNote(g, who)}<ul class="plain">${items.map((r) => `<li><span class="rid">${esc(r.id)}</span> ${esc(recTitle(r))}</li>`).join("")}</ul>`,
+    body: `<p>${esc(t("dlg.group_body"))}</p><ul class="plain">${items.map((r) => `<li><span class="rid">${esc(r.id)}</span> ${esc(recTitle(r))}</li>`).join("")}</ul>`,
   });
   if (!ok) return;
   try {
@@ -740,9 +759,18 @@ async function approveGroup(g) {
   }
   await Promise.all([loadQueue(), loadOutputs()]);
 }
-const ROLE_FOR = { ambulance: ["kkm"], fire: ["akom", "ibb"], public_alert: ["valilik"], civil_closure: ["emniyet", "ibb", "akom"], emergency_corridor: ["emniyet", "ibb", "akom"], reopen_candidate: ["emniyet", "ibb", "akom"] };
-const roleNote = (g, who) => ((ROLE_FOR[g] || []).includes(who.role) ? ""
-  : `<p class="warn">${esc(t("queue.role_mismatch", { who: t(GROUP_AUTHORITY[g]), role: who.roleLabel }))}</p>`);
+// The role list keeps the operator's choice across languages and meta reloads.
+function fillRoles() {
+  const sel = $("role");
+  const role = sel.value;
+  sel.innerHTML = `<option value="">${esc(t("role.none"))}</option>` + roleKeys().map((r) => `<option value="${r}">${esc(opt("role", r, r))}</option>`).join("");
+  sel.value = role;
+}
+// Older snapshots without `approvers`: the same rule as resiroute.decision.roles by group.
+const ROLE_FOR = { ambulance: ["skkm"], fire: ["itfaiye"], public_alert: ["valilik"], civil_closure: ["emniyet", "ibb_ulasim"], emergency_corridor: ["emniyet", "ibb_ulasim"], reopen_candidate: ["emniyet", "ibb_ulasim"] };
+const approversOf = (r) => (Array.isArray(r.approvers) ? r.approvers : ROLE_FOR[groupOf(r)] || []);
+const roleOk = (r, who) => approversOf(r).includes(who.role);
+const authorityOf = (r) => approversOf(r).map((k) => opt("role", k, k)).join(" + ") || t(GROUP_AUTHORITY[groupOf(r)]);
 
 /* Modal confirmation (native <dialog>): resolves true only on an explicit confirm. */
 function confirmDialog({ title, body, word = null }) {
@@ -781,7 +809,7 @@ async function confirmAlert(r, who) {
     (people ? `<p>${esc(t("dlg.alert_people", { n: people.toLocaleString(I.lang === "tr" ? "tr-TR" : "en-GB") }))}</p>` : "") +
     (pre ? `<h4>${esc(t("dlg.alert_sms"))}</h4><p class="sms-preview">${esc(pre.sms)}</p>` : "") +
     `<h4>${esc(t("dlg.alert_cap"))}</h4><p>${esc(t("dlg.alert_cap_text", { districts: districts.join(", ") || "—", hours: 6 }))}</p>` +
-    `<p>${esc(t("dlg.alert_waze"))}</p>` + roleNote("public_alert", who) +
+    `<p>${esc(t("dlg.alert_waze"))}</p>` +
     `<p class="hint">${esc(t("dlg.alert_note"))}</p>`;
   return confirmDialog({ title: t("dlg.alert_title"), body, word: t("dlg.word") });
 }
@@ -837,7 +865,7 @@ async function loadAudit() {
     : t("audit.broken");
   const shown = audit.entries.filter((e) => state.showEngineAudit || e.action !== "propose").slice(-20).reverse();
   $("audit").innerHTML = shown.length ? shown.map((e) => {
-    const role = e.details && e.details.role ? ` (${e.details.role})` : "";
+    const role = e.details && e.details.role ? ` (${opt("role", e.details.role, e.details.role)})` : "";
     return `<li>${esc(trt(e.timestamp, true))} TRT · ${esc(e.actor)}${esc(role)} · ${esc(opt("audit.action", e.action, e.action))} ${esc(e.subject)} ` +
       `<code title="${esc(e.entry_hash)}">${esc(e.entry_hash.slice(0, 12))}…</code></li>`;
   }).join("") : `<li class="empty">${esc(t("audit.none_human"))}</li>`;
@@ -1287,8 +1315,7 @@ function initTabs() {
     if ($("extras").open) loadWallet().catch((e) => toast(e.message, true));
   });
   $("audit-engine").addEventListener("change", (e) => { state.showEngineAudit = e.target.checked; loadAudit().catch(() => {}); });
-  const roleSel = $("role");
-  roleSel.innerHTML = `<option value="">${esc(t("role.none"))}</option>` + ROLES.map((r) => `<option value="${r}">${esc(t(`role.${r}`))}</option>`).join("");
+  fillRoles();
 }
 
 /* ------------------------------------------------------------ language */
@@ -1308,9 +1335,7 @@ function initLanguage() {
     if (state.selectedLink && state.runId) jobs.push(selectLink(state.selectedLink));
     if (validationData || current === "validation") jobs.push(loadValidation());
     if (walletData) jobs.push(loadWallet());
-    const role = $("role").value;
-    $("role").innerHTML = `<option value="">${esc(t("role.none"))}</option>` + ROLES.map((r) => `<option value="${r}">${esc(t(`role.${r}`))}</option>`).join("");
-    $("role").value = role;
+    fillRoles();
     renderLegend();
     if (state.istanbul) renderIstanbul();
     if (state.brief) jobs.push(renderHeadline());
@@ -1354,7 +1379,16 @@ async function detectBackend() {
 }
 
 // Facility legend with the same icons as the map.
+// Status thresholds come from the backend (resiroute.core.status via meta.status_thresholds),
+// so the legend and the expert panel cannot drift from the engine.
+function thresholdVars() {
+  const th = state.meta && state.meta.status_thresholds;
+  return th ? { closed: num(th.closed, 2), civ: num(th.likely_closed_civilian, 2), emg: num(th.likely_closed_emergency, 2) } : null;
+}
 function renderLegend() {
+  const th = thresholdVars();
+  $("legend-closed").textContent = th ? t("legend.closed", th) : t("legend.closed_plain");
+  $("legend-likely").textContent = th ? t("legend.likely", th) : t("legend.likely_plain");
   $("legend-fac").innerHTML = FACILITY_ORDER.map((k) => `<li><img alt="" src="${facilityIconUrl(k)}" width="16" height="16"><span>${esc(opt("facility", k))}</span></li>`).join("");
 }
 function tickClock() {
@@ -1411,6 +1445,8 @@ async function boot() {
   try {
     const [meta, scenarios, live] = await Promise.all([api("/api/meta"), api("/api/scenarios"), api("/api/live-selection")]);
     state.meta = meta;
+    renderLegend();
+    fillRoles();
     state.scenarios = scenarios;
     state.live = live;
     const [minLon, minLat, maxLon, maxLat] = meta.bounds;

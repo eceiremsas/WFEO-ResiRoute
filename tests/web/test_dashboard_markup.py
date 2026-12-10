@@ -4,6 +4,8 @@ import json
 import re
 from pathlib import Path
 
+from resiroute.decision.roles import ROLES
+
 WEB = Path(__file__).resolve().parents[2] / "src" / "resiroute" / "web"
 HTML = (WEB / "index.html").read_text(encoding="utf-8")
 APP = (WEB / "app.js").read_text(encoding="utf-8")
@@ -37,7 +39,9 @@ def test_decisions_need_name_role_and_a_modal_confirm():
                'id="confirm-word"', 'id="confirm-ok"', 'id="confirm-cancel"'):
         assert el in HTML, el
     d = load_dictionary()
-    for role in js_list("ROLES"):
+    # The fallback list (older snapshots) is the backend's list, in the same order.
+    assert js_list("ROLES_FALLBACK") == list(ROLES)
+    for role in ROLES:
         assert f"role.{role}" in d["tr"] and f"role.{role}" in d["en"], role
     assert d["tr"]["dlg.word"] != d["en"]["dlg.word"]  # typed word follows the language
 
@@ -64,3 +68,22 @@ def test_coverage_gains_are_shown_in_points_and_counters_say_pending():
     assert 'const pts = (x) => t("unit.points"' in APP
     assert "pct(m.coverage_gain)" not in APP and "pct(p.coverage_gain)" not in APP
     assert 'queue.pending_of' in APP
+
+
+def test_a_role_mismatch_blocks_the_approval():
+    # The approve paths check the role and return before any request is sent.
+    assert "if (!roleOk(r, who))" in APP and "items.filter((r) => !roleOk(r, who))" in APP
+    assert "approvers" in APP and "role: who.role" in APP
+    static = (WEB / "static-api.js").read_text(encoding="utf-8")
+    assert "static.role_refused" in static
+
+
+def test_legend_and_expert_panel_read_the_status_thresholds():
+    d = load_dictionary()
+    for lang in ("tr", "en"):
+        for key in ("legend.closed", "legend.likely", "expert.method"):
+            assert "{civ}" in d[lang][key] or key == "legend.closed", (lang, key)
+            assert "{closed}" in d[lang][key] or key == "legend.likely", (lang, key)
+            assert not re.search(r"0[.,]3", d[lang][key]), (lang, key)
+    assert "status_thresholds" in APP
+    assert 'data-i18n="legend.likely"' not in HTML and 'id="legend-likely"' in HTML
