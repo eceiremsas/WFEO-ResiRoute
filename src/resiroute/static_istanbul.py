@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+import re
 import sys
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
@@ -274,6 +275,22 @@ def build_istanbul_payload(
     }
 
 
+_SYNTHETIC_STATION = re.compile(r"^112 ekip noktası \(sentetik\)\s*[—–-]\s*")
+_OSM_REF = re.compile(r"\s*\(osm:[a-z]+/\d+\)")
+
+
+def _station_label(name: str, lang: str) -> str:
+    """``112 ekip noktası (sentetik) — X`` as plain TR or EN text, without OSM ids."""
+    m = _SYNTHETIC_STATION.match(name)
+    if not m:
+        return _OSM_REF.sub("", name)
+    host = _OSM_REF.sub("", name[m.end():]).strip()
+    if host in ("", "Hastane"):
+        host = "adı OSM'de olmayan hastane" if lang == "tr" else "a hospital unnamed in OSM"
+    return (f"sentetik 112 ekibi ({host})" if lang == "tr"
+            else f"synthetic ambulance team ({host})")
+
+
 def move_names(network: RoadNetwork, move: str) -> dict[str, str]:
     """``TEAM→NODE`` of a measured test-B move as TR and EN text: the team's station and the
     target junction (street names, landmark, district) instead of engine ids."""
@@ -283,7 +300,7 @@ def move_names(network: RoadNetwork, move: str) -> dict[str, str]:
     out = {}
     for lang in ("tr", "en"):
         if station is not None:
-            origin = station.name
+            origin = _station_label(station.name, lang)
         elif team is not None and team.node in network.nodes:
             origin = node_text(node_place(network, team.node, lang), lang)
         else:
@@ -337,6 +354,26 @@ def _read_network(path: Path) -> RoadNetwork:
     return RoadNetwork.from_dict(json.loads(raw))
 
 
+def add_place_names(path: Path, network: RoadNetwork) -> Path:
+    """Add place names for test B's moves to an existing ``istanbul.js``, nothing else.
+
+    The frozen file's ranking and numbers stay as produced by the frozen code; recomputing them
+    with later code would be post-hoc. Only ``tests.B.moves_named`` is (re)written from the
+    network, which the freeze fingerprints.
+    """
+    text = path.read_text(encoding="utf-8")
+    head, sep, body = text.partition("window.RESIROUTE_ISTANBUL=")
+    if not sep:
+        raise SchemaError(f"{path}: not an istanbul.js file")
+    payload = json.loads(body.strip().rstrip(";"))
+    test_b = payload.get("tests", {}).get("B", {})
+    if test_b.get("moves"):
+        test_b["moves_named"] = [move_names(network, m) for m in test_b["moves"]]
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(_to_js(payload))
+    return path
+
+
 def write_istanbul_js(argv: Sequence[str] | None = None) -> Path:
     args = build_parser().parse_args(argv)
     d: Path = args.data_dir
@@ -353,6 +390,8 @@ def write_istanbul_js(argv: Sequence[str] | None = None) -> Path:
         from resiroute.network.datasets import load_dataset  # contract C2
 
         network = load_dataset(args.dataset)
+    if args.names_only:
+        return add_place_names(args.out / FILE_NAME, network)
     # Same freeze checks as the validation itself (network fingerprint, input files).
     check_frozen(prereg, network, d, args.draft)
     flooded = load_flooded_points(d / "flooded_points.geojson")
@@ -395,6 +434,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help=f"top-ranked links to draw (default {DEFAULT_TOP_N})")
     p.add_argument("--out", type=Path, default=WEB_DEMO_DIR, help="output directory")
     p.add_argument("--draft", action="store_true", help="allow an unfrozen preregistration")
+    p.add_argument("--names-only", action="store_true",
+                   help="only add test B place names to the existing istanbul.js in --out")
     return p
 
 
@@ -412,5 +453,5 @@ if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
 
 
-__all__ = ["MAX_BYTES", "build_istanbul_js", "build_istanbul_payload", "link_probabilities",
+__all__ = ["MAX_BYTES", "add_place_names", "build_istanbul_js", "build_istanbul_payload", "link_probabilities",
            "main", "write_istanbul_js"]
