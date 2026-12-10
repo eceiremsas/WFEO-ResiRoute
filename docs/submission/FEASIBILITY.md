@@ -185,17 +185,23 @@ an endorsement or a quote. The roles follow from the public mandates in §2.1.
 | Operates | AKOM duty operators (coordinating view); SKKM, İtfaiye and İBB Ulaşım duty officers (approvers); police liaison desk in AKOM (closure execution) | Read recommendations; each approver approves or rejects with their own account |
 | Operates | ResiRoute company, İBB Bilgi İşlem | Calibration, hosting, maintenance, on-call (§3.5, §4) |
 | Uses outputs | 112 health teams, İBB İtfaiye crews, field crews | Vehicle-class routes, team moves; SMS only as third channel after the 112 mobile data terminals and radio |
-| Uses outputs | Drivers, bus operator İETT | Approved closures through Waze for Cities (feeds Google Maps), İBB's variable message signs and its own traffic channels; Yandex Navigasyon is also widely used in Türkiye (we have no verified market-share figure) and we found no public closure-feed programme for it, so it is a phase-0 question. The share of drivers reached is **unknown** and is a pilot measurement |
+| Uses outputs | Drivers, bus operator İETT, Metro İstanbul (station entrances and replacement buses) | Approved closures through Waze for Cities (feeds Google Maps), İBB's variable message signs and its own traffic channels; Yandex Navigasyon is also widely used in Türkiye (we have no verified market-share figure) and we found no public closure-feed programme for it, so it is a phase-0 question. The share of drivers reached is **unknown** and is a pilot measurement |
 | Affected | Residents who depend on critical facilities | Counted as people weighted by expected ambulance use (`PERSON_WEIGHTS` in `network/model.py`, TECHNICAL_DESIGN §5.1): care-home residents × 6.41, dialysis patients × 3, people in disability group homes × 2.31, women in maternity units × 2, residents × (1 + 1.31 × share aged 65+) |
 | Affected | Arabic and Persian speakers; people with basic phones | Draft public alert (CAP) in Turkish, English, Arabic and Persian (Arabic and Persian need native-speaker review). Public and crew SMS are in Turkish only: one 160-character GSM-7 message. An Arabic SMS would need UCS-2 (70 characters a message); we leave it out by design and say so to AFAD |
+| Represents | Dialysis patients' and disability associations | Review of the person weights (TECHNICAL_DESIGN §5.1) and of how group homes are listed; asked in phase 0 |
+| Relays | Muhtarlar (neighbourhood heads) | The usual night-time channel in a neighbourhood; they receive approved public alerts through the district or AKOM, never recommendations |
+| Relays | Mobile operators and BTK | Public SMS and cell broadcast reach phones only through the operators; how AFAD's channel works for a CAP draft is a phase 0 question with AFAD (we have not read the rules) |
+| Supports | Kızılay and AFAD volunteers | Receive approved public alerts and closures; no approval role |
 
 **User journey (illustrative, shadow mode).** The persona is a composite, not a real person, and the
 times are an example of how the system would be used, not a record of what happened. ResiRoute
 supports each competent authority; AKOM coordinates.
 
-1. **13 October, afternoon.** The day-ahead forecast selects a high scenario. The AKOM duty operator
-   prints the decision-book pages for that scenario and its neighbours, in case power or the
-   network fails overnight, and sends the same pages to the SKKM and the İtfaiye duty desk.
+1. **13 October, afternoon.** The day-ahead forecast selects only a low scenario (on the real
+   13 October the ECMWF forecast saw a 2-year storm, and the Istanbul plan proposed no move).
+   Because forecasts under-read convective cells, the AKOM duty operator prints the decision-book
+   pages for that scenario and the two above it, in case power or the network fails overnight, and
+   sends the same pages to the SKKM and the İtfaiye duty desk.
 2. **14 October, evening.** Rain intensifies over the Asian side. The observation is flagged as
    uncertain, so ResiRoute steps up one return period. The shared picture shows that 4x2
    panel-van ambulances lose 8-minute access to two dialysis centres and a care home, while 4x4
