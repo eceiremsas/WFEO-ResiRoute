@@ -87,3 +87,10 @@ def test_legend_and_expert_panel_read_the_status_thresholds():
             assert not re.search(r"0[.,]3", d[lang][key]), (lang, key)
     assert "status_thresholds" in APP
     assert 'data-i18n="legend.likely"' not in HTML and 'id="legend-likely"' in HTML
+
+
+def test_selector_and_ladder_show_all_eight_classes_including_the_pedestrian():
+    from resiroute.core.vehicles import VEHICLE_CLASSES
+
+    assert sorted(js_list("VEHICLES")) == sorted(VEHICLE_CLASSES)
+    assert "const MAP_VEHICLES = VEHICLES;" in APP and "const LADDER_VEHICLES = VEHICLES;" in APP

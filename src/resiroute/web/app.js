@@ -5,8 +5,11 @@
 // closed is also dashed so that it does not rely on colour alone.
 const STATUS_COLOR = { closed: "#c8102e", likely_closed: "#a36f00", no_known_obstruction: "#5f7d68" };
 const TEAM_COLOR = "#6b4fa0";
-const MAP_VEHICLES = ["car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fire_high_water", "bus", "pedestrian"];
-const LADDER_VEHICLES = ["ambulance_2x4", "car", "large_car", "large_suv", "ambulance_4x4", "fire_high_water"];
+// One list of the eight classes (resiroute.core.vehicles.VEHICLE_CLASSES) for the selector and
+// the depth ladder; both deaths on the night of 14 October were pedestrians.
+const VEHICLES = ["car", "large_car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fire_high_water", "bus", "pedestrian"];
+const MAP_VEHICLES = VEHICLES;
+const LADDER_VEHICLES = VEHICLES;
 const DEMO_LAYERS = ["links", "links-likely", "links-selected", "links-approved", "links-approved-bar", "facilities", "teams"];
 const LINK_LAYERS = ["links", "links-likely"];
 const IST_LAYERS = ["ist-links", "ist-gauges", "ist-points"];
@@ -17,11 +20,12 @@ const FACILITY_STYLE = {
   hospital: { color: "#c8102e", shape: "cross" },
   dialysis: { color: "#1f6fa8", shape: "drop" },
   care_home: { color: "#6b4fa0", shape: "house" },
+  disability_home: { color: "#0f6e6e", shape: "diamond" },
   maternity: { color: "#b0306a", shape: "heart" },
   assembly_area: { color: "#2d6a3e", shape: "square" },
   school: { color: "#8a6100", shape: "triangle" },
 };
-const FACILITY_ORDER = ["hospital", "dialysis", "care_home", "maternity", "assembly_area", "school"];
+const FACILITY_ORDER = ["hospital", "dialysis", "care_home", "disability_home", "maternity", "assembly_area", "school"];
 // Who decides what (shown on the queue groups). The approving role of each item comes from the
 // backend (`approvers`, resiroute.decision.roles); a role that is not competent cannot approve.
 const GROUP_ORDER = ["ambulance", "public_alert", "fire", "civil_closure", "emergency_corridor", "reopen_candidate"];
@@ -59,7 +63,7 @@ const vehicleLabel = (v) => (I.lang === "tr" ? v.label_tr : v.label_en || v.labe
 // parts so that the EN interface does not mix languages. Real names are never changed.
 const NAME_EN = [
   [/\(sentetik\)/g, "(synthetic)"], [/^Hastane /, "Hospital "], [/^Diyaliz Merkezi /, "Dialysis centre "],
-  [/^Bak\u0131m Evi /, "Care home "], [/^Do\u011Fumevi /, "Maternity unit "], [/^Okul /, "School "],
+  [/^Bak\u0131m Evi /, "Care home "], [/^Engelli Bak\u0131m Evi /, "Disability group home "], [/^Do\u011Fumevi /, "Maternity unit "], [/^Okul /, "School "],
   [/^Toplanma Alan\u0131 /, "Assembly area "], [/^112 \u0130stasyonu /, "112 station "], [/^\u0130tfaiye /, "Fire station "],
   [/^AFAD Lojistik Noktas\u0131/, "AFAD logistics point"], [/Demo Sokak /g, "Demo Street "],
   [/Demo Ba\u011Flant\u0131 Yolu /g, "Demo Link Road "], [/Demo Arter /g, "Demo Arterial "],
@@ -119,6 +123,7 @@ function facilityIcon(kind, covered) {
   else if (st.shape === "drop") { g.moveTo(13, 4); g.bezierCurveTo(20, 12, 20, 21, 13, 21); g.bezierCurveTo(6, 21, 6, 12, 13, 4); }
   else if (st.shape === "house") { g.moveTo(13, 4); g.lineTo(21, 11); g.lineTo(21, 21); g.lineTo(5, 21); g.lineTo(5, 11); g.closePath(); }
   else if (st.shape === "heart") { g.arc(13, 13, 7.5, 0, 2 * Math.PI); }
+  else if (st.shape === "diamond") { g.moveTo(13, 3.5); g.lineTo(22.5, 13); g.lineTo(13, 22.5); g.lineTo(3.5, 13); g.closePath(); }
   else if (st.shape === "triangle") { g.moveTo(13, 5); g.lineTo(21, 20); g.lineTo(5, 20); g.closePath(); }
   else { g.rect(6, 6, 14, 14); }
   g.fill("nonzero"); g.stroke();
@@ -265,16 +270,19 @@ async function setSource(id, data) {
 }
 
 /* ------------------------------------------------------------ controls */
+// Still-water limit, plus the depth x velocity limit where it is the binding one in flow
+// (pedestrian: d·v 0.22 m²/s; ARR).
+const limitText = (v) => `${num(v.still_depth_m)} m` + (v.key === "pedestrian" && v.flow_dv_m2s ? ` · d·v ${num(v.flow_dv_m2s)} m²/s` : "");
 function renderVehicles() {
   const box = $("vehicles");
   box.innerHTML = "";
-  for (const key of MAP_VEHICLES) {
+  for (const key of MAP_VEHICLES.filter((k) => vehicleByKey(k))) {
     const v = vehicleByKey(key);
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", String(key === state.vehicle));
-    b.innerHTML = `<span>${esc(vehicleLabel(v))}</span><span>${num(v.still_depth_m)} m</span>`;
+    b.innerHTML = `<span>${esc(vehicleLabel(v))}</span><span>${esc(limitText(v))}</span>`;
     b.addEventListener("click", () => { state.vehicle = key; renderVehicles(); loadLinks(); });
     box.appendChild(b);
   }
@@ -481,7 +489,7 @@ async function selectLink(linkId) {
   if (state.map) state.map.setFilter("links-selected", ["==", ["get", "link_id"], linkId]);
   // States for every ladder vehicle (fetched once per vehicle and cached).
   const byVehicle = {};
-  for (const v of LADDER_VEHICLES) {
+  for (const v of LADDER_VEHICLES.filter((k) => vehicleByKey(k))) {
     state.linksByVehicle[v] ||= await api(`/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${v}`);
     byVehicle[v] = state.linksByVehicle[v].features.find((f) => f.properties.link_id === linkId).properties;
   }
@@ -495,14 +503,17 @@ async function selectLink(linkId) {
   const maxDepth = 0.9;
   const y = (d) => `${Math.min(d / maxDepth, 1) * 100}%`;
   const ticks = [0, 0.2, 0.4, 0.6, 0.8].map((x) => `<span class="tick" style="bottom:${y(x)}">${num(x, 1)} m</span>`).join("");
-  const limits = LADDER_VEHICLES.map((key) => {
+  // Classes with the same limit share a line; their labels are stacked above it.
+  const seen = {};
+  const limits = LADDER_VEHICLES.filter((key) => vehicleByKey(key)).map((key) => {
     const v = vehicleByKey(key);
     const st = byVehicle[key].status;
     const over = st !== "no_known_obstruction";
-    return `<div class="limit ${over ? "over" : "ok"}" style="bottom:${y(v.still_depth_m)}"><span>${esc(vehicleLabel(v))}</span><em>${esc(opt("status", st))}</em></div>`;
+    const stack = (seen[v.still_depth_m] = (seen[v.still_depth_m] ?? -1) + 1);
+    return `<div class="limit ${over ? "over" : "ok"}" style="bottom:${y(v.still_depth_m)};--stack:${stack}"><span>${esc(vehicleLabel(v))}${v.key === "pedestrian" ? ` (d·v ${esc(num(v.flow_dv_m2s))})` : ""}</span><em>${esc(opt("status", st))}</em></div>`;
   }).join("");
   // Screen readers get the same verdicts as the drawn ladder, one per vehicle class.
-  const verdicts = LADDER_VEHICLES.map((key) => t("ladder.aria_vehicle", {
+  const verdicts = LADDER_VEHICLES.filter((key) => byVehicle[key]).map((key) => t("ladder.aria_vehicle", {
     vehicle: vehicleName(key), limit: num(vehicleByKey(key).still_depth_m), status: opt("status", byVehicle[key].status),
   })).join("; ");
   const aria = `${t("ladder.aria", { d: num(ref.depth_p50_m) })}, P90 ${num(ref.depth_p90_m)} m. ${verdicts}.`;
