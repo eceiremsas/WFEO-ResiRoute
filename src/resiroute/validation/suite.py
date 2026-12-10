@@ -32,16 +32,20 @@ from resiroute.access.relocation import plan_relocation, sensitivity_analysis
 from resiroute.core.status import LinkStatus
 from resiroute.core.vehicles import get_vehicle
 from resiroute.demo_data import (
+    DEMO_SURGE,
     EVENT_TIME,
     FORECAST_3H_MM_2026_10_13,
     OBSERVED_3H_MM_2026_10_14,
+    demo_field_reports,
     demo_library,
     demo_wildfire_hotspots,
 )
 from resiroute.engine.passability import assess_passability
+from resiroute.engine.routing import RoutingOptions, rain_intensity_from
 from resiroute.flood.montecarlo import simulate_depths
 from resiroute.flood.scenarios import FloodScenario, ScenarioLibrary
 from resiroute.flood.selection import select_scenario
+from resiroute.hazards.field_reports import FieldReportPlugin
 from resiroute.hazards.flood import FloodPlugin
 from resiroute.hazards.wildfire import WildfirePlugin
 from resiroute.network.model import RoadNetwork
@@ -176,6 +180,14 @@ class ValidationReport:
             lines += ["", "- Value of the forecast (forecast - dry) / (hindcast - dry): "
                       + ("n/a (hindcast plan does not beat the dry plan)" if v is None
                          else f"{v:.2f}"), ""]
+        ds = b.get("dashboard_storm")
+        if ds:
+            lines += [f"### B. The same plans on the dashboard's storm (`{ds['scenario']}` with "
+                      "field reports)", "",
+                      "| Plan | Coverage |", "|---|---|"]
+            lines += [f"| {name} | {row['coverage']:.1%} |" for name, row in ds["plans"].items()]
+            lines += ["", "- hindcast = the plan made during the storm (the dashboard's "
+                      "\"after moves\"); forecast = the plan made the day before.", ""]
         lines += ["## D. Unstable cases", ""]
         lines += [f"- {u}" for u in d["unstable_cases"]] or ["- none"]
         return "\n".join(lines) + "\n"
@@ -240,6 +252,29 @@ def run_validation(network: RoadNetwork, library: ScenarioLibrary | None = None,
     obs_plan = plan_relocation(network, obs_pass, "ambulance", max_moves=3)
     report.test_b["counterfactuals"] = plan_counterfactuals(
         network, obs_pass, fc_pass, "ambulance", max_moves=3, hindcast_plan=obs_plan)
+
+    # --- B on the dashboard's storm: the same plans, scored like for like ---------------------
+    # The dashboard plans for the stepped-up scenario with field reports, demand surge and storm
+    # speeds; its "after moves" figure is the plan made during that storm. Scoring the
+    # day-ahead forecast plan on the same state keeps the comparison on one storm.
+    step = select_scenario(library, OBSERVED_3H_MM_2026_10_14, duration_min=180,
+                           uncertain=True).selected
+    dash_assess = [
+        FloodPlugin(step, now - timedelta(minutes=15), n_samples=n_samples,
+                    provenance=Provenance.SYNTHETIC).assess(network, now),
+        FieldReportPlugin(demo_field_reports(network, now),
+                          provenance=Provenance.SYNTHETIC).assess(network, now),
+    ]
+    dash_pass = assess_passability(network, dash_assess, now)
+    dash_opts = RoutingOptions(rain_intensity_mm_h=rain_intensity_from(dash_assess))
+    dash_plan = plan_relocation(network, dash_pass, "ambulance", 3, DEMO_SURGE,
+                                cache=GraphCache(network, dash_pass, options=dash_opts))
+    report.test_b["dashboard_storm"] = {
+        "scenario": step.scenario_id,
+        "hazards": ["flood", "field_reports"],
+        **plan_counterfactuals(network, dash_pass, fc_pass, "ambulance", max_moves=3,
+                               surge=DEMO_SURGE, options=dash_opts, hindcast_plan=dash_plan),
+    }
 
     # --- D: sensitivity --------------------------------------------------------------------
     report.test_d = sensitivity_analysis(network, obs_pass, obs_plan, max_moves=3)

@@ -65,3 +65,13 @@ def test_ranking_without_rain_finds_nothing(net):
     dry = {d: 0.0 for d in OBSERVED_3H_MM_2026_10_14}
     r = rank_and_score(net, s, demo_flooded_links(net), dry, True, n_samples=50)
     assert r.recall_at_k <= 0.5
+
+
+def test_test_b_scores_the_same_plans_on_the_dashboard_storm(report):
+    ds = report.test_b["dashboard_storm"]
+    plans = ds["plans"]
+    assert ds["scenario"].startswith("T050") and set(plans) >= {
+        "no_moves", "random", "dry", "forecast", "hindcast"}
+    # one storm for every row: each plan is scored on the same state as "no moves"
+    assert plans["forecast"]["coverage"] > plans["no_moves"]["coverage"]
+    assert "dashboard's storm" in report.to_markdown()
