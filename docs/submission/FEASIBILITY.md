@@ -15,7 +15,7 @@ estimated costs, maintenance, and practical implementation"
 ([challenge page](https://worldengineeringday.net/hackathon/2027-challenge-4/)).
 
 **In one paragraph.** On 14 October 2026 Istanbul had its heaviest rain in 41 years: two people
-died on foot, 47 were trapped, and insurers reserved 312 M TRY (about €5.6 M) for motor claims in
+died on foot that night (six in Istanbul by 19 October, ERRATA E14), 47 were trapped, and insurers reserved 312 M TRY (about €5.6 M) for motor claims in
 Istanbul alone (§10.1). ResiRoute tells a disaster centre which roads each emergency vehicle can
 still use and who has lost 8-minute ambulance access, and it proposes team moves and closures that
 the competent official approves. This study shows how it could run in Istanbul without new

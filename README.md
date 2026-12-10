@@ -492,7 +492,8 @@ Ford Transit panelvan ambulansın su geçiş sınırı 0,20 m, büyük SUV'unki 
 sivile açıkken ambulansa kapalı olabilir. Panelvan sınırı filoya bağlıdır (Mercedes Sprinter 4x2
 için 0,50 m), bu yüzden her şehir kendi değerini girer. İncelediğimiz navigasyon ve afet araçlarının belgelerinde bu ayrım
 yer almıyor. 14 Ekim 2026 gecesi İstanbul'da alt geçitler doldu, Şile yolunda araçlar sürüklendi
-ve ikisi de yaya olan iki kişi hayatını kaybetti.
+ve o gece ikisi de yaya olan iki kişi hayatını kaybetti; kayıplar bulundukça İstanbul'daki can
+kaybı 19 Ekim'e kadar altıya çıktı.
 
 Sistem her tehlikeyi en hızlı gören açık veri kaynağından almak üzere tasarlanmıştır (EUMETSAT H
 SAF, MTG, ECMWF, FIRMS, LHASA, AFAD, saha raporları; canlı bağlantılar pilotun 3. aşamasında). Her

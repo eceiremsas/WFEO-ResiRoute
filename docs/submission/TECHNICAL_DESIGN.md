@@ -220,7 +220,7 @@ the same engine.
 |---|---|---|
 | Bus | A bus class (link limit equal to a passenger car, marked as an assumption) and a line status: a bus line is *suspended* if any of its links is closed for buses and *disrupted* if one is likely closed (`engine/routing.py`). In Istanbul the lines would be İETT's | Implemented; synthetic lines only |
 | Metro, ferry | Lines flagged as not flood-exposed are marked as possible alternatives in the line status for the operator. The public texts give no transit advice: ResiRoute does not know which line runs at a given hour, several districts have no metro, and in October 2026 water entered Hacıosman station. Rail can be recommended only by its operator (Metro İstanbul); ResiRoute does not compute station flooding | Flag only; no station-flooding model |
-| Active travel | A pedestrian class (0.50 m still water, `d·v` ≤ 0.22 m²/s, conservative child value after Cox et al. 2010). Both people who died in Istanbul on 14–15 October were on foot. The class marks streets where walking is likely unsafe; electrical hazards are not modelled | Implemented; thresholds are assumptions |
+| Active travel | A pedestrian class (0.50 m still water, `d·v` ≤ 0.22 m²/s, conservative child value after Cox et al. 2010). Both people who died on the night of 14 October were on foot. The class marks streets where walking is likely unsafe; electrical hazards are not modelled | Implemented; thresholds are assumptions |
 | Power outage | Pump failure is a scenario axis, so a power cut at pumped underpasses is already in the library. The printed decision book and SMS keep decisions available without power or internet | Implemented; grid state is not an input |
 | Surge in demand | A district's call surge multiplies its demand weights in the coverage metric (`access/coverage.py`). Storm congestion has its own travel-time factor (default 1.0: no Istanbul source quantifies it) | Implemented; congestion factor not calibrated |
 | Other hazards | Wildfire, landslide, earthquake and field-report plug-ins behind one interface (Annex A.6) | Synthetic inputs only |
@@ -408,7 +408,7 @@ report, and the printed decision book already holds the worse scenarios.
 
 | Label | What | Value | Where |
 |---|---|---|---|
-| Measured (reported) | Stakes on one night in Istanbul: deaths; people trapped; calls in 14 hours; insured losses reserved | 2; 47; 2,518; about €31 M (reserved, not paid) | §1 |
+| Measured (reported) | Stakes on one night in Istanbul: deaths; people trapped; calls in 14 hours; insured losses reserved | 2 on the night (6 in Istanbul by 19 October); 47; 2,518; about €31 M (reserved, not paid) | §1 |
 | Synthetic | Roads open to a large SUV but likely closed to a 4x2 ambulance (demo storm): same 10 % threshold for both; stricter 5 % emergency threshold | 15; 27 | §4.1 |
 | Synthetic | 8-minute ambulance coverage of people, dry → storm → after two moves made during the storm (demo storm); expected storm coverage over 100 draws (teams re-route / keep the planned route) | 83.0 % → 33.1 % → 50.5 %; 30.9 % / 26.5 % | §4.1, Annex D.1 |
 | Synthetic | On the same storm: plan made the day before from a synthetic forecast with the event's spatial pattern, against the plan made during the storm, a flood-blind plan and 20 random plans (test B) | 50.6 %, against 50.5 %, 38.9 % and 35.6 % | §4.1, Annex D.1 |
@@ -491,7 +491,7 @@ report access loss for maternity units separately from the overall coverage figu
   in the first set. **Roadmap, not built:** Kurdish first, then other languages the city's
   services ask for; each is a template file, not code (FEASIBILITY §7). The SMS uses the basic
   phone alphabet so that one 160-character message works on any phone.
-* **Pedestrians.** Both people who died were on foot. The pedestrian class marks streets where
+* **Pedestrians.** Both people who died on the night itself were on foot. The pedestrian class marks streets where
   walking is likely unsafe (0.50 m still water, or water fast enough for `d·v` > 0.22 m²/s, a
   conservative value for children). Electrical hazards, which killed the boy in Balat, are not
   modelled.
@@ -859,7 +859,7 @@ entries. Every channel in the dissemination box calls `require_approved`.
 ```mermaid
 flowchart TB
     subgraph IN["Inputs"]
-        RAIN["Rainfall: EUMETSAT H SAF H60B/H90,<br/>ECMWF open forecast<br/>(files today; live connector: pilot phase 3)"]
+        RAIN["Rainfall: EUMETSAT H SAF H60B/H90,<br/>ECMWF open forecast<br/>(files; ECMWF also as an optional live view;<br/>operational connectors: pilot phase 3)"]
         NET["Road network: OpenStreetMap<br/>network/osm.py"]
         INV["Underpass, drainage and pump attributes<br/>(defaults until İSKİ/İBB inventories)"]
         FAC["Facilities, teams, staging points"]
