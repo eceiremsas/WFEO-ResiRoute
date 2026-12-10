@@ -555,7 +555,7 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 | Key-person dependency in a small team | High | Medium | Open-source code (MIT), documentation, CI, run-books; two-person on-call rota (§3.5); a named İBB Bilgi İşlem counterpart from month 3 and a costed knowledge transfer (§3.5). If İBB declines to take over, the exit plan is to export the decision book and the B1 list, archive the audit log under the retention rules (§6) and switch the servers off |
 | Alert fatigue or confusion with official alerts | Medium | High | ResiRoute never publishes to the public; the authority decides; default CAP `status = Exercise`, an example sender address (`resiroute-demo@example.org`) and a sender name marked as an exercise example; the public SMS starts with "TATBIKAT-ResiRoute" and names no real authority |
 | Central–local coordination delays (İBB with the governor, AFAD, the health directorate, 112 and the police) | High | High: every phase slides with phase 0 | Phase 0 planned at 3–9 months (§2.2); start with AKOM-only data; add each partner's data only when its protocol is signed; the split approval queue lets one approver join without the others |
-| Approver competence: an output approved by someone not competent to decide it | Medium | Very high (legally void decision, *hizmet kusuru*) | Approval queue split by competent authority (§2.1); output-to-service-group mapping with AFAD İstanbul in phase 0 |
+| Approver competence: an output approved by someone not competent to decide it | Medium | Very high (legally void decision, *hizmet kusuru*) | Approval queue split by competent authority (§2.1); a role that is not competent for an item is blocked in the dashboard and refused by the API with HTTP 403 (`decision/roles.py`), but roles are self-asserted until per-user sign-on (phase 3); output-to-service-group mapping with AFAD İstanbul in phase 0 |
 | Competing priority: earthquake preparedness dominates AKOM's agenda | High | Medium | Present the engine as hazard-agnostic (earthquake road blockage uses the same access and approval chain); keep the pilot's demand on AKOM to the debriefs |
 | Change of leadership or political priorities at İBB | Medium | High | Protocols signed at directorate level; open code and data so any successor can continue or stop cleanly |
 | Data-sharing protocol revoked mid-pilot | Low | High | Each feed optional; fall back to OSM defaults with their labels; the exit plan above |
@@ -611,9 +611,10 @@ legal department, not a legal opinion.**
   stored, so no special-category data enter the system. If AKOM wants free text later, its DPO
   decides the Art. 6(3) basis first.
 
-  **Public outputs carry no names.** CAP, CIFS and the public SMS name the approving body's role and
-  the decision ID (for example "Approved by SKKM (İl Sağlık), decision R0076"), never a person. The
-  name stays in the internal, access-controlled identity map.
+  **Public outputs carry no names.** The CAP note names the approving role and the decision ID
+  (in the demonstrator: "Approved by Governorship / AFAD (exercise role; decision R0076)"); CIFS
+  and the public SMS carry no approver at all. The name stays in the internal audit and, in the
+  pilot, in the access-controlled identity map.
 
   **Why pseudonymous IDs.** An append-only hash chain cannot delete a name without breaking the
   chain, which would conflict with Art. 7. The chain therefore stores only a pseudonymous approver
@@ -623,7 +624,8 @@ legal department, not a legal opinion.**
   endpoints, and the operator name is typed in, so the "named official" is not authenticated
   (SECURITY.md). **Before the shadow pilot (phase 3):** per-user accounts through İBB's identity
   provider (single sign-on with İBB's directory, or e-Devlet where an approver is outside İBB), one
-  role per approver body (§2.1), multi-factor login for approvers, and server-side logs forwarded to
+  role per approver body (§2.1) taken from the account instead of chosen by the operator (the
+  software already refuses a non-competent role, but the role is self-asserted today), multi-factor login for approvers, and server-side logs forwarded to
   İBB's security monitoring. Controls are mapped to the CBDDO *Bilgi ve İletişim Güvenliği Rehberi*,
   which new public information systems must follow under Circular 2019/12 (§3.4). An external
   penetration test is budgeted before P4 and before go-live (§3.5). Which identity system İBB
