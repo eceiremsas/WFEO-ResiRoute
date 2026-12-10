@@ -29,7 +29,7 @@ as a map of Istanbul; the flood input is labelled "Flood (rainfall scenario)". S
 measured gauge totals, news-reported flooded points (one of the six, IST05, is a pedestrian
 incident; the six were checked against archived sources by an AI assistant, and the team's own
 review is outstanding) and the OpenStreetMap road geometry inside a bounding box that leaves out
-Silivri; its low points are simulated from a DEM, its hydraulic attributes are class-default
+Silivri and most of Çatalca and Şile; its low points are simulated from a DEM, its hydraulic attributes are class-default
 assumptions and its team positions are synthetic. Each layer is labelled separately. Thresholds,
 equations and the validation design are those of the technical proposal;
 [`DATA_AND_LIMITATIONS.md`](DATA_AND_LIMITATIONS.md) lists what must be calibrated before

@@ -165,7 +165,7 @@ resiroute decision-book                # printed decision book, 28 scenarios, 48
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
-python -m resiroute.static_istanbul    # measured Istanbul tab (release branch only, see ARCHITECTURE)
+python -m resiroute.static_istanbul --names-only   # place names in the frozen Istanbul tab (see ARCHITECTURE)
 ```
 
 `export` works in two steps. The first call lists the proposed recommendations and prints
@@ -443,7 +443,7 @@ src/resiroute/
 ├── static_demo.py   snapshot builder for the serverless dashboard
 ├── static_istanbul.py  data for the measured Istanbul tab
 └── cli.py           command-line interface
-tests/               530 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               531 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, preregistration, API, roadmap,
                      contracts, written submission, proposal
 scripts/             network build, rain timing fetch, result filling, screenshot capture
@@ -471,7 +471,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # 530 tests collected (Node tests skip without Node.js)
+pytest                  # 531 tests collected (Node tests skip without Node.js)
 ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```

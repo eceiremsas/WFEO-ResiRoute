@@ -4,12 +4,39 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] (1.3.0)
+## [Unreleased]
+
+## [1.3.0] — 2026-12-11
 
 Improvement round after the engineering, feasibility, practitioner and impact jury reviews. The
 frozen measured run of 1.2.0 stays the result of record (reproducible at tag v1.2.0); the
 Istanbul test was rerun on the new code as a labelled post-hoc analysis, not preregistered, and
 neither hypothesis is supported there either.
+
+### Review fixes (2026-12-11)
+
+- Approvals need a competent role everywhere (API 403, `resiroute export --role`, static
+  dashboard), so a public CAP never names a body that no operator declared. With
+  `RESIROUTE_API_TOKEN` set, reads of recommendations and of the audit without the token withhold
+  operator names. At most 64 computed runs stay in memory. The engine's own name is refused
+  regardless of case.
+- Every link covered by a stale flood assessment is "likely closed", streets included; a stale
+  feed of another hazard marks any link it touches as not current.
+- Public channels carry the exercise mark: CAP headline and description start with
+  TATBİKAT/EXERCISE (status Exercise), the CAP sender is ResiRoute rather than an agency name, and
+  Waze CIFS descriptions start with "TATBİKAT / EXERCISE (ResiRoute)".
+- The measured Istanbul view uses OpenStreetMap tiles instead of Esri tiles, whose terms were not
+  cleared. The dashboard opens from disk again: the same-origin MapLibre files carry no SRI
+  attribute (Chrome cannot check SRI on `file://`); their hashes are pinned in the tests.
+- Panel wording: test B is coverage on the hindcast-model passability (not observed), the six
+  points are reported, the CAP area is the outline of the district's road nodes, and the Istanbul
+  tab explains that only the network's topology and geometry are measured (ERRATA E3).
+- `web/demo/snapshot.js`, `karar-kitabi.pdf` are regenerated from this engine and a test keeps
+  the committed snapshot in step with the generator's keys; `istanbul.js` gets its test B place
+  names without rerunning the frozen case.
+- Documentation: CHECKLIST section references, README numbers (530 tests, 20-minute move limit,
+  weights ±50 %, thresholds ±20 %), `validate --dataset` only at tag v1.2.0, CONTRACTS C9/C10,
+  API role and 403, video and jury guide details; dependency upper bounds; `setup-node@v5` with Node 22.
 
 ### Hydraulics
 
@@ -125,7 +152,7 @@ measured run: neither the primary nor the secondary hypothesis is supported, see
   snapping; Thiessen rainfall zones; peak-3 h rainfall from gauge totals and an hourly profile.
 - Preregistration (`data/istanbul/preregistration.json`, `docs/PREREGISTRATION.md`) in canonical
   JSON whose SHA-256 is embedded in the report; machine-readable `hypothesis_test` (model recall in
-  the top 1 % above B1) with a paired bootstrap interval of the difference; network fingerprint
+  the top 1 % above the random baseline B0; B1 secondary) with a paired bootstrap interval of the difference; network fingerprint
   (`network_sha256`) and input file hashes (`inputs_sha256`).
 - Data set `istanbul-oct2026`: event window sources, 30 AKOM gauge totals for one stated
   accumulation period, ERA5 hourly profile, one ECMWF IFS 0.25° forecast run issued 2026-10-13
@@ -287,7 +314,8 @@ First complete release for WFEO Hackathon 2027, Challenge 4.
 - FastAPI service, operator dashboard with depth ladder and command-line interface.
 - Documentation, CI workflow and container image.
 
-[Unreleased]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/eceiremsas/WFEO-ResiRoute/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/eceiremsas/WFEO-ResiRoute/releases/tag/v1.0.0

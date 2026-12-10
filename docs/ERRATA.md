@@ -33,6 +33,7 @@ wrong argument.
 | E10 | Network extent: bounding box, Silivri, gauges outside | No; scope of the claim narrowed |
 | E11 | Frozen network shards: sag and street defaults cannot hold water; every underpass pumped | No; explains part of the result |
 | E12 | Frozen model: whole-storm ponding balance, hyetograph not used | No; explains part of the result |
+| E13 | PREREGISTRATION: Beykoz range of press totals | No (rationale text only) |
 
 ---
 
@@ -278,3 +279,15 @@ wrong argument.
   and stays the result of record. Since v1.3 the hyetograph is routed in 5-minute steps
   (`S_k = max(0, S_{k−1} + (Q_in,k − D)Δt)`). The post-hoc rerun with the corrected model, which
   is not preregistered, does not change the verdict on either hypothesis.
+
+## E13. PREREGISTRATION: the range of Beykoz totals quoted in the press
+
+* **Location:** `docs/PREREGISTRATION.md`, table "Event window and inputs", row "Gauge totals"
+  ("Beykoz 242–273 mm").
+* **What it says / what is correct:** the range omits two totals the same document and
+  `SOURCES.md` cite: 274.4 mm (MGM Beykoz station, used in the "Why 0.38" rationale) and 277.1 mm
+  (İBB AKOM, 16 stations, `SOURCES.md` comparison rows). The press totals for Beykoz span
+  242–277.1 mm.
+* **Effect on the frozen result:** none. The row only explains why one accumulation period is
+  used for every gauge; the frozen run uses the AKOM report in `rain_stations.csv` (269.5 mm).
+  Found in the review of 2026-12-11.

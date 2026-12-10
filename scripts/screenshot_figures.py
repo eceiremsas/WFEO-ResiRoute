@@ -6,8 +6,8 @@ Run with a Python that has Playwright and Chromium installed (not a project depe
     python -m http.server 8010 --directory <copy-of-src/resiroute/web>
     python scripts/screenshot_figures.py [base-url]                # default http://localhost:8010/
 
-Build the snapshot into a *copy* of ``src/resiroute/web``: ``snapshot.js``, ``istanbul.js`` and
-``karar-kitabi.pdf`` are generated files and are committed only on a release branch.
+Build the snapshot into a *copy* of ``src/resiroute/web`` so that the committed generated files
+(``snapshot.js``, ``istanbul.js``, ``karar-kitabi.pdf``) stay as the last regeneration left them.
 
 Writes, at 1440 px CSS width and device scale factor 2 (2880 px PNG):
 

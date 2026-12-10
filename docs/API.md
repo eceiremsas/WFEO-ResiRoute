@@ -52,10 +52,10 @@ is part of the id: `~moves=N` is appended when `max_moves` is not 3 and `~sensit
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/recommendations?run_id=` | Recommendations with status (`proposed`, `approved`, `rejected`) |
-| POST | `/api/recommendations/{id}/approve` | Body `{"operator": "Name, unit", "note": "..."}`. Requires a named operator (422 if blank or shorter than 2 characters); 401 without a valid token when one is configured; 404 for an unknown id; 409 if already decided |
-| POST | `/api/recommendations/{id}/reject` | Same body and rules |
-| GET | `/api/audit` | Hash-chained audit trail and `intact` flag |
+| GET | `/api/recommendations?run_id=` | Recommendations with status (`proposed`, `approved`, `rejected`) and `approvers` (competent role keys). With a token configured, a read without it gets `decided_by` withheld |
+| POST | `/api/recommendations/{id}/approve` | Body `{"operator": "Name, unit", "role": "valilik", "note": "..."}`. Requires a named operator (422 if blank or shorter than 2 characters) and a `role` from `/api/meta` `roles` that is competent for the item (**403** if it is missing, unknown or not competent, e.g. Emniyet approving a public alert); 401 without a valid token when one is configured; 404 for an unknown id; 409 if already decided or expired |
+| POST | `/api/recommendations/{id}/reject` | Same body and rules, except that `role` is optional |
+| GET | `/api/audit` | Hash-chained audit trail and `intact` flag (computed on the full chain). With a token configured, a read without it gets operator names (`actor`) withheld and `names_withheld: true` |
 
 The body is validated before anything is decided: an `operator` shorter than 2 or longer than
 80 characters, or a `note` longer than 1,000 characters, is answered with **HTTP 422**.

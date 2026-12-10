@@ -155,7 +155,7 @@ def assess_passability(
     states: dict[str, dict[str, LinkState]] = {}
     for v in vehicle_objs:
         per_link: dict[str, LinkState] = {}
-        for link_id, link in network.links.items():
+        for link_id in network.links:
             remaining = 1.0
             drivers: list[str] = []
             current = True

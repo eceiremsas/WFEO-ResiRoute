@@ -16,6 +16,11 @@ ResiRoute consists of four layers (proposal, section 2):
 4. **Demand management** (`resiroute.wallet`) — Green and Resilience credits in one transit
    wallet.
 
+Shared by all layers: `resiroute.core` (vehicle classes, link status rules), `resiroute.network`
+(road network model, demo lattice, data set loader), `resiroute.flood` (scenario library, SCS-CN
+runoff, Monte Carlo sample used by the flood plug-in) and `resiroute.validation` (synthetic and
+measured tests).
+
 ## 2. Data flow
 
 ```
@@ -168,8 +173,10 @@ relocation run (sub-second on the demo network).
 
 ### Release step for the measured case
 
-Generated files are committed only on the release branch. On `release/x.y.z`, with the
-`istanbul-oct2026` data set and its frozen preregistration in `src/resiroute/data/istanbul/`:
+Generated files (`web/demo/snapshot.js`, `karar-kitabi.pdf`, `istanbul.js`) are committed on
+`main`: `resiroute static-demo` regenerates the first two with every engine change, and the Pages
+build recomputes them anyway. `istanbul.js` is the frozen run and was produced once, at the
+freeze (v1.2.0), with the `istanbul-oct2026` data set and its frozen preregistration:
 
 ```bash
 python -m resiroute.validation.measured --out docs/validation   # measured report (reused below)
@@ -180,6 +187,9 @@ python -m resiroute.static_istanbul \
     --out src/resiroute/web/demo                                 # writes istanbul.js (<= 2.4 MB)
 git add src/resiroute/web/demo/istanbul.js
 ```
+
+Later code cannot rerun it (the preregistration pins `code_sha256`). Only the test B place names
+were added afterwards, without rerunning: `python -m resiroute.static_istanbul --names-only`.
 
 Do not tag a release while `fill_results.py --check` exits 1: the documents would ship
 unresolved `{{RESULT:...}}` placeholders. Without `--report` the generator reruns the measured validation itself; `--network PATH` uses a

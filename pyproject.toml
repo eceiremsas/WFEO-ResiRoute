@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "resiroute"
-version = "1.2.0"
+version = "1.3.0"
 description = "Vehicle-class-aware transport access decision support for disasters, built on satellite and open data."
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "MIT"  # software; the bundled OSM-derived network is ODbL 1.0 (see LICENSE)
 authors = [{ name = "ResiRoute Team" }]
 keywords = ["disaster-resilience", "flood", "routing", "emergency-management", "ambulance", "accessibility", "CAP", "WFEO"]
 classifiers = [
@@ -28,12 +28,14 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Hydrology",
 ]
 dependencies = [
-    "numpy>=1.26",
-    "networkx>=3.2",
-    "pydantic>=2.6",
-    "fastapi>=0.110",
-    "uvicorn>=0.29",
-    "reportlab>=4.0",
+    # Upper bounds on the next major release, so a breaking release cannot break CI (and with it
+    # the Pages deployment, which runs only after CI passed) during the evaluation.
+    "numpy>=1.26,<3",
+    "networkx>=3.2,<4",
+    "pydantic>=2.6,<3",
+    "fastapi>=0.110,<1",
+    "uvicorn>=0.29,<1",
+    "reportlab>=4.0,<6",
 ]
 
 [project.urls]

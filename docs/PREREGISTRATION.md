@@ -6,6 +6,9 @@ below; the freezing commit is the last commit that touches it and is recorded in
 [VALIDATION.md](VALIDATION.md) by `scripts/fill_results.py`. Any later change to the network, an
 input file or the pinned code makes `python -m resiroute.validation.measured` refuse to run.
 
+> Note added after the freeze (not part of the frozen text): errors found later in this document
+> and in the frozen material are listed in [ERRATA.md](ERRATA.md); none changes a frozen number.
+
 Frozen file: [`src/resiroute/data/istanbul/preregistration.json`](../src/resiroute/data/istanbul/preregistration.json)
 (data set `istanbul-oct2026`). Code: `resiroute.validation.measured` (contract C8),
 `resiroute.validation.observed` (C4, C5), `resiroute.validation.metrics`.

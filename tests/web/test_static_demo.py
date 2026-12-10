@@ -221,6 +221,23 @@ def test_committed_snapshot_has_no_prebuilt_public_outputs():
     assert '"cap_template"' in text and '"sms_public_template"' in text
 
 
+def test_committed_snapshot_matches_this_engine():
+    """A clone opened from disk shows the committed snapshot: it must come from this version
+    of the engine and carry the keys the dashboard reads (regenerate: resiroute static-demo)."""
+    from resiroute import __version__
+
+    path = WEB / "demo" / "snapshot.js"
+    text = path.read_text(encoding="utf-8")
+    snap = json.loads(text[text.index("{"):text.rstrip().rindex("}") + 1])
+    assert snap["version"] == __version__, "run `resiroute static-demo` after a version bump"
+    assert "generated_at" in snap
+    for key in ("roles", "status_thresholds", "proposal_valid_hours", "field_reports"):
+        assert key in snap["meta"], key
+    for key in ("duration_min", "capped", "method", "districts"):
+        assert key in snap["live"], key
+    assert path.stat().st_size < 4 * 1024 * 1024    # pre-commit check-added-large-files
+
+
 def test_browser_never_serves_a_prebuilt_cap_or_sms():
     js = (WEB / "static-api.js").read_text(encoding="utf-8")
     assert "out.cap_xml" not in js and "out.sms_public " not in js
