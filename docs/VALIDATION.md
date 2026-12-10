@@ -225,11 +225,14 @@ not_run_synthetic_only: the wildfire transfer is part of the synthetic replay be
 > flow at the wheel track, wider Monte Carlo, library to T500; ARR envelope with the flow-hazard
 > floor in the engine; likely-closed thresholds 0.10 / 0.05; emergency risk rule, storm speeds,
 > person weights, the one-point move rule, test B counterfactuals and test D perturbations). The
-> changes follow the engineering jury report and physical reasoning; no parameter was tuned
-> against the flooded points. The frozen run above remains the result of record (reproducible at
-> tag v1.2.0); nothing above was changed. Full report:
+> changes follow the engineering jury report and physical reasoning; no parameter was fitted to
+> the flooded points, but the v1.3 sag and street defaults were chosen after the frozen outcome
+> was known, and we cannot exclude that this knowledge shaped them. The frozen run above remains
+> the result of record (reproducible at tag v1.2.0); nothing above was changed. Full report:
 > [`docs/validation/istanbul-oct2026-posthoc.md`](validation/istanbul-oct2026-posthoc.md) and
-> `.json` (`scripts/posthoc_istanbul.py`, code commit 46dd50d, 274 s for tests A–D).
+> `.json` (`scripts/posthoc_istanbul.py`, code commit a71b778 with the 20-minute move cap and the
+> one-point closure rule, 268 s for tests A–D; an earlier post-hoc run on the hydraulics alone,
+> commit 907ac90, gave the same hydraulic result).
 
 | Metric | Frozen (v1.2.0) | Post-hoc (v1.3) | B0 random (post-hoc) | B1 underpass + rain (post-hoc) |
 |---|---|---|---|---|
@@ -261,13 +264,20 @@ First candidate rank per point, frozen → post-hoc: IST01 4095 → 1046, IST02 
 * **Top 5 % rose to 83 % (5 of 6).** This is descriptive, not a preregistered endpoint, and it is
   not presented as a result: a model that wets many links catches more points in a wide cut-off.
 * **The model is now too wet.** 6,342 links have P > 0 (frozen 241) and 964 have P ≥ 0.5 (frozen
-  7); the top 1 % holds 304 sags, 212 underpasses and 3 torrent links, and none has P = 0. Every
-  one of the 874 underpasses is still treated as pumped at 0.15 m³/s, and the Monte Carlo spreads
-  are assumptions. The fix is İSKİ's pumped-underpass inventory, not further tuning.
+  7): 686 sags, 252 underpasses and 26 torrents. All 4,061 sags have P > 0. Most of this comes
+  from the v1.3 sag default: a 16,000 m² catchment drains into `V(h) = 120 h + 400 h²`, which
+  reaches car depth (0.30 m, 72 m³) with 4.5 mm of excess runoff, so a sag's status turns on a
+  narrow band of rain; kerb overflow onto footways, which would cap the depth, is not modelled.
+  The uniform underpass default (all 874 pumped at 0.15 m³/s) adds the rest, and the Monte Carlo
+  spreads are assumptions. The top 1 % holds 304 sags, 212 underpasses and 3 torrent links, and
+  none has P = 0. The fix is data (İSKİ's inventory, catchments from flow accumulation) and a
+  kerb-overflow cap, not further tuning.
 * **Test B: no move worth proposing.** With synthetic teams at OSM hospitals, no move adds a full
   point, so the forecast, dry and hindcast plans are all empty (92.4 % → 92.4 %). 20 random plans
   average 92.2 % (91.2–92.9 %), below no moves. The value of the forecast is undefined. The frozen
   +1.7 points came from repositioning unoptimised synthetic teams, not from the flood forecast.
+  The real ECMWF day-ahead forecast saw only a 2-year storm, so on the real night a plan made from
+  the forecast alone would not have moved any team.
 * **Test C:** 0 % with and without the correction; the frozen evidence for the correction does not
   survive the model change.
 * **Test D:** 7 informative runs (the two hospital-only weight runs are skipped: they cannot change
@@ -275,7 +285,7 @@ First candidate rank per point, frozen → post-hoc: IST01 4095 → 1046, IST02 
   base plan is empty, so "identical" means "also no move" and the reported first-move stability
   of 100 % is a convention for an empty plan.
 * **Run time:** `simulate_depths` on Istanbul takes 16–19 s (N = 400, 36 five-minute steps); the
-  whole post-hoc analysis 274 s.
+  whole post-hoc analysis 268 s.
 
 ## Synthetic replay (demonstration network)
 
@@ -298,9 +308,9 @@ Values from the v1.3 code; the v1.2 values are given where they changed.
 | Test | Question | Metric | Result |
 |---|---|---|---|
 | A. Model | Does the model find the points that actually flooded? | recall@20 of 16 flooded points | 44 % (7/16) (v1.2: 50 %) |
-| B. Decision | Would a plan made only from the synthetic 13 October forecast have helped, and better than the alternatives? | coverage on the matched 25-year flood-only replay | forecast plan 71.7 % against no moves 38.9 %, dry-network plan 45.4 %, random plans 46.6 %, hindcast plan 67.6 %; +32.8 points protected (v1.2: 78.5 % → 100 %, no counterfactual) |
+| B. Decision | Would a plan made only from the synthetic 13 October forecast have helped, and better than the alternatives? | coverage of five plans scored on the same flooded network | **dashboard storm** (50-year, field reports): forecast plan 50.6 %, plan made during the storm 50.5 %, dry-network plan 38.9 %, random plans 35.6 %, no moves 33.1 %. **25-year flood-only replay:** 71.7 %, 67.6 %, 45.4 %, 46.6 %, 38.9 % (v1.2: 78.5 % → 100 %, no counterfactual) |
 | C. DEM correction | How sensitive is the ranking to the OSM tunnel/bridge correction? | recall@20 with vs without | 44 % vs 56 % (Δ −12 points; v1.2: 50 % vs 44 %) |
-| D. Sensitivity | Are recommendations robust to weights ±50 % and thresholds ±20 %? | identical recommendation share | 78 % of 23 runs; first move stable in 87 %; mean Jaccard 0.85 (v1.2: 88 %, 100 %, 0.93) |
+| D. Sensitivity | Are recommendations robust to weights ±50 % and thresholds ±20 %? | identical recommendation share | 2 of the 7 runs that can change the plan (random weights 2/5, thresholds 0/2); facility-kind runs 16/16, identical almost by construction; all 23: 78 %, first move stable 87 %, mean Jaccard 0.86 (v1.2: 88 %, 100 %, 0.93) |
 | E. Transfer | Does the same engine run a second hazard? | links closed + likely closed; runtime | wildfire: 1 + 26 (car), 2 team moves, 0.02 s |
 
 ### A. Model — flooded points (synthetic)
@@ -335,15 +345,33 @@ the matched 25-year, 180-minute replay with the flood hazard only, against four 
 | Random (20 seeded feasible plans) | 3 each | 46.6 % mean (35.9–61.2 %) |
 | Dry network (no flood information) | T-UMR-1 → n0909, T-CKM-1 → n0310, T-USK-1 → n0901 | 45.4 % |
 | **Forecast** | T-UMR-2 → n0909, T-USK-1 → n0503, T-UMR-1 → n0310 | **71.7 %** |
-| Hindcast (the replay itself) | T-UMR-2 → n0611, T-CKM-1 → n0503, T-USK-1 → n0310 | 67.6 % |
+| Hindcast (the replay itself) | T-UMR-2 → n0611, T-USK-1 → n0503, T-CKM-1 → n0310 | 67.6 % |
 
 Value of the forecast, `(forecast − dry) / (hindcast − dry)`: 1.18. It exceeds 1 because the
-greedy planner is not optimal: the plan made on perfect information is not the best plan. The
-forecast plan beats the dry plan and every random plan, so on this synthetic case the flood
-information, not just any repositioning, protects access. The dashboard's key results (83.0 % →
-33.1 % → 51.6 %) use the stepped-up 50-year scenario with field reports and moves made during the
-storm, so the two sets of figures differ: moves made after the storm starts recover only part of
-the loss, while the forecast-based pre-positioning protects it.
+greedy planner is not optimal: the plan made on perfect information is 4.1 points below another
+feasible plan, so the greedy gap is at least 4.1 points and the value of the forecast is not a
+clean ratio. The forecast plan beats the dry plan and every random plan, so on this synthetic case
+flood information, not just any repositioning, protects access.
+
+**The same test on the dashboard storm** (`test_b.dashboard_storm`). The headline figures of the
+dashboard (83.0 % → 33.1 % → 50.5 %) come from the stepped-up 50-year scenario with field reports.
+Scored on that storm, like for like:
+
+| Plan | Moves | Coverage on the dashboard storm |
+|---|---|---|
+| No moves | — | 33.1 % |
+| Random (20 seeded feasible plans) | as many as the hindcast plan | 35.6 % mean (28.6–42.3 %) |
+| Dry network (no flood information) | T-UMR-1 → n0909, T-USK-1 → n0901, T-BYK-1 → n0304 | 38.9 % |
+| **Forecast** (the synthetic day-ahead forecast) | T-UMR-2 → n0611, T-USK-1 → n0503 | **50.6 %** |
+| Hindcast (made on the storm itself, as on the dashboard) | T-UMR-2 → n0310, T-USK-1 → n0503 | 50.5 % |
+
+Value of the forecast 1.01. The day-ahead plan does as well as the plan made with full knowledge
+during the storm, not better; its advantage is that it is carried out before the roads close, so
+no crew drives through water to its new post. **Both forecasts in this test are synthetic and
+share the event's spatial pattern** (`north_convective`, 72–124 % of the replay depth per
+district): they know where the storm will fall. On the real night the ECMWF forecast did not
+(measured test B above), so the step-up rule, re-planning as the gauges report and the printed
+book matter more than the day-ahead plan.
 
 ### C. DEM correction (synthetic)
 
@@ -358,10 +386,13 @@ cut-off.
 
 Per facility kind, its weights × 0.5 and × 1.5 one at a time (16 runs); five seeded joint
 perturbations of every demand point's weight (each × U(0.5, 1.5)); the coverage threshold × 0.8
-and × 1.2. 23 informative runs, none skipped. The plan is identical in all 16 kind-level runs, in
-2 of the 5 random-weight runs and in neither threshold run: 78 % identical, first move stable in
-87 %, mean Jaccard 0.85. The plan changes when the coverage threshold changes, which is expected,
-and under some joint weight perturbations, which the one-at-a-time runs of v1.2 could not show.
+and × 1.2. 23 runs, none skipped. The plan is identical in all 16 kind-level runs, in 2 of the 5
+random-weight runs and in neither threshold run. The kind-level runs say little: residents hold
+about 98 % of the demo weight, so halving or raising a facility kind barely changes the objective.
+On the 7 runs that can change the plan, it is identical in 2 (29 %). Over all 23: 78 % identical,
+first move stable in 87 %, mean Jaccard 0.86. The plan changes when the coverage threshold
+changes, which is expected, and under some joint weight perturbations, which the one-at-a-time
+runs of v1.2 could not show.
 
 ### E. Transfer to wildfire (synthetic)
 
