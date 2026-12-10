@@ -26,7 +26,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN Annex E).
 | Claim | Evidence | Video |
 |---|---|---|
 | Passability is computed **per vehicle class** (8 classes), and coverage is measured on each team's own class graph; on the synthetic demo storm 15 of 296 links are open for a large SUV but likely closed for the 4x2 ambulance at the same 10 % threshold (27 with the stricter 5 % emergency threshold; most street links close through an assumed flowing-water rule) | `core/vehicles.py`, `engine/`, `access/coverage.py`; TECHNICAL_DESIGN §2, §4.1, Annex A.2–A.3 | 0:23–1:30 |
-| Plans **the day before** from the forecast as well as during the storm. On the same synthetic storm, the day-ahead plan reaches 50.6 % coverage, the plan made during the storm 50.5 %, a flood-blind plan 38.9 % and random moves 35.6 % (from 33.1 % with no moves); the day-ahead plan's advantage is that teams move before the roads close. The synthetic forecast shares the event's spatial pattern; on the real night the ECMWF forecast saw a 2-year storm and the Istanbul plan proposed no move, which is why selection steps up and re-plans | `validation/` test B (`dashboard_storm`); `access/counterfactual.py`; TECHNICAL_DESIGN §4.1–4.2 | 2:18–2:36, 3:13–3:25 |
+| Plans **the day before** from the forecast as well as during the storm. On the same synthetic storm, the day-ahead plan reaches 50.6 % coverage, the plan made during the storm 50.5 %, a flood-blind plan 38.9 % and random moves 35.6 % (from 33.1 % with no moves); the day-ahead plan's advantage is that teams move before the roads close. The synthetic forecast shares the event's spatial pattern; on the real night the ECMWF forecast saw a 2-year storm; under the v1.3 rules (post-hoc) the Istanbul plan finds no move worth a point, and the frozen run's +1.7 points came from repositioning unoptimised synthetic teams, which is why selection steps up and re-plans | `validation/` test B (`dashboard_storm`); `access/counterfactual.py`; TECHNICAL_DESIGN §4.1–4.2 | 2:18–2:36, 3:13–3:25 |
 | Novelty is the integration, not any single model: prior research already couples flood models with emergency access (Yin 2016, Coles 2017, Green 2017, Arrighi 2019) and relocates ambulances (MEXCLP, DDSM); ResiRoute adds per-class probabilistic passability, approval by the competent body, outputs in existing channels and a preregistered real-event test | TECHNICAL_DESIGN Annex C.1–C.2 | — |
 | Probability with a "never safe" rule instead of a binary flood map | `core/status.classify_status`; TECHNICAL_DESIGN Annex A.2 | 1:14 |
 | Satellite rainfall *selects* a pre-computed scenario instead of driving a model | `flood/selection.py`; TECHNICAL_DESIGN Annex A.1 | 1:36 |
@@ -153,7 +153,9 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
     presented only as future work.
 11. **"Your day-ahead story did not happen on the real night."** *Response:* correct, and we say
     it first. The synthetic forecast shares the event's spatial pattern; the real ECMWF forecast
-    saw a 2-year storm and the Istanbul plan proposed no move. ResiRoute therefore steps up one
+    saw a 2-year storm; under the v1.3 rules (post-hoc) the Istanbul plan finds no move worth a
+    point, and the frozen run's +1.7 points came from repositioning unoptimised synthetic teams.
+    ResiRoute therefore steps up one
     storm level when observations disagree, re-plans as the gauges report, and the printed book
     holds the worse scenarios (TECHNICAL_DESIGN §4.2). Live selection still matches 3-hour totals
     only, so short bursts are under-selected (§8).

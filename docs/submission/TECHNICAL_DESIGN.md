@@ -57,7 +57,9 @@ during the storm bring it to 50.5 %. On the same storm, a plan made the day befo
 synthetic forecast reaches 50.6 %: as good as the plan made with full knowledge during the storm,
 and carried out before the roads close. Random moves reach 35.6 % and a plan that ignores the
 flood 38.9 %. The synthetic forecast had the storm in the right place; the real one did not. On
-13 October the free ECMWF forecast saw only a 2-year storm, and the Istanbul plan proposed no move.
+13 October the free ECMWF forecast saw only a 2-year storm; under the v1.3 rules (post-hoc) the
+Istanbul plan finds no move worth a point, and the frozen run's +1.7 points came from
+repositioning unoptimised synthetic teams.
 This is why ResiRoute steps up one storm level when observations disagree, re-plans as the gauges
 report, and prints the worse scenarios in its decision book. Then we tested the flood model on the
 real October night, with the test fixed and published before we looked at the outcome. Over the
@@ -387,7 +389,9 @@ docs/ERRATA.md).
 
 **The real night also tested our timing idea, and the result is sobering.** The free day-ahead
 forecast (one ECMWF run) saw only a 2-year storm in every zone, while the gauges measured a record
-one; a plan made from that forecast alone proposed no move. This is why ResiRoute does not rely on
+one. Under the v1.3 rules (post-hoc) a plan made from that forecast finds no move worth a
+point; the frozen run's three moves (+1.7 points) came from repositioning unoptimised synthetic
+teams, not from the forecast. This is why ResiRoute does not rely on
 the forecast alone: it steps up one storm level when observations disagree, re-plans as the gauges
 report, and the printed decision book already holds the worse scenarios.
 

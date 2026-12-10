@@ -80,7 +80,9 @@ of either ranking. If the rule keeps winning, ResiRoute will use the rule.
 
 **The real night also tested our timing idea, and the result is sobering.** Our synthetic forecast
 knew where the storm would fall. The real one did not: the free day-ahead forecast (ECMWF) saw
-only a 2-year storm, while the gauges measured a record one, and a plan made from it moved no team.
+only a 2-year storm, while the gauges measured a record one. Under the v1.3 rules (post-hoc) a
+plan made from it finds no move worth a point; the frozen run's +1.7 points came from
+repositioning unoptimised synthetic teams.
 That is why ResiRoute never relies on the forecast alone: it steps up one storm level when
 observations disagree, re-plans as the gauges report, and the printed decision book already holds
 the worse scenarios.

@@ -122,8 +122,10 @@ to 50.5 %; no fire-crew move adds a full point, so none is proposed. On **the sa
 made the day before from a synthetic forecast reaches **50.6 %**, as good as the plan made during
 the storm (50.5 %), against 38.9 % for a plan that ignores the flood and 35.6 % for random moves;
 its advantage is that teams move before the roads close. The synthetic forecast has the storm in
-the right place. On the real night the free ECMWF forecast saw only a 2-year storm and the
-Istanbul plan proposed no move ([Validation](#validation)), which is why ResiRoute steps up one
+the right place. On the real night the free ECMWF forecast saw only a 2-year storm; under the
+v1.3 rules (post-hoc) the Istanbul plan finds no move worth a point, and the frozen run's
++1.7 points came from repositioning unoptimised synthetic teams ([Validation](#validation)). That
+is why ResiRoute steps up one
 storm level and re-plans as the gauges report. The full chain runs in **about one second or
 less** on a laptop (hardware-dependent).
 
@@ -354,8 +356,9 @@ that cut-off was not preregistered, so we report it only as a description. The r
 the model is now too wet: 964 links have P ≥ 0.5 for a car, 686 of them sags, because the v1.3 sag
 default fills a sag to car depth with 4.5 mm of excess runoff (kerb overflow is not modelled); the
 uniform pumped-underpass default adds the rest. The v1.3 defaults were chosen after the frozen
-outcome was known. The real day-ahead forecast (ECMWF) saw only a 2-year storm, so the Istanbul
-plan proposed no move. The frozen run stays the result of
+outcome was known. The real day-ahead forecast (ECMWF) saw only a 2-year storm; under the v1.3
+rules the Istanbul plan finds no move worth a point (the frozen run's +1.7 points came from
+repositioning unoptimised synthetic teams). The frozen run stays the result of
 record (reproducible at tag v1.2.0). The result is published as produced, with its
 interpretation, in [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026);
 `resiroute validate --dataset istanbul-oct2026` reproduces it. Errors found after the freeze in
