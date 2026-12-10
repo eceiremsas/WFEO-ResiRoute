@@ -126,7 +126,7 @@ falls **15–21 months** after the first letter, not 12.
 | 1. Calibration | +1–4 | MGM IDF coefficients; İSKİ drainage and pump inventory; underpass geometry; 112 fleet mix and wading depths; staging points | Illustrative parameters replaced; each replacement logged |
 | 2. Network | +3–6 | OSM → PostGIS (all 39 districts, closing the gap of the test network); catchments from Copernicus DEM with OSM underpass/bridge correction; OSRM/pgRouting profiles for 8 classes; road owner (İBB, KGM, district) per link | P1, P2 met (§2.3) |
 | 3. Live feeds and security | +5–8 | H SAF H60B/H90, ECMWF open ensemble, AKOM gauges, field reports; staleness rules; per-user accounts through İBB's identity provider; self-hosted basemap tiles (§6); penetration test | 30 days of unattended ingestion with alarms on stale data; P4 |
-| 4. Shadow operation | +7–12 | During rain events the recommendations are recorded next to the real decisions of each approver and never published. A team member sits in AKOM on event nights as shadow analyst; 112 AVL/dispatch logs are compared after each event. Each significant rain event is preregistered and scored | P3, P5 data collected (§2.3) |
+| 4. Shadow operation | +7–12 | During rain events the recommendations are recorded next to the real decisions of each approver and never published. A team member sits in AKOM on event nights as shadow analyst; 112 AVL/dispatch logs are compared after each event. Each significant rain event is preregistered and scored. The share of recommended closures that each approver would have executed is recorded per district, as the measure of over-closure. Placed to cover the July–October rain season (§2.3) | P3, P5 data collected (§2.3) |
 | 5. Decision gate | +12 | İBB, with the approvers of §2.1, decides by the go/no-go matrix of §2.3 | Written decision |
 | Go-live (year 2, only if the gate says so) | +13–18 | Production hardening, high availability, 112 MDT/CAD and police liaison integration, Waze for Cities onboarding, CAP channel agreement with AFAD, DPIA update for live crew SMS, handover to İBB Bilgi İşlem (§3.5) | Signed go-live acceptance |
 
@@ -136,16 +136,30 @@ falls **15–21 months** after the first letter, not 12.
 |---|---|---|---|
 | P1 | Calibrated network | ≥ 95 % of the underpasses in the İSKİ/İBB inventory carry calibrated depth, drain and pump attributes by month +6; every replaced default logged | Class defaults stay, labelled; P3 cannot pass on uncalibrated links |
 | P2 | Event-time speed | Selection → relocation for all 39 districts on the pilot server (8 vCPU / 16 GB, §3.4): median ≤ 60 s and maximum ≤ 180 s over all updates of the scored events (not yet measured) | Must be fixed before go-live (per-district precomputation or a larger server); does not block the gate itself |
-| P3 | Skill over B1 | Pooled over all scored events: at least **30 preregistered flooded points**, and model top-1 % recall at least **10 percentage points above B1** | Below 30 points P3 is reported descriptively and counts as **not met** |
+| P3 | Skill over B1 | Ground truth: **AKOM's own incident log** (water-inundation reports with place and time) and **İSKİ SCADA alarms** at the 62 monitored underpasses, preregistered per event before the data are opened. Pooled over all scored events: at least **30 flooded points**; model top-1 % recall at least **10 percentage points above B1**, and the lower end of the 95 % interval of the paired difference (bootstrap over events) above zero | Fewer than 30 points by month +12: **undecided**, not failed; the shadow phase continues for the ranking through a second rain season (below). Enough points and below the threshold: **failed** |
 | P4 | Nothing unapproved leaves | Zero unapproved outputs in the external penetration test and in the decision-log check at every shift; no critical or high finding open at the gate | No go-live |
 | P5 | Approvers find it useful | After each event, approvers rate usefulness on a 5-point scale; ≥ 70 % of ratings are 4 or 5, from at least two approver bodies (§2.1) and at least 10 ratings | Redesign and extend the shadow phase, or stop |
 | P6 | Available when it matters | ResiRoute fresh (data less than 15 minutes old) during ≥ 99 % of MeteoUyarı warning hours | Fix before go-live; the printed book and B1 list remain the fallback |
 
+**Why this ground truth, and is 30 points reachable?** The October 2026 test used 6 points, because
+only news reports we could verify and archive were usable. Official incident logs are far larger:
+for one day of that event the Valilik's register lists 1,277 water inundations (§10.1). If even a few per cent of
+such reports carry a street address, one significant event gives more than 30 points. Whether the
+log holds usable locations is checked on the 2026 log in phase 0, before P3 is frozen. SCADA
+alarms are objective and time-stamped, but cover underpasses only, so they cannot show skill on
+streets and sags. Rain events cluster in summer and autumn (the Güngören flood of 25 July 2026 and
+the event of 14 October 2026), so phase 4 is placed to cover July–October; if phase 0 ends late,
+the shadow phase moves to the next season rather than running through a dry one.
+
 **Statistical power of P3.** A recall estimated from n flooded points has a standard error of about
-√(p(1 − p)/n). At p ≈ 0.3 that is ±37 percentage points (95 %) for one event of 6 points, and still
-±16 points for 30 points. Even pooled, the pilot can only detect a large difference between the
-model and B1; this is why the threshold is +10 points on ≥ 30 points, and why fewer points count as
-"not met" rather than as a tie.
+√(p(1 − p)/n). At p ≈ 0.3 the 95 % interval is ±37 percentage points for one event of 6 points,
+±16 points for 30 points and ±9 points for 100 points. The pilot can therefore detect only a large
+difference between the model and B1; hence the +10-point threshold and the interval condition.
+
+**Second rain season (only if P3 is undecided at month +12).** Months +13–24, run next to the
+limited go-live: AKOM and SKKM keep scoring events; 2 PM lead and 1 PM hydrology, €10,595 excluding
+KDV (0.59 M TRY; €12,714 with KDV if İBB pays, +3.3 % on the 5-year TCO). This is research work, so
+it is the part a university-led TÜBİTAK 1001 project could fund instead (§2.5).
 
 **Go/no-go matrix at the gate.**
 
@@ -153,6 +167,7 @@ model and B1; this is why the threshold is +10 points on ≥ 30 points, and why 
 |---|---|---|---|
 | fail | any | any | No go-live. Extend shadow or stop |
 | pass | fail | any | Extend shadow by six months once, then stop if P5 still fails |
+| pass | pass | undecided (< 30 points) | Limited go-live as in the next row, plus the second rain season for P3; decision on the passability layer at month +24, by the two rows below |
 | pass | pass | fail | **Limited go-live:** vehicle-class closures in the conservative direction only ("closed" and "likely closed"; no "likely passable" output reaches drivers or crews), coverage moves, and the **B1 ranking** for underpasses. The hydrology calibration is kept because it improves the inventory B1 also uses; hydrology maintenance falls from 2 to 1 PM a year |
 | pass | pass | pass | Full go-live (§3.5, go-live block) |
 
