@@ -547,26 +547,53 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 legal department, not a legal opinion.**
 
 * **KVKK (Law No. 6698 on the Protection of Personal Data, Resmî Gazete 7 April 2016, No. 29677;**
-  [mevzuat.gov.tr](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf)). The pilot processes
-  little personal data, but some of it is sensitive in context: approvers' identities in the audit
-  log, crew phone numbers, and team positions, which are **employee location data**. The legal
-  basis must be confirmed by the DPO (Art. 5 allows processing without explicit consent in listed
-  cases, including a controller's legal obligation). Art. 12 requires appropriate security
-  measures. Art. 7 requires personal data to be erased, destroyed or anonymised once the reason for
-  processing ends. Art. 16 requires controllers to register in the data controllers' registry
-  (VERBİS) before processing, unless the Board has exempted them; **İBB's VERBİS entry must be
-  checked and updated for the pilot** (phase 0). Since the 2024 amendment of Art. 9
-  (Law 7499), a transfer abroad needs, among other routes, a standard contract notified to the
-  Authority within five working days (§3.4); the design avoids any transfer abroad.
-* **Data inventory (proposed, for the DPO).**
+  [mevzuat.gov.tr](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf), consolidated text read on
+  2026-12-10). The pilot processes little personal data, but some of it is sensitive in context:
+  approvers' identities, crew phone numbers, team positions (**employee location data**) and, in
+  field reports, possibly health data. Art. 5(2) lists the cases in which data may be processed
+  without explicit consent, among them (c) the performance of a contract with the data subject,
+  (ç) the controller's legal obligation and (f) the controller's legitimate interest. Art. 7
+  requires erasure, destruction or anonymisation once the reason for processing ends. Art. 16
+  requires registration in VERBİS before processing unless the Board has exempted the controller;
+  **İBB's VERBİS entry must be checked and updated for the pilot** (phase 0). Since the 2024
+  amendment of Art. 9 (Law 7499), a transfer abroad needs, among other routes, a standard contract
+  notified to the Authority within five working days (§3.4); the design avoids any transfer abroad.
+* **Who is controller and who is processor.** A controller (*veri sorumlusu*, Art. 3(1)(ı)) decides
+  the purposes and means; a processor (*veri işleyen*, Art. 3(1)(ğ)) processes on the controller's
+  behalf. The contractor company is never a controller.
 
-  | Data item | Purpose | Legal basis (to be confirmed by the DPO) | Retention (proposal) | Location | Recipients |
+  | Data | Controller | Processor | Basis for the transfer into ResiRoute |
+  |---|---|---|---|
+  | AKOM data, İBB approvers' identities, the audit log, İtfaiye crews | İBB | The company, under a written processing agreement; hosting and SMS providers as sub-processors approved by İBB | — (İBB's own data) |
+  | 112 crews: identities, phone numbers, positions of health teams | İl Sağlık Müdürlüğü | İBB's system and the company, under the data-sharing protocol (phase 0) | Art. 8(2)(a): one of the Art. 5(2) conditions, chosen by İl Sağlık's DPO |
+  | SKKM, KGM and police approvers' identities | Each approver's own institution | As above | As above |
+
+  **The processing agreement** binds the company to İBB's instructions, the security measures of
+  Art. 12(1), confidentiality that continues after the work ends (Art. 12(4)), breach notice to İBB
+  without delay (İBB reports to the Board under Art. 12(5)), no sub-processor without approval,
+  and deletion or return of all data at the end. Under Art. 12(2) İBB stays jointly responsible
+  with the company for the security measures, so İBB's DPO must approve the agreement.
+* **Data inventory (proposed, for the DPOs).**
+
+  | Data item | Purpose | Legal basis (to be confirmed by the controller's DPO) | Retention (proposal) | Location | Recipients |
   |---|---|---|---|---|---|
-  | Approver identity (name, institution, role) | Accountability of each decision | Art. 5(2)(ç) legal obligation, or (f) legitimate interest | **Off-chain identity map**, kept for the statutory limitation period that the legal department sets, then destroyed | İBB or domestic host (§3.4) | Approver's own institution, auditors |
+  | Approver identity (name, institution, role) | Accountability of each decision | Art. 5(2)(ç) legal obligation, or (f) legitimate interest, of the approver's institution | **Off-chain identity map**, kept for the statutory limitation period that the legal department sets, then destroyed | İBB or domestic host (§3.4) | Approver's own institution, auditors |
   | Pseudonymous approver ID in the audit chain | Tamper-evident record | as above | With the audit chain; once the identity map is destroyed it is no longer personal data | same | same |
-  | Crew phone numbers | Fallback SMS to crews (third channel) | Art. 5(2)(c) performance of the employment contract | While the crew member is on the roster; deleted at the next roster update | same | SMS provider (domestic) |
-  | Team positions (staging points, moves) | Coverage and relocation | as above | Event plus debrief, then aggregated to station level | same | Approvers of §2.1 |
-  | Field reports with free text | Hazard input | Art. 5(2)(ç) or (e) | 90 days after the event, then text removed (proposal) | same | AKOM |
+  | Crew phone numbers | Fallback SMS to crews (third channel) | **İl Sağlık's own basis** (for example Art. 5(2)(ç), or (c) for staff on contract), then transfer under the protocol. İBB and the company cannot rely on the employment contract: they are not party to it | While the crew member is on the roster; deleted at the next roster update | same | SMS provider (domestic) |
+  | Team positions (staging points, moves) | Coverage and relocation | as for crew phone numbers | Event plus debrief, then aggregated to station level | same | Approvers of §2.1 |
+  | Field reports | Hazard input | Art. 5(2)(ç) or (e) for the hazard fields | Structured fields only in the pilot (below) | same | AKOM |
+
+  **Health data in field reports (Art. 6).** A free-text report about a trapped person can contain
+  health data, a special category (Art. 6(1)). Processing it needs one of the conditions of
+  Art. 6(3), for example (c) protecting the life of a person who cannot consent, and the adequate
+  measures the Board sets (Art. 6(4)). ResiRoute does not need such data. **In the pilot, field
+  reports enter as structured fields only** (place, time, cause, depth class); free text is not
+  stored, so no special-category data enter the system. If AKOM wants free text later, its DPO
+  decides the Art. 6(3) basis first.
+
+  **Public outputs carry no names.** CAP, CIFS and the public SMS name the approving body's role and
+  the decision ID (for example "Approved by SKKM (İl Sağlık), decision R0076"), never a person. The
+  name stays in the internal, access-controlled identity map.
 
   **Why pseudonymous IDs.** An append-only hash chain cannot delete a name without breaking the
   chain, which would conflict with Art. 7. The chain therefore stores only a pseudonymous approver
