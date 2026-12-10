@@ -6,7 +6,9 @@ Each scenario is the combination of four axes:
    30/60/180 minute durations with a 5-minute hyetograph; longer events (6-24 h) use the same
    engine constants through ``ScenarioLibrary(durations=(180, 360, 720, 1440), ...)``
    (contract C7), with identifiers such as ``T100-D1440-uniform-working-wet``;
-2. spatial pattern — district multipliers derived from past events (IMERG Final, gauges);
+2. spatial pattern — district multipliers. They are illustrative: set by hand on the demo
+   (``north_convective``, ``south_frontal``) and uniform on Istanbul; none is derived from
+   IMERG, gauges or any past event yet;
 3. drainage state — pumps working or failed;
 4. soil moisture — dry or wet antecedent conditions (ERA5-Land).
 """
@@ -103,6 +105,9 @@ class FloodScenario:
             "drainage": self.drainage,
             "soil": self.soil,
             "design_depth_mm": round(self.design_depth_mm, 1),
+            # District depths after the spatial pattern (what the live selection compares).
+            "district_depths_mm": {d: round(self.depth_for_district_mm(d), 1)
+                                   for d in sorted(self.pattern.district_factor)},
             "description_tr": self.describe_tr(),
         }
 

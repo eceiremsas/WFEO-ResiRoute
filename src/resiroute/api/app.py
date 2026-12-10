@@ -119,8 +119,10 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
                 and (drainage is None or s["drainage"] == drainage)]
 
     @app.get("/api/live-selection")
-    def live_selection(uncertain: bool = True) -> dict:
-        return svc.live_selection(uncertain=uncertain)
+    def live_selection(uncertain: bool = True, duration_min: int | None = None) -> dict:
+        if duration_min is not None and duration_min not in svc.library.durations:
+            raise HTTPException(400, f"duration_min must be one of {list(svc.library.durations)}")
+        return svc.live_selection(uncertain=uncertain, duration_min=duration_min)
 
     @app.post("/api/runs")
     def create_run(req: RunRequest) -> dict:

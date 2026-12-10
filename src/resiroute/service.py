@@ -37,7 +37,11 @@ from resiroute.dissemination.cap import build_cap_alert
 from resiroute.dissemination.places import link_place, link_text, node_place, node_text
 from resiroute.dissemination.sms import closure_sms, public_alert_sms, team_move_sms
 from resiroute.dissemination.waze import build_cifs_json, build_cifs_xml
-from resiroute.flood.selection import determine_mode, select_scenario
+from resiroute.flood.selection import (
+    determine_mode,
+    select_scenario,
+    select_scenario_by_duration,
+)
 from resiroute.hazards import (
     PLUGIN_REGISTRY,
     FieldReportPlugin,
@@ -58,6 +62,10 @@ DEMO_INPUT_PROVENANCE = Provenance.SYNTHETIC
 
 DEFAULT_MAX_MOVES = 3
 """Team moves proposed per service when a caller does not ask for a different number."""
+
+
+LIVE_DURATION_MIN = 180
+"""Duration of the observed totals when none is given: the demo replay holds 3-hour totals."""
 
 
 class ResiRouteService:
@@ -121,11 +129,26 @@ class ResiRouteService:
     def scenarios(self) -> list[dict]:
         return [s.to_dict() for s in self.library]
 
-    def live_selection(self, observed: dict[str, float] | None = None, uncertain: bool = True
-                       ) -> dict:
-        observed = observed or OBSERVED_3H_MM_2026_10_14
+    def live_selection(self, observed: dict[str, float] | None = None, uncertain: bool = True,
+                       duration_min: int | None = None,
+                       observed_by_duration: dict[int, dict[str, float]] | None = None) -> dict:
+        """Select the scenario for the observed rain.
+
+        ``observed`` holds district depths over ``duration_min`` minutes (default
+        :data:`LIVE_DURATION_MIN`, the 3-hour totals of the demo replay). With
+        ``observed_by_duration`` ({30: {...}, 60: {...}, 180: {...}}) every duration is
+        matched and the most severe selection kept. The result states the duration used.
+        """
         mode = determine_mode(observed_rainfall_available=True)
-        sel = select_scenario(self.library, observed, duration_min=180, uncertain=uncertain)
+        if observed_by_duration:
+            sel = select_scenario_by_duration(self.library, observed_by_duration,
+                                              uncertain=uncertain)
+            observed = dict(sel.observed_mm)
+        else:
+            observed = observed or OBSERVED_3H_MM_2026_10_14
+            sel = select_scenario(self.library, observed,
+                                  duration_min=duration_min or LIVE_DURATION_MIN,
+                                  uncertain=uncertain)
         return {"mode": mode.mode.value, "mode_reasons": mode.reasons, "observed_mm": observed,
                 "observed_label": "synthetic replay of 14 Oct 2026",
                 "observed_provenance": DEMO_INPUT_PROVENANCE.value, **sel.to_dict()}

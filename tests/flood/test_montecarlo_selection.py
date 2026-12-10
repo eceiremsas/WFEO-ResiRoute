@@ -5,7 +5,12 @@ from resiroute.core.vehicles import get_vehicle
 from resiroute.flood.hydrology import HydroLink
 from resiroute.flood.montecarlo import simulate_depths
 from resiroute.flood.scenarios import ScenarioLibrary, SpatialPattern
-from resiroute.flood.selection import OperatingMode, determine_mode, select_scenario
+from resiroute.flood.selection import (
+    OperatingMode,
+    determine_mode,
+    select_scenario,
+    select_scenario_by_duration,
+)
 
 NORTH = SpatialPattern("north", "Northern convective cell", {"A": 1.5, "B": 0.5})
 LIB = ScenarioLibrary(patterns=[SpatialPattern("uniform", "Uniform"), NORTH])
@@ -192,3 +197,35 @@ def test_drain_performance_has_a_city_wide_common_mode():
     sim = simulate_depths(links, LIB.find(10, 60, "uniform", "working", "wet"), n_samples=800,
                           seed=4)
     assert np.corrcoef(sim.depth_m)[0, 1] > 0.2
+
+
+def test_selection_reports_the_duration_and_the_district_table():
+    lib = ScenarioLibrary()
+    sel = select_scenario(lib, {"A": 60.0, "B": 55.0}, duration_min=180).to_dict()
+    assert sel["method"] == "spatial_rmse" and sel["duration_min"] == 180
+    assert [r["district"] for r in sel["districts"]] == ["A", "B"]
+    row = sel["districts"][0]
+    assert row["observed_mm"] == 60.0 and row["matched_mm"] > 0 and row["selected_mm"] > 0
+
+
+def test_a_short_burst_is_matched_on_its_own_duration():
+    lib = ScenarioLibrary()
+    # 43 mm in 30 minutes is a rare burst; as a 3-hour total it is an ordinary storm.
+    three_hour = select_scenario(lib, {"A": 43.0}, duration_min=180)
+    burst = select_scenario_by_duration(lib, {30: {"A": 43.0}, 180: {"A": 43.0}})
+    assert burst.duration_min == 30
+    assert burst.selected.return_period_years > three_hour.selected.return_period_years
+    assert any("Most severe" in r for r in burst.reasons)
+    with pytest.raises(ValueError):
+        select_scenario_by_duration(lib, {})
+
+
+def test_live_selection_states_its_duration():
+    from resiroute.service import LIVE_DURATION_MIN, ResiRouteService
+
+    svc = ResiRouteService(n_samples=20)
+    assert svc.live_selection()["duration_min"] == LIVE_DURATION_MIN == 180
+    obs = {"Beykoz": 40.0, "Çekmeköy": 30.0, "Ümraniye": 25.0, "Üsküdar": 20.0}
+    assert svc.live_selection(obs, duration_min=60)["duration_min"] == 60
+    multi = svc.live_selection(observed_by_duration={30: obs, 180: obs})
+    assert multi["duration_min"] == 30
