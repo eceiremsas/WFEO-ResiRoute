@@ -14,6 +14,20 @@
 estimated costs, maintenance, and practical implementation"
 ([challenge page](https://worldengineeringday.net/hackathon/2027-challenge-4/)).
 
+**In one paragraph.** On 14 October 2026 Istanbul had its heaviest rain in 41 years: two people
+died on foot, 47 were trapped, and insurers reserved 312 M TRY (about €5.6 M) for motor claims in
+Istanbul alone (§10.1). ResiRoute tells a disaster centre which roads each emergency vehicle can
+still use and who has lost 8-minute ambulance access, and it proposes team moves and closures that
+the competent official approves. This study shows how it could run in Istanbul without new
+hardware: a 12-month shadow pilot hosted by AKOM, after a 3–9-month agreement phase, that
+publishes nothing (§2); about €55,200 a year to run once live and €389,200 over five years, mostly
+staff (§3); funding from GovTech İstanbul and an İBB service contract, with a bridge the team must
+still secure (§2.5); and a printed-book version for low-resource cities at about €1,400 a year
+(§7.2). On the one real event, our flood ranking did not beat the free rule of checking the
+underpasses, so the economic case credits it nothing: ResiRoute pays for itself over that rule only
+if it keeps about ten vehicles a year out of water on roads the rule does not watch (§10). No
+partner has agreed yet; we ask AKOM for a first conversation (§12).
+
 > **Conventions.** All web sources were accessed on **2026-12-08**. Prices are quoted as published.
 > Every figure we derived is marked **estimate**, together with its basis. Currency: EUR. TRY prices
 > are converted at the ECB reference rate of 7 December 2026, **55.4345 TRY/EUR**
@@ -100,7 +114,7 @@ type goes to the officer of the body that may legally decide it.
 | Role | Organisation (proposed) | Responsibility |
 |---|---|---|
 | Contractor and developer | A company founded by the team in a university technopark, with the academic adviser's university as research partner (§2.5) | Software, calibration, hosting operations, on-call, reporting |
-| Project lead (young engineer, team leader) | ResiRoute team | Plan, partner liaison, preregistration of each test event, reporting |
+| Project lead (team leader) | ResiRoute team | Plan, partner liaison, preregistration of each test event, reporting |
 | Software/GIS engineer | ResiRoute team | Network, routing profiles, feeds, hosting, security |
 | Hydrology/drainage engineer | ResiRoute team (with an academic adviser) | IDF calibration, catchments, curve numbers, recalibration after events |
 | Pilot host and coordinating viewer | İBB AKOM | Shadow use, feedback, debrief, liaison with the approvers above |
@@ -121,12 +135,12 @@ falls **15–21 months** after the first letter, not 12.
 
 | Phase | Months (central) | Work | Exit criterion |
 |---|---|---|---|
-| −1. Letters of intent | −3–0 | AKOM walkthrough of the demo; letters of intent from AKOM and the academic adviser's university; GovTech İstanbul problem submission by an eligible public body (§2.5) | Signed letters; funding route chosen |
+| −1. Letters of intent | −3–0 | AKOM walkthrough of the demo; letters of intent from AKOM and the academic adviser's university; GovTech İstanbul problem filed by İBB (AKOM) by 30 April 2027; company founded; bridge financing checked (§2.5) | Signed letters; funding route and bridge chosen |
 | 0. Agreement | 0–6 (3–9) | Protocol with AKOM; data-sharing protocols (İSKİ, İBB Ulaşım, AKOM gauges, 112 logs); output-to-service-group mapping with AFAD İstanbul (§2.1); KVKK assessment and VERBİS entry (§6); shadow-mode rules (no output leaves the system); named İBB counterpart | Signed protocols. Start with AKOM-only data; use the İSKİ inventory only once signed |
 | 1. Calibration | +1–4 | MGM IDF coefficients; İSKİ drainage and pump inventory; underpass geometry; 112 fleet mix and wading depths; staging points | Illustrative parameters replaced; each replacement logged |
 | 2. Network | +3–6 | OSM → PostGIS (all 39 districts, closing the gap of the test network); catchments from Copernicus DEM with OSM underpass/bridge correction; OSRM/pgRouting profiles for 8 classes; road owner (İBB, KGM, district) per link | P1, P2 met (§2.3) |
-| 3. Live feeds and security | +5–8 | H SAF H60B/H90, ECMWF open ensemble, AKOM gauges, field reports; staleness rules; per-user accounts through İBB's identity provider; bundled map assets (§6); penetration test | 30 days of unattended ingestion with alarms on stale data; P4 |
-| 4. Shadow operation | +7–12 | During rain events the recommendations are recorded next to the real decisions of each approver and never published. A team member sits in AKOM on event nights as shadow analyst; 112 AVL/dispatch logs are compared after each event. Each significant rain event is preregistered and scored | P3, P5 data collected (§2.3) |
+| 3. Live feeds and security | +5–8 | H SAF H60B/H90, ECMWF open ensemble, AKOM gauges, field reports; staleness rules; per-user accounts through İBB's identity provider; self-hosted basemap tiles (§6); penetration test | 30 days of unattended ingestion with alarms on stale data; P4 |
+| 4. Shadow operation | +7–12 | During rain events the recommendations are recorded next to the real decisions of each approver and never published. A team member sits in AKOM on event nights as shadow analyst; 112 AVL/dispatch logs are compared after each event. Each significant rain event is preregistered and scored. The share of recommended closures that each approver would have executed is recorded per district, as the measure of over-closure. Placed to cover the July–October rain season (§2.3) | P3, P5 data collected (§2.3) |
 | 5. Decision gate | +12 | İBB, with the approvers of §2.1, decides by the go/no-go matrix of §2.3 | Written decision |
 | Go-live (year 2, only if the gate says so) | +13–18 | Production hardening, high availability, 112 MDT/CAD and police liaison integration, Waze for Cities onboarding, CAP channel agreement with AFAD, DPIA update for live crew SMS, handover to İBB Bilgi İşlem (§3.5) | Signed go-live acceptance |
 
@@ -136,16 +150,30 @@ falls **15–21 months** after the first letter, not 12.
 |---|---|---|---|
 | P1 | Calibrated network | ≥ 95 % of the underpasses in the İSKİ/İBB inventory carry calibrated depth, drain and pump attributes by month +6; every replaced default logged | Class defaults stay, labelled; P3 cannot pass on uncalibrated links |
 | P2 | Event-time speed | Selection → relocation for all 39 districts on the pilot server (8 vCPU / 16 GB, §3.4): median ≤ 60 s and maximum ≤ 180 s over all updates of the scored events (not yet measured) | Must be fixed before go-live (per-district precomputation or a larger server); does not block the gate itself |
-| P3 | Skill over B1 | Pooled over all scored events: at least **30 preregistered flooded points**, and model top-1 % recall at least **10 percentage points above B1** | Below 30 points P3 is reported descriptively and counts as **not met** |
+| P3 | Skill over B1 | Ground truth: **AKOM's own incident log** (water-inundation reports with place and time) and **İSKİ SCADA alarms** at the 62 monitored underpasses, preregistered per event before the data are opened. Pooled over all scored events: at least **30 flooded points**; model top-1 % recall at least **10 percentage points above B1**, and the lower end of the 95 % interval of the paired difference (bootstrap over events) above zero | Fewer than 30 points by month +12: **undecided**, not failed; the shadow phase continues for the ranking through a second rain season (below). Enough points and below the threshold: **failed** |
 | P4 | Nothing unapproved leaves | Zero unapproved outputs in the external penetration test and in the decision-log check at every shift; no critical or high finding open at the gate | No go-live |
 | P5 | Approvers find it useful | After each event, approvers rate usefulness on a 5-point scale; ≥ 70 % of ratings are 4 or 5, from at least two approver bodies (§2.1) and at least 10 ratings | Redesign and extend the shadow phase, or stop |
 | P6 | Available when it matters | ResiRoute fresh (data less than 15 minutes old) during ≥ 99 % of MeteoUyarı warning hours | Fix before go-live; the printed book and B1 list remain the fallback |
 
+**Why this ground truth, and is 30 points reachable?** The October 2026 test used 6 points, because
+only news reports we could verify and archive were usable. Official incident logs are far larger:
+for one day of that event the Valilik's register lists 1,277 water inundations (§10.1). If even a few per cent of
+such reports carry a street address, one significant event gives more than 30 points. Whether the
+log holds usable locations is checked on the 2026 log in phase 0, before P3 is frozen. SCADA
+alarms are objective and time-stamped, but cover underpasses only, so they cannot show skill on
+streets and sags. Rain events cluster in summer and autumn (the Güngören flood of 25 July 2026 and
+the event of 14 October 2026), so phase 4 is placed to cover July–October; if phase 0 ends late,
+the shadow phase moves to the next season rather than running through a dry one.
+
 **Statistical power of P3.** A recall estimated from n flooded points has a standard error of about
-√(p(1 − p)/n). At p ≈ 0.3 that is ±37 percentage points (95 %) for one event of 6 points, and still
-±16 points for 30 points. Even pooled, the pilot can only detect a large difference between the
-model and B1; this is why the threshold is +10 points on ≥ 30 points, and why fewer points count as
-"not met" rather than as a tie.
+√(p(1 − p)/n). At p ≈ 0.3 the 95 % interval is ±37 percentage points for one event of 6 points,
+±16 points for 30 points and ±9 points for 100 points. The pilot can therefore detect only a large
+difference between the model and B1; hence the +10-point threshold and the interval condition.
+
+**Second rain season (only if P3 is undecided at month +12).** Months +13–24, run next to the
+limited go-live: AKOM and SKKM keep scoring events; 2 PM lead and 1 PM hydrology, €10,595 excluding
+KDV (0.59 M TRY; €12,714 with KDV if İBB pays, +3.3 % on the 5-year TCO). This is research work, so
+it is the part a university-led TÜBİTAK 1001 project could fund instead (§2.5).
 
 **Go/no-go matrix at the gate.**
 
@@ -153,6 +181,7 @@ model and B1; this is why the threshold is +10 points on ≥ 30 points, and why 
 |---|---|---|---|
 | fail | any | any | No go-live. Extend shadow or stop |
 | pass | fail | any | Extend shadow by six months once, then stop if P5 still fails |
+| pass | pass | undecided (< 30 points) | Limited go-live as in the next row, plus the second rain season for P3; decision on the passability layer at month +24, by the two rows below |
 | pass | pass | fail | **Limited go-live:** vehicle-class closures in the conservative direction only ("closed" and "likely closed"; no "likely passable" output reaches drivers or crews), coverage moves, and the **B1 ranking** for underpasses. The hydrology calibration is kept because it improves the inventory B1 also uses; hydrology maintenance falls from 2 to 1 PM a year |
 | pass | pass | pass | Full go-live (§3.5, go-live block) |
 
@@ -170,17 +199,23 @@ an endorsement or a quote. The roles follow from the public mandates in §2.1.
 | Operates | AKOM duty operators (coordinating view); SKKM, İtfaiye and İBB Ulaşım duty officers (approvers); police liaison desk in AKOM (closure execution) | Read recommendations; each approver approves or rejects with their own account |
 | Operates | ResiRoute company, İBB Bilgi İşlem | Calibration, hosting, maintenance, on-call (§3.5, §4) |
 | Uses outputs | 112 health teams, İBB İtfaiye crews, field crews | Vehicle-class routes, team moves; SMS only as third channel after the 112 mobile data terminals and radio |
-| Uses outputs | Drivers, bus operator İETT | Approved closures through Waze for Cities (feeds Google Maps), İBB's variable message signs and its own traffic channels; Yandex Navigasyon is also widely used in Türkiye (we have no verified market-share figure) and we found no public closure-feed programme for it, so it is a phase-0 question. The share of drivers reached is **unknown** and is a pilot measurement |
-| Affected | Residents who depend on critical facilities | Weighted in the coverage metric (`network/model.py`, `access/coverage.py`): dialysis centres 5, care homes 4, maternity units 3, schools 3, population cells 1 + share aged 65+ |
-| Affected | Arabic and Persian speakers; people with basic phones | Public alert templates in four languages; GSM-7 SMS |
+| Uses outputs | Drivers, bus operator İETT, Metro İstanbul (station entrances and replacement buses) | Approved closures through Waze for Cities (feeds Google Maps), İBB's variable message signs and its own traffic channels; Yandex Navigasyon is also widely used in Türkiye (we have no verified market-share figure) and we found no public closure-feed programme for it, so it is a phase-0 question. The share of drivers reached is **unknown** and is a pilot measurement |
+| Affected | Residents who depend on critical facilities | Counted as people weighted by expected ambulance use (`PERSON_WEIGHTS` in `network/model.py`, TECHNICAL_DESIGN §5.1): care-home residents × 6.41, dialysis patients × 3, people in disability group homes × 2.31, women in maternity units × 2, residents × (1 + 1.31 × share aged 65+) |
+| Affected | Arabic and Persian speakers; people with basic phones | Draft public alert (CAP) in Turkish, English, Arabic and Persian (Arabic and Persian need native-speaker review). Public and crew SMS are in Turkish only: one 160-character GSM-7 message. An Arabic SMS would need UCS-2 (70 characters a message); we leave it out by design and say so to AFAD |
+| Represents | Dialysis patients' and disability associations | Review of the person weights (TECHNICAL_DESIGN §5.1) and of how group homes are listed; asked in phase 0 |
+| Relays | Muhtarlar (neighbourhood heads) | The usual night-time channel in a neighbourhood; they receive approved public alerts through the district or AKOM, never recommendations |
+| Relays | Mobile operators and BTK | Public SMS and cell broadcast reach phones only through the operators; how AFAD's channel works for a CAP draft is a phase 0 question with AFAD (we have not read the rules) |
+| Supports | Kızılay and AFAD volunteers | Receive approved public alerts and closures; no approval role |
 
 **User journey (illustrative, shadow mode).** The persona is a composite, not a real person, and the
 times are an example of how the system would be used, not a record of what happened. ResiRoute
 supports each competent authority; AKOM coordinates.
 
-1. **13 October, afternoon.** The day-ahead forecast selects a high scenario. The AKOM duty operator
-   prints the decision-book pages for that scenario and its neighbours, in case power or the
-   network fails overnight, and sends the same pages to the SKKM and the İtfaiye duty desk.
+1. **13 October, afternoon.** The day-ahead forecast selects only a low scenario (on the real
+   13 October the ECMWF forecast saw a 2-year storm, and the Istanbul plan proposed no move).
+   Because forecasts under-read convective cells, the AKOM duty operator prints the decision-book
+   pages for that scenario and the two above it, in case power or the network fails overnight, and
+   sends the same pages to the SKKM and the İtfaiye duty desk.
 2. **14 October, evening.** Rain intensifies over the Asian side. The observation is flagged as
    uncertain, so ResiRoute steps up one return period. The shared picture shows that 4x2
    panel-van ambulances lose 8-minute access to two dialysis centres and a care home, while 4x4
@@ -238,15 +273,63 @@ adviser's university as research partner. A company is needed both to receive a 
 to bid for İBB service contracts; the university leads any TÜBİTAK project. The team has no legal
 entity today; founding it is a phase −1 task.
 
-**Year 1: who pays (options checked on 2026-12-09).**
+**Year 1: who pays (sources checked on 2026-12-09 and 2026-12-10).**
 
-| Option | What the source says | Fit for the 5.84 M TRY pilot year | Role |
-|---|---|---|---|
-| **GovTech İstanbul (İSTKA)** | Public bodies in Istanbul (including İBB, İSKİ, İETT and İstanbul Valiliği) submit a problem until 31 May 2027; selected startups receive grants of up to 500,000 TRY for a solution concept (four weeks, up to three startups) and up to 5 M TRY for an MVP (four months, extendable by three), paid after the institution accepts it; the institution has no financial obligation and the startup keeps the IP ([ShiftDelete, programme description](https://shiftdelete.net/govtech-istanbul-destek-programi); portal [govtech.istanbul](https://govtech.istanbul/)). Startup eligibility rules were not published in what we read | Up to 5.5 M TRY covers phases 1–3 and the start of phase 4; no İBB money and no tender. Competitive, and the MVP window (4–7 months) is shorter than the pilot | **Primary**, if AKOM (through İBB) submits the problem |
-| **TÜBİTAK 1001** | Up to 3,000,000 TRY per project without an annual cap, up to 36 months; the project leader must hold a doctorate; public institutions are eligible implementing bodies ([TÜBİTAK 1001](https://tubitak.gov.tr/tr/destekler/akademik/ulusal-destek-programlari/1001-bilimsel-ve-teknolojik-arastirma-projelerini-destekleme-programi)) | Covers the calibration and validation work (phases 1 and 4) over 18–24 months; outside 4734 by Art. 3(f) | **Fallback**, and complement for the shadow months |
-| İBB–university protocol paid from İBB's budget | R&D financed in full by İBB for its own use is not exempt (Art. 3(f)) | Above the 21(f) limit, so an open procedure (Art. 19): slow for year 1 | Year 2 onwards only |
-| TÜBİTAK 1505 | The customer must be a capital company (SME or large) ([TÜBİTAK 1505](https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1505-universite-sanayi-isbirligi-destek-programi)) | İBB itself cannot be the customer | Not used |
-| TÜBİTAK 1711 | The 2026 call closed (pre-registration 14 Sep, applications 18 Sep 2026); the customer is a company that needs AI for its own operations ([TÜBİTAK, 2026 call](https://tubitak.gov.tr/tr/duyuru/1711-yapay-zeka-ekosistem-2026-yili-cagrisi-acildi)) | Closed, and İBB is not a company | Not used |
+| Option | What the source says | Role |
+|---|---|---|
+| **GovTech İstanbul (İSTKA)** | İBB, the district municipalities, İSKİ, İETT and İstanbul Valiliği may submit a problem until 31 May 2027, in monthly periods; municipal companies may not. Selected startups receive up to 500,000 TRY for a solution concept (four weeks) and up to 5 M TRY for an MVP (four months, extendable by three). The MVP grant is **paid after the institution accepts the product**; the institution has no financial obligation, may use the MVP free of charge, and the startup keeps the IP ([ShiftDelete, 23 Oct 2026](https://shiftdelete.net/govtech-istanbul-destek-programi); portal [govtech.istanbul](https://govtech.istanbul/)). Startup eligibility rules were not published in what we read | **Primary** for phases 0–3 |
+| **İBB service contract** (Law 4734 Art. 21(f)) | Limit 3,406,508 TRY excl. KDV (table above) | **Co-funding** for phase 4 (shadow operation) |
+| **TÜBİTAK 1001** | The project leader must hold a doctorate and be on the staff of the host (a university, a public body, or a private organisation where the leader has worked for at least six months); up to 3,000,000 TRY, up to 36 months ([TÜBİTAK 1001](https://tubitak.gov.tr/tr/destekler/akademik/ulusal-destek-programlari/1001-bilimsel-ve-teknolojik-arastirma-projelerini-destekleme-programi)). Routine data collection and infrastructure projects are not funded, and **no member of the project team may have a project with the same or similar content running, finished or proposed at TÜBİTAK or another institution** ([1001: points to check before applying](https://tubitak.gov.tr/sites/default/files/2024-04/1001_basvurudan_once.pdf)) | **Research only, separate from the pilot budget** (below) |
+| İBB–university protocol paid from İBB's budget | R&D financed in full by İBB for its own use is not exempt (Art. 3(f)) | Not used in year 1 |
+| TÜBİTAK 1505 / 1711 | 1505: the customer must be a capital company ([TÜBİTAK 1505](https://tubitak.gov.tr/tr/destekler/sanayi/ulusal-destek-programlari/1505-universite-sanayi-isbirligi-destek-programi)); 1711: the 2026 call closed in September and the customer is a company ([2026 call](https://tubitak.gov.tr/tr/duyuru/1711-yapay-zeka-ekosistem-2026-yili-cagrisi-acildi)) | Not used: İBB is not a company |
+
+**Cost allocation: each work package has one payer** (pilot year, excl. KDV, with the 10 %
+contingency, at €3,345.73 per software or lead PM and €3,903.35 per hydrology PM; arithmetic in
+§3.5).
+
+| Work package (§3.5) | M TRY | Paid by |
+|---|---:|---|
+| Routing profiles 4 PM, live feeds 3 PM, security and offline 2 PM, network 3 PM | 2.225 | GovTech (MVP) |
+| Hydrology calibration 6 PM | 1.298 | GovTech (MVP) |
+| Protocols, liaison, KVKK file 3 PM | 0.556 | GovTech (concept stage, then MVP) |
+| Pilot hosting and burst; penetration test | 0.470 | GovTech (MVP) |
+| **GovTech total** (cap 0.5 + 5.0 = 5.5 M TRY) | **4.550** | |
+| Shadow operation 4 PM, training 1.5 PM; legal work, decision books, MGM data | 1.292 | İBB, Art. 21(f) service contract (1.55 M TRY with KDV) |
+| **Pilot year** | **5.842** | = €105,379 (§3.5) |
+
+**No cost is claimed from two programmes.** The pilot budget assigns nothing to TÜBİTAK 1001. Because
+of the similarity rule above, team members on the GovTech project cannot also sit on a 1001
+project with similar content. A 1001 project is therefore possible only as **the university
+hydrology group's own research**, led by its doctoral researcher, on a distinct question: for
+example, how well probabilistic passability matches incident logs and SCADA alarms over two rain
+seasons. Its outputs would be licensed MIT to the project. The second rain season of P3 (§2.3,
+0.59 M TRY) is the only pilot cost such a project could replace; if it does, İBB does not pay it.
+
+**Cash flow and bridge.** GovTech pays only after acceptance, so the company pre-finances the work.
+The concept-stage work (0.556 M TRY) is repaid after four weeks except 0.056 M TRY. The MVP work
+(3.993 M TRY) runs at about **0.57 M TRY a month for seven months** (phases 1–3, months +1 to +8,
+which needs the three-month extension) and is repaid at acceptance. Peak exposure:
+3.993 + 0.056 = **4.05 M TRY (about €73,000)**, just before acceptance. The bridge is **not
+secured**. Named options:
+
+* TÜBİTAK BiGG Yatırım (1812): in the 2026-1 pre-seed call, 1,350,000 TRY for 3 % equity, after an
+  accelerator programme ([TÜBİTAK, 2 Mar 2026](https://tubitak.gov.tr/tr/duyuru/1812-yatirim-tabanli-girisimcilik-destek-programi-2026-1-tohum-oncesi-yatirim-cagrisi-basvuruya-acildi)).
+  The 2027 calls are not yet published, and the timing may not fit. It would leave 2.70 M TRY open.
+* Founders' or angel equity, or a bank working-capital loan against the signed GovTech contract
+  (no bank asked; interest not budgeted).
+
+**Rule:** if, at the end of phase −1, the bridge covers less than the peak, the MVP scope is cut to
+what the bridge covers (software first, hydrology last), and the rest of phases 1–3 moves to the
+İBB service contract in the next budget year. The shadow phase (months +7–12) falls in 2028 at the
+earliest, so its contract needs a line in İBB's 2028 budget, adopted in November 2027; İBB's 2027
+budget is already adopted.
+
+**Phase −1 calendar (proposed; no partner contacted).** January 2027: request the AKOM walkthrough.
+February: walkthrough; letters of intent from AKOM and the adviser's university. March: company
+founded; technopark application; bridge options checked. **By 30 April 2027:** İBB (AKOM) files the
+problem on govtech.istanbul, one monthly period before the 31 May 2027 deadline, which stays as
+the fallback. If İBB does not file by 31 May 2027, GovTech is closed to us and the pilot needs the
+İBB route of Art. 19 (open procedure) in a later budget year.
 
 **Year 2 onwards: budget owner.** İBB (AKOM, or Bilgi İşlem for hosting), bought as a yearly service
 contract under Art. 21(f) and the go-live block under Art. 19. For scale, the steady state of
@@ -256,6 +339,16 @@ A second route to check with AFAD: Law 5902 Additional Art. 1(5) requires a metr
 municipality to spend at least one thousandth of its last realised budget expenditure on
 AFAD-approved disaster investment projects; whether a software go-live qualifies is not known.
 If neither İBB nor AFAD takes the cost at the gate, the exit plan of §5 applies.
+
+**Procurement points for the yearly service.** (1) A yearly Art. 21(f) contract renewed for four
+years needs the appropriation programmed for each year (Law 4734 Art. 62(a)); continuing services
+for the next year may be tendered before the current year ends (Art. 62(b)). (2) The incumbent
+wrote the system, so the three invited bidders could look pro forma. The MIT licence, the open
+standards and the run-books (§3.5, §4) let any qualified firm bid; the technical specification
+must describe the service, not the team. (3) Hosting, the penetration test, legal review and MGM
+data are different services, bought separately under Art. 22(d); Art. 5 forbids splitting a
+purchase to stay below a threshold, so each must be a distinct need, not a slice of the staff
+contract.
 
 ## 3. Costs
 
@@ -289,7 +382,7 @@ headline. §3.6 gives the range (€332k–524k) and §10 sets the cost against 
 | OpenStreetMap | ODbL; attribution and share-alike for the database | `network/osm.py` (`OSM_ATTRIBUTION`) |
 | Waze for Cities (closure feed) | "a free data-sharing partnership" | [waze.com/ccp](https://www.waze.com/ccp) |
 | **MGM** IDF values and archive rainfall | **Sold**, not free: MGM sells data and products against payment, and its meteorological data sales system (MEVBİS) is listed among its paid products; we found no price for IDF analyses or archive series ([MGM paid products](https://mgm.gov.tr/site/urunler.aspx)) | **Allowance €1,000 in year 1 and €250 a year after (assumption)**, until a MEVBİS quote; ask MGM whether a protocol with İBB or academic use changes the price |
-| Basemap for the dashboard | The current dashboard loads Esri tiles, MapLibre and fonts from the internet; production use of Esri tiles depends on Esri's terms, which we have not cleared | Replaced in phase 3 by bundled MapLibre and fonts and a self-hosted OSM vector-tile extract (ODbL), so licence cost €0 holds (§6) |
+| Basemap for the dashboard | MapLibre and the fonts are bundled with the application (v1.3, SECURITY.md). Only the optional Esri background tiles come from the internet; production use of Esri tiles depends on Esri's terms, which we have not cleared | Phase 3 replaces the Esri tiles with a self-hosted OSM vector-tile extract (ODbL), so the licence cost stays €0 (§6) |
 | Municipal inventories (İSKİ, İBB), AKOM gauges, 112 fleet data and logs | In kind under the data-sharing protocols; Presidential Decree No. 4, Art. 51, requires data usable in disasters to be shared with AFAD free of charge, but not with a contractor | to be agreed |
 
 ### 3.3 Staff-cost basis (estimate)
@@ -342,7 +435,7 @@ split is what §7 uses for other cities).
 |---|---:|---:|---:|---|
 | Routing profiles (OSRM/pgRouting, 8 classes) and city-scale performance (P2) | 4 | 4 | 0 | software |
 | Live feeds (H SAF, ECMWF, AKOM gauges, field reports), staleness rules | 3 | 3 | 0 | software |
-| Security and offline: per-user accounts via İBB's identity provider, bundled map assets, fixes after the penetration test | 2 | 2 | 0 | software |
+| Security and offline: per-user accounts via İBB's identity provider, self-hosted basemap tiles (MapLibre and fonts are already bundled), fixes after the penetration test | 2 | 2 | 0 | software |
 | Network: OSM → PostGIS for all 39 districts, tag review, catchments, road owner per link | 3 | 0 | 3 | software |
 | Hydrology calibration: IDF with MGM, İSKİ inventory for 874 underpasses, pumps and drains | 6 | 1 | 5 | hydrology |
 | Protocols, liaison with seven institutions, KVKK file, funding and procurement | 3 | 0 | 3 | lead |
@@ -357,7 +450,7 @@ split is what §7 uses for other cities).
 | Hosting (pilot allowance) and burst | 3,600 + 100 | 3,700.00 |
 | Penetration test before P4 | **assumption** | 4,000.00 |
 | Legal and KVKK work (DPIA, VERBİS entry, protocol review) | **assumption** | 3,000.00 |
-| Decision books | 38 districts × 6 return periods × 2 pages × 10 copies × 2 prints × €0.05 (**assumed** price per page) | 456.00 |
+| Decision books | 38 districts × 6 return periods (2 to 100 years, so that the one-level step-up rule can be followed on paper) × 2 pages × 10 copies × 2 prints × €0.05 (**assumed** price per page). The demonstration book has fewer return periods | 456.00 |
 | MGM data | allowance (§3.2) | 1,000.00 |
 | Crew SMS | none: shadow mode sends nothing | 0 |
 | Contingency (10 %) | | 9,579.91 |
@@ -407,6 +500,10 @@ warnings; outside warnings, the next working day.
 | 5 | 28,388 | 11,756 | 2,017 | 4,216 | 8,832 | **55,209** |
 | **5-year TCO** | | | | | | **≈ 389,200** |
 
+Year 2 holds the go-live block in place of the yearly items it supersedes: the go-live penetration
+test (€5,000) replaces the yearly retest (€3,000), and the go-live legal work (€2,000) replaces the
+yearly legal upkeep (€1,000). Adding both would give €102,590.
+
 Staff is 76 % of the cost before contingency and KDV. Hosting and burst are 17 % of the
 steady-state cost before contingency and KDV.
 
@@ -447,10 +544,10 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Measured test does not beat B1 | **Occurred** on the October 2026 event (6 points) | High: hydrology adds no ranking value | Published unchanged (preregistration). Pilot phase 1 calibrates the underpass inventory; if B1 still wins on the pilot's scored events, ResiRoute uses B1 ranking for underpasses and keeps the vehicle-class, coverage and approval layers, which do not depend on it |
+| Measured test does not beat B1 | **Occurred** on the October 2026 event (6 points) | High for the flood ranking and for civilian closures on links B1 does not list; none for the emergency-vehicle closures, coverage and approval layers (fallback: the B1 list) | Published unchanged (preregistration). Pilot phase 1 calibrates the underpass inventory; if B1 still wins on the pilot's scored events, ResiRoute uses B1 ranking for underpasses and keeps the vehicle-class, coverage and approval layers, which do not depend on it |
 | Municipal inventories not shared | Medium | High | Start with OSM-derived defaults (labelled); request only the minimum fields; seek a data-sharing protocol in phase 0 |
 | Satellite rainfall misses a convective burst | High | Medium | Select scenarios, do not compute millimetres; step up one return period under uncertainty; AKOM's own gauges can be added as a measured feed |
-| Over-closure (too many "likely closed") reduces trust | Medium | Medium | Report the share of links per status for each event; operators can reject a recommendation, and rejections are logged and reviewed |
+| Over-closure (too many "likely closed") reduces trust | Medium | Medium | Priority closures that add less than one point of coverage are not proposed (v1.3); report the share of links per status and the share of recommended closures executed per district for each event (§2.2, phase 4); operators can reject a recommendation, and rejections are logged and reviewed. The CBA prices no detour cost, so it cannot price over-closure |
 | Wrong vehicle threshold for the actual fleet | Medium | High | Calibrate with 112 in phase 1; keep the conservative value until then |
 | Unapproved output escapes | Low | Very high | `require_approved` in every channel, HTTP 409, tests; security test P4; shadow mode publishes nothing |
 | Audit log rewritten wholesale | Low | High | Anchor the head hash outside the system each shift |
@@ -470,26 +567,53 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 legal department, not a legal opinion.**
 
 * **KVKK (Law No. 6698 on the Protection of Personal Data, Resmî Gazete 7 April 2016, No. 29677;**
-  [mevzuat.gov.tr](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf)). The pilot processes
-  little personal data, but some of it is sensitive in context: approvers' identities in the audit
-  log, crew phone numbers, and team positions, which are **employee location data**. The legal
-  basis must be confirmed by the DPO (Art. 5 allows processing without explicit consent in listed
-  cases, including a controller's legal obligation). Art. 12 requires appropriate security
-  measures. Art. 7 requires personal data to be erased, destroyed or anonymised once the reason for
-  processing ends. Art. 16 requires controllers to register in the data controllers' registry
-  (VERBİS) before processing, unless the Board has exempted them; **İBB's VERBİS entry must be
-  checked and updated for the pilot** (phase 0). Since the 2024 amendment of Art. 9
-  (Law 7499), a transfer abroad needs, among other routes, a standard contract notified to the
-  Authority within five working days (§3.4); the design avoids any transfer abroad.
-* **Data inventory (proposed, for the DPO).**
+  [mevzuat.gov.tr](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf), consolidated text read on
+  2026-12-10). The pilot processes little personal data, but some of it is sensitive in context:
+  approvers' identities, crew phone numbers, team positions (**employee location data**) and, in
+  field reports, possibly health data. Art. 5(2) lists the cases in which data may be processed
+  without explicit consent, among them (c) the performance of a contract with the data subject,
+  (ç) the controller's legal obligation and (f) the controller's legitimate interest. Art. 7
+  requires erasure, destruction or anonymisation once the reason for processing ends. Art. 16
+  requires registration in VERBİS before processing unless the Board has exempted the controller;
+  **İBB's VERBİS entry must be checked and updated for the pilot** (phase 0). Since the 2024
+  amendment of Art. 9 (Law 7499), a transfer abroad needs, among other routes, a standard contract
+  notified to the Authority within five working days (§3.4); the design avoids any transfer abroad.
+* **Who is controller and who is processor.** A controller (*veri sorumlusu*, Art. 3(1)(ı)) decides
+  the purposes and means; a processor (*veri işleyen*, Art. 3(1)(ğ)) processes on the controller's
+  behalf. The contractor company is never a controller.
 
-  | Data item | Purpose | Legal basis (to be confirmed by the DPO) | Retention (proposal) | Location | Recipients |
+  | Data | Controller | Processor | Basis for the transfer into ResiRoute |
+  |---|---|---|---|
+  | AKOM data, İBB approvers' identities, the audit log, İtfaiye crews | İBB | The company, under a written processing agreement; hosting and SMS providers as sub-processors approved by İBB | — (İBB's own data) |
+  | 112 crews: identities, phone numbers, positions of health teams | İl Sağlık Müdürlüğü | İBB's system and the company, under the data-sharing protocol (phase 0) | Art. 8(2)(a): one of the Art. 5(2) conditions, chosen by İl Sağlık's DPO |
+  | SKKM, KGM and police approvers' identities | Each approver's own institution | As above | As above |
+
+  **The processing agreement** binds the company to İBB's instructions, the security measures of
+  Art. 12(1), confidentiality that continues after the work ends (Art. 12(4)), breach notice to İBB
+  without delay (İBB reports to the Board under Art. 12(5)), no sub-processor without approval,
+  and deletion or return of all data at the end. Under Art. 12(2) İBB stays jointly responsible
+  with the company for the security measures, so İBB's DPO must approve the agreement.
+* **Data inventory (proposed, for the DPOs).**
+
+  | Data item | Purpose | Legal basis (to be confirmed by the controller's DPO) | Retention (proposal) | Location | Recipients |
   |---|---|---|---|---|---|
-  | Approver identity (name, institution, role) | Accountability of each decision | Art. 5(2)(ç) legal obligation, or (f) legitimate interest | **Off-chain identity map**, kept for the statutory limitation period that the legal department sets, then destroyed | İBB or domestic host (§3.4) | Approver's own institution, auditors |
+  | Approver identity (name, institution, role) | Accountability of each decision | Art. 5(2)(ç) legal obligation, or (f) legitimate interest, of the approver's institution | **Off-chain identity map**, kept for the statutory limitation period that the legal department sets, then destroyed | İBB or domestic host (§3.4) | Approver's own institution, auditors |
   | Pseudonymous approver ID in the audit chain | Tamper-evident record | as above | With the audit chain; once the identity map is destroyed it is no longer personal data | same | same |
-  | Crew phone numbers | Fallback SMS to crews (third channel) | Art. 5(2)(c) performance of the employment contract | While the crew member is on the roster; deleted at the next roster update | same | SMS provider (domestic) |
-  | Team positions (staging points, moves) | Coverage and relocation | as above | Event plus debrief, then aggregated to station level | same | Approvers of §2.1 |
-  | Field reports with free text | Hazard input | Art. 5(2)(ç) or (e) | 90 days after the event, then text removed (proposal) | same | AKOM |
+  | Crew phone numbers | Fallback SMS to crews (third channel) | **İl Sağlık's own basis** (for example Art. 5(2)(ç), or (c) for staff on contract), then transfer under the protocol. İBB and the company cannot rely on the employment contract: they are not party to it | While the crew member is on the roster; deleted at the next roster update | same | SMS provider (domestic) |
+  | Team positions (staging points, moves) | Coverage and relocation | as for crew phone numbers | Event plus debrief, then aggregated to station level | same | Approvers of §2.1 |
+  | Field reports | Hazard input | Art. 5(2)(ç) or (e) for the hazard fields | Structured fields only in the pilot (below) | same | AKOM |
+
+  **Health data in field reports (Art. 6).** A free-text report about a trapped person can contain
+  health data, a special category (Art. 6(1)). Processing it needs one of the conditions of
+  Art. 6(3), for example (c) protecting the life of a person who cannot consent, and the adequate
+  measures the Board sets (Art. 6(4)). ResiRoute does not need such data. **In the pilot, field
+  reports enter as structured fields only** (place, time, cause, depth class); free text is not
+  stored, so no special-category data enter the system. If AKOM wants free text later, its DPO
+  decides the Art. 6(3) basis first.
+
+  **Public outputs carry no names.** CAP, CIFS and the public SMS name the approving body's role and
+  the decision ID (for example "Approved by SKKM (İl Sağlık), decision R0076"), never a person. The
+  name stays in the internal, access-controlled identity map.
 
   **Why pseudonymous IDs.** An append-only hash chain cannot delete a name without breaking the
   chain, which would conflict with Art. 7. The chain therefore stores only a pseudonymous approver
@@ -504,11 +628,13 @@ legal department, not a legal opinion.**
   which new public information systems must follow under Circular 2019/12 (§3.4). An external
   penetration test is budgeted before P4 and before go-live (§3.5). Which identity system İBB
   offers is a phase 0 question.
-* **Works without the internet.** The engine and the printed book do. The dashboard does not yet:
-  it loads MapLibre from unpkg, fonts from Google Fonts and basemap tiles from Esri, which also sends
-  operators' IP addresses to third parties abroad. **Phase 3 bundles MapLibre and the fonts with the
-  application and serves a self-hosted OSM vector-tile extract of Istanbul**, so the dashboard runs on
-  the internal network alone and the licence cost of the basemap stays €0 (ODbL attribution).
+* **Works without the internet.** The engine and the printed book do. The dashboard does too, except
+  for its background map: MapLibre and the fonts are bundled with the application (v1.3), and
+  without internet the roads, statuses and facilities still show, with the note "Basemap
+  unavailable (offline)". The optional Esri background tiles are the only external request, and they
+  send operators' IP addresses to a third party abroad. **Phase 3 replaces them with a self-hosted
+  OSM vector-tile extract of Istanbul**, so the dashboard runs on the internal network alone and the
+  licence cost of the basemap stays €0 (ODbL attribution).
 * **The wallet module is excluded from the pilot.** It would process fare-card data, which needs a
   separate assessment.
 * **Public alerts through official channels only.** ResiRoute produces CAP 1.2 and CIFS files. Only
@@ -586,9 +712,9 @@ tiers; a city can start at Tier 0 and move up.
 
 | Tier | What it is | Staff | What is lost against Tier 2 |
 |---|---|---|---|
-| **0. Decision book** | An existing office laptop or PC (not costed); OSM import and DEM sags; the B1 underpass list ranked by observed rain; the printed decision book; crew SMS | Set-up 3 PM, then 1.5 PM a year | No live feeds, no probabilities per vehicle class, no coverage moves, no dashboard; decisions from paper |
-| **1. One server** | Tier 0 plus one small server running the engine: forecast-driven scenario selection, vehicle-class status, coverage and moves, dashboard for one duty desk | Set-up 6 PM, then 3 PM a year | No high availability, no 24/7 on-call, no penetration test; one site |
-| **2. Full (Istanbul)** | Everything in §3: domestic hosting on two sites, on-call rota, security testing, split approval queue | Set-up per §7 (Istanbul: the pilot year), then about 9 PM a year | — |
+| **0. Decision book** | The engineer's rule (the B1 underpass list ranked by observed rain) plus our printed decision book: closures by vehicle class and team moves for each library scenario, computed once by the set-up team on an existing office laptop (not costed); crew SMS. **No model runs at event time** | Set-up 3 PM (book only), then 1.5 PM a year | No live feeds, no live probabilities, no re-planning during the event, no dashboard; decisions from paper |
+| **1. One server** | Tier 0 plus one small server running the engine: forecast-driven scenario selection, vehicle-class status, coverage and moves, dashboard for one duty desk | Set-up 6 PM (within the 4–7 PM of §7), then 3 PM a year | No high availability, no 24/7 on-call, no penetration test; one site |
+| **2. Full (Istanbul)** | Everything in §3: domestic hosting on two sites, on-call rota, security testing, split approval queue | Set-up 4–7 PM city-specific (§7; Istanbul: the pilot year), then about 9 PM a year | — |
 
 **Reference city: Accra (Greater Accra Region, Ghana).** Chosen because it lies inside the Meteosat
 disk (so the H SAF rainfall product of §7.1 applies) and because ILOSTAT has 2025 earnings data for
@@ -598,10 +724,9 @@ Ghana. Its flood history is not part of this estimate.
   Ghana **US$279.26** (GHS 3,506.65; PPP$667.94), Türkiye **US$1,603.64** (TRY 63,271; PPP$3,565.71)
   ([ILOSTAT, indicator EAR_EMTA_SEX_OCU_CUR_NB, queried 2026-12-09](https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_OCU_CUR_NB_A&ref_area=GHA&sex=SEX_T&classif1=OCU_ISCO08_2&timefrom=2015&format=.csv);
   [Türkiye](https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_OCU_CUR_NB_A&ref_area=TUR&sex=SEX_T&classif1=OCU_ISCO08_2&timefrom=2015&format=.csv)).
-  We scale our Turkish rate by the ratio of the US-dollar values, 279.26 ÷ 1,603.64 = 0.174:
-  €2,433.26 × 0.174 = **€423.73 per PM** (2027 basis; loaded €529.66). In purchasing-power terms the
-  ratio is 667.94 ÷ 3,565.71 = 0.187, so a Ghanaian budget feels the cost about 7 % more heavily than
-  the exchange-rate figure shows.
+  We scale our Turkish rate by the ratio of the US-dollar values, 279.26 ÷ 1,603.64 = 0.17414:
+  €2,433.26 × 0.17414 = **€423.73 per PM** (2027 basis; loaded €529.66). Only staff time is scaled;
+  hosting and printing are priced in EUR as in Istanbul.
 * **Population.** Greater Accra Region, 5,455,692 (2021 census, Ghana Statistical Service, via
   [City Population](https://www.citypopulation.de/en/ghana/admin/03__greater_accra)). Istanbul,
   15,754,053 (§3.6).
@@ -610,25 +735,26 @@ Ghana. Its flood history is not part of this estimate.
   and 58 tagged as tunnels. Road geometry is dense; tunnels and underpasses are few, so the DEM sag
   detection carries more of the load, and a one-person-month mapping check of underpass tags is
   part of the set-up.
-* **Hosting.** Tier 1 at Accra uses the Hetzner CPX32 benchmark (€431.88 a year); Tier 2 the
-  three-server benchmark with backups (€1,813.97 a year, §3.4). Ghana's data-residency rules were not
-  checked. In Istanbul, Tier 1 uses the domestic "Cloud Server 4" (689.99 TRY a month = €149.36 a
+* **Hosting.** Tier 1 at Accra uses the Hetzner CPX32 benchmark (€431.88 a year). Ghana's
+  data-residency rules were not checked. In Istanbul, Tier 1 uses the domestic "Cloud Server 4" (689.99 TRY a month = €149.36 a
   year).
 
 | Tier | Istanbul (Turkish rates, incl. 20 % KDV and 10 % contingency): year 1 / per year after / 5 years | per 100,000 residents a year | Accra (local rates, 10 % contingency, local taxes not included): year 1 / per year after / 5 years | per 100,000 residents a year |
 |---|---|---:|---|---:|
 | 0. Decision book | €12,647 / €6,918 / €40,318 | €44 | €2,250 / €1,376 / €7,752 (no SMS priced) | €25 |
 | 1. One server | €24,888 / €13,137 / €77,438 | €83 | €4,472 / €2,725 / €15,371 (no SMS priced) | €50 |
-| 2. Full | €126,235 / €55,209 / €389,171 | €350 | €5,993 / €7,741 / €36,955 (set-up 6 PM; 9 PM a year; no pentest, insurance or SMS priced) | €142 |
+| 2. Full | €126,235 / €55,209 / €389,171 | €350 | **Not costed.** A like-for-like Tier 2 needs the 4–7 PM set-up, a 24/7 on-call rota, a penetration test and insurance at international prices, and hosting that meets Ghana's data rules, which we have not checked | — |
 
 Arithmetic, Istanbul Tier 0: year 1 = (3 × 3,041.57 + 456 printing) × 1.10 × 1.20 = €12,647;
 each later year = (1.5 × 3,041.57 + 456) × 1.10 × 1.20 + 266.95 SMS × 1.10 = €6,918. Accra Tier 0:
 year 1 = (3 × 529.66 + 456) × 1.10 = €2,250; later years (1.5 × 529.66 + 456) × 1.10 = €1,376.
 The other rows follow the same pattern with the staff and hosting given above (script-checked).
 
-**Reading the table.** At Tier 0 a city of Accra's size pays about €1,400 a year once set up; the
+**Reading the table.** For Accra, Tiers 0 and 1 are the credible figures. At Tier 0 a city of
+Accra's size pays about €1,400 a year once set up; the
 expensive part of a full deployment is people, and it scales with local wages. The step from Tier 0
-to Tier 1 buys vehicle-class status and coverage moves; the step to Tier 2 buys 24/7 resilience
+to Tier 1 buys live scenario selection, re-planning during the event and a dashboard; the step to
+Tier 2 buys 24/7 resilience
 and security for a city that will rely on the tool. Each step is only worth it if the pilot shows
 that the added layers beat B1 (§10).
 
@@ -699,12 +825,13 @@ the upper bound with a standby site is about one tonne of CO₂ a year.
 | Horizon Europe | Türkiye is listed among the countries associated to Horizon Europe ([EU list of participating countries, V4.2, 07.10.2026](https://ec.europa.eu/info/funding-tenders/opportunities/docs/2021-2027/common/guidance/list-3rd-country-participation_horizon-euratom_en.pdf)); a pilot extension or multi-city transfer would need a consortium and a matching call | Not applied for; no call identified yet |
 | EU territorial cooperation programmes (Interreg / IPA) | Multi-city transfer with neighbouring countries | Eligibility not checked |
 | Development-bank resilience lending (e.g. World Bank) | As a component of a larger urban resilience programme | Not explored |
-| Research grants with a university partner | Calibration and validation work (phase 1, phase 4) | Depends on the planned outreach (§2.4) |
+| Research grants with a university partner (e.g. TÜBİTAK 1001, led by the university) | The university's own validation research, on a question distinct from the funded work; no cost claimed twice (§2.5) | Depends on the planned outreach (§2.4) |
 
 ## 10. Economic cost-benefit analysis and break-even
 
-This is an **economic (societal) cost-benefit analysis**: most of the benefits counted below would
-accrue to vehicle owners and insurers, while İBB pays the cost. §10.5 lists what İBB itself would
+This is an **economic (societal) cost-benefit analysis**: the benefits counted below would accrue
+to the health directorate's and İBB's emergency fleets, to vehicle owners and to insurers, while
+İBB pays the cost. §10.5 lists what İBB itself would
 save. **No benefit has been measured.** Each benefit rests on a labelled **assumption** about what
 an approved output changes. ResiRoute only recommends; a benefit arises only when the competent
 approver (§2.1) approves a recommendation and the executing agency acts on it (TECHNICAL_DESIGN
@@ -734,17 +861,22 @@ what it costs **over the B1 option**.
 
 ### 10.2 What ResiRoute adds over B1, and the unit value
 
+The benefit must come from a layer that can produce it. B1 watches underpasses; it says nothing
+about streets, sags or torrent links, and it closes a road for everyone or for no one.
+
 | Layer | Does B1 plus current practice already deliver it? | Credited here |
 |---|---|---|
-| Ranking of underpasses by flood probability | **Yes**, at least as well on the one measured event | **Nothing** |
-| Closures **by vehicle class** (a road closed to cars and 4x2 vans but kept open to 4x4 ambulances and fire engines) | No: B1 closes or leaves open, for everyone | Vehicles kept out of water that B1 would not have stopped; emergency vehicles not blocked by an all-vehicle closure |
-| Coverage-based ambulance and fire moves | No | Not monetised (below) |
+| Ranking of underpasses by flood probability | **Yes**, at least as well on the one measured event (model 1 of 6 points, B1 2 of 6) | **Nothing** |
+| Vehicle-class closures on links **B1 does not list** (streets, sags, torrent links) for **emergency vehicles** | No | **(a)** 4x2 ambulances and other emergency vehicles kept out of water there: the unit V1 below |
+| The same closures for **civilian cars** | No | Credited **only if P3 passes** (§2.3): it rests on the same hydrology that did not beat B1 on the measured event |
+| Vehicle-class closures on links B1 also lists | B1 already closes them, for everyone. A class closure is *more* permissive: it lets 4x4 ambulances and fire engines through | No vehicle is kept out of water. The gain is emergency access: physical KPI, not monetised |
+| Coverage-based ambulance and fire moves | No | **(b)** Avoided ambulance delay: physical KPI (response minutes), not monetised |
 | Approval queue, audit chain, CAP/CIFS dissemination | Partly (closures are already decided and announced) | Not monetised |
 
 | ID | Benefit unit | Value | Arithmetic and source | Label |
 |---|---|---|---|---|
-| V1 | One vehicle kept out of flood water **that B1 and current practice would not have stopped** | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided. A median or a settled-claim figure would be better; we will ask the insurers' association (TSB) and the insurance information centre (SBM) for one |
-| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as vulnerability-weighted coverage (TECHNICAL_DESIGN Annex A.3); on the synthetic demonstration (v1.3 engine, dashboard scenario), people-weighted 8-minute ambulance coverage falls from 83.0 % to 33.1 % and three moves made during the storm recover only 51.6 %; in synthetic test B a plan made from the day-ahead forecast keeps 71.7 % against 45.4 % for a plan that ignores the flood. Test B on Istanbul (frozen run) gave 96.6 % → 98.3 %, but it is **model against model, not a measurement**: the plan from the day-ahead forecast is scored on the hindcast-model passability, the teams are synthetic and placed at OSM hospitals, and the facilities are OSM hospitals only (TECHNICAL_DESIGN Annex D.2). The post-hoc v1.3 rerun (not preregistered) proposes no move at all there (92.4 % → 92.4 %): the frozen +1.7 points came from repositioning unoptimised synthetic teams, not from the forecast | Not counted below |
+| V1 | One vehicle kept out of flood water on a link **B1 does not list**: an emergency vehicle from go-live, a civilian car only after P3 passes | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided. For an ambulance this is low: it leaves out the medical equipment, the days out of service and the patient on board. We keep the round-1 unit so that the break-even stays comparable. A median or a settled-claim figure would be better; we will ask the insurers' association (TSB) and the insurance information centre (SBM) for one |
+| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as people-weighted coverage (TECHNICAL_DESIGN Annex A.3). On the synthetic demonstration storm (v1.3 engine), 8-minute ambulance coverage falls from 83.0 % to 33.1 %, and two moves made during the storm bring it back to 50.5 %. On the same storm, synthetic test B scores a plan made from the day-ahead forecast at 50.6 %, a plan made during the storm at 50.5 %, a plan that ignores the flood at 38.9 % and random moves at 35.6 %: planning with the flood picture matters, and a day-ahead plan does as well as one made during the storm, while it is carried out before the roads close. The synthetic forecast shares the event's spatial pattern. **On the real night the ECMWF day-ahead forecast saw only a 2-year storm, and the Istanbul plan proposed no move.** Test B on Istanbul (frozen run) gave 96.6 % → 98.3 %, but it is model against model, not a measurement (synthetic teams at OSM hospitals; TECHNICAL_DESIGN Annex D.2); the post-hoc v1.3 rerun (not preregistered) proposes no move (92.4 % → 92.4 %) | Not counted below |
 | — | Emergency response time | physical KPI, not monetised | Minutes of 112 response time on event nights, from the 112 dispatch logs (§2.2, phase 4) | Pilot measurement |
 
 **Why we no longer count "person-hours of delay saved".** A closure *adds* delay for most drivers
@@ -759,9 +891,11 @@ pulled up by expensive cars. The low case in §10.4 halves V1.
 
 ### 10.3 Break-even over B1
 
-**The B1 option** (Tier 0 of §7.2 for Istanbul): an engineer keeps the underpass list ranked by
-observed rain, the printed book and crew SMS. Set-up 3 PM, then 1.5 PM a year, decision books and
-one SMS package, with the same loaded rate, contingency and KDV as §3: **€12,647 in year 1, then
+**The B1 option:** an engineer keeps the underpass list ranked by observed rain, prints it, and
+alerts crews by SMS; there is no vehicle-class book. We price it with the staff time and printing
+of Tier 0 (§7.2), which if anything overstates what B1 costs (the €0 check below covers the other
+extreme). Set-up 3 PM, then 1.5 PM a year, printing and one SMS package, with the same loaded rate,
+contingency and KDV as §3: **€12,647 in year 1, then
 €6,918 a year, €40,318 over five years**.
 
 **Assumption:** benefits start in year 2, after the gate (§2.2), and the incremental 5-year cost must
@@ -776,15 +910,26 @@ Vehicles per year, steady state         = 48,291 / 8,417.15       = 5.7
 ```
 
 > **Over the free B1 rule, ResiRoute pays for itself within five years only if, in each of years
-> 2–5, its vehicle-class closures, once approved, keep about 10 vehicles a year out of flood water
-> that B1 and current practice would not have stopped (estimate; range about 9–28, §10.4). Once
-> the pilot and go-live are paid for, about 6 such vehicles a year cover the running cost.**
+> 2–5, its approved vehicle-class closures keep about 10 vehicles a year out of flood water on
+> links B1 does not watch (estimate; range about 9–28, §10.4). Emergency vehicles count from
+> go-live; civilian cars count only once P3 has passed. Once the pilot and go-live are paid for,
+> about 6 such vehicles a year cover the running cost.**
 
-For scale only, not as a claim: on a single day of the October 2026 event the Valilik recorded 47
-people trapped and 76 vehicle-related reports (§10.1); we do not know how many of them a
-vehicle-class closure, rather than a B1 closure, could have prevented. This is exactly what the
-shadow pilot measures (P3, P5 in §2.3). If the pilot cannot show it, the B1 option at about
-€6,900 a year is the rational choice, and the go/no-go matrix says so.
+**This is a demanding condition.** We found no count of ambulances or fire vehicles that stalled
+in flood water in Istanbul, so we cannot say whether 10 emergency vehicles a year is plausible.
+For scale only, not as a claim: on one day of the October 2026 event the Valilik recorded 47
+people trapped and 76 vehicle-related reports (§10.1); we do not know how many were on links B1
+does not watch. If emergency vehicles alone cannot reach the break-even and P3 fails, **the
+monetised case does not hold**, and the case for ResiRoute over B1 rests on emergency access
+(coverage and response minutes), which we do not price. The shadow pilot measures both: 112 AVL
+logs and crew reports for vehicles in water, and response minutes (§2.2, phase 4). If neither
+shows a gain, the B1 option at about €6,900 a year is the rational choice, and the go/no-go matrix
+says so.
+
+**Two checks on the comparator.** (1) We price the B1 option like Tier 0 (§7.2). If current practice
+is taken as free (B1 option €0), the break-even rises to 389,171 / 4 / 8,417.15 = **11.6** vehicles
+a year, and 55,209 / 8,417.15 = **6.6** in the steady state. (2) If P3 needs the second rain season
+(€12,714 with KDV, §2.3), the 5-year cost rises to €401,885 and the break-even to **10.7**.
 
 ### 10.4 Sensitivity
 
@@ -798,7 +943,8 @@ The B1 option is recomputed at the same staff rate in each case.
 
 **What the measured validation changes.** No part of the benefit is credited to the hydrological
 ranking of underpasses, because on the October 2026 event the preregistered comparison with B1 was
-not supported (§5, first risk). The vehicle-class and coverage layers are shown on synthetic data
+not supported (§5, first risk). Civilian cars on links B1 does not list are credited only after P3
+passes, for the same reason. The vehicle-class and coverage layers are shown on synthetic data
 only. The shadow pilot is where they can first be checked: for each scored event, each approver's
 real decisions are recorded next to ResiRoute's recommendations and next to what B1 would have
 proposed.
@@ -820,7 +966,7 @@ mechanism for each target. Target texts are quoted from the UN SDG pages (access
 
 | Target (UN wording) | Mechanism in ResiRoute |
 |---|---|
-| **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road whose water is likely to exceed a vehicle's limit is shown as closed or likely closed for that vehicle, and no road is ever labelled "safe" (TECHNICAL_DESIGN Annex A.2); bus-line status; public alerts in Turkish, English, Arabic and Persian and GSM-7 SMS for basic phones |
+| **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road whose water is likely to exceed a vehicle's limit is shown as closed or likely closed for that vehicle, and no road is ever labelled "safe" (TECHNICAL_DESIGN Annex A.2); bus-line status; draft public alerts (CAP) in Turkish, English, Arabic and Persian, and a Turkish GSM-7 SMS for basic phones |
 | **11.5** "significantly reduce the number of deaths and the number of people affected … caused by disasters … with a focus on protecting the poor and people in vulnerable situations" (same page) | Approved closures are designed to keep vehicles out of flooded underpasses (benefit not yet measured, §10); coverage counts people, weighted by expected ambulance use (care-home residents about 6.4 and people aged 65–84 about 2.3 times an adult of working age, Tokuda et al. 2010; dialysis 3 and maternity 2 are assumptions; `network/model.py` `PERSON_WEIGHTS`) |
 | **11.b** "… adopting and implementing integrated policies and plans towards … resilience to disasters, and develop and implement, in line with the Sendai Framework … holistic disaster risk management at all levels" (same page) | Fits into AKOM's existing workflow through open standards (CAP 1.2, Waze CIFS, GeoJSON); the 12-month pilot ends in a written İBB decision (§2.2) |
 | **13.1** "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries" ([SDG 13](https://sdgs.un.org/goals/goal13)) | A scenario library from the 2-year to the 500-year storm (96 scenarios per rainfall pattern), recalibrated after each event (§4); transfer to other cities with 4–7 person-months of set-up, and a Tier 0 for cities with few resources (§7) |
@@ -839,3 +985,17 @@ are taken from the UNISDR chart of the Framework
 | Priority 4, "Enhancing disaster preparedness for effective response, and to 'Build Back Better' in recovery, rehabilitation and reconstruction" | Pre-computed decision book for outages; team moves planned from the forecast before the peak; post-event recalibration (§4) |
 | Target (d), "Substantially reduce disaster damage to critical infrastructure and disruption of basic services, among them health and educational facilities … by 2030" | Coverage loss of dialysis centres, maternity units, care homes and schools is the objective the relocation search restores |
 | Target (g), "Substantially increase the availability of and access to multi-hazard early warning systems and disaster risk information and assessments to people by 2030" | CAP 1.2 output in four languages for the alert authority; one engine for several hazards through plug-ins |
+
+## 12. What we ask
+
+No partner has been contacted yet. We ask for three things, in this order:
+
+1. **AKOM:** a 30-minute walkthrough of the online demo with a duty-shift lead, and an answer to
+   one question: would AKOM file this problem on GovTech İstanbul by 30 April 2027 (§2.5)?
+2. **İSKİ and İBB Ulaşım:** the underpass inventory and read-only SCADA levels under a protocol, so
+   that the flood ranking can be calibrated and tested against B1 on more than six points (§2.3).
+3. **İl Sağlık (SKKM):** the fleet mix and wading guidance, so that each ambulance gets its real
+   limit instead of the conservative 0.20 m (§2.4).
+
+If the pilot cannot show a gain over the free rule, the go/no-go matrix says so, and İstanbul keeps
+the printed book and the B1 list at about €6,900 a year (§2.3, §10.3).

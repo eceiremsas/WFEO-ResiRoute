@@ -46,6 +46,11 @@ The audit log is kept in memory unless `--audit-path FILE` is given; persist it 
 beyond a demonstration. A hash chain shows tampering but does not stop someone who can rewrite the
 whole file; anchor the head hash outside the system (for example in the shift log, or by
 registered e-mail to a second institution).
+Personal data: in a deployment the institution that runs ResiRoute is the data controller under
+KVKK (Law 6698); a company that operates it is a processor under a written processing agreement,
+and each institution that supplies crew or approver data stays the controller of that data
+(docs/submission/FEASIBILITY.md §6). Field reports should carry structured fields only, so that no
+health data (a special category under KVKK Art. 6) enter the system.
 The static dashboard (GitHub Pages) contains synthetic demonstration data and, when the measured
 tab is built, the Istanbul validation derived from public sources; it holds no personal data.
 
@@ -59,7 +64,7 @@ schedules each fix before the shadow pilot starts.
 |---|---|---|
 | One shared bearer token for the decision endpoints; the operator name is typed in | The "named official" in the audit chain is self-asserted, not authenticated | Per-user accounts through the institution's identity provider (single sign-on with İBB's directory, or e-Devlet for approvers outside İBB), one role per approving body, multi-factor login for approvers |
 | Roles are not enforced by the server | The browser dashboard groups the queue by competent authority and records the operator's role, but the server API records the name only and anyone with the token can approve any output type | Server-side roles: each output type can be approved only by the role of its competent authority |
-| Operator names stored in the hash chain | A name cannot be erased without breaking the chain (KVKK Art. 7) | Pseudonymous approver IDs in the chain; the ID-to-person map kept outside it and destroyed on a retention schedule |
+| Operator names stored in the hash chain | A name cannot be erased without breaking the chain (KVKK Art. 7) | Pseudonymous approver IDs in the chain; the ID-to-person map kept outside it and destroyed on a retention schedule. Public outputs (CAP, CIFS, public SMS) name the approving role and the decision ID, never a person |
 | Without `RESIROUTE_API_TOKEN` the server runs in demo mode, and the container listens on all interfaces | Anyone who can reach it can approve | Production images refuse to start without authentication configured |
 | The background basemap tiles (Esri) come from the internet; MapLibre and the fonts are bundled | Without internet the roads, statuses and facilities still show but the background map does not; operators' IP addresses reach Esri; Esri's terms apply to the tiles | Serve a self-hosted OSM vector-tile extract (ODbL) |
 | Logs stay on the server | No central monitoring | Forward server logs to the host institution's security monitoring |
