@@ -357,6 +357,19 @@ def test_team_sms_names_a_junction_not_a_node_id(ctx):
     assert to_gsm7(place["junction"])[:20] in text
     assert f"{place['lat']:.4f},{place['lon']:.4f}" in text
     assert "." not in text.split("~")[1].split(" dk")[0]       # whole minutes
+    assert text.endswith(f"Karar {move.rec_id} {{{{time}}}}, 3 sa gecerli.")
+
+
+def test_approved_team_sms_states_issue_time_and_validity(ctx):
+    import re
+
+    net, _, reg = ctx
+    move = _first(reg, RecommendationKind.TEAM_MOVE)
+    if move.status.value == "proposed":
+        reg.approve(move.rec_id, "operator-1")
+    text = team_move_sms(move, net)
+    assert gsm7_length(text) <= 160 and "{{" not in text
+    assert re.search(rf"Karar {move.rec_id} \d\d:\d\d, 3 sa gecerli\.$", text)
 
 
 def test_closure_sms_gives_crews_a_street_and_cross_streets(ctx):

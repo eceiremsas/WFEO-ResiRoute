@@ -230,7 +230,8 @@ window.ResiStatic = (() => {
         return `KAPATMA ${i + 1}/${closures.length} ${r.id}: ${c.link_id}. Arac trafigine kapatin.`;
       });
     }
-    for (const r of approvedOf(rid, "team_move")) if (out.team_sms[r.id]) res.teams.push(out.team_sms[r.id]);
+    // Team drafts carry {{time}}: the approval time, as the server's team_move_sms.
+    for (const r of approvedOf(rid, "team_move")) if (out.team_sms[r.id]) res.teams.push(out.team_sms[r.id].replace("{{time}}", trtClock(r.decided_at)));
     return res;
   }
 
