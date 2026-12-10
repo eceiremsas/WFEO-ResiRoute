@@ -462,7 +462,7 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Measured test does not beat B1 | **Occurred** on the October 2026 event (6 points) | High: hydrology adds no ranking value | Published unchanged (preregistration). Pilot phase 1 calibrates the underpass inventory; if B1 still wins on the pilot's scored events, ResiRoute uses B1 ranking for underpasses and keeps the vehicle-class, coverage and approval layers, which do not depend on it |
+| Measured test does not beat B1 | **Occurred** on the October 2026 event (6 points) | High for the flood ranking and for civilian closures on links B1 does not list; none for the emergency-vehicle closures, coverage and approval layers (fallback: the B1 list) | Published unchanged (preregistration). Pilot phase 1 calibrates the underpass inventory; if B1 still wins on the pilot's scored events, ResiRoute uses B1 ranking for underpasses and keeps the vehicle-class, coverage and approval layers, which do not depend on it |
 | Municipal inventories not shared | Medium | High | Start with OSM-derived defaults (labelled); request only the minimum fields; seek a data-sharing protocol in phase 0 |
 | Satellite rainfall misses a convective burst | High | Medium | Select scenarios, do not compute millimetres; step up one return period under uncertainty; AKOM's own gauges can be added as a measured feed |
 | Over-closure (too many "likely closed") reduces trust | Medium | Medium | Report the share of links per status for each event; operators can reject a recommendation, and rejections are logged and reviewed |
@@ -719,8 +719,9 @@ the upper bound with a standby site is about one tonne of CO₂ a year.
 
 ## 10. Economic cost-benefit analysis and break-even
 
-This is an **economic (societal) cost-benefit analysis**: most of the benefits counted below would
-accrue to vehicle owners and insurers, while İBB pays the cost. §10.5 lists what İBB itself would
+This is an **economic (societal) cost-benefit analysis**: the benefits counted below would accrue
+to the health directorate's and İBB's emergency fleets, to vehicle owners and to insurers, while
+İBB pays the cost. §10.5 lists what İBB itself would
 save. **No benefit has been measured.** Each benefit rests on a labelled **assumption** about what
 an approved output changes. ResiRoute only recommends; a benefit arises only when the competent
 approver (§2.1) approves a recommendation and the executing agency acts on it (TECHNICAL_DESIGN
@@ -750,17 +751,22 @@ what it costs **over the B1 option**.
 
 ### 10.2 What ResiRoute adds over B1, and the unit value
 
+The benefit must come from a layer that can produce it. B1 watches underpasses; it says nothing
+about streets, sags or torrent links, and it closes a road for everyone or for no one.
+
 | Layer | Does B1 plus current practice already deliver it? | Credited here |
 |---|---|---|
-| Ranking of underpasses by flood probability | **Yes**, at least as well on the one measured event | **Nothing** |
-| Closures **by vehicle class** (a road closed to cars and 4x2 vans but kept open to 4x4 ambulances and fire engines) | No: B1 closes or leaves open, for everyone | Vehicles kept out of water that B1 would not have stopped; emergency vehicles not blocked by an all-vehicle closure |
-| Coverage-based ambulance and fire moves | No | Not monetised (below) |
+| Ranking of underpasses by flood probability | **Yes**, at least as well on the one measured event (model 1 of 6 points, B1 2 of 6) | **Nothing** |
+| Vehicle-class closures on links **B1 does not list** (streets, sags, torrent links) for **emergency vehicles** | No | **(a)** 4x2 ambulances and other emergency vehicles kept out of water there: the unit V1 below |
+| The same closures for **civilian cars** | No | Credited **only if P3 passes** (§2.3): it rests on the same hydrology that did not beat B1 on the measured event |
+| Vehicle-class closures on links B1 also lists | B1 already closes them, for everyone. A class closure is *more* permissive: it lets 4x4 ambulances and fire engines through | No vehicle is kept out of water. The gain is emergency access: physical KPI, not monetised |
+| Coverage-based ambulance and fire moves | No | **(b)** Avoided ambulance delay: physical KPI (response minutes), not monetised |
 | Approval queue, audit chain, CAP/CIFS dissemination | Partly (closures are already decided and announced) | Not monetised |
 
 | ID | Benefit unit | Value | Arithmetic and source | Label |
 |---|---|---|---|---|
-| V1 | One vehicle kept out of flood water **that B1 and current practice would not have stopped** | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided. A median or a settled-claim figure would be better; we will ask the insurers' association (TSB) and the insurance information centre (SBM) for one |
-| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as vulnerability-weighted coverage (TECHNICAL_DESIGN Annex A.3); on the synthetic demonstration (v1.3 engine, dashboard scenario), people-weighted 8-minute ambulance coverage falls from 83.0 % to 33.1 % and three moves made during the storm recover only 51.6 %; in synthetic test B a plan made from the day-ahead forecast keeps 71.7 % against 45.4 % for a plan that ignores the flood. Test B on Istanbul (frozen run) gave 96.6 % → 98.3 %, but it is **model against model, not a measurement**: the plan from the day-ahead forecast is scored on the hindcast-model passability, the teams are synthetic and placed at OSM hospitals, and the facilities are OSM hospitals only (TECHNICAL_DESIGN Annex D.2). The post-hoc v1.3 rerun (not preregistered) proposes no move at all there (92.4 % → 92.4 %): the frozen +1.7 points came from repositioning unoptimised synthetic teams, not from the forecast | Not counted below |
+| V1 | One vehicle kept out of flood water on a link **B1 does not list**: an emergency vehicle from go-live, a civilian car only after P3 passes | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided. For an ambulance this is low: it leaves out the medical equipment, the days out of service and the patient on board. We keep the round-1 unit so that the break-even stays comparable. A median or a settled-claim figure would be better; we will ask the insurers' association (TSB) and the insurance information centre (SBM) for one |
+| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as people-weighted coverage (TECHNICAL_DESIGN Annex A.3). On the synthetic demonstration storm (v1.3 engine), 8-minute ambulance coverage falls from 83.0 % to 33.1 %, and two moves made during the storm bring it back to 50.5 %. On the same storm, synthetic test B scores a plan made from the day-ahead forecast at 50.6 %, a plan made during the storm at 50.5 %, a plan that ignores the flood at 38.9 % and random moves at 35.6 %: planning with the flood picture matters, and a day-ahead plan does as well as one made during the storm, while it is carried out before the roads close. The synthetic forecast shares the event's spatial pattern. **On the real night the ECMWF day-ahead forecast saw only a 2-year storm, and the Istanbul plan proposed no move.** Test B on Istanbul (frozen run) gave 96.6 % → 98.3 %, but it is model against model, not a measurement (synthetic teams at OSM hospitals; TECHNICAL_DESIGN Annex D.2); the post-hoc v1.3 rerun (not preregistered) proposes no move (92.4 % → 92.4 %) | Not counted below |
 | — | Emergency response time | physical KPI, not monetised | Minutes of 112 response time on event nights, from the 112 dispatch logs (§2.2, phase 4) | Pilot measurement |
 
 **Why we no longer count "person-hours of delay saved".** A closure *adds* delay for most drivers
@@ -792,15 +798,26 @@ Vehicles per year, steady state         = 48,291 / 8,417.15       = 5.7
 ```
 
 > **Over the free B1 rule, ResiRoute pays for itself within five years only if, in each of years
-> 2–5, its vehicle-class closures, once approved, keep about 10 vehicles a year out of flood water
-> that B1 and current practice would not have stopped (estimate; range about 9–28, §10.4). Once
-> the pilot and go-live are paid for, about 6 such vehicles a year cover the running cost.**
+> 2–5, its approved vehicle-class closures keep about 10 vehicles a year out of flood water on
+> links B1 does not watch (estimate; range about 9–28, §10.4). Emergency vehicles count from
+> go-live; civilian cars count only once P3 has passed. Once the pilot and go-live are paid for,
+> about 6 such vehicles a year cover the running cost.**
 
-For scale only, not as a claim: on a single day of the October 2026 event the Valilik recorded 47
-people trapped and 76 vehicle-related reports (§10.1); we do not know how many of them a
-vehicle-class closure, rather than a B1 closure, could have prevented. This is exactly what the
-shadow pilot measures (P3, P5 in §2.3). If the pilot cannot show it, the B1 option at about
-€6,900 a year is the rational choice, and the go/no-go matrix says so.
+**This is a demanding condition.** We found no count of ambulances or fire vehicles that stalled
+in flood water in Istanbul, so we cannot say whether 10 emergency vehicles a year is plausible.
+For scale only, not as a claim: on one day of the October 2026 event the Valilik recorded 47
+people trapped and 76 vehicle-related reports (§10.1); we do not know how many were on links B1
+does not watch. If emergency vehicles alone cannot reach the break-even and P3 fails, **the
+monetised case does not hold**, and the case for ResiRoute over B1 rests on emergency access
+(coverage and response minutes), which we do not price. The shadow pilot measures both: 112 AVL
+logs and crew reports for vehicles in water, and response minutes (§2.2, phase 4). If neither
+shows a gain, the B1 option at about €6,900 a year is the rational choice, and the go/no-go matrix
+says so.
+
+**Two checks on the comparator.** (1) We price the B1 option like Tier 0 (§7.2). If current practice
+is taken as free (B1 option €0), the break-even rises to 389,171 / 4 / 8,417.15 = **11.6** vehicles
+a year, and 55,209 / 8,417.15 = **6.6** in the steady state. (2) If P3 needs the second rain season
+(€12,714 with KDV, §2.3), the 5-year cost rises to €401,885 and the break-even to **10.7**.
 
 ### 10.4 Sensitivity
 
@@ -814,7 +831,8 @@ The B1 option is recomputed at the same staff rate in each case.
 
 **What the measured validation changes.** No part of the benefit is credited to the hydrological
 ranking of underpasses, because on the October 2026 event the preregistered comparison with B1 was
-not supported (§5, first risk). The vehicle-class and coverage layers are shown on synthetic data
+not supported (§5, first risk). Civilian cars on links B1 does not list are credited only after P3
+passes, for the same reason. The vehicle-class and coverage layers are shown on synthetic data
 only. The shadow pilot is where they can first be checked: for each scored event, each approver's
 real decisions are recorded next to ResiRoute's recommendations and next to what B1 would have
 proposed.
