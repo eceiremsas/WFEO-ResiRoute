@@ -188,7 +188,7 @@ def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
 def book_briefs(svc: ResiRouteService) -> list[dict]:
     """Briefs of the printed decision book: the same scenarios and hazards (flood only, as
     known before the event) as ``resiroute decision-book``, so the online book and the CLI
-    book are the same 18 pages."""
+    book print the same scenarios."""
     return [svc.run(sid, ("flood",)).brief() for sid in decision_book_scenarios(svc.library)]
 
 

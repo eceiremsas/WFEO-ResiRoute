@@ -152,7 +152,7 @@ window.ResiStatic = (() => {
   }
 
   // Same rules as resiroute.dissemination.sms.fill_public_sms: GSM-7 septets (extension
-  // characters count twice), at most 160. Roads give way first ("+2"), then districts ("vd.");
+  // characters count twice), at most 160. Roads give way first ("+2"), then districts ("+2 ilce");
   // one street is kept whenever one fits.
   const SMS_LIMIT = 160;
   const GSM7_EXTENDED = "^{}\\[~]|€";
@@ -168,7 +168,7 @@ window.ResiStatic = (() => {
   }
   function fillPublicSms(template, districts, roads, time, hours = DEFAULT_HOURS) {
     const base = template.replace("{{time}}", time).replace("{{hours}}", String(hours));
-    const dOpts = [...shorten(districts, () => " vd."), NO_DISTRICT];
+    const dOpts = [...shorten(districts, (k) => ` +${k} ilce`), NO_DISTRICT];
     for (const rOpts of [shorten(roads, (k) => ` +${k}`), [NO_ROAD]]) {
       for (const d of dOpts) {
         for (const r of rOpts) {
@@ -203,7 +203,7 @@ window.ResiStatic = (() => {
     const base = out.sms_public_template.replace("{{n}}", String(closures.length));
     if (!base.includes("{{districts}}")) return base;
     for (let k = names.length; k > 0; k--) {
-      const text = base.replace("{{districts}}", names.slice(0, k).join(", ") + (k < names.length ? " vd." : ""));
+      const text = base.replace("{{districts}}", names.slice(0, k).join(", ") + (k < names.length ? ` +${names.length - k} ilce` : ""));
       if (gsm7Length(text) <= SMS_LIMIT) return text;
     }
     return base.replace("{{districts}}", NO_DISTRICT);
@@ -230,7 +230,8 @@ window.ResiStatic = (() => {
         return `KAPATMA ${i + 1}/${closures.length} ${r.id}: ${c.link_id}. Arac trafigine kapatin.`;
       });
     }
-    for (const r of approvedOf(rid, "team_move")) if (out.team_sms[r.id]) res.teams.push(out.team_sms[r.id]);
+    // Team drafts carry {{time}}: the approval time, as the server's team_move_sms.
+    for (const r of approvedOf(rid, "team_move")) if (out.team_sms[r.id]) res.teams.push(out.team_sms[r.id].replace("{{time}}", trtClock(r.decided_at)));
     return res;
   }
 
@@ -259,12 +260,16 @@ window.ResiStatic = (() => {
     if (!rec) throw new Error(T("static.unknown_rec", { id: recId }));
     const cur = withDecision(rec);
     if (cur.status !== "proposed") throw new Error(T(cur.status === "approved" ? "static.already_approved" : "static.already_rejected", { id: recId }));
+    // As the API (resiroute.decision.roles.check_role): a claimed role must be competent.
+    if (body.role && Array.isArray(rec.approvers) && !rec.approvers.includes(body.role)) {
+      throw new Error(T("static.role_refused", { id: recId }));
+    }
     decisions[recId] = {
       status: act === "approve" ? "approved" : "rejected",
       decided_by: operator, decided_at: new Date().toISOString(), note: body.note || "",
-      role: body.role || "",
+      decided_role: body.role || "",
     };
-    // The approver's institution/role (Emniyet, 112 KKM, Valilik, AKOM) goes into the chain.
+    // The approver's role key (skkm, itfaiye, emniyet, ...) goes into the chain.
     appendAudit(operator, act, recId, body.role ? { note: body.note || "", role: body.role } : { note: body.note || "" });
     return withDecision(rec);
   }
@@ -360,6 +365,14 @@ window.ResiStatic = (() => {
     if (!items.length || items.some((r) => !r)) throw new Error(T("static.cap_unapproved"));
     return { name, items };
   }
+  // The public CAP names the approving body (resiroute.dissemination.cap.approver_label), never
+  // the operator: the name stays in the audit trail only.
+  function approverLabel(alert) {
+    const roles = (S && S.meta && S.meta.roles) || [];
+    const key = alert.decided_role || (alert.approvers || [])[0];
+    const role = roles.find((r) => r.key === key);
+    return role ? role.label_en : "the competent authority";
+  }
   function capClosedLinks(rid) {
     const r = S && S.runs[rid];
     const links = r && r.outputs && r.outputs.cap_closed_links;
@@ -372,7 +385,7 @@ window.ResiStatic = (() => {
     const kind = opts.kind || "alert";
     const template = capTemplate(rid, kind);
     if (!template) throw new Error(T("static.cap_no_template"));
-    const { name, items } = capItems(rid, recIds, operator);
+    const { items } = capItems(rid, recIds, operator);   // the issuer is named, but only in the audit
     const earlier = issued[rid] || [];
     if (kind !== "alert" && !earlier.length) throw new Error(T("cap.need_earlier"));
     const out = runOr404(rid).outputs;
@@ -387,13 +400,14 @@ window.ResiStatic = (() => {
     const areas = out.cap_areas || {};
     const references = kind === "alert" ? "" : earlier.map((m) => `${m.sender},${m.identifier},${m.sent}`).join(" ");
     const values = {
-      operator: xmlEsc(name), n: String(items.length), districts: xmlEsc(districts.join(", ")),
+      approver: xmlEsc(approverLabel(alert)), n: String(items.length), districts: xmlEsc(districts.join(", ")),
       roads: xmlEsc(roads.join(", ") || "—"), identifier: xmlEsc(identifier),
       sent: trtIso(sent), expires: trtIso(new Date(sent).getTime() + hours * 3600 * 1000),
       references: xmlEsc(references),
       areas: districts.filter((d) => areas[d]).map((d) => areaXml(d, areas[d])).join("\n"),
     };
-    let xml = template.replace(/\{\{(operator|n|districts|roads|identifier|sent|expires|references|areas)\}\}/g, (_, k) => values[k]);
+    values.operator = values.approver;   // older snapshots: the placeholder was {{operator}}
+    let xml = template.replace(/\{\{(approver|operator|n|districts|roads|identifier|sent|expires|references|areas)\}\}/g, (_, k) => values[k]);
     if (!references) xml = xml.replace(/\s*<references><\/references>/, "");
     const sender = (/<sender>([^<]*)<\/sender>/.exec(xml) || [])[1] || "";
     return { xml, identifier, sent: values.sent, sender, kind, items };

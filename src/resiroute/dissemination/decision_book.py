@@ -342,12 +342,76 @@ def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 6,
     return story
 
 
+BOOK_RETURN_PERIODS = (10, 50, 100)
+"""Return periods printed for every rainfall pattern."""
+BOOK_FULL_LADDER_PATTERN = "north_convective"
+"""Pattern printed at every return period of the library, so that the live rule (nearest
+scenario, one step up when uncertain) can be followed on paper for the pattern of the event."""
+
+
 def decision_book_scenarios(library) -> list[str]:
-    """Scenarios of the printed book: 180-minute wet-soil storms of 10, 50 and 100 years,
-    every rainfall pattern and drainage state (18 with the demonstration library). The CLI
-    (``resiroute decision-book``) and the static demo print the same book."""
-    return [s.scenario_id for s in library
-            if s.duration_min == 180 and s.soil == "wet" and s.return_period_years in (10, 50, 100)]
+    """Scenarios of the printed book: 180-minute wet-soil storms, both drainage states.
+
+    The pattern :data:`BOOK_FULL_LADDER_PATTERN` is printed at every return period of the
+    library; the other patterns at :data:`BOOK_RETURN_PERIODS` (28 scenarios with the
+    demonstration library). Ordered by pattern, drainage and return period, so that the next
+    page of the same pattern and drainage state is the step-up. The CLI
+    (``resiroute decision-book``) and the static demo print the same book.
+    """
+    chosen = [s for s in library if s.duration_min == 180 and s.soil == "wet" and (
+        s.return_period_years in BOOK_RETURN_PERIODS or s.pattern.key == BOOK_FULL_LADDER_PATTERN)]
+    patterns = list(library.patterns)
+    drainage = list(library.drainage_states)
+    chosen.sort(key=lambda s: (patterns.index(s.pattern.key), drainage.index(s.drainage),
+                               s.return_period_years))
+    return [s.scenario_id for s in chosen]
+
+
+def _ladder_text(briefs: list[dict]) -> str:
+    """The paper version of the live step-up rule, from the return periods actually printed."""
+    ladders: dict[str, list[int]] = {}
+    for b in briefs:
+        sc = b.get("scenario") or {}
+        if sc.get("pattern") and sc.get("return_period_years"):
+            rps = ladders.setdefault(sc["pattern"], [])
+            if sc["return_period_years"] not in rps:
+                rps.append(sc["return_period_years"])
+    return "; ".join(f"{_label_tr(p)}: " + " → ".join(f"{t} yıl" for t in sorted(r))
+                     for p, r in ladders.items())
+
+
+def _matching_table(briefs: list[dict], styles, unicode_ok: bool) -> list:
+    """District rain totals of each printed scenario, to find the nearest page on paper."""
+    rows: dict[tuple[str, int], tuple[dict[str, float], float]] = {}
+    districts: list[str] = []
+    for b in briefs:
+        sc = b.get("scenario") or {}
+        if sc.get("drainage") != "working" or sc.get("design_depth_mm") is None:
+            continue  # the pump state does not change the rain
+        depths = sc.get("district_depths_mm") or {}   # empty: the same depth everywhere
+        rows[(sc["pattern"], sc["return_period_years"])] = (depths, sc["design_depth_mm"])
+        districts += [d for d in depths if d not in districts]
+    if not rows or not districts:
+        return []
+    head = [["Yağış deseni", "Yıl", *districts]]
+    body = [[_label_tr(p), str(t), *(f"{rows[(p, t)][0].get(d, rows[(p, t)][1]):.0f}"
+                                      for d in districts)]
+            for p, t in rows]
+    width = 180 * mm
+    first = 52 * mm
+    rest = (width - first - 14 * mm) / max(len(districts), 1)
+    return [
+        Paragraph(_text("Yağış eşleştirme tablosu (180 dakikalık ilçe toplamları, mm)",
+                        unicode_ok), styles["h"]),
+        Paragraph(_text("Gözlenen 3 saatlik ilçe toplamlarını satırlarla karşılaştırın. Bütün "
+                        "ilçelerde en yakın satır (ilçeler arası farkların karelerinin "
+                        "ortalaması en küçük) eşleşen senaryodur; canlı sistem aynı kuralı "
+                        "kullanır (RMSE). Yağış bir ilçede satırın yüzde 15'inden fazla "
+                        "üstündeyse ya da ölçüm uydu tahminiyse aynı desende bir üst yılın "
+                        "sayfasını açın.", unicode_ok), styles["sub"]),
+        _table(head + body, [first, 14 * mm, *[rest] * len(districts)], styles, unicode_ok),
+        Spacer(1, 6),
+    ]
 
 
 def build_decision_book(briefs: Iterable[dict], path: str | Path,
@@ -387,9 +451,12 @@ def build_decision_book(briefs: Iterable[dict], path: str | Path,
             Paragraph(_text(title, unicode_ok), styles["title"]),
             Paragraph(_text("Olay öncesi hesaplanmış senaryo sayfaları. Elektrik veya internet "
                             "kesildiğinde basılı olarak kullanılır. Gözlenen yağışa en yakın "
-                            "senaryonun sayfasını açın; belirsizlikte bir üst senaryoyu seçin.",
+                            "senaryonun sayfasını açın (eşleştirme tablosu); belirsizlikte aynı "
+                            "desen ve pompa durumunda bir sonraki sayfayı, yani bir üst yılı "
+                            "seçin. Basılı merdiven: " + _ladder_text(briefs) + ".",
                             unicode_ok), styles["sub"]),
             Spacer(1, 6),
+            *_matching_table(briefs, styles, unicode_ok),
         ]
         index = [["Sayfa", "Senaryo", "Açıklama", "Ambulans kapsama (senaryo)"]]
         for i, b in enumerate(briefs):

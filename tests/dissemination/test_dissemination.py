@@ -163,10 +163,29 @@ def test_decision_book_names_streets_and_indexes_real_pages(ctx, tmp_path):
     assert pages >= 3
 
 
-def test_decision_book_scenarios_are_the_documented_18():
+def test_decision_book_prints_the_full_ladder_of_the_event_pattern():
     from resiroute.dissemination.decision_book import decision_book_scenarios
 
-    assert len(decision_book_scenarios(demo_library())) == 18
+    ids = decision_book_scenarios(demo_library())
+    assert len(ids) == 28        # 8 return periods x 2 pump states + 2 patterns x 3 x 2
+    # The live rule (nearest, then one step up) can be followed on paper for the event
+    # pattern: the matched T025 and the step-up T050 are next to each other.
+    north = [i for i in ids if "north_convective-working" in i]
+    assert [int(i[1:4]) for i in north] == [2, 5, 10, 25, 50, 100, 250, 500]
+    assert "T025-D180-north_convective-working-wet" in ids
+
+
+def test_decision_book_opens_with_the_paper_ladder_and_a_matching_table():
+    from resiroute.dissemination import decision_book
+    from resiroute.service import ResiRouteService
+
+    svc = ResiRouteService(n_samples=40)
+    briefs = [svc.run(sid, ("flood",)).brief() for sid in
+              ("T010-D180-north_convective-working-wet", "T025-D180-north_convective-working-wet")]
+    assert "north_convective: 10 yıl → 25 yıl" in decision_book._ladder_text(briefs)
+    styles, ok = decision_book._styles()
+    flow = decision_book._matching_table(briefs, styles, ok)
+    assert flow and len(flow[2]._cellvalues) == 3      # header + one row per scenario
 
 
 def test_cap_template_needs_no_approval_and_carries_placeholders(ctx):
@@ -181,7 +200,7 @@ def test_cap_template_needs_no_approval_and_carries_placeholders(ctx):
     template = build_cap_template(alert, net)
     root = ET.fromstring(template.split("?>", 1)[1])
     ns = {"cap": CAP_NS}
-    assert root.findtext("cap:note", namespaces=ns).startswith("Approved by {{operator}};")
+    assert root.findtext("cap:note", namespaces=ns).startswith("Approved by {{approver}} (exercise role; decision")
     for info in root.findall("cap:info", ns):
         assert "{{districts}}" in info.findtext("cap:headline", namespaces=ns)
         assert "{{n}}" in info.findtext("cap:description", namespaces=ns)
@@ -205,7 +224,7 @@ def test_public_sms_keeps_time_and_advice_with_many_districts(ctx):
                                               "closed_links": links})
     text = public_alert_text(big, net, issued=EVENT_TIME)
     assert gsm7_length(text) <= 160
-    assert " vd." in text and "09:00, 6 sa gecerli" in text
+    assert " ilce. Kapali" in text and ".." not in text and "09:00, 6 sa gecerli" in text
     assert text.endswith("Acil 112")
     template = public_sms_template(big)
     assert "{{roads}}" in template and "{{districts}}" in template and "{{time}}" in template
@@ -306,8 +325,13 @@ def test_public_texts_are_marked_as_an_exercise_and_name_no_agency(ctx):
     assert gsm7_length(public_alert_text(long)) <= 160
 
     xml = build_cap_alert(alert, net, EVENT_TIME)
-    assert "AFAD" not in xml and "afad" not in xml
     root = ET.fromstring(xml.split("?>", 1)[1])
+    # The note names the exercise role that approved; nothing else names an agency.
+    note = root.find(f"{{{CAP_NS}}}note")
+    assert "(exercise role; decision" in note.text
+    root.remove(note)
+    rest = ET.tostring(root, encoding="unicode")
+    assert "AFAD" not in rest and "afad" not in rest
     ns = {"cap": CAP_NS}
     assert root.findtext("cap:sender", namespaces=ns) == "resiroute-demo@example.org"
     assert root.findtext("cap:status", namespaces=ns) == "Exercise"
@@ -333,6 +357,19 @@ def test_team_sms_names_a_junction_not_a_node_id(ctx):
     assert to_gsm7(place["junction"])[:20] in text
     assert f"{place['lat']:.4f},{place['lon']:.4f}" in text
     assert "." not in text.split("~")[1].split(" dk")[0]       # whole minutes
+    assert text.endswith(f"Karar {move.rec_id} {{{{time}}}}, 3 sa gecerli.")
+
+
+def test_approved_team_sms_states_issue_time_and_validity(ctx):
+    import re
+
+    net, _, reg = ctx
+    move = _first(reg, RecommendationKind.TEAM_MOVE)
+    if move.status.value == "proposed":
+        reg.approve(move.rec_id, "operator-1")
+    text = team_move_sms(move, net)
+    assert gsm7_length(text) <= 160 and "{{" not in text
+    assert re.search(rf"Karar {move.rec_id} \d\d:\d\d, 3 sa gecerli\.$", text)
 
 
 def test_closure_sms_gives_crews_a_street_and_cross_streets(ctx):
@@ -416,3 +453,17 @@ def test_cap_update_and_all_clear_reference_the_first_message(ctx):
         assert root.findtext("cap:references", namespaces=ns) == ref
         assert root.findtext("cap:info/cap:responseType", namespaces=ns) == response
         assert validate_cap(xml) == []
+
+
+def test_public_cap_names_the_approving_role_not_the_person(ctx):
+    import dataclasses
+
+    from resiroute.dissemination import build_cap_alert
+
+    net, _, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    xml = build_cap_alert(dataclasses.replace(alert, decided_role="valilik"), net)
+    assert "Approved by Governorship / AFAD (exercise role; decision" in xml
+    assert alert.decided_by not in xml
+    # Without a recorded role the competent role for public alerts is named.
+    assert "Approved by Governorship / AFAD" in build_cap_alert(alert, net)

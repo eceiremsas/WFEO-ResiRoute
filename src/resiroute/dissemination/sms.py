@@ -20,7 +20,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta, timezone
 
-from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
+from resiroute.decision.workflow import (
+    VALID_FOR,
+    Recommendation,
+    RecommendationKind,
+    require_approved,
+)
 from resiroute.dissemination.places import link_place, link_text, node_place, node_text
 from resiroute.network.model import RoadNetwork
 
@@ -113,7 +118,7 @@ BLANK_TIME = "__:__"
 
 
 def _shorten(names: list[str], suffix) -> list[str]:
-    """All names, then fewer names plus a marker (``+2`` or ``vd.``), as candidates."""
+    """All names, then fewer names plus a marker (``+2`` or ``+2 ilce``), as candidates."""
     out = [", ".join(names)] if names else []
     for k in range(len(names) - 1, 0, -1):
         out.append(", ".join(names[:k]) + suffix(len(names) - k))
@@ -124,12 +129,13 @@ def fill_public_sms(template: str, districts: list[str], roads: list[str], time:
                     hours: int = DEFAULT_VALID_HOURS) -> str:
     """Fill the public SMS template (GSM-7 names, in order) so that it fits one SMS.
 
-    Roads give way first (``+2`` = two more roads), then districts (``vd.`` = and others);
+    Roads give way first (``+2`` = two more roads), then districts (``+2 ilce`` = two more
+    districts; a marker that ends in a full stop would double the template's own);
     at least one street is kept whenever one fits. The issue time, the validity and the safety
     advice are never cut off the end.
     """
     base = template.replace("{{time}}", time).replace("{{hours}}", str(hours))
-    district_opts = [*_shorten(districts, lambda k: " vd."), NO_DISTRICT]
+    district_opts = [*_shorten(districts, lambda k: f" +{k} ilce"), NO_DISTRICT]
     for road_opts in (_shorten(roads, lambda k: f" +{k}"), [NO_ROAD]):
         for d in district_opts:
             for r in road_opts:
@@ -202,7 +208,7 @@ def public_sms_template(alert: Recommendation) -> str:
 
 def team_move_sms(move: Recommendation, network: RoadNetwork | None = None) -> str:
     require_approved([move])
-    return team_move_text(move, network)
+    return team_move_text(move, network, issued=f"{local_time(move.decided_at):%H:%M}")
 
 
 def move_destination(move: Recommendation, network: RoadNetwork | None, lang: str = "tr"
@@ -215,11 +221,19 @@ def move_destination(move: Recommendation, network: RoadNetwork | None, lang: st
     return f"{p.get('to_district') or '-'} ({'kavşak' if lang == 'tr' else 'junction'} {node})"
 
 
-def team_move_text(move: Recommendation, network: RoadNetwork | None = None) -> str:
+TEAM_TIME_PLACEHOLDER = "{{time}}"
+"""Placeholder for the approval time in team SMS drafts; the static dashboard fills it."""
+
+
+def team_move_text(move: Recommendation, network: RoadNetwork | None = None,
+                   issued: str = TEAM_TIME_PLACEHOLDER) -> str:
     """Team SMS text without the approval check (draft for a client that applies it).
 
     ``EKIP T-USK-1 (4x2 ambulans): Uskudar > Beykoz. Hedef: A / B kavsagi (Okul S3 yakini)
-    41.1234,29.0567. ~16 dk. Karar R0012.`` Less important parts give way when it is too long.
+    41.1234,29.0567. ~16 dk. Karar R0012 03:12, 3 sa gecerli.`` ``issued`` is the approval
+    time (``HH:MM``, TRT) or :data:`TEAM_TIME_PLACEHOLDER`; the validity is the proposal's
+    (:data:`~resiroute.decision.workflow.VALID_FOR`). Less important parts give way when it is
+    too long; the decision, time and validity never do.
     """
     if move.kind is not RecommendationKind.TEAM_MOVE:
         raise ValueError("team SMS requires a team-move recommendation")
@@ -228,7 +242,8 @@ def team_move_text(move: Recommendation, network: RoadNetwork | None = None) -> 
     head = f"EKIP {p['team_id']}" + (f" ({vehicle})" if vehicle else "")
     route = f"{p.get('from_district') or '-'} > {p['to_district']}"
     minutes = f"~{round(float(p['travel_time_min']))} dk"
-    tail = f"Karar {move.rec_id}."
+    hours = round(VALID_FOR.total_seconds() / 3600)
+    tail = f"Karar {move.rec_id} {issued}, {hours} sa gecerli."
     node = p.get("to_node")
     if network is None or node not in network.nodes:
         return _first_fit([f"{head}: {route}, kavsak {node}. {minutes}. {tail}"])

@@ -70,8 +70,8 @@
       <section class="legend" data-i18n-attr="aria-label:legend.title">
         <h2 data-i18n="legend.title"></h2>
         <ul>
-          <li><i class="sw closed"></i><span data-i18n="legend.closed"></span></li>
-          <li><i class="sw likely"></i><span data-i18n="legend.likely"></span></li>
+          <li><i class="sw closed"></i><span id="legend-closed"></span></li>
+          <li><i class="sw likely"></i><span id="legend-likely"></span></li>
           <li><i class="sw open"></i><span data-i18n="legend.open"></span></li>
           <li><i class="sw approved"></i><span data-i18n="legend.approved"></span></li>
           <li><i class="dot team"></i><span data-i18n="legend.team"></span></li>
@@ -186,8 +186,8 @@
         <h2 class="tab-title" data-i18n="ist.title"></h2>
         <div class="data-banner" id="ist-banner" role="note"></div>
         <p class="hint" id="ist-summary"></p>
-        <h3 data-i18n="ist.recall.title"></h3>
-        <table class="vtable" id="ist-recall"></table>
+        <h3 id="ist-recall-title" data-i18n="ist.recall.title"></h3>
+        <table class="vtable" id="ist-recall" aria-labelledby="ist-recall-title"></table>
         <p class="hint" id="ist-ci"></p>
         <h3 data-i18n="ist.tests.title"></h3>
         <table class="vtable" id="ist-tests"></table>

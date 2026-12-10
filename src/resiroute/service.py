@@ -10,9 +10,16 @@ import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from resiroute.core.status import (
+    CLOSED_THRESHOLD,
+    EMERGENCY_LIKELY_CLOSED_THRESHOLD,
+    LIKELY_CLOSED_THRESHOLD,
+)
 from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.audit import AuditLog
+from resiroute.decision.roles import COORDINATION_ONLY, ROLES, approving_roles, check_role
 from resiroute.decision.workflow import (
+    VALID_FOR,
     DecisionRegister,
     Recommendation,
     RecommendationKind,
@@ -31,7 +38,11 @@ from resiroute.dissemination.cap import build_cap_alert
 from resiroute.dissemination.places import link_place, link_text, node_place, node_text
 from resiroute.dissemination.sms import closure_sms, public_alert_sms, team_move_sms
 from resiroute.dissemination.waze import build_cifs_json, build_cifs_xml
-from resiroute.flood.selection import determine_mode, select_scenario
+from resiroute.flood.selection import (
+    determine_mode,
+    select_scenario,
+    select_scenario_by_duration,
+)
 from resiroute.hazards import (
     PLUGIN_REGISTRY,
     FieldReportPlugin,
@@ -52,6 +63,10 @@ DEMO_INPUT_PROVENANCE = Provenance.SYNTHETIC
 
 DEFAULT_MAX_MOVES = 3
 """Team moves proposed per service when a caller does not ask for a different number."""
+
+
+LIVE_DURATION_MIN = 180
+"""Duration of the observed totals when none is given: the demo replay holds 3-hour totals."""
 
 
 class ResiRouteService:
@@ -93,6 +108,13 @@ class ResiRouteService:
                  "assumption": v.assumption, "notes": list(v.notes)}
                 for v in VEHICLE_CLASSES.values()
             ],
+            # Read by the legend and the expert panel, so the screen never states its own value.
+            "status_thresholds": {"closed": CLOSED_THRESHOLD,
+                                  "likely_closed_civilian": LIKELY_CLOSED_THRESHOLD,
+                                  "likely_closed_emergency": EMERGENCY_LIKELY_CLOSED_THRESHOLD},
+            "proposal_valid_hours": VALID_FOR.total_seconds() / 3600,
+            "roles": [{"key": k, "label_tr": v["tr"], "label_en": v["en"],
+                       "approves": k not in COORDINATION_ONLY} for k, v in ROLES.items()],
             "hazard_plugins": [cls.describe() for cls in PLUGIN_REGISTRY.values()],
             "available_hazards": list(AVAILABLE_HAZARDS),
             "patterns": {k: p.description for k, p in self.library.patterns.items()},
@@ -109,11 +131,26 @@ class ResiRouteService:
     def scenarios(self) -> list[dict]:
         return [s.to_dict() for s in self.library]
 
-    def live_selection(self, observed: dict[str, float] | None = None, uncertain: bool = True
-                       ) -> dict:
-        observed = observed or OBSERVED_3H_MM_2026_10_14
+    def live_selection(self, observed: dict[str, float] | None = None, uncertain: bool = True,
+                       duration_min: int | None = None,
+                       observed_by_duration: dict[int, dict[str, float]] | None = None) -> dict:
+        """Select the scenario for the observed rain.
+
+        ``observed`` holds district depths over ``duration_min`` minutes (default
+        :data:`LIVE_DURATION_MIN`, the 3-hour totals of the demo replay). With
+        ``observed_by_duration`` ({30: {...}, 60: {...}, 180: {...}}) every duration is
+        matched and the most severe selection kept. The result states the duration used.
+        """
         mode = determine_mode(observed_rainfall_available=True)
-        sel = select_scenario(self.library, observed, duration_min=180, uncertain=uncertain)
+        if observed_by_duration:
+            sel = select_scenario_by_duration(self.library, observed_by_duration,
+                                              uncertain=uncertain)
+            observed = dict(sel.observed_mm)
+        else:
+            observed = observed or OBSERVED_3H_MM_2026_10_14
+            sel = select_scenario(self.library, observed,
+                                  duration_min=duration_min or LIVE_DURATION_MIN,
+                                  uncertain=uncertain)
         return {"mode": mode.mode.value, "mode_reasons": mode.reasons, "observed_mm": observed,
                 "observed_label": "synthetic replay of 14 Oct 2026",
                 "observed_provenance": DEMO_INPUT_PROVENANCE.value, **sel.to_dict()}
@@ -221,8 +258,24 @@ class ResiRouteService:
             place = self.place_of(r)
             if place is not None:
                 d["place"] = place
+            d["approvers"] = list(self.approvers_of(r))
             out.append(d)
         return out
+
+    def approvers_of(self, rec: Recommendation) -> tuple[str, ...]:
+        """Roles competent to approve ``rec`` (see :mod:`resiroute.decision.roles`)."""
+        link = self.network.links.get(rec.payload.get("link_id", ""))
+        return approving_roles(rec.kind.value, rec.payload, link.road_class if link else None)
+
+    def decide(self, rec_id: str, approve: bool, operator: str, note: str = "",
+               role: str | None = None) -> Recommendation:
+        """Approve or reject ``rec_id``. When ``role`` is given it must be competent for the
+        item (:class:`~resiroute.decision.roles.RoleError` otherwise) and is audited."""
+        rec = self.register.get(rec_id)
+        if role:
+            check_role(role, self.approvers_of(rec), rec_id)
+        fn = self.register.approve if approve else self.register.reject
+        return fn(rec_id, operator, note, role or "")
 
     def fingerprint(self, run_id: str) -> str:
         """Fingerprint of the run's recommendations (see :func:`run_fingerprint`)."""

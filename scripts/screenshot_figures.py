@@ -35,7 +35,10 @@ WIDTH, HEIGHT, SCALE = 1440, 900, 2
 APPROVAL_HEIGHT = 1150    # taller window: more of the queue and the outputs in one view
 LINK = "L0605v"            # a sag: likely closed for the 4x2 ambulance, open for a large SUV
 OPERATOR = "Duty officer (demo)"
-ROLE = "kkm"               # 112 dispatch centre: the authority for ambulance moves
+# The competent role per queue group (resiroute.decision.roles); any other role is refused.
+ROLE_AMBULANCE = "skkm"    # Provincial Health EMS command (SKKM, 112)
+ROLE_CLOSURE = "emniyet"   # traffic police (with IBB Transport) on city roads
+ROLE_ALERT = "valilik"     # Governorship / AFAD
 
 READY = """() => {
   if (typeof state === "undefined" || !state.map || !state.brief) return false;
@@ -64,14 +67,16 @@ def approval_view(page: Page, tmp: Path) -> None:
     page.set_viewport_size({"width": WIDTH, "height": APPROVAL_HEIGHT})
     open_dashboard(page, "lang=en&vehicle=ambulance_2x4")
     page.fill("#operator", OPERATOR)
-    page.select_option("#role", ROLE)
-    # The three ambulance moves, as one group.
+    page.select_option("#role", ROLE_AMBULANCE)
+    # The ambulance moves, as one group.
     page.click('li.group[data-group="ambulance"] button.group-approve')
     page.click("#confirm-ok")
     page.wait_for_selector('li.group[data-group="ambulance"] li[data-status="approved"]')
-    # One safety closure, then the public alert (typed confirmation).
+    # One safety closure, then the public alert (typed confirmation), each by its own role.
+    page.select_option("#role", ROLE_CLOSURE)
     page.locator('li.group[data-group="civil_closure"] button[data-act="approve"]').first.click()
     page.wait_for_selector('li.group[data-group="civil_closure"] li[data-status="approved"]')
+    page.select_option("#role", ROLE_ALERT)
     page.click('li.group[data-group="public_alert"] button[data-act="approve"]')
     page.fill("#confirm-word", "CONFIRM")
     page.click("#confirm-ok")
@@ -94,8 +99,9 @@ def approval_view(page: Page, tmp: Path) -> None:
     outputs = tmp / "outputs.png"
     page.locator("#panel").screenshot(path=str(outputs))
     compose(page, tmp, [queue, outputs],
-            ["1. Approval queue: operator named; ambulance moves, one closure and the "
-             "public alert approved", "2. Outputs panel after approval"],
+            ["1. Approval queue: ambulance moves (SKKM), one closure (Police) and the "
+             "public alert (Governorship / AFAD) approved, each by its competent role",
+             "2. Outputs panel after approval"],
             FIG / "dashboard-approval.png", css_width)
 
 

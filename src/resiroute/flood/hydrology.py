@@ -42,8 +42,9 @@ GUTTER_CROSS_SLOPE = 0.02
 GUTTER_KU_SI = 0.377
 """Gutter flow ``Q = (Ku / (n Sx)) S_L^0.5 d^(8/3)``: the ODOT Hydraulics Manual (2014, Appendix D)
 gives ``Ku = 0.56`` in US units with ``n = 0.016`` (asphalt) and ``Sx = 0.02``
-(https://www.oregon.gov/odot/hydraulics/Docs_Hydraulics_Manual/Hydraulics-13-D.pdf); 0.376 is
-the SI conversion (cfs -> m3/s and ft -> m: 0.56 x 0.3048^3 / 0.3048^(8/3) = 0.377)."""
+(https://www.oregon.gov/odot/hydraulics/Docs_Hydraulics_Manual/Hydraulics-13-D.pdf). The SI
+conversion (cfs -> m3/s and ft -> m) gives 0.56 x 0.3048^3 / 0.3048^(8/3) = 0.377, the value
+used here; HEC-22 prints the SI constant rounded as 0.376."""
 GUTTERS_PER_STREET = 2
 WHEEL_PATH_OFFSET_M = 0.75
 """Distance from the kerb face to the nearside wheel track of a vehicle driven in the kerb lane

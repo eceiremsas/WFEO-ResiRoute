@@ -97,6 +97,9 @@ def test_payload_schema(case):
     assert d["tests"]["B"]["status"] == report["B_decision"]["status"]
     if d["tests"]["B"]["status"] == "ok":
         assert "moves" in d["tests"]["B"] and "protected_coverage" in d["tests"]["B"]
+        named = d["tests"]["B"]["moves_named"]
+        assert len(named) == len(d["tests"]["B"]["moves"])
+        assert all(set(m) == {"tr", "en"} and "→" in m["tr"] for m in named)
     assert d["tests"]["C"]["status"] == "ok"
     assert d["tests"]["E"]["status"] == "not_run_synthetic_only"
     lo_lon, lo_lat, hi_lon, hi_lat = d["bounds"]
@@ -178,3 +181,16 @@ def test_cli_writes_istanbul_js_from_fixture_data(tmp_path, prereg):
     flooded_layer = d["layers"]["flooded_points"]
     assert flooded_layer == "reported"
 
+
+
+def test_move_names_use_stations_and_junctions_not_ids():
+    from resiroute.static_istanbul import move_names
+
+    net = build_demo_network()
+    team = next(iter(net.teams.values()))
+    target = next(n for n in net.nodes if n != team.node)
+    names = move_names(net, f"{team.team_id}→{target}")
+    assert target not in names["tr"] and team.team_id not in names["tr"]
+    assert names["tr"].startswith(net.stations[team.station_id].name)
+    assert "kavşağı" in names["tr"] or "," in names["tr"]
+    assert move_names(net, "T-X→nope")["en"] == "team → unknown junction"

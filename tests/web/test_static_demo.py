@@ -27,7 +27,7 @@ def test_snapshot_covers_live_selection_and_all_hazard_sets(snapshot):
     assert len(hazard_sets) == 8                      # flood x {field reports, landslide, wildfire}
     assert all("flood" in h for h in hazard_sets)
     assert {s["id"] for s in snap["scenarios"]} == {r["scenario_id"] for r in snap["runs"].values()}
-    assert len(briefs) == 18                         # the same book as `resiroute decision-book`
+    assert len(briefs) == 28                         # the same book as `resiroute decision-book`
     assert snap["generated_at"].endswith("+00:00")
 
 
@@ -63,7 +63,7 @@ def test_snapshot_carries_cap_template_and_no_prebuilt_cap(snapshot):
     snap, _ = snapshot
     text = json.dumps(snap, ensure_ascii=False)
     assert "static-demo-build" not in text
-    assert "Approved by " not in text.replace("Approved by {{operator}}", "")
+    assert "Approved by " not in text.replace("Approved by {{approver}}", "")
     with_alert = [r for r in snap["runs"].values()
                   if any(x["kind"] == "public_alert" for x in r["recommendations"])]
     assert with_alert
@@ -73,11 +73,11 @@ def test_snapshot_carries_cap_template_and_no_prebuilt_cap(snapshot):
         out = run["outputs"]
         assert out["cap_template"] == out["cap_templates"]["alert"]
         for kind, template in out["cap_templates"].items():
-            for placeholder in ("{{operator}}", "{{districts}}",
+            for placeholder in ("{{approver}}", "{{districts}}",
                                 "{{sent}}", "{{areas}}", "{{identifier}}"):
                 assert placeholder in template, (kind, placeholder)
             areas = "".join(area_xml(d, poly) + "\n" for d, poly in out["cap_areas"].items())
-            filled = (template.replace("{{operator}}", "Op").replace("{{n}}", "1")
+            filled = (template.replace("{{approver}}", "Governorship / AFAD").replace("{{n}}", "1")
                       .replace("{{districts}}", "Beykoz").replace("{{roads}}", "Demo Sokak")
                       .replace("{{sent}}", "2026-10-14T09:00:00+03:00")
                       .replace("{{expires}}", "2026-10-14T15:00:00+03:00")

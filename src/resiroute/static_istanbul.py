@@ -32,6 +32,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from resiroute import __version__
+from resiroute.dissemination.places import node_place, node_text
 from resiroute.network.model import RoadNetwork
 from resiroute.provenance import Provenance, combine
 from resiroute.validation.measured import (
@@ -209,6 +210,8 @@ def build_istanbul_payload(
     test_b = _scalars(b)
     if b.get("status") == "ok":
         test_b["moves"] = list(b.get("moves", []))
+        # Crews read places, not OSM node ids (the raw ids stay in "moves").
+        test_b["moves_named"] = [move_names(network, m) for m in test_b["moves"]]
 
     network_label = labels.get("network", network.provenance.value)
     link_label = combine(Provenance.SIMULATED, Provenance(network_label)).value
@@ -269,6 +272,26 @@ def build_istanbul_payload(
         },
         "notes": list(a.get("notes", [])),
     }
+
+
+def move_names(network: RoadNetwork, move: str) -> dict[str, str]:
+    """``TEAM→NODE`` of a measured test-B move as TR and EN text: the team's station and the
+    target junction (street names, landmark, district) instead of engine ids."""
+    team_id, _, node = move.partition("→")
+    team = network.teams.get(team_id)
+    station = network.stations.get(team.station_id) if team else None
+    out = {}
+    for lang in ("tr", "en"):
+        if station is not None:
+            origin = station.name
+        elif team is not None and team.node in network.nodes:
+            origin = node_text(node_place(network, team.node, lang), lang)
+        else:
+            origin = "ekip" if lang == "tr" else "team"
+        target = (node_text(node_place(network, node, lang), lang) if node in network.nodes
+                  else ("bilinmeyen kavşak" if lang == "tr" else "unknown junction"))
+        out[lang] = f"{origin} → {target}"
+    return out
 
 
 def _to_js(payload: Mapping) -> str:

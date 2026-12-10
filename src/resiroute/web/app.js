@@ -5,8 +5,11 @@
 // closed is also dashed so that it does not rely on colour alone.
 const STATUS_COLOR = { closed: "#c8102e", likely_closed: "#a36f00", no_known_obstruction: "#5f7d68" };
 const TEAM_COLOR = "#6b4fa0";
-const MAP_VEHICLES = ["car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fire_high_water", "bus", "pedestrian"];
-const LADDER_VEHICLES = ["ambulance_2x4", "car", "large_car", "large_suv", "ambulance_4x4", "fire_high_water"];
+// One list of the eight classes (resiroute.core.vehicles.VEHICLE_CLASSES) for the selector and
+// the depth ladder; both deaths on the night of 14 October were pedestrians.
+const VEHICLES = ["car", "large_car", "large_suv", "ambulance_2x4", "ambulance_4x4", "fire_high_water", "bus", "pedestrian"];
+const MAP_VEHICLES = VEHICLES;
+const LADDER_VEHICLES = VEHICLES;
 const DEMO_LAYERS = ["links", "links-likely", "links-selected", "links-approved", "links-approved-bar", "facilities", "teams"];
 const LINK_LAYERS = ["links", "links-likely"];
 const IST_LAYERS = ["ist-links", "ist-gauges", "ist-points"];
@@ -17,18 +20,25 @@ const FACILITY_STYLE = {
   hospital: { color: "#c8102e", shape: "cross" },
   dialysis: { color: "#1f6fa8", shape: "drop" },
   care_home: { color: "#6b4fa0", shape: "house" },
+  disability_home: { color: "#0f6e6e", shape: "diamond" },
   maternity: { color: "#b0306a", shape: "heart" },
   assembly_area: { color: "#2d6a3e", shape: "square" },
   school: { color: "#8a6100", shape: "triangle" },
 };
-const FACILITY_ORDER = ["hospital", "dialysis", "care_home", "maternity", "assembly_area", "school"];
-// Who decides what (shown on the queue groups; the demo itself has one role).
+const FACILITY_ORDER = ["hospital", "dialysis", "care_home", "disability_home", "maternity", "assembly_area", "school"];
+// Who decides what (shown on the queue groups). The approving role of each item comes from the
+// backend (`approvers`, resiroute.decision.roles); a role that is not competent cannot approve.
 const GROUP_ORDER = ["ambulance", "public_alert", "fire", "civil_closure", "emergency_corridor", "reopen_candidate"];
 const GROUP_AUTHORITY = {
   ambulance: "authority.ambulance", fire: "authority.fire", public_alert: "authority.alert",
   civil_closure: "authority.road", emergency_corridor: "authority.road", reopen_candidate: "authority.road",
 };
-const ROLES = ["emniyet", "kkm", "valilik", "akom", "ibb"];
+// Fallback for older snapshots without meta.roles.
+const ROLES_FALLBACK = ["skkm", "itfaiye", "emniyet", "ibb_ulasim", "kgm", "valilik", "akom"];
+const roleKeys = () => {
+  const roles = (state.meta && state.meta.roles) || [];
+  return roles.length ? roles.map((r) => r.key) : ROLES_FALLBACK;
+};
 
 const state = {
   backend: "api", meta: null, runId: null, brief: null, vehicle: "ambulance_2x4",
@@ -44,6 +54,8 @@ const pct = (x) => I.pct(x);
 const num = (x, d = 2) => I.num(x, d);
 // Coverage gains are differences of shares: percentage points, not per cent.
 const pts = (x) => t("unit.points", { v: num(100 * x, 1) });
+// A change in points with its sign: "+9,1 puan", "−12,5 puan" (num prints U+2212).
+const signedPts = (x) => (x > 0 ? "+" : "") + pts(x);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const opt = (prefix, key, fallback) => (I.has(`${prefix}.${key}`) ? t(`${prefix}.${key}`) : (fallback ?? key ?? "—"));
 // Turkish and European usage is 4x2 (wheels x driven wheels); older snapshots still say 2x4.
@@ -53,7 +65,7 @@ const vehicleLabel = (v) => (I.lang === "tr" ? v.label_tr : v.label_en || v.labe
 // parts so that the EN interface does not mix languages. Real names are never changed.
 const NAME_EN = [
   [/\(sentetik\)/g, "(synthetic)"], [/^Hastane /, "Hospital "], [/^Diyaliz Merkezi /, "Dialysis centre "],
-  [/^Bak\u0131m Evi /, "Care home "], [/^Do\u011Fumevi /, "Maternity unit "], [/^Okul /, "School "],
+  [/^Bak\u0131m Evi /, "Care home "], [/^Engelli Bak\u0131m Evi /, "Disability group home "], [/^Do\u011Fumevi /, "Maternity unit "], [/^Okul /, "School "],
   [/^Toplanma Alan\u0131 /, "Assembly area "], [/^112 \u0130stasyonu /, "112 station "], [/^\u0130tfaiye /, "Fire station "],
   [/^AFAD Lojistik Noktas\u0131/, "AFAD logistics point"], [/Demo Sokak /g, "Demo Street "],
   [/Demo Ba\u011Flant\u0131 Yolu /g, "Demo Link Road "], [/Demo Arter /g, "Demo Arterial "],
@@ -94,6 +106,8 @@ function toast(msg, isError = false) {
   el.className = `toast${isError ? " err" : ""}`;
   el.setAttribute("role", isError ? "alert" : "status");
   el.textContent = msg;
+  el.title = t("toast.dismiss");
+  el.addEventListener("click", () => el.remove());
   box.appendChild(el);
   while (box.children.length > 4) box.firstElementChild.remove();
   setTimeout(() => el.remove(), isError ? 6000 : 4000);
@@ -113,6 +127,7 @@ function facilityIcon(kind, covered) {
   else if (st.shape === "drop") { g.moveTo(13, 4); g.bezierCurveTo(20, 12, 20, 21, 13, 21); g.bezierCurveTo(6, 21, 6, 12, 13, 4); }
   else if (st.shape === "house") { g.moveTo(13, 4); g.lineTo(21, 11); g.lineTo(21, 21); g.lineTo(5, 21); g.lineTo(5, 11); g.closePath(); }
   else if (st.shape === "heart") { g.arc(13, 13, 7.5, 0, 2 * Math.PI); }
+  else if (st.shape === "diamond") { g.moveTo(13, 3.5); g.lineTo(22.5, 13); g.lineTo(13, 22.5); g.lineTo(3.5, 13); g.closePath(); }
   else if (st.shape === "triangle") { g.moveTo(13, 5); g.lineTo(21, 20); g.lineTo(5, 20); g.closePath(); }
   else { g.rect(6, 6, 14, 14); }
   g.fill("nonzero"); g.stroke();
@@ -259,16 +274,19 @@ async function setSource(id, data) {
 }
 
 /* ------------------------------------------------------------ controls */
+// Still-water limit, plus the depth x velocity limit where it is the binding one in flow
+// (pedestrian: d·v 0.22 m²/s; ARR).
+const limitText = (v) => `${num(v.still_depth_m)} m` + (v.key === "pedestrian" && v.flow_dv_m2s ? ` · d·v ${num(v.flow_dv_m2s)} m²/s` : "");
 function renderVehicles() {
   const box = $("vehicles");
   box.innerHTML = "";
-  for (const key of MAP_VEHICLES) {
+  for (const key of MAP_VEHICLES.filter((k) => vehicleByKey(k))) {
     const v = vehicleByKey(key);
     const b = document.createElement("button");
     b.type = "button";
     b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", String(key === state.vehicle));
-    b.innerHTML = `<span>${esc(vehicleLabel(v))}</span><span>${num(v.still_depth_m)} m</span>`;
+    b.innerHTML = `<span>${esc(vehicleLabel(v))}</span><span>${esc(limitText(v))}</span>`;
     b.addEventListener("click", () => { state.vehicle = key; renderVehicles(); loadLinks(); });
     box.appendChild(b);
   }
@@ -343,9 +361,26 @@ function renderMode() {
   if (!live) return;
   const period = (id) => { const m = SCENARIO_ID.exec(id || ""); return m ? Number(m[1]) : "—"; };
   const obs = Object.entries(live.observed_mm || {}).sort((a, b) => b[1] - a[1])[0];
+  // The scenario actually shown: the live selection, or the operator's own choice after "Run".
+  const shown = (state.brief && state.brief.scenario_id) || live.selected;
+  const manual = shown !== live.selected;
+  const depths = (id) => ((state.scenarios || []).find((x) => x.id === id) || {}).district_depths_mm || {};
+  const shownDepths = depths(shown);
+  // Per district: what was observed against the matched scenario and the one planned for, so
+  // that a high district value is read against the same district's scenario depth.
+  const rows = (live.districts || []).map((r) => `<tr><td>${esc(r.district)}</td><td class="n">${num(r.observed_mm, 0)}</td>` +
+    `<td class="n">${num(r.matched_mm, 0)}</td><td class="n">${shownDepths[r.district] != null ? num(shownDepths[r.district], 0) : manual ? "—" : num(r.selected_mm, 0)}</td></tr>`).join("");
+  const table = rows ? `<dd class="wide"><table class="mode-table"><tr><th>${esc(t("mode.col_district"))}</th><th>${esc(t("mode.col_observed"))}</th>` +
+    `<th>${esc(t("mode.col_matched", { t: period(live.matched) }))}</th><th>${esc(t(manual ? "mode.col_operator" : "mode.col_planned", { t: period(shown) }))}</th></tr>${rows}</table></dd>` : "";
+  const planning = manual
+    ? t("mode.planning_operator", { t: period(shown), live: period(live.selected) })
+    : t(live.stepped_up ? "mode.planning_up" : "mode.planning_same", { t: period(live.selected) });
   $("mode").innerHTML = `<dt>${esc(t("mode.phase"))}</dt><dd>${esc(live.mode === "apply" ? t("mode.phase_apply") : live.mode)}</dd>` +
-    (obs ? `<dt>${esc(t("mode.observed"))}</dt><dd>${esc(t("mode.observed_text", { mm: num(obs[1], 0), district: obs[0], t: period(live.matched) }))}</dd>` : "") +
-    `<dt>${esc(t("mode.planning"))}</dt><dd title="${esc(scenarioName(live.selected))}">${esc(t(live.stepped_up ? "mode.planning_up" : "mode.planning_same", { t: period(live.selected) }))}</dd>`;
+    (obs ? `<dt>${esc(t("mode.observed"))}</dt><dd>${esc(t("mode.observed_text", { min: live.duration_min || 180, mm: num(obs[1], 0), district: obs[0] }))}</dd>` : "") +
+    (live.rmse_mm != null ? `<dt>${esc(t("mode.match"))}</dt><dd>${esc(t("mode.match_text", { rmse: num(live.rmse_mm, 1), t: period(live.matched) }))}</dd>` : "") +
+    table +
+    (live.capped ? `<dd class="wide warn">${esc(t("mode.capped"))}</dd>` : "") +
+    `<dt>${esc(t("mode.planning"))}</dt><dd title="${esc(scenarioName(shown))}">${esc(planning)}</dd>`;
 }
 
 // Order in which provenance labels are listed on the chip.
@@ -383,6 +418,7 @@ async function runScenario() {
     // Tick exactly the hazards of the run that is shown (after a static fallback, fewer).
     syncHazards(String(res.run_id).split("+").slice(1));
     state.brief = res.brief;
+    renderMode();
     state.linksByVehicle = {};
     state.capTicks = new Set();
     renderStatus();
@@ -457,7 +493,7 @@ async function selectLink(linkId) {
   if (state.map) state.map.setFilter("links-selected", ["==", ["get", "link_id"], linkId]);
   // States for every ladder vehicle (fetched once per vehicle and cached).
   const byVehicle = {};
-  for (const v of LADDER_VEHICLES) {
+  for (const v of LADDER_VEHICLES.filter((k) => vehicleByKey(k))) {
     state.linksByVehicle[v] ||= await api(`/api/runs/${encodeURIComponent(state.runId)}/links?vehicle=${v}`);
     byVehicle[v] = state.linksByVehicle[v].features.find((f) => f.properties.link_id === linkId).properties;
   }
@@ -471,14 +507,17 @@ async function selectLink(linkId) {
   const maxDepth = 0.9;
   const y = (d) => `${Math.min(d / maxDepth, 1) * 100}%`;
   const ticks = [0, 0.2, 0.4, 0.6, 0.8].map((x) => `<span class="tick" style="bottom:${y(x)}">${num(x, 1)} m</span>`).join("");
-  const limits = LADDER_VEHICLES.map((key) => {
+  // Classes with the same limit share a line; their labels are stacked above it.
+  const seen = {};
+  const limits = LADDER_VEHICLES.filter((key) => vehicleByKey(key)).map((key) => {
     const v = vehicleByKey(key);
     const st = byVehicle[key].status;
     const over = st !== "no_known_obstruction";
-    return `<div class="limit ${over ? "over" : "ok"}" style="bottom:${y(v.still_depth_m)}"><span>${esc(vehicleLabel(v))}</span><em>${esc(opt("status", st))}</em></div>`;
+    const stack = (seen[v.still_depth_m] = (seen[v.still_depth_m] ?? -1) + 1);
+    return `<div class="limit ${over ? "over" : "ok"}" style="bottom:${y(v.still_depth_m)};--stack:${stack}"><span>${esc(vehicleLabel(v))}${v.key === "pedestrian" ? ` (d·v ${esc(num(v.flow_dv_m2s))})` : ""}</span><em>${esc(opt("status", st))}</em></div>`;
   }).join("");
   // Screen readers get the same verdicts as the drawn ladder, one per vehicle class.
-  const verdicts = LADDER_VEHICLES.map((key) => t("ladder.aria_vehicle", {
+  const verdicts = LADDER_VEHICLES.filter((key) => byVehicle[key]).map((key) => t("ladder.aria_vehicle", {
     vehicle: vehicleName(key), limit: num(vehicleByKey(key).still_depth_m), status: opt("status", byVehicle[key].status),
   })).join("; ");
   const aria = `${t("ladder.aria", { d: num(ref.depth_p50_m) })}, P90 ${num(ref.depth_p90_m)} m. ${verdicts}.`;
@@ -511,12 +550,15 @@ function renderDecision() {
       `<td class="n">${pct(c.baseline.coverage)}</td><td class="n drop">${pct(c.impacted.coverage)}</td>` +
       `<td class="n gain">${pct(c.after_relocation)}</td></tr>`;
   }
-  rows += `<tr><td colspan="4" class="hint">${esc(t("kpi.after_hint"))}</td></tr>`;
+  // The note explains an after-move value above the pre-event one; shown only when that happens.
+  if (Object.values(b.coverage).some((c) => c.after_relocation > c.baseline.coverage)) {
+    rows += `<tr><td colspan="4" class="hint">${esc(t("kpi.after_hint"))}</td></tr>`;
+  }
   $("kpi").innerHTML = rows;
   // Statistics and method names stay out of the operator view (expert details).
   $("expert").innerHTML = `<summary>${esc(t("expert.title"))}</summary><p>${esc(t("expert.gini", {
     a: num(b.equity.ambulance && b.equity.ambulance.gini), f: num(b.equity.fire && b.equity.fire.gini) }))}</p>` +
-    `<p>${esc(t("expert.method"))}</p><p>${esc(t("expert.runtime", { s: num(b.runtime_s, 2) }))}</p>`;
+    `<p>${esc(t("expert.method", thresholdVars() || { closed: "…", civ: "…", emg: "…" }))}</p><p>${esc(t("expert.runtime", { s: num(b.runtime_s, 2) }))}</p>`;
 
   const moves = Object.values(b.relocation).flatMap((p) => p.moves);
   $("moves").innerHTML = moves.length
@@ -601,6 +643,25 @@ function movePlace(r) {
   return `${p.to_district}, ${t("rec.junction", { id: p.to_node })}`;
 }
 const linkName = (r) => localName(r.place ? r.place.name : (r.payload.name || r.payload.link_id));
+// Street, district and the cross streets at both ends, so that six sections of one long road
+// are told apart ("Demo Link Road V6, Beykoz (between X and Y)").
+const linkPlace = (r) => (r.place && r.place.text_tr
+  ? localName(I.lang === "tr" ? r.place.text_tr : r.place.text_en || r.place.text_tr)
+  : `${linkName(r)} (${r.payload.district || "—"})`);
+// Road groups (closures, corridors, reopenings) list the sections of one road together.
+const ROAD_GROUPS = new Set(["civil_closure", "emergency_corridor", "reopen_candidate"]);
+const roadKey = (r) => `${linkName(r)} (${r.payload.district || "—"})`;
+function roadCards(items) {
+  const roads = new Map();
+  for (const r of items) {
+    const k = roadKey(r);
+    if (!roads.has(k)) roads.set(k, []);
+    roads.get(k).push(r);
+  }
+  return [...roads.entries()].map(([road, rs]) => (rs.length > 1
+    ? `<li class="road"><div class="road-title">${esc(t("queue.road", { road, n: rs.length }))}</div><ul class="cards">${rs.map(card).join("")}</ul></li>`
+    : card(rs[0]))).join("");
+}
 function recTitle(r) {
   const p = r.payload || {};
   const fallback = I.lang === "tr" ? r.title_tr : r.title_en || r.title_tr;
@@ -609,10 +670,10 @@ function recTitle(r) {
     return t(local ? "rec.team_local" : "rec.team_move", { team: p.team_id, vehicle: vehicleName(p.vehicle_class), from: p.from_district || "—", place: movePlace(r) });
   }
   if (r.kind === "civil_closure" && p.link_id) {
-    return t("rec.civil_closure", { name: linkName(r), id: p.link_id, district: p.district || "—" });
+    return t("rec.civil_closure", { place: linkPlace(r) });
   }
   if (r.kind === "emergency_corridor" && p.link_id) {
-    return t("rec.emergency_corridor", { name: linkName(r), id: p.link_id, district: p.district || "—", vehicles: (p.open_for || []).map(vehicleName).join(", ") });
+    return t("rec.emergency_corridor", { place: linkPlace(r), vehicles: (p.open_for || []).map(vehicleName).join(", ") });
   }
   if (r.kind === "public_alert" && Array.isArray(p.districts)) {
     return t("rec.public_alert", { districts: p.districts.join(", ") || "—" });
@@ -658,7 +719,7 @@ async function loadQueue() {
       `<summary><span class="g-title">${esc(t(`queue.group.${g}`))} <span class="count">${esc(t("queue.pending_of", { n: pending.length, total: items.length }))}</span></span>` +
       `<small>${esc(t("queue.authority", { who: t(GROUP_AUTHORITY[g]) }))}</small></summary>` +
       (pending.length > 1 && g !== "public_alert" ? `<button type="button" class="group-approve" data-group="${esc(g)}">${esc(t("queue.approve_group", { n: pending.length }))}</button>` : "") +
-      `<ul class="cards">${items.map((r) => card(r)).join("")}</ul></details></li>`;
+      `<ul class="cards">${ROAD_GROUPS.has(g) ? roadCards(items) : items.map((r) => card(r)).join("")}</ul></details></li>`;
   }).join("") : `<li class="empty">${esc(t("queue.empty"))}</li>`;
   if (state.brief) renderHeadline().catch(() => {});
   updateApprovedLayer();
@@ -667,8 +728,13 @@ function card(r) {
   const title = recTitle(r);
   const tid = `rt-${r.id}`;
   const decided = r.status === "approved" ? "queue.approved_by" : "queue.rejected_by";
+  // A static replay has no build-time clock: the proposal is stamped at the scenario time.
+  const replay = !r.created_at && state.meta && state.meta.now;
+  const created = r.created_at || (replay ? state.meta.now : null);
+  const hours = (state.meta && state.meta.proposal_valid_hours) || 3;
+  const until = r.valid_until || (created ? new Date(new Date(created).getTime() + hours * 3600 * 1000).toISOString() : null);
   return `<li data-status="${esc(r.status)}"><div class="title" id="${esc(tid)}"><span class="rid">${esc(r.id)}</span> ${esc(title)}</div>` +
-    `<div class="why">${esc(recRationale(r))}${r.created_at ? ` · <small>${esc(t("queue.proposed_at", { time: trt(r.created_at) }))}</small>` : ""}${r.valid_until ? ` · <small>${esc(t("queue.valid_until", { time: trt(r.valid_until) }))}</small>` : ""}</div>` +
+    `<div class="why">${esc(recRationale(r))}${created ? ` · <small>${esc(t(replay ? "queue.proposed_replay" : "queue.proposed_at", { time: trt(created) }))}</small>` : ""}${until ? ` · <small>${esc(t("queue.valid_until", { time: trt(until) }))}</small>` : ""}</div>` +
     (r.status === "proposed"
       ? `<div class="actions"><button type="button" class="approve" data-id="${esc(r.id)}" data-act="approve" aria-label="${esc(t("queue.approve_aria", { title, id: r.id }))}">${esc(t("queue.approve"))}</button>` +
         `<button type="button" data-id="${esc(r.id)}" data-act="reject" aria-label="${esc(t("queue.reject_aria", { title, id: r.id }))}">${esc(t("queue.reject"))}</button></div>`
@@ -700,9 +766,9 @@ function operatorOk() {
 }
 
 async function sendDecision(r, act, who) {
-  // The API keeps the role in the note; the static backend records it in the audit details.
+  // Both backends check the role key against the item's approvers and write it to the audit.
   await api(`/api/recommendations/${r.id}/${act}`, { method: "POST",
-    body: JSON.stringify({ operator: who.operator, note: `panel · ${who.roleLabel}`, role: who.roleLabel }) });
+    body: JSON.stringify({ operator: who.operator, note: `panel · ${who.roleLabel}`, role: who.role }) });
 }
 
 async function decide(id, act) {
@@ -710,6 +776,12 @@ async function decide(id, act) {
   if (!who) return;
   const r = state.recs.find((x) => x.id === id);
   if (!r) return;
+  if (!roleOk(r, who)) {
+    toast(t("queue.role_mismatch", { who: authorityOf(r), role: who.roleLabel }), true);
+    $("role").classList.add("missing");
+    $("role").focus();
+    return;
+  }
   try {
     if (act === "approve" && r.kind === "public_alert") {
       if (!(await confirmAlert(r, who))) return;
@@ -727,9 +799,16 @@ async function approveGroup(g) {
   if (!who) return;
   const items = state.recs.filter((r) => groupOf(r) === g && r.status === "proposed");
   if (!items.length) return;
+  const refused = items.filter((r) => !roleOk(r, who));
+  if (refused.length) {
+    toast(t("queue.role_blocked", { who: authorityOf(refused[0]), role: who.roleLabel }), true);
+    $("role").classList.add("missing");
+    $("role").focus();
+    return;
+  }
   const ok = await confirmDialog({
     title: t("dlg.group_title", { n: items.length, group: t(`queue.group.${g}`) }),
-    body: `<p>${esc(t("dlg.group_body"))}</p>${roleNote(g, who)}<ul class="plain">${items.map((r) => `<li><span class="rid">${esc(r.id)}</span> ${esc(recTitle(r))}</li>`).join("")}</ul>`,
+    body: `<p>${esc(t("dlg.group_body"))}</p><ul class="plain">${items.map((r) => `<li><span class="rid">${esc(r.id)}</span> ${esc(recTitle(r))}</li>`).join("")}</ul>`,
   });
   if (!ok) return;
   try {
@@ -740,9 +819,18 @@ async function approveGroup(g) {
   }
   await Promise.all([loadQueue(), loadOutputs()]);
 }
-const ROLE_FOR = { ambulance: ["kkm"], fire: ["akom", "ibb"], public_alert: ["valilik"], civil_closure: ["emniyet", "ibb", "akom"], emergency_corridor: ["emniyet", "ibb", "akom"], reopen_candidate: ["emniyet", "ibb", "akom"] };
-const roleNote = (g, who) => ((ROLE_FOR[g] || []).includes(who.role) ? ""
-  : `<p class="warn">${esc(t("queue.role_mismatch", { who: t(GROUP_AUTHORITY[g]), role: who.roleLabel }))}</p>`);
+// The role list keeps the operator's choice across languages and meta reloads.
+function fillRoles() {
+  const sel = $("role");
+  const role = sel.value;
+  sel.innerHTML = `<option value="">${esc(t("role.none"))}</option>` + roleKeys().map((r) => `<option value="${r}">${esc(opt("role", r, r))}</option>`).join("");
+  sel.value = role;
+}
+// Older snapshots without `approvers`: the same rule as resiroute.decision.roles by group.
+const ROLE_FOR = { ambulance: ["skkm"], fire: ["itfaiye"], public_alert: ["valilik"], civil_closure: ["emniyet", "ibb_ulasim"], emergency_corridor: ["emniyet", "ibb_ulasim"], reopen_candidate: ["emniyet", "ibb_ulasim"] };
+const approversOf = (r) => (Array.isArray(r.approvers) ? r.approvers : ROLE_FOR[groupOf(r)] || []);
+const roleOk = (r, who) => approversOf(r).includes(who.role);
+const authorityOf = (r) => approversOf(r).map((k) => opt("role", k, k)).join(" + ") || t(GROUP_AUTHORITY[groupOf(r)]);
 
 /* Modal confirmation (native <dialog>): resolves true only on an explicit confirm. */
 function confirmDialog({ title, body, word = null }) {
@@ -777,11 +865,14 @@ async function confirmAlert(r, who) {
   const body =
     (pre && !pre.approvedYet ? `<p class="warn">${esc(t("dlg.alert_pending"))}</p>` : "") +
     `<p>${esc(t("dlg.alert_area", { districts: districts.join(", ") || "—" }))}</p>` +
+    // The card lists every proposed district; the alert covers those with approved closures.
+    (pre && pre.approvedYet && (r.payload.districts || []).length > districts.length
+      ? `<p class="hint">${esc(t("dlg.alert_area_note", { n: r.payload.districts.length, districts: districts.join(", ") || "—" }))}</p>` : "") +
     (roads.length ? `<p>${esc(t("dlg.alert_roads", { roads: roads.join(", ") }))}</p>` : "") +
     (people ? `<p>${esc(t("dlg.alert_people", { n: people.toLocaleString(I.lang === "tr" ? "tr-TR" : "en-GB") }))}</p>` : "") +
     (pre ? `<h4>${esc(t("dlg.alert_sms"))}</h4><p class="sms-preview">${esc(pre.sms)}</p>` : "") +
-    `<h4>${esc(t("dlg.alert_cap"))}</h4><p>${esc(t("dlg.alert_cap_text", { districts: districts.join(", ") || "—", hours: 6 }))}</p>` +
-    `<p>${esc(t("dlg.alert_waze"))}</p>` + roleNote("public_alert", who) +
+    `<h4>${esc(t("dlg.alert_cap"))}</h4><p>${esc(t("dlg.alert_cap_text", { districts: districts.join(", ") || "—", hours: capOpts().hours }))}</p>` +
+    `<p>${esc(t("dlg.alert_waze"))}</p>` +
     `<p class="hint">${esc(t("dlg.alert_note"))}</p>`;
   return confirmDialog({ title: t("dlg.alert_title"), body, word: t("dlg.word") });
 }
@@ -837,7 +928,7 @@ async function loadAudit() {
     : t("audit.broken");
   const shown = audit.entries.filter((e) => state.showEngineAudit || e.action !== "propose").slice(-20).reverse();
   $("audit").innerHTML = shown.length ? shown.map((e) => {
-    const role = e.details && e.details.role ? ` (${e.details.role})` : "";
+    const role = e.details && e.details.role ? ` (${opt("role", e.details.role, e.details.role)})` : "";
     return `<li>${esc(trt(e.timestamp, true))} TRT · ${esc(e.actor)}${esc(role)} · ${esc(opt("audit.action", e.action, e.action))} ${esc(e.subject)} ` +
       `<code title="${esc(e.entry_hash)}">${esc(e.entry_hash.slice(0, 12))}…</code></li>`;
   }).join("") : `<li class="empty">${esc(t("audit.none_human"))}</li>`;
@@ -948,8 +1039,8 @@ async function loadValidation() {
   $("validation").innerHTML = `
     <tr><th>${esc(t("validation.test"))}</th><th>${esc(t("validation.metric"))}</th><th>${esc(t("validation.result"))}</th></tr>
     <tr><td>${esc(t("validation.a"))}</td><td>${esc(t("validation.a_metric"))}</td><td class="n">${pct(a.recall_at_20)}</td></tr>
-    <tr><td>${esc(t("validation.b"))}</td><td>${esc(t("validation.b_metric"))}</td><td class="n">+${pct(b.protected_coverage)}</td></tr>
-    <tr><td>${esc(t("validation.c"))}</td><td>${esc(t("validation.c_metric"))}</td><td class="n">+${pct(c.contribution)}</td></tr>
+    <tr><td>${esc(t("validation.b"))}</td><td>${esc(t("validation.b_metric"))}</td><td class="n">${signedPts(b.protected_coverage)}</td></tr>
+    <tr><td>${esc(t("validation.c"))}</td><td>${esc(t("validation.c_metric"))}</td><td class="n">${signedPts(c.contribution)}</td></tr>${c.contribution < 0 ? `<tr><td colspan="3" class="hint">${esc(t("validation.c_note"))}</td></tr>` : ""}
     <tr><td>${esc(t("validation.d"))}</td><td>${esc(t("validation.d_metric"))}</td><td class="n">${pct(d.identical_share)}</td></tr>
     <tr><td>${esc(t("validation.e"))}</td><td>${esc(t("validation.e_metric"))}</td><td class="n">${esc(t("validation.e_value", { closed: e.closed_links.car, likely: e.likely_closed_links, s: num(e.runtime_s, 2) }))}</td></tr>`;
   $("missed").innerHTML = a.missed.map((m) => `<li><strong>${esc(m.link_id)}</strong> (${esc(opt("hydro", m.kind))}): ${esc(missReason(m))}</li>`).join("") || `<li class="empty">${esc(t("validation.no_missed"))}</li>`;
@@ -1082,7 +1173,7 @@ function istPopup(lngLat, html) {
 }
 function pointText(p) {
   const status = t(`ist.status.${p.status}`);
-  const rank = p.first_rank != null ? ` · ${t("ist.first_rank", { r: p.first_rank })}` : "";
+  const rank = p.first_rank != null ? ` · ${t("ist.first_rank", { r: I.int(p.first_rank) })}` : "";
   const reason = p.status === "miss" ? ` · ${missReason(p)}` : "";
   return `${status}${rank}${reason}`;
 }
@@ -1130,6 +1221,20 @@ function dataLabel(label) {
     .replace(/(\d)\.(\d)/g, "$1,$2");
 }
 
+// The measured report writes its notes in English (they are part of the frozen output); the
+// known ones are shown in the interface language.
+const IST_NOTES = [
+  [/^(\S+): not present and not preregistered$/, (m) => t("ist.note.not_present", { file: m[1] })],
+  [/^(\S+) and (\S+) have identical coordinates; merged into rainfall zone (\S+) \(rainfall = mean of their peaks\)$/,
+    (m) => t("ist.note.merged", { a: m[1], b: m[2], zone: m[3] })],
+];
+function istNote(text) {
+  for (const [re, fn] of IST_NOTES) {
+    const m = re.exec(text);
+    if (m) return fn(m);
+  }
+  return t("ist.note.untranslated", { text });
+}
 function renderIstanbul() {
   const ist = state.istanbul;
   if (!ist) return;
@@ -1139,28 +1244,30 @@ function renderIstanbul() {
   $("ist-banner").innerHTML = `<p><strong>${esc(t("ist.banner.title"))}</strong> ${esc(dataLabel(ist.data_label))}</p><ul class="layer-labels">${layers}</ul>`;
   $("ist-sha").textContent = ist.preregistration_sha256 || "—";
   renderIstContext();
+  // The scenario-template paragraph (ist.match) is in the event panel only, not repeated here.
   $("ist-summary").textContent = t("ist.summary", {
-    points: s.observed_points, links: ist.links.total_modelled, scenario: s.scenario ? scenarioName(s.scenario) : "—",
-    shown: ist.links.shown, top: ist.links.top_n,
-  }) + (ist.links.probabilities === "computed" ? "" : ` ${t("ist.no_probabilities")}`) +
-    ` ${t("ist.match", { scenario: s.scenario ? scenarioName(s.scenario) : "—", h: s.peak_hours })}`;
+    points: s.observed_points, links: I.int(ist.links.total_modelled), scenario: s.scenario ? scenarioName(s.scenario) : "—",
+    shown: I.int(ist.links.shown), top: I.int(ist.links.top_n),
+  }) + (ist.links.probabilities === "computed" ? "" : ` ${t("ist.no_probabilities")}`);
 
   const share = (v) => t("ist.recall.top_share", { s: num(Number(v) * 100, 0) });
-  const rows = [...ist.recall.rows].sort((x, y) => x.k - y.k).map((r) => `<tr><th scope="row">${esc(r.cut === "k" ? t("ist.recall.top_k", { k: r.k }) : `${share(r.value)} (k = ${r.k})`)}</th>` +
+  const rows = [...ist.recall.rows].sort((x, y) => x.k - y.k).map((r) => `<tr><th scope="row">${esc(r.cut === "k" ? t("ist.recall.top_k", { k: r.k }) : `${share(r.value)} (k = ${I.int(r.k)})`)}</th>` +
     `<td class="n">${pct(r.model)}</td><td class="n">${pct(r.b0)}</td><td class="n">${pct(r.b1)}</td></tr>`).join("");
-  $("ist-recall").innerHTML = `<caption class="sr-only">${esc(t("ist.recall.title"))}</caption>` +
-    `<tr><th scope="col">${esc(t("ist.recall.cut"))}</th><th scope="col">${esc(t("ist.recall.model"))}</th><th scope="col">${esc(t("ist.recall.b0"))}</th><th scope="col">${esc(t("ist.recall.b1"))}</th></tr>${rows}`;
+  $("ist-recall").innerHTML = `<tr><th scope="col">${esc(t("ist.recall.cut"))}</th><th scope="col">${esc(t("ist.recall.model"))}</th><th scope="col">${esc(t("ist.recall.b0"))}</th><th scope="col">${esc(t("ist.recall.b1"))}</th></tr>${rows}`;
   const ci = ist.recall.ci95 || [];
   $("ist-ci").textContent = ci.length === 2
     ? t("ist.recall.ci", { k: ist.recall.primary_k, lo: pct(ci[0]), hi: pct(ci[1]) }) : "";
 
   const st = (x) => (x && x.status && x.status !== "ok" ? opt("ist.status_code", x.status, x.status) : null);
   const B = ist.tests.B || {}, C = ist.tests.C || {}, D = ist.tests.D || {}, E = ist.tests.E || {};
+  // Moves by station and junction name; older data files carry only OSM ids, which are not shown.
+  const moves = Array.isArray(B.moves_named) ? B.moves_named.map((m) => m[I.lang] || m.en).join("; ")
+    : (B.moves || []).length ? t("ist.tests.moves_n", { n: B.moves.length }) : "";
   const bText = st(B) || t("ist.tests.b_ok", {
-    moves: (B.moves || []).map((x) => String(x).replace(/→(\S+)$/, (_, n) => ` → ${t("rec.junction", { id: n })}`)).join(", ") || t("common.none"),
+    moves: moves || t("common.none"),
     scenario: B.forecast_scenario ? scenarioName(B.forecast_scenario) : "—",
     before: pct(B.coverage_without_moves), after: pct(B.coverage_with_moves),
-    delta: `${B.protected_coverage >= 0 ? "+" : ""}${pct(B.protected_coverage)}`,
+    delta: signedPts(B.protected_coverage),
   });
   const cText = st(C) || t("ist.tests.c_ok", { with: pct(C.recall_with_correction), without: pct(C.recall_without_correction) });
   const dText = st(D) || (D.identical_share != null
@@ -1182,7 +1289,7 @@ function renderIstanbul() {
     ["hit", "", t("ist.legend.hit")], ["miss", "", t("ist.legend.miss")], ["excluded", "", t("ist.legend.excluded")],
     ["gauge", "", t("ist.legend.gauge")],
   ].map(([shape, color, label]) => `<li><i class="lg lg-${shape}"${color ? ` style="background:${color}"` : ""}></i>${esc(label)}</li>`).join("");
-  $("ist-notes").innerHTML = ist.notes.length ? ist.notes.map((n) => `<li>${esc(n)}</li>`).join("") : `<li class="empty">${esc(t("common.none"))}</li>`;
+  $("ist-notes").innerHTML = ist.notes.length ? ist.notes.map((n) => `<li>${esc(istNote(n))}</li>`).join("") : `<li class="empty">${esc(t("common.none"))}</li>`;
 }
 
 function initIstanbulPanel() {
@@ -1226,7 +1333,6 @@ function renderIstContext() {
   const peak = Math.max(...ist.gauges.map((g) => g.peak_mm || 0));
   const w = ist.event_window || {};
   $("ist-context").innerHTML = `<h2>${esc(t("ist.ctx.title"))}</h2>` +
-    `<p>${esc(t("ist.title"))}</p>` +
     (w.start ? `<p class="hint">${esc(t("ist.ctx.window", { start: trt(w.start, true), end: trt(w.end, true) }))}</p>` : "") +
     (top ? `<p>${esc(t("ist.ctx.gauges", { n: ist.gauges.length, total: num(top.total_mm, 1), name: top.name, h: s.peak_hours, peak: num(peak, 1) }))}</p>` : "") +
     `<p>${esc(t("ist.ctx.points", { n: s.observed_points }))}</p>` +
@@ -1287,8 +1393,7 @@ function initTabs() {
     if ($("extras").open) loadWallet().catch((e) => toast(e.message, true));
   });
   $("audit-engine").addEventListener("change", (e) => { state.showEngineAudit = e.target.checked; loadAudit().catch(() => {}); });
-  const roleSel = $("role");
-  roleSel.innerHTML = `<option value="">${esc(t("role.none"))}</option>` + ROLES.map((r) => `<option value="${r}">${esc(t(`role.${r}`))}</option>`).join("");
+  fillRoles();
 }
 
 /* ------------------------------------------------------------ language */
@@ -1308,9 +1413,7 @@ function initLanguage() {
     if (state.selectedLink && state.runId) jobs.push(selectLink(state.selectedLink));
     if (validationData || current === "validation") jobs.push(loadValidation());
     if (walletData) jobs.push(loadWallet());
-    const role = $("role").value;
-    $("role").innerHTML = `<option value="">${esc(t("role.none"))}</option>` + ROLES.map((r) => `<option value="${r}">${esc(t(`role.${r}`))}</option>`).join("");
-    $("role").value = role;
+    fillRoles();
     renderLegend();
     if (state.istanbul) renderIstanbul();
     if (state.brief) jobs.push(renderHeadline());
@@ -1354,7 +1457,16 @@ async function detectBackend() {
 }
 
 // Facility legend with the same icons as the map.
+// Status thresholds come from the backend (resiroute.core.status via meta.status_thresholds),
+// so the legend and the expert panel cannot drift from the engine.
+function thresholdVars() {
+  const th = state.meta && state.meta.status_thresholds;
+  return th ? { closed: num(th.closed, 2), civ: num(th.likely_closed_civilian, 2), emg: num(th.likely_closed_emergency, 2) } : null;
+}
 function renderLegend() {
+  const th = thresholdVars();
+  $("legend-closed").textContent = th ? t("legend.closed", th) : t("legend.closed_plain");
+  $("legend-likely").textContent = th ? t("legend.likely", th) : t("legend.likely_plain");
   $("legend-fac").innerHTML = FACILITY_ORDER.map((k) => `<li><img alt="" src="${facilityIconUrl(k)}" width="16" height="16"><span>${esc(opt("facility", k))}</span></li>`).join("");
 }
 function tickClock() {
@@ -1411,6 +1523,8 @@ async function boot() {
   try {
     const [meta, scenarios, live] = await Promise.all([api("/api/meta"), api("/api/scenarios"), api("/api/live-selection")]);
     state.meta = meta;
+    renderLegend();
+    fillRoles();
     state.scenarios = scenarios;
     state.live = live;
     const [minLon, minLat, maxLon, maxLat] = meta.bounds;
