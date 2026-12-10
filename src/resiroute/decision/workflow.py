@@ -55,6 +55,7 @@ class Recommendation:
     decided_by: str | None = None
     decided_at: datetime | None = None
     note: str = ""
+    decided_role: str = ""
 
     @property
     def valid_until(self) -> datetime:
@@ -76,6 +77,7 @@ class Recommendation:
             "decided_by": self.decided_by,
             "decided_at": self.decided_at.isoformat() if self.decided_at else None,
             "note": self.note,
+            "decided_role": self.decided_role,
         }
 
 
@@ -128,8 +130,8 @@ class DecisionRegister:
                               {"kind": kind.value, "title": title_en, "scenario": scenario_id})
         return rec
 
-    def _decide(self, rec_id: str, operator: str, status: DecisionStatus, note: str
-                ) -> Recommendation:
+    def _decide(self, rec_id: str, operator: str, status: DecisionStatus, note: str,
+                role: str = "") -> Recommendation:
         if not operator or not operator.strip():
             raise DecisionError("a named human operator is required")
         # Compared after stripping: decided_by and the audit actor are the stripped name, so
@@ -148,15 +150,22 @@ class DecisionRegister:
             rec.decided_by = operator.strip()
             rec.decided_at = now
             rec.note = note
+            rec.decided_role = role
             action = "approve" if status is DecisionStatus.APPROVED else "reject"
-            self.audit.append(rec.decided_by, action, rec_id, {"note": note})
+            details = {"note": note, "role": role} if role else {"note": note}
+            self.audit.append(rec.decided_by, action, rec_id, details)
         return rec
 
-    def approve(self, rec_id: str, operator: str, note: str = "") -> Recommendation:
-        return self._decide(rec_id, operator, DecisionStatus.APPROVED, note)
+    def approve(self, rec_id: str, operator: str, note: str = "", role: str = ""
+                ) -> Recommendation:
+        """Approve ``rec_id``; ``role`` (a key of :data:`resiroute.decision.roles.ROLES`) is
+        recorded in the audit. Checking that the role is competent is the caller's job (the
+        service knows the road class)."""
+        return self._decide(rec_id, operator, DecisionStatus.APPROVED, note, role)
 
-    def reject(self, rec_id: str, operator: str, note: str = "") -> Recommendation:
-        return self._decide(rec_id, operator, DecisionStatus.REJECTED, note)
+    def reject(self, rec_id: str, operator: str, note: str = "", role: str = ""
+               ) -> Recommendation:
+        return self._decide(rec_id, operator, DecisionStatus.REJECTED, note, role)
 
     def approved(self, kind: RecommendationKind | None = None) -> list[Recommendation]:
         return [r for r in self.all() if r.status is DecisionStatus.APPROVED

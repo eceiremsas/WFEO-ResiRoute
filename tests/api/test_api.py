@@ -175,3 +175,32 @@ def test_not_found_details_are_plain_text(client):
     assert client.get("/api/runs/nope/brief").json()["detail"] == "unknown run 'nope'"
     bad = client.post("/api/runs", json={"scenario_id": "nope"})
     assert bad.status_code == 400 and not bad.json()["detail"].startswith('"')
+
+
+def test_meta_states_thresholds_and_roles(client):
+    meta = client.get("/api/meta").json()
+    assert meta["status_thresholds"] == {"closed": 0.8, "likely_closed_civilian": 0.10,
+                                         "likely_closed_emergency": 0.05}
+    roles = {r["key"]: r for r in meta["roles"]}
+    assert set(roles) == {"skkm", "itfaiye", "emniyet", "ibb_ulasim", "kgm", "valilik", "akom"}
+    assert not roles["akom"]["approves"] and roles["skkm"]["approves"]
+
+
+def test_a_role_that_is_not_competent_is_refused_and_a_competent_one_is_audited():
+    c = TestClient(create_app(ResiRouteService(n_samples=120)))
+    rid = c.post("/api/runs", json={"hazards": ["flood", "field_reports"]}).json()["run_id"]
+    recs = c.get("/api/recommendations", params={"run_id": rid}).json()
+    alert = next(r for r in recs if r["kind"] == "public_alert")
+    move = next(r for r in recs
+                if r["kind"] == "team_move" and r["payload"]["service"] == "ambulance")
+    assert alert["approvers"] == ["valilik"] and move["approvers"] == ["skkm"]
+    url = f"/api/recommendations/{alert['id']}/approve"
+    for role in ("emniyet", "akom", "nobody"):
+        r = c.post(url, json={"operator": "Op 1", "role": role})
+        assert r.status_code == 403, r.text
+    again = c.get("/api/recommendations", params={"run_id": rid}).json()
+    assert next(r for r in again if r["id"] == alert["id"])["status"] == "proposed"
+    ok = c.post(url, json={"operator": "Op 1", "role": "valilik"})
+    assert ok.status_code == 200 and ok.json()["decided_role"] == "valilik"
+    entry = [e for e in c.get("/api/audit").json()["entries"] if e["action"] == "approve"][-1]
+    assert entry["details"]["role"] == "valilik"

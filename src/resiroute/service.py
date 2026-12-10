@@ -10,8 +10,14 @@ import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from resiroute.core.status import (
+    CLOSED_THRESHOLD,
+    EMERGENCY_LIKELY_CLOSED_THRESHOLD,
+    LIKELY_CLOSED_THRESHOLD,
+)
 from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.audit import AuditLog
+from resiroute.decision.roles import COORDINATION_ONLY, ROLES, approving_roles, check_role
 from resiroute.decision.workflow import (
     DecisionRegister,
     Recommendation,
@@ -93,6 +99,12 @@ class ResiRouteService:
                  "assumption": v.assumption, "notes": list(v.notes)}
                 for v in VEHICLE_CLASSES.values()
             ],
+            # Read by the legend and the expert panel, so the screen never states its own value.
+            "status_thresholds": {"closed": CLOSED_THRESHOLD,
+                                  "likely_closed_civilian": LIKELY_CLOSED_THRESHOLD,
+                                  "likely_closed_emergency": EMERGENCY_LIKELY_CLOSED_THRESHOLD},
+            "roles": [{"key": k, "label_tr": v["tr"], "label_en": v["en"],
+                       "approves": k not in COORDINATION_ONLY} for k, v in ROLES.items()],
             "hazard_plugins": [cls.describe() for cls in PLUGIN_REGISTRY.values()],
             "available_hazards": list(AVAILABLE_HAZARDS),
             "patterns": {k: p.description for k, p in self.library.patterns.items()},
@@ -221,8 +233,24 @@ class ResiRouteService:
             place = self.place_of(r)
             if place is not None:
                 d["place"] = place
+            d["approvers"] = list(self.approvers_of(r))
             out.append(d)
         return out
+
+    def approvers_of(self, rec: Recommendation) -> tuple[str, ...]:
+        """Roles competent to approve ``rec`` (see :mod:`resiroute.decision.roles`)."""
+        link = self.network.links.get(rec.payload.get("link_id", ""))
+        return approving_roles(rec.kind.value, rec.payload, link.road_class if link else None)
+
+    def decide(self, rec_id: str, approve: bool, operator: str, note: str = "",
+               role: str | None = None) -> Recommendation:
+        """Approve or reject ``rec_id``. When ``role`` is given it must be competent for the
+        item (:class:`~resiroute.decision.roles.RoleError` otherwise) and is audited."""
+        rec = self.register.get(rec_id)
+        if role:
+            check_role(role, self.approvers_of(rec), rec_id)
+        fn = self.register.approve if approve else self.register.reject
+        return fn(rec_id, operator, note, role or "")
 
     def fingerprint(self, run_id: str) -> str:
         """Fingerprint of the run's recommendations (see :func:`run_fingerprint`)."""

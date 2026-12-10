@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from resiroute import __version__
 from resiroute.access.coverage import team_positions
+from resiroute.decision.roles import RoleError
 from resiroute.decision.workflow import DecisionError
 from resiroute.dissemination.decision_book import build_decision_book
 from resiroute.dissemination.geojson import (
@@ -55,6 +56,10 @@ class DecisionRequest(BaseModel):
     operator: str = Field(..., min_length=2, max_length=OPERATOR_MAX,
                           description="Name of the approving human operator")
     note: str = Field("", max_length=NOTE_MAX)
+    role: str | None = Field(
+        None, max_length=32,
+        description="Approving role key (see /api/meta 'roles'); when given it must be "
+                    "competent for the item, and it is written to the audit")
 
     @field_validator("operator")
     @classmethod
@@ -182,8 +187,9 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         except DecisionError as exc:
             raise HTTPException(404, str(exc)) from exc
         try:
-            fn = svc.register.approve if approve else svc.register.reject
-            return fn(rec_id, req.operator, req.note).to_dict()
+            return svc.decide(rec_id, approve, req.operator, req.note, req.role).to_dict()
+        except RoleError as exc:
+            raise HTTPException(403, str(exc)) from exc
         except DecisionError as exc:
             raise HTTPException(409, str(exc)) from exc
 
