@@ -309,7 +309,7 @@ def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 6,
     story.append(_table(rows, [110 * mm, 70 * mm], styles, u))
 
     story.append(Paragraph(_text("4. Erişimi kopan kritik tesisler (önce hastane, diyaliz, "
-                                 "bakım evi)", u), styles["h"]))
+                                 "bakımevi)", u), styles["h"]))
     rows = [["Tesis", "Tür", "İlçe", "Önce", "Senaryoda", "Hizmet"]]
     cut = [(svc, c) for svc, items in brief["cut_off_facilities"].items() for c in items]
     rank = {k: i for i, k in enumerate(FACILITY_ORDER)}

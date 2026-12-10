@@ -10,8 +10,8 @@ abstract: >-
 type: software
 authors:
   - name: "ResiRoute team"
-version: 1.2.0
-date-released: 2026-12-09
+version: 1.3.0
+date-released: 2026-12-11
 license: MIT
 repository-code: "https://github.com/eceiremsas/WFEO-ResiRoute"
 url: "https://eceiremsas.github.io/WFEO-ResiRoute/"

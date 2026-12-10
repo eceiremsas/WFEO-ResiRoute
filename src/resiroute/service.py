@@ -17,7 +17,14 @@ from resiroute.core.status import (
 )
 from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.audit import AuditLog
-from resiroute.decision.roles import COORDINATION_ONLY, ROLES, approving_roles, check_role
+from resiroute.decision.roles import (
+    COORDINATION_ONLY,
+    ROLES,
+    RoleError,
+    approving_roles,
+    check_role,
+    role_label,
+)
 from resiroute.decision.workflow import (
     VALID_FOR,
     DecisionRegister,
@@ -62,6 +69,11 @@ DEMO_INPUT_PROVENANCE = Provenance.SYNTHETIC
 """Label of every demonstration input (rainfall replay, field reports, hotspots, nowcast)."""
 
 DEFAULT_MAX_MOVES = 3
+
+MAX_CACHED_RUNS = 64
+"""Computed runs kept in memory. The run endpoint takes no token, so without a bound every
+combination of scenario, hazards and options would stay cached for good; the oldest run is
+dropped first (its recommendations stay in the register and the audit)."""
 """Team moves proposed per service when a caller does not ask for a different number."""
 
 
@@ -221,6 +233,10 @@ class ResiRouteService:
             with self._lock:
                 self.run_recs[rid] = rec_ids
                 self.runs[rid] = run
+                while len(self.runs) > MAX_CACHED_RUNS:   # dicts keep insertion order
+                    old = next(iter(self.runs))
+                    del self.runs[old]
+                    self._run_locks.pop(old, None)
         return run
 
     def get_run(self, run_id: str) -> ScenarioRun:
@@ -269,9 +285,15 @@ class ResiRouteService:
 
     def decide(self, rec_id: str, approve: bool, operator: str, note: str = "",
                role: str | None = None) -> Recommendation:
-        """Approve or reject ``rec_id``. When ``role`` is given it must be competent for the
-        item (:class:`~resiroute.decision.roles.RoleError` otherwise) and is audited."""
+        """Approve or reject ``rec_id``. An approval needs ``role``, the operator's role,
+        which must be competent for the item (:class:`~resiroute.decision.roles.RoleError`
+        otherwise); a rejection may give it. The role is audited, and a public CAP names the
+        body that approved, so an approval without a declared role is refused."""
         rec = self.register.get(rec_id)
+        if approve and not role:
+            who = " or ".join(role_label(r, "en") for r in self.approvers_of(rec)) or "nobody"
+            raise RoleError(f"approving {rec_id} needs the operator's role; the competent "
+                            f"role is {who}")
         if role:
             check_role(role, self.approvers_of(rec), rec_id)
         fn = self.register.approve if approve else self.register.reject

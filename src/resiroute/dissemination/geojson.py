@@ -86,4 +86,5 @@ def route_feature(network: RoadNetwork, route: Route, vehicle: str) -> dict:
         n = network.nodes[node]
         coords.append([n.lon, n.lat])
     return {"type": "Feature", "geometry": {"type": "LineString", "coordinates": coords},
-            "properties": {"vehicle": vehicle, **route.to_dict()}}
+            "properties": {"vehicle": vehicle, "provenance": network.provenance.value,
+                           **route.to_dict()}}

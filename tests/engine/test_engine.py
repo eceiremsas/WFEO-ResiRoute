@@ -73,9 +73,8 @@ def test_stale_flood_data_is_never_unobstructed(net):
     s = LIB.find(2, 30, "uniform", "working", "dry")
     stale = FloodPlugin(s, NOW - timedelta(hours=5), n_samples=50).assess(net, NOW)
     r = assess_passability(net, [stale], NOW, vehicles=["car"])
-    for lid, link in net.links.items():
-        if link.hydro.kind in {"underpass", "sag", "torrent"}:
-            assert r.status(lid, "car") is not LinkStatus.NO_KNOWN_OBSTRUCTION
+    for lid in net.links:   # streets too: stale data never reads as unobstructed
+        assert r.status(lid, "car") is not LinkStatus.NO_KNOWN_OBSTRUCTION
 
 
 def test_missing_hydrology_is_likely_closed(net):

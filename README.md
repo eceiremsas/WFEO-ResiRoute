@@ -160,12 +160,12 @@ pip install -e ".[dev]"
 resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 288 scenarios)
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
-resiroute validate --dataset istanbul-oct2026   # measured validation against the frozen preregistration
+resiroute validate --dataset istanbul-oct2026   # frozen measured validation; runs only at tag v1.2.0 (code fingerprint lock)
 resiroute decision-book                # printed decision book, 28 scenarios, 48 pages -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
-python -m resiroute.static_istanbul    # measured Istanbul tab (release branch only, see ARCHITECTURE)
+python -m resiroute.static_istanbul --names-only   # place names in the frozen Istanbul tab (see ARCHITECTURE)
 ```
 
 `export` works in two steps. The first call lists the proposed recommendations and prints
@@ -275,8 +275,8 @@ weighs its occupants times how often they need an ambulance (for example care-ho
 about 6.4 times an adult of working age, from Tokuda et al. 2010; most occupant counts are
 assumptions, listed in `network/model.py`). A greedy maximal-covering search moves teams under
 three constraints (every district keeps a team, a move limit, staging point reachable within
-30 min); a move is proposed only if it adds at least one point of coverage. The search is re-run
-with perturbed weights and thresholds ±20 % to report how stable the advice is.
+20 min); a move is proposed only if it adds at least one point of coverage. The search is re-run
+with weights perturbed by ±50 % and thresholds by ±20 % to report how stable the advice is.
 
 ```mermaid
 sequenceDiagram
@@ -327,7 +327,7 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | **A** · Model | Are the 16 flooded points among the 20 top-ranked links (car `P_exceed`)? | recall@20 = **44 %** (7/16), every miss explained |
 | **B** · Decision | Does a plan made from the synthetic day-ahead forecast protect access? | On the dashboard storm: forecast plan **50.6 %**, plan made during the storm 50.5 %, plan that ignores the flood 38.9 %, 20 random plans 35.6 %, no moves 33.1 %. On the 25-year replay: 71.7 %, 67.6 %, 45.4 %, 46.6 %, 38.9 % |
 | **C** · DEM correction | Does the OSM tunnel/bridge correction change the ranking? | 44 % with vs 56 % without; a sensitivity run, not a benefit |
-| **D** · Sensitivity | Same advice under perturbed weights and thresholds ±20 %? | Identical in 2 of the 7 runs that can change the plan (random weights 2/5, thresholds 0/2); the 16 facility-kind runs are identical by construction (78 % of all 23) |
+| **D** · Sensitivity | Same advice with weights ±50 % and thresholds ±20 %? | Identical in 2 of the 7 runs that can change the plan (random weights 2/5, thresholds 0/2); the 16 facility-kind runs are identical by construction (78 % of all 23) |
 | **E** · Transfer | Does the same engine run a second hazard? | Wildfire: 1 closed + 26 likely closed (car), 2 moves, **0.02 s** |
 
 Misses are reported, not hidden: three are ordinary streets flooded by blocked drains, which a
@@ -361,7 +361,8 @@ rules the Istanbul plan finds no move worth a point (the frozen run's +1.7 point
 repositioning unoptimised synthetic teams). The frozen run stays the result of
 record (reproducible at tag v1.2.0). The result is published as produced, with its
 interpretation, in [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026);
-`resiroute validate --dataset istanbul-oct2026` reproduces it. Errors found after the freeze in
+`resiroute validate --dataset istanbul-oct2026` reproduces it at that tag (`git checkout v1.2.0`); on
+`main` it refuses to run, because the preregistration pins the SHA-256 of the frozen model code. Errors found after the freeze in
 the frozen material are listed in [docs/ERRATA.md](docs/ERRATA.md); none changes a frozen number.
 
 ## Design rules
@@ -442,7 +443,7 @@ src/resiroute/
 ├── static_demo.py   snapshot builder for the serverless dashboard
 ├── static_istanbul.py  data for the measured Istanbul tab
 └── cli.py           command-line interface
-tests/               about 500 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               533 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, preregistration, API, roadmap,
                      contracts, written submission, proposal
 scripts/             network build, rain timing fetch, result filling, screenshot capture
@@ -470,7 +471,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # about 500 tests (505 collected; Node tests skip without Node.js)
+pytest                  # 533 tests collected (Node tests skip without Node.js)
 ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```
@@ -500,13 +501,14 @@ doğumevi sakinleri daha yüksek ağırlıkla), ekip kaydırma, yol kapatma ve a
 için aynı %10 eşiği kullanıldığında 296 bağlantıdan 15'i büyük SUV'a açık, 4x2 ambulansa
 muhtemelen kapalı; acil araçlar için daha sıkı %5 eşiğiyle bu sayı 27. Kişi ağırlıklı 8 dakikalık
 ambulans kapsaması kuru ağda %83,0'tan fırtınada %33,1'e düşüyor (100 Monte Carlo çekilişinde
-beklenen değer %26,5–30,9). Fırtına sırasında önerilen iki ambulans kaydırması (her biri en az bir
+beklenen değer: ekipler yeniden rota çizerse %30,9, planlanan rotada kalırsa %26,5). Fırtına sırasında önerilen iki ambulans kaydırması (her biri en az bir
 puan katmalı ve en çok 20 dakika sürmeli) kapsamayı %50,5'e çıkarıyor (50 yıllık, saha raporlu
 sentetik senaryo). Aynı fırtınada bir gün önceki sentetik tahminle yapılan plan %50,6'ya ulaşıyor:
 fırtına sırasında tam bilgiyle yapılan plan kadar iyi, ama ekipler yollar kapanmadan yer
 değiştiriyor; seli hesaba katmayan plan %38,9'da, rastgele kaydırmalar %35,6'da kalıyor. Sentetik
 tahmin fırtınanın yerini biliyordu; gerçek gecede ECMWF tahmini yalnızca 2 yıllık bir fırtına
-gördü ve İstanbul planı hiçbir kaydırma önermedi. Bu yüzden ResiRoute gözlem tahminle
+gördü. v1.3 kurallarıyla (post-hoc, ön kayıt dışı) İstanbul planı hiçbir kaydırma önermiyor;
+dondurulmuş koşudaki +1,7 puan, optimize edilmemiş sentetik ekiplerin yeniden yerleşiminden geldi. Bu yüzden ResiRoute gözlem tahminle
 uyuşmadığında bir üst senaryoya çıkar ve yağış geldikçe planı yeniler. Beykoz etiketli ilçe dik
 sel yollarıyla kesiliyor (akış hızı 3,1 m/s; binek araçlar için ARR sınırı 3,0 m/s, acil araçlara
 da ihtiyatla uygulanıyor; kapsama %8,9). Tüm zincir bir dizüstü bilgisayarda yaklaşık bir saniye
@@ -533,7 +535,7 @@ onayıyla yürürlüğe girer ve SHA-256 hash zincirli denetim kaydına yazılı
 kurumuyla gösterilir: vatandaş uyarısını Valilik/AFAD, yol kapatmayı Emniyet ile İBB Ulaşım (KGM
 yollarında KGM), ambulans kaydırmayı İl Sağlık SKKM, itfaiye kaydırmayı İBB İtfaiyesi onaylar;
 AKOM koordine eder. Vatandaş uyarısı, her kanalın (SMS, CAP, Waze) alan, yol adları ve tahmini alıcı sayısıyla
-önizlemesinden sonra operatör `ONAY` yazınca onaylanır. Vatandaş SMS'i saat (TSİ), 6 saatlik
+önizlemesinden sonra operatör `ONAY` yazınca onaylanır. Vatandaş SMS'i saat (TRT), 6 saatlik
 geçerlilik, ilçe ve kapalı yol adlarını ve "suya araçla/yaya girmeyin" uyarısını içerir; metro
 önerisi vermez. CAP alanı ilçenin resmî sınırı değil, ilçedeki yol düğümlerinin dış çizgisidir.
 Belirsizlikte yol kapalı veya muhtemelen kapalı sayılır, hiçbir yol "güvenli" ilan edilmez. Onaylanan kararlar uyarı makamı için CAP 1.2 taslağı,
@@ -558,7 +560,6 @@ DEM, which is an adaptation; as the licence requires: "produced using Copernicus
 e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
 European Union and ESA; all rights reserved". The organisations in charge of the Copernicus
 programme by law or by delegation do not incur any liability for any use of the Copernicus
-WorldDEM-30. Basemap tiles (measured Istanbul view only, optional, loaded online): Powered by Esri
-| Esri, HERE, Garmin, © OpenStreetMap contributors; we have not cleared their terms for use in a
-video or print, so the submission video and figures do not show them. The synthetic demonstration
-map has no basemap.
+WorldDEM-30. Basemap tiles (measured Istanbul view only, optional, loaded online): OpenStreetMap
+standard tiles, © OpenStreetMap contributors, used under the OSM tile usage policy (light traffic,
+attribution shown). The synthetic demonstration map has no basemap.

@@ -80,8 +80,8 @@ PERSON_WEIGHTS: dict[str, PersonWeight] = {
 
 FACILITY_LABELS_TR: dict[str, str] = {
     "dialysis": "Diyaliz merkezi",
-    "care_home": "Bakım evi",
-    "disability_home": "Engelli bakım evi",
+    "care_home": "Bakımevi",
+    "disability_home": "Engelli bakımevi",
     "maternity": "Doğumevi",
     "school": "Okul",
     "hospital": "Hastane",

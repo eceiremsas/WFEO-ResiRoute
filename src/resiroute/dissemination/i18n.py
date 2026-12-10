@@ -11,6 +11,10 @@ https://www.weather.gov/safety/flood-turn-around-dont-drown).
 Three message kinds share the keys with a suffix: none for an alert or update, ``_clear`` for
 an all-clear (CAP ``Update`` with ``responseType`` ``AllClear``) and ``_cancel`` for a
 withdrawn message (CAP ``Cancel``).
+
+With CAP ``status`` ``Exercise`` (the default) the headline and description start with the
+``exercise`` word, because many CAP receivers show only those two fields; the sender name is
+ResiRoute, never the name of a real agency.
 """
 
 from __future__ import annotations
@@ -37,7 +41,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "headline_cancel": "Uyarı iptal edildi: {districts}",
         "description_cancel": "Bu uyarı geri çekildi; önceki ileti geçersizdir.",
         "instruction_cancel": "Ekiplerin talimatlarına uyun. Acil durumda 112'yi arayın.",
-        "sender": "İl Afet ve Acil Durum Müdürlüğü (tatbikat, örnek)",
+        "sender": "ResiRoute tatbikat iletisi (resmî kurum değil)",
+        "exercise": "TATBİKAT",
         "contact": "Acil çağrı: 112",
     },
     "en": {
@@ -57,7 +62,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "headline_cancel": "Alert cancelled: {districts}",
         "description_cancel": "This alert has been withdrawn; the earlier message is void.",
         "instruction_cancel": "Follow the crews' directions. In an emergency call 112.",
-        "sender": "Provincial Disaster and Emergency Directorate (exercise, example)",
+        "sender": "ResiRoute exercise message (not an official agency)",
+        "exercise": "EXERCISE",
         "contact": "Emergency calls: 112",
     },
     "ar": {
@@ -78,7 +84,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "headline_cancel": "إلغاء التنبيه: {districts}",
         "description_cancel": "تم سحب هذا التنبيه؛ الرسالة السابقة لاغية.",
         "instruction_cancel": "اتبعوا تعليمات الفرق. في حالات الطوارئ اتصلوا بالرقم 112.",
-        "sender": "مديرية الكوارث والطوارئ في الولاية (تمرين، مثال)",
+        "sender": "رسالة تمرين من ResiRoute (ليست جهة رسمية)",
+        "exercise": "تمرين",
         "contact": "الطوارئ: 112",
     },
     "fa": {
@@ -99,7 +106,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "headline_cancel": "هشدار لغو شد: {districts}",
         "description_cancel": "این هشدار پس گرفته شد؛ پیام قبلی باطل است.",
         "instruction_cancel": "از دستورهای گروه‌ها پیروی کنید. در مواقع اضطراری با ۱۱۲ تماس بگیرید.",
-        "sender": "اداره مدیریت بحران و شرایط اضطراری استان (مانور، نمونه)",
+        "sender": "پیام مانور ResiRoute (نهاد رسمی نیست)",
+        "exercise": "مانور",
         "contact": "اضطراری: ۱۱۲",
     },
 }

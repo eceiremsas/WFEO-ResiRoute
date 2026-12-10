@@ -60,7 +60,7 @@ jobs:
           cp -r src/resiroute/web/vendor _site/
           mkdir -p _site/demo
           cp site-demo/snapshot.js site-demo/karar-kitabi.pdf _site/demo/
-          # Measured Istanbul case: committed only on the release branch. Without the file the
+          # Measured Istanbul case (frozen run, committed on main). Without the file the
           # dashboard hides the tab, so the build must not fail when it is absent.
           if [ -f src/resiroute/web/demo/istanbul.js ]; then
             cp src/resiroute/web/demo/istanbul.js _site/demo/

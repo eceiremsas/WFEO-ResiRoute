@@ -27,7 +27,7 @@ Vehicle class         Wading    Stability    Flowing water           Source
 Passenger car         —         0.30 m       DV 0.30, v 3.0 m/s      ARR P10 (Shand et al. 2011)
 Large passenger car   —         0.40 m       DV 0.45, v 3.0 m/s      ARR P10 (Shand et al. 2011)
 Large SUV / 4WD       —         0.50 m       DV 0.60, v 3.0 m/s      ARR P10 (Shand et al. 2011)
-Ambulance 2x4 van     0.20 m    0.40 m*      >0.10 m closes;         Ford Transit owner's manual;
+Ambulance 4x2 van     0.20 m    0.40 m*      >0.10 m closes;         Ford Transit owner's manual;
                                              DV 0.45, v 3.0*         *ARR large-car class (assumed)
 Ambulance 4x4 van     0.61 m    —            >0.20 m closes*;        Mercedes-Benz Sprinter 4x4
                                              DV 0.60, v 3.0*         press release (2013 model);

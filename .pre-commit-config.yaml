@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.8.4
+    rev: v0.17.6   # same as the ruff pin in pyproject.toml (dev extra)
     hooks:
       - id: ruff
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -12,4 +12,4 @@ repos:
         exclude: ^src/resiroute/web/demo/
       - id: check-yaml
       - id: check-added-large-files
-        args: [--maxkb=2500]
+        args: [--maxkb=4096]   # web/demo/snapshot.js is ~3.6 MB (docs/CONTRACTS.md)

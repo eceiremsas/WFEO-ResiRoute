@@ -180,7 +180,7 @@ vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
   try { await ResiStatic.request(`/api/recommendations/${closure.id}/approve`,
           { method: "POST", body: JSON.stringify({ operator: "" }) }); } catch (_) { refused = true; }
   await ResiStatic.request(`/api/recommendations/${closure.id}/approve`,
-    { method: "POST", body: JSON.stringify({ operator: "Test Operator" }) });
+    { method: "POST", body: JSON.stringify({ operator: "Test Operator", role: closure.approvers[0] }) });
   const sms = await ResiStatic.request(`/api/runs/${encodeURIComponent(res.run_id)}/outputs/sms`);
   const after = await ResiStatic.request("/api/audit");
   const tampered = after.entries.map((e) => ({ ...e }));
@@ -219,6 +219,23 @@ def test_committed_snapshot_has_no_prebuilt_public_outputs():
     text = (WEB / "demo" / "snapshot.js").read_text(encoding="utf-8")
     assert '"cap_xml"' not in text and '"sms_public"' not in text
     assert '"cap_template"' in text and '"sms_public_template"' in text
+
+
+def test_committed_snapshot_matches_this_engine():
+    """A clone opened from disk shows the committed snapshot: it must come from this version
+    of the engine and carry the keys the dashboard reads (regenerate: resiroute static-demo)."""
+    from resiroute import __version__
+
+    path = WEB / "demo" / "snapshot.js"
+    text = path.read_text(encoding="utf-8")
+    snap = json.loads(text[text.index("{"):text.rstrip().rindex("}") + 1])
+    assert snap["version"] == __version__, "run `resiroute static-demo` after a version bump"
+    assert "generated_at" in snap
+    for key in ("roles", "status_thresholds", "proposal_valid_hours", "field_reports"):
+        assert key in snap["meta"], key
+    for key in ("duration_min", "capped", "method", "districts"):
+        assert key in snap["live"], key
+    assert path.stat().st_size < 4 * 1024 * 1024    # pre-commit check-added-large-files
 
 
 def test_browser_never_serves_a_prebuilt_cap_or_sms():

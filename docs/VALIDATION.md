@@ -1,6 +1,6 @@
 # Validation
 
-Validation follows section 10 of the proposal and has two parts:
+Validation follows section 10 of the proposal and has three parts:
 
 1. **[Measured: Istanbul, 13–15 October 2026](#measured-istanbul-1315-october-2026)** — tests A–D
    on the observed event (measured gauge totals, reported flooded points, OpenStreetMap network),
@@ -164,7 +164,7 @@ the plan is made on the model driven by the forecast and scored on the model dri
 peaks. It is not a measured outcome. Three further limits:
 
 * **The forecast missed the storm.** The ECMWF run gave 3-hour peaks of 6.7–14.4 mm per zone, a
-  2-year storm in all 30 zones (`forecast_return_period_by_zone`), against gauge-derived peaks of
+  2-year storm in all 29 rainfall zones of the 30 gauges (two co-located gauges share a zone; `forecast_return_period_by_zone`), against gauge-derived peaks of
   31–102 mm (Beykoz 102.4 mm). The plan was therefore made for T005, the 2-year match stepped up
   one level, not for the event that happened.
 * **Hospitals only.** Every critical facility in the Istanbul network is an OSM hospital (408,

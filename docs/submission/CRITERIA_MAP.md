@@ -83,7 +83,7 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN Annex E).
 | **Basic phones and outages:** GSM-7 SMS in one 160-character message; printed decision book without power or internet | `dissemination/sms.py`, `decision_book.py` | 3:07 |
 | **Accountability to the public:** the negative real-event result was published unchanged, so the city sees failures before it relies on the tool | TECHNICAL_DESIGN §4.2, Annex D | 3:13–3:54 |
 | **Scalability:** OSM worldwide, ECMWF global; vehicle classes are data, so a city adds motorcycle ambulances or minibuses; degraded mode on forecasts and gauges outside the Meteosat disk; OSM underpass gaps cause under-warning and need a mapping sprint. Set-up about 3 person-months for the decision book alone (Tier 0) and 4–7 for the full engine, plus the running cost of the chosen tier: **an estimate, not yet tested on a second city** | TECHNICAL_DESIGN §6; FEASIBILITY §7, §7.1 | 3:54–4:04 |
-| Equity of access loss across districts (Gini 0.41 on the four-district demo; the district labelled Beykoz loses 80 % of its access, cut off by torrent roads) | `access/equity.py`; TECHNICAL_DESIGN Annex A.3 | 2:31 |
+| Equity of access loss across districts (Gini 0.41 on the four-district demo; the district labelled Beykoz loses 80 percentage points of access, cut off by torrent roads) | `access/equity.py`; TECHNICAL_DESIGN Annex A.3 | 2:31 |
 | Adds to existing systems (Waze for Cities, CAP) and does not replace them | TECHNICAL_DESIGN §3, Annex B.2; FEASIBILITY §6, §9 | — |
 
 ### Prototype Functionality and Demonstration (10 %)

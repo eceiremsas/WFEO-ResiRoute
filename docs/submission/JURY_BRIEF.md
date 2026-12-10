@@ -9,10 +9,10 @@ Code (MIT): <https://github.com/eceiremsas/WFEO-ResiRoute>
 
 ## The night of 14 October 2026
 
-Istanbul had its heaviest rain in 41 years. In Beykoz the gauge measured more than four times the
+Istanbul had its heaviest rain in 41 years. In Beykoz the gauge measured about four times the
 average October total. Underpasses filled and cars were swept away on the Şile road. Two people
 died, both on foot: a 14-year-old boy electrocuted after stepping into a puddle in Balat, and a
-34-year-old man who slipped in flood water in Ayazağa. A woman driver in the Turgut Özal underpass
+34-year-old pedestrian who slipped in flood water in Ayazağa. A woman driver in the Turgut Özal underpass
 was rescued with the help of an excavator. In 14 hours, 2,518 calls reached AFAD and 112, and 47
 people were trapped. Insurers reserved about €31 M for Istanbul claims.
 *(Sources: İBB AKOM; Al Jazeera and Gazete Oksijen, 15 Oct 2026; AA via Foreks and Gazete

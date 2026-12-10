@@ -7,7 +7,8 @@
     resiroute decision-book        pre-compute the printed decision book (PDF)
     resiroute export               write CAP / Waze / GeoJSON / SMS for explicitly approved
                                    recommendations: list them first, then
-                                   --approve-as NAME --run-fingerprint HEX --approve R0001 ...
+                                   --approve-as NAME --role ROLE --run-fingerprint HEX
+                                   --approve R0001 ...
 """
 
 from __future__ import annotations
@@ -148,7 +149,7 @@ def cmd_export(args) -> int:
         return 2
     from resiroute.decision.workflow import SYSTEM_ACTOR, DecisionError
 
-    if args.approve_as.strip() == SYSTEM_ACTOR:
+    if args.approve_as.strip().casefold() == SYSTEM_ACTOR:
         print(f"Refusing to export: '{SYSTEM_ACTOR}' is the engine; a human operator must "
               "approve (--approve-as NAME).", file=sys.stderr)
         return 2
@@ -180,10 +181,23 @@ def cmd_export(args) -> int:
               "(other inputs, --samples or --scenario); list them again and re-check the ids.",
               file=sys.stderr)
         return 2
+    # Every approval needs a competent role (--role); all are checked before any is written.
+    by_id = {r.rec_id: r for r in recs}
+    roles_for = {}
+    for rec_id in requested:
+        competent = svc.approvers_of(by_id[rec_id])
+        role = next((r for r in (args.role or []) if r in competent), None)
+        if role is None:
+            who = ", ".join(competent) or "nobody"
+            print(f"Refusing to approve: {rec_id} needs one of the roles {who} "
+                  "(--role ROLE ...). Nothing was written.", file=sys.stderr)
+            return 2
+        roles_for[rec_id] = role
     # No bulk approval: only the listed recommendations are approved, one audit entry each.
     try:
         for rec_id in requested:
-            svc.register.approve(rec_id, args.approve_as, "approved via CLI export")
+            svc.decide(rec_id, True, args.approve_as, "approved via CLI export",
+                       roles_for[rec_id])
     except DecisionError as exc:
         print(f"Refusing to export: {exc}. Nothing was written.", file=sys.stderr)
         return 2
@@ -281,6 +295,9 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--approve", nargs="+", metavar="REC_ID", default=[],
                    help="recommendation ids to approve (e.g. R0001 R0004); nothing is approved "
                         "without this option")
+    e.add_argument("--role", nargs="+", metavar="ROLE", default=[],
+                   help="the operator's role(s), e.g. valilik emniyet; required with --approve, "
+                        "and each item is approved under the first role competent for it")
     e.add_argument("--run-fingerprint", metavar="HEX",
                    help="fingerprint printed by the listing; required with --approve, and the "
                         "export is refused if the recomputed recommendations differ")

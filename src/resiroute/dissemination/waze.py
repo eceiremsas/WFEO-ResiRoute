@@ -14,6 +14,9 @@ from datetime import datetime, timedelta
 from resiroute.decision.workflow import Recommendation, RecommendationKind, require_approved
 from resiroute.network.model import RoadNetwork
 
+EXERCISE_MARK = "TATBİKAT / EXERCISE (ResiRoute): "
+"""Prefix of every incident description: the feed comes from a demonstrator exercise."""
+
 
 def _polyline(network: RoadNetwork, link_id: str) -> str:
     return " ".join(f"{lat:.6f} {lon:.6f}" for lat, lon in network.links[link_id].geometry)
@@ -54,7 +57,8 @@ def cifs_incident_draft(
         "direction": "BOTH_DIRECTIONS",
         "starttime": start.replace(microsecond=0).isoformat(),
         "endtime": (start + duration).replace(microsecond=0).isoformat(),
-        "description": (
+        # Waze shows the description to drivers: it carries the exercise mark and the source.
+        "description": EXERCISE_MARK + (
             "Sel riski nedeniyle kapalı / Closed due to flood risk"
             if reason == "safety"
             else "Acil koridor: araç trafiğine kapalı, acil araçlar hariç / "

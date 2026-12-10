@@ -23,9 +23,9 @@ reproducible at tag v1.2.0.
 ## Executive summary
 
 **The night.** On 14 October 2026 Istanbul had its heaviest rain in 41 years (Gazete Oksijen).
-In Beykoz the gauge measured more than four times the average October total (İBB AKOM).
+In Beykoz the gauge measured about four times the average October total (İBB AKOM).
 Underpasses filled, cars were swept away on the Şile road, and two people died, both on foot: a
-14-year-old boy electrocuted after stepping into a puddle in Balat, and a 34-year-old man who
+14-year-old boy electrocuted after stepping into a puddle in Balat, and a 34-year-old pedestrian who
 slipped in flood water on Dereboyu Caddesi in Ayazağa. A woman driver in the Turgut Özal underpass was rescued with
 the help of an excavator. Between 06:00 and 20:00 that day AFAD and 112 received 2,518 calls, and the
 governor's register lists 1,277 floodings and 47 people trapped. Insurers reserved about
@@ -112,7 +112,7 @@ recorded in the repository's sources.*
 
 * **The rain.** AKOM's 30 gauges recorded between 82.2 mm (Kadıköy) and 269.5 mm (Beykoz) from
   13 October 00:00 to 15 October 07:30 (measured; AA quoting AKOM, `rain_stations.csv`). In Beykoz
-  that is more than four times the October average ([İBB AKOM, "Aylık toplam yağışın 4 katı bir
+  that is about four times the October average ([İBB AKOM, "Aylık toplam yağışın 4 katı bir
   günde düştü"](https://akom.ibb.istanbul/haberler/aylik-toplam-yagisin-4-kati-bir-gunde-dustu/)).
   The rain was very uneven, yet the warnings were the same for the whole city. A dispatcher could
   not tell which neighbourhoods had actually lost their ambulance access.
@@ -124,8 +124,8 @@ recorded in the repository's sources.*
   help of an excavator ([Gazete Oksijen, 15 Oct 2026](https://gazeteoksijen.com/turkiye/istanbulda-dun-neler-yasandi-41-yilin-en-siddetli-yagisinda-2-kisi-hayatini-kaybetti-292720)).
 * **The people.** Two people died. A 14-year-old boy was electrocuted when he stepped into a
   puddle in Balat (in Çukurbostan Park according to Gazete Oksijen; at the entrance of a car park
-  according to the video described by Al Jazeera); a 34-year-old man slipped in flood water on Dereboyu Caddesi
-  in Ayazağa, hit his head on the kerb and died in hospital (Gazete Oksijen, as above). Between
+  according to the video described by Al Jazeera); a 34-year-old pedestrian slipped in flood water on Dereboyu Caddesi
+  in Ayazağa, hit the head on the kerb and died in hospital (Gazete Oksijen, as above). Between
   06:00 and 20:00 on 14 October, AFAD and 112 received 2,518 calls (SOURCES.md row 6), and the
   governor's register for the same hours lists 1,277 floodings and 47 people trapped (FEASIBILITY
   §10.1, Euronews).

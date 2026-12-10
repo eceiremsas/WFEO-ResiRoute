@@ -10,11 +10,12 @@ as independent mechanisms::
     P_block = 1 - (1 - P_exceed) * prod_i (1 - p_i)
 
 and maps the result to a status class. Data that is missing or stale never produces
-"no known obstruction": flood-exposed links (underpasses, sags, torrent links) fall back to
-"likely closed" when flood data is stale, links without hydrological data fall back to
-"likely closed" whenever a flood assessment is active (unless the other hazards alone already
-close them; ``p_block`` then stays ``None``), and any link whose blockage evidence comes from a
-stale feed is marked not current.
+"no known obstruction": every link a stale flood assessment covers falls back to "likely
+closed" (streets included: a street can carry flowing water, and the rule admits no exception),
+links without hydrological data fall back to "likely closed" whenever a flood assessment is
+active (unless the other hazards alone already close them; ``p_block`` then stays ``None``), and
+any link for which a stale feed of another hazard reports a non-zero blockage probability is
+marked not current.
 """
 
 from __future__ import annotations
@@ -31,7 +32,6 @@ from resiroute.hazards.base import HazardAssessment
 from resiroute.network.model import RoadNetwork
 from resiroute.provenance import Provenance, combine
 
-FLOOD_EXPOSED_KINDS = {"underpass", "sag", "torrent"}
 EVIDENCE_THRESHOLD = 0.05
 
 
@@ -155,7 +155,7 @@ def assess_passability(
     states: dict[str, dict[str, LinkState]] = {}
     for v in vehicle_objs:
         per_link: dict[str, LinkState] = {}
-        for link_id, link in network.links.items():
+        for link_id in network.links:
             remaining = 1.0
             drivers: list[str] = []
             current = True
@@ -173,8 +173,7 @@ def assess_passability(
                 v50 = max(v50, float(flood_v50[a.plugin][i]))
                 if p >= EVIDENCE_THRESHOLD:
                     drivers.append(a.hazard)
-                exposed = link.hydro is not None and link.hydro.kind in FLOOD_EXPOSED_KINDS
-                if exposed and not a.is_current(now):
+                if not a.is_current(now):
                     current = False
             other_remaining = 1.0
             for a in other_assessments:
@@ -185,8 +184,8 @@ def assess_passability(
                 other_remaining *= 1.0 - p
                 if p >= EVIDENCE_THRESHOLD:
                     drivers.append(a.hazard)
-                    if not a.is_current(now):
-                        current = False
+                if not a.is_current(now):
+                    current = False
             p_block = None if unknown else 1.0 - remaining
             status = classify_status(p_block, data_current=current, emergency=v.emergency)
             if unknown and classify_status(1.0 - other_remaining, current,

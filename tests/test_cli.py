@@ -4,6 +4,9 @@ from pathlib import Path
 
 from resiroute.cli import build_parser, main
 from resiroute.decision.audit import AuditLog
+from resiroute.decision.roles import ROLES
+
+ALL_ROLES = list(ROLES)
 
 
 def test_parser_has_all_commands():
@@ -74,7 +77,7 @@ def test_export_approval_requires_the_listed_fingerprint(capsys, tmp_path):
     assert "fingerprint" in err and fp in err
     assert not (tmp_path / "other").exists()
 
-    assert main(["--samples", "40", "export", "--approve-as", "Op", "--approve", alert["id"],
+    assert main(["--samples", "40", "export", "--approve-as", "Op", "--role", *ALL_ROLES, "--approve", alert["id"],
                  "--run-fingerprint", fp.upper(), "--out", str(tmp_path / "same")]) == 0
     assert _recs(tmp_path / "same")[alert["id"]]["status"] == "approved"
 
@@ -91,8 +94,8 @@ def test_export_publishes_only_explicitly_approved_items(capsys, tmp_path):
     chosen = [alert["id"], closures[0]["id"]]
 
     out = tmp_path / "out"
-    assert main(["--samples", "40", "export", "--approve-as", "Test Operatör", "--approve",
-                 *chosen, "--run-fingerprint", fp, "--out", str(out)]) == 0
+    assert main(["--samples", "40", "export", "--approve-as", "Test Operatör", "--role", *ALL_ROLES,
+                 "--approve", *chosen, "--run-fingerprint", fp, "--out", str(out)]) == 0
     statuses = {k: r["status"] for k, r in _recs(out).items()}
     assert {k for k, v in statuses.items() if v == "approved"} == set(chosen)
     for name in ("alert.cap.xml", "waze-cifs.json", "sms.json", "facilities.geojson",
@@ -179,7 +182,7 @@ def test_export_audit_path_persists_and_listing_keeps_ids(capsys, tmp_path):
     listed = _recs(tmp_path / "a")
     alert = next(r for r in listed.values() if r["kind"] == "public_alert")
     fp = _fingerprint(capsys.readouterr().out)
-    assert main([*base, "--approve", alert["id"], "--run-fingerprint", fp,
+    assert main([*base, "--role", "valilik", "--approve", alert["id"], "--run-fingerprint", fp,
                  "--out", str(tmp_path / "b")]) == 0
     assert _recs(tmp_path / "b")[alert["id"]]["kind"] == "public_alert"
     entries = AuditLog(log).entries
@@ -241,3 +244,16 @@ def test_cli_output_survives_a_cp1254_console(monkeypatch, tmp_path):
     console.flush()
     assert "80% ? 90%, ? 1 move, Ümraniye" in raw.getvalue().decode("cp1254")
     assert "→" in (tmp_path / "validation.md").read_text(encoding="utf-8")
+
+
+def test_export_approval_needs_a_competent_role(capsys, tmp_path):
+    assert main(["--samples", "40", "export", "--approve-as", "Op",
+                 "--out", str(tmp_path / "list")]) == 0
+    fp = _fingerprint(capsys.readouterr().out)
+    alert = next(r for r in _recs(tmp_path / "list").values() if r["kind"] == "public_alert")
+    for roles in ([], ["emniyet"]):
+        assert main(["--samples", "40", "export", "--approve-as", "Op", *(["--role", *roles]
+                     if roles else []), "--approve", alert["id"], "--run-fingerprint", fp,
+                     "--out", str(tmp_path / "x")]) == 2
+        assert "valilik" in capsys.readouterr().err
+    assert not (tmp_path / "x").exists()

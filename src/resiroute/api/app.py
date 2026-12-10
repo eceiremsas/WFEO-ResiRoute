@@ -3,7 +3,9 @@
 Decision endpoints (approve / reject) are protected by a bearer token when the environment
 variable ``RESIROUTE_API_TOKEN`` is set (or ``create_app(api_token=...)``): requests must send
 ``Authorization: Bearer <token>`` or get 401. Without a token the API runs in demo mode and
-anyone who can reach it can approve; the operator name is then self-asserted.
+anyone who can reach it can approve; the operator name is then self-asserted. With a token, reads
+of recommendations and of the audit without it withhold operator names (personal data). An
+approval always needs a competent role (403 otherwise).
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ from pydantic import BaseModel, Field, field_validator
 from resiroute import __version__
 from resiroute.access.coverage import team_positions
 from resiroute.decision.roles import RoleError
-from resiroute.decision.workflow import DecisionError
+from resiroute.decision.workflow import SYSTEM_ACTOR, DecisionError
 from resiroute.dissemination.decision_book import build_decision_book
 from resiroute.dissemination.geojson import (
     facilities_layer,
@@ -36,6 +38,7 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 TOKEN_ENV = "RESIROUTE_API_TOKEN"
 OPERATOR_MAX = 80
 NOTE_MAX = 1000
+NAME_WITHHELD = "(withheld: bearer token required)"
 
 
 def _detail(exc: Exception) -> str:
@@ -58,8 +61,9 @@ class DecisionRequest(BaseModel):
     note: str = Field("", max_length=NOTE_MAX)
     role: str | None = Field(
         None, max_length=32,
-        description="Approving role key (see /api/meta 'roles'); when given it must be "
-                    "competent for the item, and it is written to the audit")
+        description="Role key of the operator (see /api/meta 'roles'). Required to approve "
+                    "(HTTP 403 without it); it must be competent for the item and is written "
+                    "to the audit")
 
     @field_validator("operator")
     @classmethod
@@ -87,12 +91,15 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
     app.state.service = svc
     app.state.auth_required = bool(token)
 
-    def require_token(authorization: str | None = Header(None)) -> None:
+    def authorized(authorization: str | None) -> bool:
         if not token:
-            return  # demo mode: no token configured
+            return True  # demo mode: no token configured
         scheme, _, given = (authorization or "").partition(" ")
-        if scheme.lower() != "bearer" or not hmac.compare_digest(
-                given.strip().encode("utf-8"), token.encode("utf-8")):
+        return scheme.lower() == "bearer" and hmac.compare_digest(
+            given.strip().encode("utf-8"), token.encode("utf-8"))
+
+    def require_token(authorization: str | None = Header(None)) -> None:
+        if not authorized(authorization):
             raise HTTPException(401, "a valid bearer token is required to decide",
                                 headers={"WWW-Authenticate": "Bearer"})
 
@@ -179,9 +186,18 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
             raise HTTPException(404, "no route for this vehicle class")
         return route_feature(svc.network, r, vehicle)
 
+    # Operator names are personal data (KVKK). With a token configured, a read without it gets
+    # the decisions and roles but not the names; the audit's "intact" is computed on the full
+    # chain before anything is withheld.
     @app.get("/api/recommendations")
-    def recommendations(run_id: str | None = None) -> list[dict]:
-        return svc.recommendation_dicts(run_id)
+    def recommendations(run_id: str | None = None,
+                        authorization: str | None = Header(None)) -> list[dict]:
+        recs = svc.recommendation_dicts(run_id)
+        if not authorized(authorization):
+            for r in recs:
+                if r.get("decided_by"):
+                    r["decided_by"] = NAME_WITHHELD
+        return recs
 
     def decide(rec_id: str, req: DecisionRequest, approve: bool) -> dict:
         try:
@@ -204,9 +220,14 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         return decide(rec_id, req, False)
 
     @app.get("/api/audit")
-    def audit() -> dict:
-        return {"intact": svc.register.audit.verify() is None,
-                "entries": svc.register.audit.to_list()}
+    def audit(authorization: str | None = Header(None)) -> dict:
+        intact = svc.register.audit.verify() is None
+        entries = svc.register.audit.to_list()
+        if not authorized(authorization):
+            entries = [e | {"actor": NAME_WITHHELD} if e["actor"] != SYSTEM_ACTOR else e
+                       for e in entries]
+        return {"intact": intact, "entries": entries, "names_withheld": not authorized(
+            authorization)}
 
     @app.get("/api/runs/{run_id}/outputs/cap.xml")
     def cap(run_id: str) -> Response:
