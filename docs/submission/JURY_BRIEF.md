@@ -11,11 +11,12 @@ Code (MIT): <https://github.com/eceiremsas/WFEO-ResiRoute>
 
 Istanbul had its heaviest rain in 41 years. In Beykoz the gauge measured about four times the
 average October total. Underpasses filled and cars were swept away on the Şile road. Two people
-died, both on foot: a 14-year-old boy electrocuted after stepping into a puddle in Balat, and a
-34-year-old pedestrian who slipped in flood water in Ayazağa. A woman driver in the Turgut Özal underpass
+died that night, both on foot: a 14-year-old boy electrocuted after stepping into a puddle in Balat, and a
+34-year-old pedestrian who slipped in flood water in Ayazağa. By 19 October the governor's office
+counted six deaths in Istanbul, as people swept away in Ayazağa were found. A woman driver in the Turgut Özal underpass
 was rescued with the help of an excavator. In 14 hours, 2,518 calls reached AFAD and 112, and 47
 people were trapped. Insurers reserved about €31 M for Istanbul claims.
-*(Sources: İBB AKOM; Al Jazeera and Gazete Oksijen, 15 Oct 2026; AA via Foreks and Gazete
+*(Sources: İBB AKOM; Al Jazeera and Gazete Oksijen, 15 Oct 2026; Gazete Oksijen, 19 Oct 2026 (toll); AA via Foreks and Gazete
 Oksijen. Full list: Technical Design §1.)*
 
 ## The problem: water closes roads by vehicle
@@ -91,7 +92,7 @@ the worse scenarios.
 
 People who cannot drive themselves out of the water: dialysis patients (a missed session is
 dangerous within days), care-home residents and people with disabilities in group homes, women in
-labour, older people, and pedestrians, who were both of the people who died. The draft public
+labour, older people, and pedestrians, who were both of the people who died on the night itself. The draft public
 alert is in Turkish, English, Arabic and Persian (Istanbul hosts 405,016 Syrians under temporary
 protection), with Kurdish next on the roadmap. Arabic and Persian texts need native-speaker review
 before use. The public and crew SMS are in Turkish only: one 160-character message for basic

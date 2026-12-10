@@ -34,6 +34,7 @@ wrong argument.
 | E11 | Frozen network shards: sag and street defaults cannot hold water; every underpass pumped | No; explains part of the result |
 | E12 | Frozen model: whole-storm ponding balance, hyetograph not used | No; explains part of the result |
 | E13 | PREREGISTRATION: Beykoz range of press totals | No (rationale text only) |
+| E14 | Death toll: two on the night, six in Istanbul by 19 October | No (context text only) |
 
 ---
 
@@ -131,6 +132,10 @@ wrong argument.
     ("başını kaldırıma çarptı") and could not get out of the water pooled on the road ("Yoldaki
     su birikintisinden çıkamayan S.Y."). It meets the preregistered inclusion rule (water on the
     carriageway), as SOURCES says, but it is not a report of a road impassable to vehicles.
+    **Age and sex (checked 2026-12-11):** the age 34 is stated by Gazete Oksijen (15 Oct) and by
+    Posta/DHA ("S.Y. (34)"); Evrensel (18 Oct) gives the full name and the same age. No source
+    states the person's sex in words, so the documents keep "34-year-old pedestrian" and do not
+    repeat the name (CHECKLIST C8).
   * **IST07** (Şile Otoyolu): the source (Posta/DHA, 14 Oct 22:09 TRT) says vehicles were
     **trapped** ("Yolda ilerlemekte güçlük çeken bazı araçlar suda mahsur kaldı"), not swept away.
     The "vehicles swept away on Şile Road" wording in the video script comes from a different
@@ -291,3 +296,23 @@ wrong argument.
 * **Effect on the frozen result:** none. The row only explains why one accumulation period is
   used for every gauge; the frozen run uses the AKOM report in `rain_stations.csv` (269.5 mm).
   Found in the review of 2026-12-11.
+
+## E14. Death toll: two on the night, at least six by 19 October
+
+* **Location:** README, TECHNICAL_DESIGN (executive summary and §1), JURY_BRIEF, CRITERIA_MAP,
+  FEASIBILITY §10.1, VIDEO_SCRIPT cue 2 and `video_subtitles_en.srt` cue 2. `SOURCES.md` rows 11
+  and 14 are correct for the time they were written and stay as frozen.
+* **What it says / what is correct:** the documents said "two people died, both on foot". That
+  was the count on the morning of 15 October. As the missing were found, the count rose: a worker
+  fell into a flooded well at a school building site in Beykoz on 15 October
+  ([Posta, 15 Oct 2026](https://www.posta.com.tr/gundem/istanbulu-sel-vurdu-can-kaybi-4e-cikti-3052300)); a 67-year-old man swept away in Ayazağa died
+  ([Evrensel, 18 Oct 2026](https://www.evrensel.net/haber/6005462/selde-hayatini-kaybeden-dursun-un-torunu-afad-ekipler-gelemez-dedi)); others swept away in Ayazağa were found in the Golden Horn,
+  one of whom had been swept away with his vehicle ([NTV, 18 Oct 2026, updated 20 Oct](https://www.ntv.com.tr/turkiye/galeri-istanbuldaki-sel-faciasinda-can-kaybi-5e-yukseldi-1746803)).
+  On 19 October İstanbul Valiliği counted **six deaths in Istanbul** with one person still missing
+  ([Gazete Oksijen, 19 Oct 2026](https://gazeteoksijen.com/turkiye/istanbuldaki-sel-felaketinde-olenlerin-sayisi-6ya-yukseldi-293094)). Later press counts that add Kocaeli are not used,
+  because they do not separate the two provinces. "Both on foot" is true only of the two deaths
+  on the night itself; the documents now say so.
+* **Effect on the frozen result:** none; the deaths are context, not inputs. The vehicle case
+  supports the project's premise, but the sources do not say where that vehicle entered the water,
+  so no flooded point is added and nothing is claimed about it. Found in the source check of
+  2026-12-11; the pages above were not yet archived at that check (archive them before upload).

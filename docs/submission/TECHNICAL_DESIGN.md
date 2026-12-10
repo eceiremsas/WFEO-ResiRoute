@@ -24,9 +24,11 @@ reproducible at tag v1.2.0.
 
 **The night.** On 14 October 2026 Istanbul had its heaviest rain in 41 years (Gazete Oksijen).
 In Beykoz the gauge measured about four times the average October total (İBB AKOM).
-Underpasses filled, cars were swept away on the Şile road, and two people died, both on foot: a
+Underpasses filled, cars were swept away on the Şile road, and two people died that night, both on foot: a
 14-year-old boy electrocuted after stepping into a puddle in Balat, and a 34-year-old pedestrian who
-slipped in flood water on Dereboyu Caddesi in Ayazağa. A woman driver in the Turgut Özal underpass was rescued with
+slipped in flood water on Dereboyu Caddesi in Ayazağa. In the following days the toll in
+Istanbul rose to six by 19 October, as people swept away in Ayazağa were found ("The people" below).
+A woman driver in the Turgut Özal underpass was rescued with
 the help of an excavator. Between 06:00 and 20:00 that day AFAD and 112 received 2,518 calls, and the
 governor's register lists 1,277 floodings and 47 people trapped. Insurers reserved about
 1.7 billion TRY (about €31 M) for Istanbul fire and motor claims; almost none of it had been paid
@@ -122,10 +124,19 @@ recorded in the repository's sources.*
   row 8). Three vehicles were trapped in the Cebeci underpass in Sultangazi; in Bahçelievler a
   woman driver who struggled out of her car in the Turgut Özal underpass was rescued with the
   help of an excavator ([Gazete Oksijen, 15 Oct 2026](https://gazeteoksijen.com/turkiye/istanbulda-dun-neler-yasandi-41-yilin-en-siddetli-yagisinda-2-kisi-hayatini-kaybetti-292720)).
-* **The people.** Two people died. A 14-year-old boy was electrocuted when he stepped into a
+* **The people.** Two people died that night. A 14-year-old boy was electrocuted when he stepped into a
   puddle in Balat (in Çukurbostan Park according to Gazete Oksijen; at the entrance of a car park
   according to the video described by Al Jazeera); a 34-year-old pedestrian slipped in flood water on Dereboyu Caddesi
-  in Ayazağa, hit the head on the kerb and died in hospital (Gazete Oksijen, as above). Between
+  in Ayazağa, hit the head on the kerb and died in hospital (Gazete Oksijen, as above). The toll
+  rose as the missing were found: a worker draining a flooded well at a school building site in
+  Beykoz fell into it on 15 October ([Posta, 15 Oct 2026](https://www.posta.com.tr/gundem/istanbulu-sel-vurdu-can-kaybi-4e-cikti-3052300)); a
+  67-year-old man swept away in Ayazağa died ([Evrensel, 18 Oct 2026](https://www.evrensel.net/haber/6005462/selde-hayatini-kaybeden-dursun-un-torunu-afad-ekipler-gelemez-dedi));
+  in the following days others swept away in Ayazağa, one of them with his vehicle, were found in the
+  Golden Horn
+  ([NTV, 18 Oct 2026](https://www.ntv.com.tr/turkiye/galeri-istanbuldaki-sel-faciasinda-can-kaybi-5e-yukseldi-1746803)). On 19 October İstanbul Valiliği counted
+  **six deaths in Istanbul**, with one person still missing ([Gazete Oksijen, 19 Oct 2026](https://gazeteoksijen.com/turkiye/istanbuldaki-sel-felaketinde-olenlerin-sayisi-6ya-yukseldi-293094)).
+  The vehicle case matters for this project; the sources do not say where that vehicle entered
+  the water (ERRATA E14). Between
   06:00 and 20:00 on 14 October, AFAD and 112 received 2,518 calls (SOURCES.md row 6), and the
   governor's register for the same hours lists 1,277 floodings and 47 people trapped (FEASIBILITY
   §10.1, Euronews).

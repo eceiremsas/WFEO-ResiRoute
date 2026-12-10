@@ -61,7 +61,7 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 | C8 | No personal data of third parties in the video or PDF (no phone numbers, no faces of bystanders) | Reviewer | ☐ |
 | C9 | Live demo opens on a clean browser profile; the deep links in JURY_GUIDE.md work | Technical lead | ☐ |
 | C10 | Repository is public, the README links the submission docs, and the default branch builds in CI | Technical lead | ☐ |
-| C11 | Cost figures recomputed if the ECB rate moves by more than 5 % from 55.4345 TRY/EUR | Submission lead | ☐ |
+| C11 | Cost figures recomputed if the ECB rate moves by more than 5 % from 55.4345 TRY/EUR. Checked 2026-12-11: ECB rate of 10 Dec 2026 is 55.4666 (+0.06 %), no recomputation needed | Submission lead || ☑ |
 
 ### 3.1 Measured result: final
 
