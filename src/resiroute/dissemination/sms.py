@@ -113,7 +113,7 @@ BLANK_TIME = "__:__"
 
 
 def _shorten(names: list[str], suffix) -> list[str]:
-    """All names, then fewer names plus a marker (``+2`` or ``vd.``), as candidates."""
+    """All names, then fewer names plus a marker (``+2`` or ``+2 ilce``), as candidates."""
     out = [", ".join(names)] if names else []
     for k in range(len(names) - 1, 0, -1):
         out.append(", ".join(names[:k]) + suffix(len(names) - k))
@@ -124,12 +124,13 @@ def fill_public_sms(template: str, districts: list[str], roads: list[str], time:
                     hours: int = DEFAULT_VALID_HOURS) -> str:
     """Fill the public SMS template (GSM-7 names, in order) so that it fits one SMS.
 
-    Roads give way first (``+2`` = two more roads), then districts (``vd.`` = and others);
+    Roads give way first (``+2`` = two more roads), then districts (``+2 ilce`` = two more
+    districts; a marker that ends in a full stop would double the template's own);
     at least one street is kept whenever one fits. The issue time, the validity and the safety
     advice are never cut off the end.
     """
     base = template.replace("{{time}}", time).replace("{{hours}}", str(hours))
-    district_opts = [*_shorten(districts, lambda k: " vd."), NO_DISTRICT]
+    district_opts = [*_shorten(districts, lambda k: f" +{k} ilce"), NO_DISTRICT]
     for road_opts in (_shorten(roads, lambda k: f" +{k}"), [NO_ROAD]):
         for d in district_opts:
             for r in road_opts:

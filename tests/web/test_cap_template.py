@@ -122,7 +122,7 @@ def test_cap_is_built_only_from_ticked_approved_items(tmp_path):
     assert r["smsDistrictOne"].startswith("TATBIKAT-ResiRoute ")
     assert "Sel: Ilce02. Kapali: bolgedeki yollar." in r["smsDistrictOne"]
     assert r["smsDistrictAll"] == fill_public_sms(PUBLIC_SMS_TEMPLATE, names, [], all_time)
-    assert " vd." in r["smsDistrictAll"] and gsm7_length(r["smsDistrictAll"]) <= 160
+    assert " ilce." in r["smsDistrictAll"] and ".." not in r["smsDistrictAll"] and gsm7_length(r["smsDistrictAll"]) <= 160
 
 
 ORDER_CHECK = r"""

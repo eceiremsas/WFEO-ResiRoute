@@ -224,7 +224,7 @@ def test_public_sms_keeps_time_and_advice_with_many_districts(ctx):
                                               "closed_links": links})
     text = public_alert_text(big, net, issued=EVENT_TIME)
     assert gsm7_length(text) <= 160
-    assert " vd." in text and "09:00, 6 sa gecerli" in text
+    assert " ilce. Kapali" in text and ".." not in text and "09:00, 6 sa gecerli" in text
     assert text.endswith("Acil 112")
     template = public_sms_template(big)
     assert "{{roads}}" in template and "{{districts}}" in template and "{{time}}" in template

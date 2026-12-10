@@ -152,7 +152,7 @@ window.ResiStatic = (() => {
   }
 
   // Same rules as resiroute.dissemination.sms.fill_public_sms: GSM-7 septets (extension
-  // characters count twice), at most 160. Roads give way first ("+2"), then districts ("vd.");
+  // characters count twice), at most 160. Roads give way first ("+2"), then districts ("+2 ilce");
   // one street is kept whenever one fits.
   const SMS_LIMIT = 160;
   const GSM7_EXTENDED = "^{}\\[~]|€";
@@ -168,7 +168,7 @@ window.ResiStatic = (() => {
   }
   function fillPublicSms(template, districts, roads, time, hours = DEFAULT_HOURS) {
     const base = template.replace("{{time}}", time).replace("{{hours}}", String(hours));
-    const dOpts = [...shorten(districts, () => " vd."), NO_DISTRICT];
+    const dOpts = [...shorten(districts, (k) => ` +${k} ilce`), NO_DISTRICT];
     for (const rOpts of [shorten(roads, (k) => ` +${k}`), [NO_ROAD]]) {
       for (const d of dOpts) {
         for (const r of rOpts) {
@@ -203,7 +203,7 @@ window.ResiStatic = (() => {
     const base = out.sms_public_template.replace("{{n}}", String(closures.length));
     if (!base.includes("{{districts}}")) return base;
     for (let k = names.length; k > 0; k--) {
-      const text = base.replace("{{districts}}", names.slice(0, k).join(", ") + (k < names.length ? " vd." : ""));
+      const text = base.replace("{{districts}}", names.slice(0, k).join(", ") + (k < names.length ? ` +${names.length - k} ilce` : ""));
       if (gsm7Length(text) <= SMS_LIMIT) return text;
     }
     return base.replace("{{districts}}", NO_DISTRICT);
