@@ -47,7 +47,8 @@ Free, open-source software for a city's disaster coordination centre (AKOM in Is
    ambulances, the fire brigade for fire crews; AKOM coordinates. A named officer approves or
    rejects each item. Before a public alert, the officer sees exactly what each channel will send
    and must type CONFIRM. The software refuses to send anything not approved, and every decision
-   goes into a tamper-evident log.
+   goes into a tamper-evident log. Public outputs name the approving role and the decision ID,
+   never the person.
 5. **Sends through channels that already exist.** Crew SMS, a Waze closure feed, and a draft
    public alert in the international CAP format for the alert authority to send. The public SMS
    gives the time, a 6-hour validity, the closed roads by name and one rule: do not enter flood
@@ -103,8 +104,9 @@ no model at run time; about €2,250 in the first year and €1,400 a year after
 4–7 person-months for the full engine. Neither estimate has been tested on a second city. Data
 licences cost nothing. The full system in Istanbul costs about €55,200 a year to run and about
 €389,200 over five years, mostly staff time. Over the free "check the underpasses" rule it pays
-for itself only if it keeps about 10 vehicles a year out of flood water that the rule would not
-have stopped (all estimates; Feasibility Study §3, §7.2, §10).
+for itself only if it keeps about 10 vehicles a year out of flood water on roads the rule does not
+watch: emergency vehicles from go-live, civilian cars only once our flood ranking beats the rule.
+Nothing is credited to the ranking itself (all estimates; Feasibility Study §3, §7.2, §10).
 
 ## Honest limits
 

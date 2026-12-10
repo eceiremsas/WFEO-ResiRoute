@@ -75,9 +75,10 @@ the pedestrians who were the two people who died that night (§5).
 contingency, domestic hosting, a paid on-call rota and security testing), after a pilot year of
 about €126,200 and a go-live year of about €97,300; 5-year total cost of ownership about €389,200
 (range €332k–524k), about three quarters of it staff time (estimate, FEASIBILITY §3). Against the
-free B1 rule, the system pays for itself within five years only if its vehicle-class closures
-keep about 10 vehicles a year out of flood water that B1 would not have stopped (range 9–28);
-every unit value is an assumption (FEASIBILITY §10). A printed-book configuration for cities with
+free B1 rule, the system pays for itself within five years only if it keeps about 10 vehicles a
+year (range 9–28; about 6 at steady state) out of flood water on roads B1 does not watch:
+emergency vehicles from go-live, civilian cars only once the flood ranking beats B1. Nothing is
+credited to the ranking itself, and every unit value is an assumption (FEASIBILITY §10). A printed-book configuration for cities with
 few resources costs about €6,900 a year in Istanbul and €1,400 in Accra (FEASIBILITY §7.2).
 
 **What we ask.** A shadow pilot with Istanbul's disaster coordination centre (AKOM): 12 months
@@ -272,7 +273,8 @@ that approves it.*
 
 1. **Every published decision needs a named person.** The engine has no path that approves its
    own proposals. Every channel that publishes a decision refuses anything not approved; the
-   service answers such a request with an error.
+   service answers such a request with an error. The approver's name stays in the internal
+   decision log; public outputs name the approving role and the decision ID, never a person.
 2. **Never "safe".** Under doubt, or when data are missing or stale, a road counts as closed or
    likely closed.
 3. **Every output says what it is.** Measured, simulated, synthetic and assumed values are
@@ -510,7 +512,7 @@ rescue crew out of it. Benefits in money are in FEASIBILITY §10.
 | Vehicles | Eight classes | Classes are data, not code (`core/vehicles.py`). A new city adds its own, such as a motorcycle ambulance or a minibus, with a depth limit from the manufacturer or the service |
 | Facilities | Official lists | Where formal lists do not exist, temporary settlements and health posts can be added from OSM or HOT field mapping |
 | Other hazards | One plug-in interface | Istanbul's earthquake risk is why the engine is hazard-agnostic: road blockage from collapse uses the same access and approval chain (synthetic today) |
-| Effort | About 4–7 person-months of set-up per city (a GIS engineer and a hydrologist, €12,200–21,300 loaded at Turkish rates), plus the running cost of the chosen tier (FEASIBILITY §7, §7.2) | **Estimate, not yet tested on a second city.** At Turkish rates; scale with local salaries |
+| Effort | About 3 person-months to start with the printed decision book alone (Tier 0) and 4–7 person-months of set-up for the full engine (a GIS engineer and a hydrologist, €12,200–21,300 loaded at Turkish rates), plus the running cost of the chosen tier (FEASIBILITY §7, §7.2) | **Estimate, not yet tested on a second city.** At Turkish rates; scale with local salaries |
 
 ## 7. Cost
 
@@ -554,11 +556,19 @@ figures are in the executive summary above. Every input data set has a free lice
 
 ## 9. What happens next, and what we ask
 
-ResiRoute is ready for a 12-month shadow pilot that publishes nothing and asks Istanbul only for
-data its institutions already hold. Three things decide whether it saves lives: **İSKİ's
-underpass inventory**, so that the flood ranking can beat a rule of thumb; **112's fleet mix**, so
-that every ambulance gets its real wading depth; and **one shift lead each at AKOM and at the
-provincial health command centre (SKKM)** willing to try it during one rainy season.
+ResiRoute is ready for a shadow pilot that publishes nothing: 12 months after a 3–9-month
+agreement phase, built on data Istanbul's institutions already hold. Funding would come from
+GovTech İstanbul for phases 0–3 and an İBB service contract for the shadow phase; the bridge
+finance for GovTech's pay-after-acceptance is not yet secured (FEASIBILITY §2.5). No partner has
+been contacted yet. We ask for three things (FEASIBILITY §12):
+
+1. **AKOM:** a 30-minute walkthrough of the online demo with a duty-shift lead, and an answer to
+   one question: would AKOM file this problem on GovTech İstanbul by 30 April 2027?
+2. **İSKİ and İBB Ulaşım:** the underpass inventory and read-only SCADA levels under a protocol, so
+   that the flood ranking can be calibrated and tested against the rule of thumb on more than six
+   points.
+3. **The provincial health command centre (İl Sağlık SKKM):** the fleet mix and wading guidance,
+   so that each ambulance gets its real limit instead of the conservative 0.20 m.
 The software is free, the data are free, and any city with OpenStreetMap and a disaster centre can
 run it. We are asking for that first conversation.
 

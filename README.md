@@ -381,7 +381,7 @@ These rules from section 12 of the proposal are enforced in code and covered by 
   and AKOM coordinates. A public alert is approved only
   after a preview of every channel (SMS, CAP, Waze) with its area, named roads and a recipient
   estimate, and after the operator types `ONAY` / `CONFIRM`; name and role go into the audit
-  chain (in the browser dashboard; the server API records the name only).
+  chain. Public outputs name the approving role and the decision ID, never a person.
 - **Public text that people can act on.** The public SMS gives the issue time (Turkish time,
   TRT), a 6-hour validity, the districts and named roads closed, and the advice not to enter water
   by car or on foot, after the US National Weather Service "Turn Around Don't Drown" guidance. It
