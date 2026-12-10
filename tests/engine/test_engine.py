@@ -138,3 +138,17 @@ def test_transit_line_status(net, heavy):
     lines = {x["line_id"]: x for x in transit_line_status(net, heavy)}
     assert lines["M5"]["status"] == "running" and lines["M5"]["safe_alternative"]
     assert any(x["status"] != "running" for x in lines.values() if x["mode"] == "bus")
+
+
+def test_same_threshold_differential_is_a_subset_of_the_label_differential():
+    from resiroute.pipeline import run_scenario
+    from resiroute.service import ResiRouteService
+
+    svc = ResiRouteService(n_samples=100)
+    sid = "T050-D180-north_convective-working-wet"
+    run = run_scenario(svc.network, svc._plugins(sid, ("flood",)), svc.now, sid,
+                       expected_draws=None)
+    labels = set(run.passability.differential_links("large_suv", "ambulance_2x4"))
+    same = set(run.passability.differential_same_threshold("large_suv", "ambulance_2x4"))
+    assert same and same <= labels
+    assert "same_threshold" in run.brief()["differential"]

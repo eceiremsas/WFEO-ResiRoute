@@ -25,7 +25,7 @@ from datetime import datetime
 
 import numpy as np
 
-from resiroute.core.status import LinkStatus, classify_status
+from resiroute.core.status import LIKELY_CLOSED_THRESHOLD, LinkStatus, classify_status
 from resiroute.core.vehicles import VEHICLE_CLASSES, VehicleClass, get_vehicle
 from resiroute.hazards.base import HazardAssessment
 from resiroute.network.model import RoadNetwork
@@ -101,6 +101,26 @@ class PassabilityResult:
             if st.status is LinkStatus.NO_KNOWN_OBSTRUCTION
             and self.states[closed_for][lid].status is not LinkStatus.NO_KNOWN_OBSTRUCTION
         ]
+
+    def differential_same_threshold(self, open_for: str, closed_for: str,
+                                    threshold: float = LIKELY_CLOSED_THRESHOLD) -> list[str]:
+        """The differential with one probability threshold for both classes.
+
+        :meth:`differential_links` compares status labels, and emergency classes are labelled
+        "likely closed" from a lower probability (0.05) than civilian ones (0.10). Here both
+        classes face ``threshold`` on current data, so the count reflects the vehicles'
+        water limits alone.
+        """
+        out = []
+        for lid, st in self.states[open_for].items():
+            other = self.states[closed_for][lid]
+            if not (st.data_current and other.data_current):
+                continue
+            if st.p_block is None or other.p_block is None:
+                continue
+            if st.p_block < threshold <= other.p_block:
+                out.append(lid)
+        return out
 
 
 def assess_passability(

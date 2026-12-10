@@ -82,6 +82,10 @@ class ScenarioRun:
                 "open_for_large_suv_closed_for_ambulance_2x4":
                     p.differential_links("large_suv", "ambulance_2x4")
                     if {"large_suv", "ambulance_2x4"} <= set(p.vehicles()) else [],
+                # the same with one 0.10 threshold for both classes (no emergency label)
+                "same_threshold":
+                    p.differential_same_threshold("large_suv", "ambulance_2x4")
+                    if {"large_suv", "ambulance_2x4"} <= set(p.vehicles()) else [],
             },
             "coverage": {
                 s: {
