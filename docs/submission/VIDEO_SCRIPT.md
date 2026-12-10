@@ -114,7 +114,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | 32 | 2:48.0 | 2:55.0 | Only then: a public alert in four languages, a Waze feed, crew SMS. |
 | 33 | 2:55.0 | 3:01.0 | The software refuses anything a person has not approved, |
 | 34 | 3:01.0 | 3:07.0 | and every decision is logged so it cannot be quietly changed. |
-| 35 | 3:07.0 | 3:13.0 | When the power fails, a printed decision book holds 18 scenarios. |
+| 35 | 3:07.0 | 3:13.0 | When the power fails, a printed decision book holds 28 scenarios. |
 | 36 | 3:13.0 | 3:19.0 | In a synthetic test, a plan from a good forecast kept 51 percent; |
 | 37 | 3:19.0 | 3:25.5 | random moves kept 36. But the real forecast saw only a 2-year storm. |
 | 38 | 3:25.5 | 3:31.5 | Then, before scoring, we fixed a test on six flood points reported that night: |
@@ -142,10 +142,10 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | 24 | Coverage counts people; residents of care homes and group homes for people with disabilities, and dialysis patients, weigh more (multipliers per person, assumptions with stated basis) | `network/model.py` (`PERSON_WEIGHTS`); TECHNICAL_DESIGN §5.1 |
 | 25–26 | Mrs A. | **Illustrative persona**, not a real person (FEASIBILITY §2.4); facility D1 is synthetic (7.4 min dry, 17.9 min in the storm) |
 | 27–29 | 83.0 → 33.1 → 50.5 % people-weighted 8-minute ambulance coverage, spoken rounded (83, 33, "about half"); two ambulance moves, each within 20 minutes and adding at least one point; Beykoz 8.9 % in the storm, 25.3 % after the moves; torrent flow 3.1 m/s, above the 3.0 m/s limit for every class | `resiroute demo` (synthetic); README "Key results" |
-| 31 | Name, role and typed CONFIRM before a public alert is approved | dashboard approval dialog (`web/app.js`, `web/i18n.js` `dlg.word`); the role is recorded in the browser audit chain |
+| 31 | Name, role and typed CONFIRM before a public alert is approved | dashboard approval dialog (`web/app.js`, `web/i18n.js` `dlg.word`); a role that is not competent for the item is blocked (API: HTTP 403, `decision/roles.py`); the role is recorded in the audit chain |
 | 33 | Unapproved items are refused | `require_approved`; HTTP 409 in `api/app.py`, docs/API.md |
 | 34 | Decisions logged so they cannot be quietly changed | SHA-256 hash chain, `decision/audit.py` |
-| 35 | 18 scenarios in the decision book | `cli.py` decision-book default |
+| 35 | 28 scenarios on 48 pages in the default decision book (`north_convective` at all eight return periods, the other patterns at 10, 50 and 100 years, both pump states) | `dissemination/decision_book.py` (`BOOK_RETURN_PERIODS`, `BOOK_FULL_LADDER_PATTERN`) |
 | 38–39 | 30 AKOM gauges; six reported flood points (three underpasses, three streets), one of them the place where a pedestrian died (IST05, Dereboyu Caddesi) | `rain_stations.csv`; `flooded_points.geojson`; SOURCES.md |
 | 36–37 | Synthetic test B on the dashboard storm (the same storm as cues 27–29): plan from a synthetic forecast at 72–124 % of the storm's depth 50.6 %, spoken 51; random moves 35.6 % (mean of 20), spoken 36; plan made during the storm 50.5 %, no moves 33.1 % (on screen only). The real ECMWF run before the October 2026 storm forecast 3-hour peaks of a 2-year storm everywhere (TECHNICAL_DESIGN §4.2, Annex D.2) | `resiroute validate` on the dashboard storm (synthetic); VALIDATION.md; README "Key results" |
 | 40–41 | Top 1 % of links (519 of 51,865): model 1 of 6 points, the rule (underpasses by rain, B1) 2 of 6; neither hypothesis supported | `docs/validation/istanbul-oct2026.json` (frozen run, `primary_hypothesis`, `secondary_hypotheses`); VALIDATION.md. The post-hoc v1.3 rerun (`istanbul-oct2026-posthoc.json`) gives the same top-1 % recall (1 of 6) and the same verdict; it is not preregistered and not narrated |
