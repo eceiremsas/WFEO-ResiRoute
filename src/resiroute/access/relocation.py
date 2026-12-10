@@ -34,7 +34,9 @@ from resiroute.access.coverage import (
 from resiroute.engine.passability import PassabilityResult
 from resiroute.network.model import RoadNetwork
 
-MAX_REPOSITION_TIME_S = 30 * 60.0
+MAX_REPOSITION_TIME_S = 20 * 60.0
+"""Longest drive a repositioning may take (assumption). A crew on the move is out of the
+8-minute standard; a 20-minute limit keeps a move short enough to be worth it in a storm."""
 MIN_GAIN = 1e-9
 MIN_MOVE_GAIN = 0.01
 """A move is proposed only if it adds at least one percentage point of weighted coverage

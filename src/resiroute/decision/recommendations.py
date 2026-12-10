@@ -26,6 +26,7 @@ from resiroute.access.coverage import (
     evaluate_coverage,
     team_positions,
 )
+from resiroute.access.relocation import MIN_MOVE_GAIN
 from resiroute.core.status import LinkStatus
 from resiroute.core.vehicles import CIVILIAN_REFERENCE_VEHICLE, EMERGENCY_VEHICLES, get_vehicle
 from resiroute.engine.passability import PassabilityResult
@@ -230,7 +231,7 @@ def corridor_priority_closures(
             relieved_times[t] = bounded_dijkstra(adj, n, threshold)
         cov = coverage(relieved_times)
         gain = cov.coverage - base.coverage
-        if gain > 1e-9:
+        if gain >= MIN_MOVE_GAIN:  # a closure costs drivers; propose it only for a full point
             ranked.append({
                 "link_id": lid,
                 "name": link.name,
