@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="ResiRoute: the same 0.34 m of water closes the road to a 2x4 ambulance but not to a large SUV" width="100%">
+  <img src="docs/assets/banner.svg" alt="ResiRoute: the same 0.34 m of water closes the road to a 4x2 ambulance but not to a large SUV" width="100%">
 </p>
 
 <p align="center">
@@ -51,9 +51,9 @@ the vehicle-class, coverage and approval layers work on top of either ranking
 
 <p align="center">
   <a href="https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=ambulance_2x4&link=L0707h">
-    <img src="docs/assets/dashboard.png" alt="Operator dashboard: road links coloured by status for a 2x4 ambulance, depth ladder for a flooded sag in Beykoz, coverage figures and approval queue" width="100%">
+    <img src="docs/assets/dashboard.png" alt="Operator dashboard: road links coloured by status for a 4x2 ambulance, depth ladder for a flooded sag in Beykoz, coverage figures and proposed team moves" width="100%">
   </a>
-  <br><sub>Operator dashboard, 2x4 ambulance view. The depth ladder compares the simulated water depth with each vehicle class's threshold. Click the image to open this exact view.</sub>
+  <br><sub>Operator dashboard, 4x2 ambulance view. The depth ladder compares the simulated water depth with each vehicle class's threshold. Click the image to open this exact view.</sub>
 </p>
 
 ## Contents
