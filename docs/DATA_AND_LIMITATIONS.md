@@ -160,10 +160,11 @@ preregistration and every default or simulated attribute.
   Monte Carlo spreads are assumptions. The v1.3 defaults were chosen after the frozen outcome was
   known. Street water is not routed from one link to the next; the IDF curve is illustrative, not
   fitted.
-* Live scenario selection uses 3-hour totals only (`duration_min = 180` in `service.py`), so a
+* Live scenario selection uses 3-hour district totals by default (`duration_min = 180`), so a
   short burst is matched to a long, weaker storm: 43 mm in 30 minutes, close to the 100-year
-  30-minute depth, matches the 2-year 3-hour scenario.
-* Not done in v1.3: a pumped-underpass inventory, storm duration in scenario selection,
+  30-minute depth, matches the 2-year 3-hour scenario. `select_scenario_by_duration` matches 30-,
+  60- and 180-minute maxima and keeps the most severe, but the demo feeds 3-hour totals only.
+* Not done in v1.3: a pumped-underpass inventory, per-duration gauge maxima in the live feed,
   antecedent moisture and initial abstraction for impervious catchments, torrent width and
   catchment, a separate bus envelope, and the 10 km/h speed cap of the 4x2 ambulance, which
   applies from 1 mm of water.
