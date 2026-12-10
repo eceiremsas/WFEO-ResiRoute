@@ -55,7 +55,7 @@ and labelled as such on screen.
 12
 00:00:55,000 --> 00:01:00,500
 This synthetic sag, labelled Beykoz,
-holds a median 0.35 m of water.
+holds a median 0.19 m of water.
 
 13
 00:01:00,500 --> 00:01:05,000
@@ -64,8 +64,8 @@ depth with each vehicle's limit.
 
 14
 00:01:05,000 --> 00:01:10,500
-2x4 ambulance: closed. Car: likely
-closed, 62 % of draws above 0.30 m.
+4x2 ambulance: likely closed, 46
+percent of draws above its 0.20 m limit.
 
 15
 00:01:10,500 --> 00:01:14,000
@@ -79,7 +79,7 @@ Missing data means likely closed.
 
 17
 00:01:19,000 --> 00:01:25,500
-Here 14 roads are open for an SUV but
+Here 27 roads are open for an SUV but
 closed or likely closed for the ambulance.
 
 18
@@ -89,8 +89,8 @@ send the ambulance into them.
 
 19
 00:01:30,500 --> 00:01:36,500
-Before the storm, we pre-compute
-216 possible floods for the city.
+Before the storm, we pre-compute 288
+possible floods for this network.
 
 20
 00:01:36,500 --> 00:01:42,500
@@ -114,8 +114,8 @@ drives on its own vehicle's map.
 
 24
 00:01:59,000 --> 00:02:06,000
-Dialysis centres, care homes,
-maternity units and schools count most.
+Coverage counts people; those in care
+homes and on dialysis count more.
 
 25
 00:02:06,000 --> 00:02:12,000
@@ -130,17 +130,17 @@ reach her centre in 8 minutes.
 27
 00:02:18,500 --> 00:02:25,000
 In this demo, 8-minute ambulance
-coverage drops from 86.6 to 76.2 percent.
+coverage falls from 83 to 33 percent.
 
 28
 00:02:25,000 --> 00:02:31,000
-A relocation search proposes
-three ambulance moves.
+Three moves made during the storm
+bring it back only to 52 percent.
 
 29
 00:02:31,000 --> 00:02:36,000
-They restore full coverage
-in this synthetic scenario.
+Beykoz stays largely cut off
+by its steep torrent roads.
 
 30
 00:02:36,000 --> 00:02:42,000
@@ -149,8 +149,8 @@ recommends; it never commands.
 
 31
 00:02:42,000 --> 00:02:48,000
-The duty officer types a name and
-approves the alert and one closure.
+The duty officer gives a name and
+role and types CONFIRM for the alert.
 
 32
 00:02:48,000 --> 00:02:55,000
@@ -174,18 +174,18 @@ decision book holds 18 scenarios.
 
 36
 00:03:13,000 --> 00:03:19,000
-Does it work? Our synthetic tests
-show the method runs end to end.
+A synthetic test shows why ResiRoute
+acts the day before the storm:
 
 37
 00:03:19,000 --> 00:03:25,500
-So, before scoring, we fixed a
-test on the real October night:
+a plan from the forecast kept 72
+percent; one ignoring the flood, 45.
 
 38
 00:03:25,500 --> 00:03:31,500
-30 rain gauges, Istanbul's road
-map and six reported flood points,
+Then, before scoring, we fixed a test
+on six flood points reported that night:
 
 39
 00:03:31,500 --> 00:03:37,500
@@ -194,13 +194,13 @@ one where a man on foot died.
 
 40
 00:03:37,500 --> 00:03:43,000
-Near the flooded İncirli underpass,
-the model ranked a road 9th of 51,865.
+Among its top 519 roads, the
+model found one of the six places;
 
 41
 00:03:43,000 --> 00:03:49,000
-But a simple rule, check underpasses where
-most rain fell, found one place more.
+a simple rule, check underpasses
+where most rain fell, found two.
 
 42
 00:03:49,000 --> 00:03:54,000
@@ -209,23 +209,23 @@ is the city's underpass data.
 
 43
 00:03:54,000 --> 00:03:59,000
-Any city with OpenStreetMap and
-a disaster centre can run it:
+Any city with OpenStreetMap and a
+disaster centre can start small:
 
 44
 00:03:59,000 --> 00:04:04,500
-free data, a laptop, and a
-printed book when the power fails.
+a printed decision book costs
+about 1,400 euros a year in Accra.
 
 45
 00:04:04,500 --> 00:04:10,000
-Hosting and SMS at published prices
-cost under 2,200 euros a year.
+The full system in Istanbul costs
+about 55,200 euros a year to run,
 
 46
 00:04:10,000 --> 00:04:16,000
-We estimate about 126,000 euros
-over five years, mostly staff time.
+about 389,200 euros over five years,
+mostly staff, by our estimate.
 
 47
 00:04:16,000 --> 00:04:22,000
