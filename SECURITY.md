@@ -30,7 +30,8 @@ Reports are especially welcome if any of the following can be bypassed:
 | Missing or stale data never yields "no known obstruction" | `core.status.classify_status` |
 | Credits never influence emergency routing | `resiroute.wallet` does not import the engine (tested) |
 | Wallet reports cannot identify individuals | pseudonymisation and k-anonymity (k = 10) in `wallet.credits` |
-| The dashboard's map library is the reviewed file | MapLibre GL JS 4.7.1 from unpkg with Subresource Integrity (`integrity="sha384-..."`) in `web/index.html` |
+| The dashboard's map library is the reviewed file | MapLibre GL JS 4.7.1 and the Fira Sans fonts are bundled in `web/vendor/` with their licences and served by the application; nothing is loaded from a CDN |
+| An approval of a stale proposal is refused | `DecisionRegister._decide`: a proposal can be approved only within `VALID_FOR` (3 h) of its creation; rejection stays possible |
 
 ## Deployment notes
 
@@ -50,16 +51,16 @@ tab is built, the Istanbul validation derived from public sources; it holds no p
 
 ## Known limits and roadmap
 
-These limits apply to version 1.2.x. They are why ResiRoute is not yet fit for live use; the
+These limits apply to version 1.3.x. They are why ResiRoute is not yet fit for live use; the
 pilot plan in [docs/submission/FEASIBILITY.md](docs/submission/FEASIBILITY.md) (§2.2 phase 3, §6)
 schedules each fix before the shadow pilot starts.
 
 | Limit today | Consequence | Planned fix |
 |---|---|---|
 | One shared bearer token for the decision endpoints; the operator name is typed in | The "named official" in the audit chain is self-asserted, not authenticated | Per-user accounts through the institution's identity provider (single sign-on with İBB's directory, or e-Devlet for approvers outside İBB), one role per approving body, multi-factor login for approvers |
-| No roles | Anyone with the token can approve any output type | Split approval queue: each output type can be approved only by the role of its competent authority |
+| Roles are not enforced by the server | The browser dashboard groups the queue by competent authority and records the operator's role, but the server API records the name only and anyone with the token can approve any output type | Server-side roles: each output type can be approved only by the role of its competent authority |
 | Operator names stored in the hash chain | A name cannot be erased without breaking the chain (KVKK Art. 7) | Pseudonymous approver IDs in the chain; the ID-to-person map kept outside it and destroyed on a retention schedule |
 | Without `RESIROUTE_API_TOKEN` the server runs in demo mode, and the container listens on all interfaces | Anyone who can reach it can approve | Production images refuse to start without authentication configured |
-| The dashboard loads MapLibre (unpkg), fonts (Google Fonts) and basemap tiles (Esri) from the internet | No map without internet; operators' IP addresses reach third parties abroad; Esri's terms apply to the tiles | Bundle MapLibre and the fonts with the application and serve a self-hosted OSM vector-tile extract (ODbL) |
+| The background basemap tiles (Esri) come from the internet; MapLibre and the fonts are bundled | Without internet the roads, statuses and facilities still show but the background map does not; operators' IP addresses reach Esri; Esri's terms apply to the tiles | Serve a self-hosted OSM vector-tile extract (ODbL) |
 | Logs stay on the server | No central monitoring | Forward server logs to the host institution's security monitoring |
 | No external security test yet | Unknown weaknesses | External penetration test before the shadow pilot's security criterion (P4) and before any go-live |
