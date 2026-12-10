@@ -80,7 +80,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | Cue | In | Out | Narration / subtitle |
 |---:|---|---|---|
 | 1 | 0:04.0 | 0:09.0 | Istanbul, October 2026. Four times October's normal rain fell in a day. |
-| 2 | 0:09.0 | 0:13.5 | Underpasses filled. Cars were swept away. Two people died. |
+| 2 | 0:09.0 | 0:13.5 | Underpasses filled. Cars were swept away. Six people died. |
 | 3 | 0:13.5 | 0:17.5 | Twenty centimetres of water stops a standard ambulance. |
 | 4 | 0:17.5 | 0:23.0 | Which roads can it still use tonight? We built ResiRoute to answer that. |
 | 5 | 0:23.0 | 0:27.0 | A road network does not close for everyone at once. |
@@ -133,7 +133,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | Cue | Claim | Source |
 |---|---|---|
 | 1 | Four times October's normal rain in a day (AKOM: Beykoz 277.1 mm, 4.1 × the October long-term average) | İBB AKOM, "Aylık toplam yağışın 4 katı bir günde düştü", <https://akom.ibb.istanbul/haberler/aylik-toplam-yagisin-4-kati-bir-gunde-dustu/> (SOURCES.md, rain table) |
-| 2 | Underpasses filled; vehicles swept away on the Şile road; two people died | SOURCES.md row 8 (İndigo Dergisi live blog, 00:30); Gazete Oksijen, 15 Oct 2026 (SOURCES.md row 11); Al Jazeera, 15 Oct 2026 |
+| 2 | Underpasses filled; vehicles swept away on the Şile road; six people died in Istanbul (count of İstanbul Valiliği on 19 October; two on the night itself) | SOURCES.md row 8 (İndigo Dergisi live blog, 00:30); Gazete Oksijen, 15 Oct 2026 (SOURCES.md row 11); Al Jazeera, 15 Oct 2026; Gazete Oksijen, 19 Oct 2026 (toll; ERRATA E14) |
 | 3, 7 | 20 cm stops a 4x2 panel-van ambulance; 30 cm car, 50 cm large SUV | `core/vehicles.py`; TECHNICAL_DESIGN §2 (Ford Transit manual; ARR Project 10) |
 | 9 | The tools we reviewed do not document a vehicle-class distinction | TECHNICAL_DESIGN Annex C.1 ("not documented" does not mean "cannot") |
 | 12–17 | Synthetic sag L0605v labelled Beykoz: median depth 0.191 m, spoken "about 19 centimetres"; 4x2 ambulance P(blocked) 0.463, spoken "almost half the simulations" (likely closed; 0.20 m is a fleet parameter, TECHNICAL_DESIGN §2), large SUV 0.028 (no known obstruction); 27 links open for a large SUV but closed or likely closed for the 4x2 ambulance (street 15, sag 7, torrent 3, underpass 2) with the stricter 5 % emergency threshold; 15 when both classes use the same 10 % threshold; none "closed" | `resiroute demo` on the v1.3 engine (400 draws); README "Key results" (synthetic) |

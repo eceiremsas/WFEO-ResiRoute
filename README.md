@@ -24,7 +24,9 @@
 ---
 
 On the night of 14 October 2026 Istanbul had its heaviest rain in 41 years. Underpasses filled,
-cars were swept away on the Şile road, and two people died, both on foot. Between 06:00 and 20:00,
+cars were swept away on the Şile road, and two people died that night, both on foot; by 19 October
+the governor's office counted six deaths in Istanbul, as people swept away in Ayazağa were found
+([ERRATA E14](docs/ERRATA.md#e14-death-toll-two-on-the-night-at-least-six-by-19-october)). Between 06:00 and 20:00,
 2,518 calls reached AFAD and 112 and 47 people were trapped
 ([sources](docs/submission/TECHNICAL_DESIGN.md#1-the-night-of-14-october-2026)). On such a night a
 dispatcher has one question: *which roads can my ambulance still use?*

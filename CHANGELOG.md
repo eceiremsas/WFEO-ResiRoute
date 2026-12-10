@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Documentation (2026-12-11, final source check)
+
+- Death toll corrected (ERRATA E14): two people died on the night, both on foot; İstanbul
+  Valiliği counted six deaths in Istanbul by 19 October as the missing were found. README,
+  TECHNICAL_DESIGN, JURY_BRIEF, CRITERIA_MAP, FEASIBILITY and video cue 2 updated.
+- IST05: age 34 confirmed by three sources; sex not stated by any source, so "pedestrian" stays
+  (ERRATA E5).
+- CHECKLIST C11: ECB rate re-checked (55.4666 on 10 Dec, +0.06 %); costs unchanged.
+
 ## [1.3.0] — 2026-12-11
 
 Improvement round after the engineering, feasibility, practitioner and impact jury reviews. The
