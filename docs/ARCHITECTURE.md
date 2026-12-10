@@ -82,13 +82,38 @@ relocation run (sub-second on the demo network).
   token when `RESIROUTE_API_TOKEN` is set (demo mode otherwise). Only approved items are published:
   CAP and Waze return HTTP 409 while nothing they would carry is approved, SMS returns only the
   approved items, and the decision book is an unguarded planning product ([API.md](API.md)).
-* **Dashboard** — static page at `/`, no build step. MapLibre GL JS is loaded from unpkg with
-  Subresource Integrity hashes. Operator-facing text uses names, not engine ids: queue titles,
+* **Dashboard** — static page at `/`, no build step. MapLibre GL JS and the Fira Sans fonts are
+  bundled in `web/vendor` with their licences, so the dashboard works offline; only the optional
+  basemap tiles of the Istanbul view need a connection and fall back to a label without one.
+  Operator-facing text uses names, not engine ids: queue titles,
   corridor lists and the team SMS name vehicle classes, districts, roads and the nearest named
   facility or station of a moved team. The *Decision* tab lists the closed and likely-closed links
   of the vehicle class on the map as buttons, so the depth ladder can be opened without a mouse.
   The ladder draws each vehicle's threshold at its depth and labels P90 in a gutter right of the
   gauge; its text alternative gives every vehicle's verdict.
+* **Approval flow** — the queue is grouped by output type, ambulance moves first, and each group
+  names the authority that decides it: Valilik / AFAD issue the public alert, the police (Emniyet)
+  and İBB close roads, 112 health command-and-control moves ambulances, İBB İtfaiye moves fire
+  crews; AKOM coordinates. The operator enters a name and an institution / role; the browser
+  backend writes both into the audit chain, while the server API records the name only (roles are
+  not enforced, SECURITY.md). A group can be approved at once behind a confirmation dialog, each
+  item logged separately. A public alert is approved only from a dialog that previews the SMS, the
+  CAP message and the Waze feed with the area, the named roads and a recipient estimate (synthetic
+  population cells), after the operator types `ONAY` (Turkish) or `CONFIRM` (English). Known open
+  items: recommendations do not expire, server mode has no SMS preview in this dialog, and the CAP
+  sender name is generic.
+* **Public SMS format** — `dissemination.sms.PUBLIC_SMS_TEMPLATE`, one 160-character GSM-7
+  message: `TATBIKAT-ResiRoute {{time}}, {{hours}} sa gecerli. Sel: {{districts}}. Kapali:
+  {{roads}}. Suya aracla/yaya girmeyin, gereksiz yola cikmayin. Acil 112`. The time is Turkish
+  local time (TRT, UTC+03:00), the default validity 6 hours, and districts and roads come from the
+  approved safety closures only; names that do not fit give way to `+n` or `vd.`. The safety
+  advice follows the US National Weather Service "Turn Around Don't Drown"; there is no metro
+  advice, because the tool does not know which lines run in a district at a given hour.
+* **CAP lifecycle** — `dissemination.cap.build_cap_alert` writes an Alert, an Update, an all clear
+  (Update with `responseType` AllClear) or a Cancel; the last three carry `references` to the
+  earlier message, and `sent` is the approval time. The alert area of each district is the convex
+  hull of its road nodes, not the official boundary (a limitation: a deployment should load the
+  district boundary polygons).
 * **Serverless dashboard** — the same page opened from disk or from GitHub Pages. `static-api.js`
   detects that no API answers and serves the same endpoints from `demo/snapshot.js`, written by
   `resiroute static-demo` with the real service (live selection under all eight hazard
@@ -101,9 +126,9 @@ relocation run (sub-second on the demo network).
   message is filled in the browser (`{{operator}}`, `{{n}}`, `{{districts}}`) from the approved
   closures the operator ticks, and only after the issuing operator is named; the issue is appended
   to the audit chain. The public SMS is filled the same way from `outputs.sms_public_template`
-  (`{{districts}}`, `{{n}}`) with the districts and count of the approved safety closures only;
-  trailing districts give way to "vd." (and others) so that the text stays within 160 GSM-7
-  characters, the rule of `dissemination.sms.fill_public_sms`. With the alert approved but no
+  (`{{time}}`, `{{hours}}`, `{{districts}}`, `{{roads}}`) with the districts and named roads of
+  the approved safety closures only; trailing names give way to `+n` or "vd." (and others) so
+  that the text stays within 160 GSM-7 characters, the rule of `dissemination.sms.fill_public_sms`. With the alert approved but no
   safety closure approved, no public SMS is produced.
 * **Export** — two steps. `resiroute export --approve-as NAME` lists the proposals and prints
   `Run fingerprint: <12 hex>` (a SHA-256 prefix of the recommendations' ids, kinds and payloads,
