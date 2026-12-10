@@ -818,7 +818,9 @@ async function loadOutputs() {
   if (sms.public) parts.push(`<p><small>${esc(t("sms.public"))}</small>${esc(sms.public)}</p>`);
   else if (sms.public_blocked) parts.push(`<p class="empty"><small>${esc(t("sms.public"))}</small>${esc(t("sms.public_blocked"))}</p>`);
   // One SMS per approved closure (older servers send a single text).
-  for (const x of [].concat(sms.closures || [])) parts.push(`<p><small>${esc(t("sms.closures"))}</small>${esc(x)}</p>`);
+  const closures = [].concat(sms.closures || []);
+  if (closures.length) parts.push(`<p><small>${esc(t("sms.closures"))}</small></p>`);
+  for (const x of closures) parts.push(`<p>${esc(x)}</p>`);
   for (const x of sms.teams || []) parts.push(`<p><small>${esc(t("sms.team"))}</small>${esc(x)}</p>`);
   $("sms").innerHTML = parts.join("") || `<p class="empty">${esc(t("sms.none"))}</p>`;
   await loadAudit();
