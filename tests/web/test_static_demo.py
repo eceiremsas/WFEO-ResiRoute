@@ -225,3 +225,9 @@ def test_browser_never_serves_a_prebuilt_cap_or_sms():
     js = (WEB / "static-api.js").read_text(encoding="utf-8")
     assert "out.cap_xml" not in js and "out.sms_public " not in js
     assert "out.sms_public;" not in js
+
+
+def test_snapshot_recommendations_carry_no_build_time_clock(snapshot):
+    snap, _ = snapshot
+    recs = [r for run in snap["runs"].values() for r in run["recommendations"]]
+    assert recs and not any("created_at" in r or "valid_until" in r for r in recs)

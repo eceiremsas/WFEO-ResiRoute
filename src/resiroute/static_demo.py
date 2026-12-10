@@ -103,7 +103,10 @@ def build_snapshot(n_samples: int = 400) -> tuple[dict, list[dict]]:
             "teams": stations_layer(svc.network, positions_after),
             "links": {v: _compact_links(links_layer(svc.network, run.passability, v))
                       for v in vehicle_keys},
-            "recommendations": svc.recommendation_dicts(rid),
+            # Build-time clocks mean nothing in a replay: no proposal time, no expiry.
+            "recommendations": [{k: v for k, v in r.items()
+                                 if k not in ("created_at", "valid_until")}
+                                for r in svc.recommendation_dicts(rid)],
         }
 
     # Audit trail as the engine left it: proposals only, no decisions yet.
