@@ -58,7 +58,8 @@ def test_outputs_blocked_until_approved_then_available(client, run_id):
     assert bad.status_code == 422
     for rec in (alert, closure):
         r = client.post(f"/api/recommendations/{rec['id']}/approve",
-                        json={"operator": "AFAD operatör", "note": "test"})
+                        json={"operator": "AFAD operatör", "note": "test",
+                              "role": rec["approvers"][0]})
         assert r.status_code == 200 and r.json()["status"] == "approved"
     again = client.post(f"/api/recommendations/{alert['id']}/reject", json={"operator": "x2"})
     assert again.status_code == 409
@@ -108,7 +109,8 @@ def test_alert_alone_is_not_disseminated_without_an_approved_closure():
     rid = c.post("/api/runs", json={"hazards": ["flood", "field_reports"]}).json()["run_id"]
     recs = c.get("/api/recommendations", params={"run_id": rid}).json()
     alert = next(r for r in recs if r["kind"] == "public_alert")
-    ok = c.post(f"/api/recommendations/{alert['id']}/approve", json={"operator": "AFAD op"})
+    ok = c.post(f"/api/recommendations/{alert['id']}/approve",
+                json={"operator": "AFAD op", "role": "valilik"})
     assert ok.status_code == 200
     cap = c.get(f"/api/runs/{rid}/outputs/cap.xml")
     assert cap.status_code == 409 and "closure" in cap.json()["detail"]
@@ -117,7 +119,8 @@ def test_alert_alone_is_not_disseminated_without_an_approved_closure():
     assert blocked["public_blocked"] is True and "closure" in blocked["public_blocked_reason"]
     closure = next(r for r in recs if r["kind"] == "civil_closure"
                    and r["payload"]["link_id"] in alert["payload"]["closed_links"])
-    c.post(f"/api/recommendations/{closure['id']}/approve", json={"operator": "AFAD op"})
+    c.post(f"/api/recommendations/{closure['id']}/approve",
+           json={"operator": "AFAD op", "role": closure["approvers"][0]})
     assert c.get(f"/api/runs/{rid}/outputs/cap.xml").status_code == 200
     published = c.get(f"/api/runs/{rid}/outputs/sms").json()
     assert closure["payload"]["name"] in published["public"]
@@ -138,7 +141,7 @@ def test_decisions_require_bearer_token_when_configured(monkeypatch):
     rid = c.post("/api/runs", json={"hazards": ["flood"]}).json()["run_id"]   # reads stay open
     rec = c.get("/api/recommendations", params={"run_id": rid}).json()[0]
     url = f"/api/recommendations/{rec['id']}/approve"
-    body = {"operator": "AFAD op"}
+    body = {"operator": "AFAD op", "role": rec["approvers"][0]}
     missing = c.post(url, json=body)
     assert missing.status_code == 401 and missing.headers["www-authenticate"] == "Bearer"
     wrong = c.post(url, json=body, headers={"Authorization": "Bearer nope"})
@@ -149,6 +152,25 @@ def test_decisions_require_bearer_token_when_configured(monkeypatch):
     ok = c.post(url, json=body, headers={"Authorization": "Bearer s3cret-token"})
     assert ok.status_code == 200 and ok.json()["status"] == "approved"
     assert c.get("/api/health").json()["decisions_require_token"] is True
+    # Operator names are personal data: reads without the token withhold them.
+    auth = {"Authorization": "Bearer s3cret-token"}
+    anon = c.get("/api/recommendations", params={"run_id": rid}).json()
+    assert "AFAD op" not in str(anon) and "withheld" in str(anon)
+    named = c.get("/api/recommendations", params={"run_id": rid}, headers=auth).json()
+    assert next(r for r in named if r["id"] == rec["id"])["decided_by"] == "AFAD op"
+    audit = c.get("/api/audit").json()
+    assert audit["intact"] and audit["names_withheld"] and "AFAD op" not in str(audit)
+    assert "AFAD op" in str(c.get("/api/audit", headers=auth).json())
+
+
+def test_an_approval_needs_a_role(client, run_id):
+    rec = next(r for r in client.get("/api/recommendations", params={"run_id": run_id}).json()
+               if r["status"] == "proposed" and r["approvers"])
+    url = f"/api/recommendations/{rec['id']}/approve"
+    r = client.post(url, json={"operator": "AFAD op"})
+    assert r.status_code == 403 and "role" in r.json()["detail"]
+    assert client.post(url, json={"operator": "AFAD op", "role": rec["approvers"][0]}
+                       ).status_code == 200
 
 
 def test_route_with_unknown_vehicle_is_a_client_error(client, run_id):

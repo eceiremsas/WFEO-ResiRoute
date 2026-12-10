@@ -17,7 +17,7 @@ Sources, accessed 2026-12-08:
 > are released". We know of no other limit and set none ourselves. The
 > Zealous page shows only "Loading..." to an anonymous client, so we could not read it. **The
 > Submission lead must log in, copy the actual form fields and limits into §2, and adjust the files
-> before 10 December.** Rows marked *TBC (Zealous)* are not official until then.
+> before the upload.** Rows marked *TBC (Zealous)* are not official until then.
 
 Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**, **Video lead**,
 **Technical lead**, **Reviewer** (someone who did not write the documents).
@@ -38,9 +38,9 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 | # | Item | Requirement | Our file | Owner | Done |
 |---|---|---|---|---|---|
 | U1 | **Video** | "They must submit a 5-minute video, team photo and written submission" ([hackathon page](https://worldengineeringday.net/hackathon/)). "Videos may be recorded in another language but must include English subtitles" (same page); we narrate in English **and** subtitle anyway. Format, size and hosting (upload or link): *TBC (Zealous)* | Recorded from [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md); subtitles [video_subtitles_en.srt](video_subtitles_en.srt). Export MP4 (H.264/AAC, 1080p) and burn the subtitles in, so they show whatever player the jury uses | Video lead | ☐ |
-| U2 | Video length check | **≤ 5:00** including titles and credits; the script is timed to **4:45** to leave margin | — | Reviewer | ☐ |
+| U2 | Video length check | **≤ 5:00** including titles and credits; the script is timed to **4:35** to leave margin | — | Reviewer | ☐ |
 | U3 | **Team photo** | Required (official). Specifications: *TBC (Zealous)*. WFEO may "use and modify submitted photographs" for promotion, so every person in the photo must agree | JPG, all members visible, neutral background | Team lead | ☐ |
-| U4 | **Written submission** | "Written submissions must be in English" ([hackathon page](https://worldengineeringday.net/hackathon/)). Format and page/word limit: *TBC (Zealous)* | A single PDF built from [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) + [FEASIBILITY.md](FEASIBILITY.md), with a cover page, team, repository and demo links. If there is a page limit, cut in this order: (1) TECHNICAL_DESIGN Appendix A (code paths; the repository keeps it); (2) TECHNICAL_DESIGN §6 trade-offs table, keeping the rows on scenarios, probabilities and human approval; (3) FEASIBILITY §8 affordability table, keeping its summary paragraph. **Never cut** TECHNICAL_DESIGN §10 Limitations, the measured/synthetic labels or the negative measured result (§8.2 and the executive summary) | Submission lead | ☐ |
+| U4 | **Written submission** | "Written submissions must be in English" ([hackathon page](https://worldengineeringday.net/hackathon/)). Format and page/word limit: *TBC (Zealous)* | A single PDF built from [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) + [FEASIBILITY.md](FEASIBILITY.md), with a cover page, team, repository and demo links. If there is a page limit, cut in this order: (1) TECHNICAL_DESIGN Annex B (architecture and code paths; the repository keeps it); (2) TECHNICAL_DESIGN Annex C (design decisions and existing tools), keeping the rows on scenarios, probabilities and human approval; (3) FEASIBILITY §8 affordability table, keeping its summary paragraph. **Never cut** TECHNICAL_DESIGN §8 Limitations, §10 Use of AI tools, the measured/synthetic labels or the negative measured result (§4.2, Annex D.2 and the executive summary) | Submission lead | ☐ |
 | U5 | Technical Design (Challenge 4 output 1) | "A clear engineering design showing how the solution works and its main components" | TECHNICAL_DESIGN.md | Technical lead | ☐ |
 | U6 | Feasibility Study (output 2) | "technical feasibility, estimated costs, maintenance, and practical implementation" | FEASIBILITY.md §1, §3, §4, §2 | Technical lead | ☐ |
 | U7 | Small Prototype (output 3) | "A simple physical or digital model showing how the proposed solution works" | Live demo URL + repository URL in the PDF and in the video; also shown in the video | Technical lead | ☐ |
@@ -53,10 +53,10 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 |---|---|---|---|
 | C1 | Result placeholders: `python scripts/fill_results.py --check` reports 0 unresolved (true on 2026-12-09), and the exported PDF and SRT contain no `RESULT:` or `TO BE FILLED` text (search the exported PDF text) | Technical lead | ☐ |
 | C2 | Preregistration frozen (commit 94a59df, 2026-12-09) before the scoring commit; the freeze commit and SHA-256 are in docs/VALIDATION.md | Technical lead | ☑ |
-| C3 | The measured result is stated as negative wherever it appears (executive summary, §8.2, criteria map, video cues 44–45); no sentence implies the flood ranking is validated | Reviewer | ☐ |
+| C3 | The measured result is stated as negative wherever it appears (executive summary, §4.2, Annex D.2, criteria map, video cues 38–42); no sentence implies the flood ranking is validated | Reviewer | ☐ |
 | C4 | Every number in the video matches the documents (VIDEO_SCRIPT traceability table) | Reviewer | ☐ |
 | C5 | Synthetic / simulated / measured / estimated labels present wherever numbers appear | Reviewer | ☐ |
-| C6 | AI rule: nothing "unrealistic" or misleading; no AI-generated imagery, footage or voices in the video; the "Use of AI tools" statement (TECHNICAL_DESIGN §11) is in the PDF and still true | Reviewer | ☐ |
+| C6 | AI rule: nothing "unrealistic" or misleading; no AI-generated imagery, footage or voices in the video; the "Use of AI tools" statement (TECHNICAL_DESIGN §10) is in the PDF and still true | Reviewer | ☐ |
 | C7 | Third-party material: "Music, stock footage and other third-party content must be copyright-free or appropriately licensed" ([hackathon page](https://worldengineeringday.net/hackathon/), FAQ). Music copyright-free (track: [TO BE FILLED BY THE VIDEO LEAD]; licence and URL: [TO BE FILLED]); news material shown only as cited text cards or with permission | Video lead | ☐ |
 | C8 | No personal data of third parties in the video or PDF (no phone numbers, no faces of bystanders) | Reviewer | ☐ |
 | C9 | Live demo opens on a clean browser profile; the deep links in JURY_GUIDE.md work | Technical lead | ☐ |

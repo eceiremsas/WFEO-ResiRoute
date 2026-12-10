@@ -31,10 +31,10 @@ vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
   const tryCap = (ids, name) => { try { return ResiStatic.renderCap(rid, ids, name); }
                                   catch (e) { return "ERR"; } };
   out.beforeApproval = tryCap(["R2"], "Ada <Lovelace>");
-  await ResiStatic.request("/api/recommendations/R1/approve", { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+  await ResiStatic.request("/api/recommendations/R1/approve", { method: "POST", body: JSON.stringify({ operator: "Op", role: "valilik" }) });
   out.smsNoClosure = await ResiStatic.request(`/api/runs/${encodeURIComponent(rid)}/outputs/sms`);
   for (const id of ["R2", "R3"]) await ResiStatic.request(`/api/recommendations/${id}/approve`,
-    { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+    { method: "POST", body: JSON.stringify({ operator: "Op", role: "valilik" }) });
   out.noName = tryCap(["R2"], " ");
   out.notApproved = tryCap(["R4"], "Ada");
   out.ok = tryCap(["R2", "R3"], "Ada <Lovelace>");
@@ -46,10 +46,10 @@ vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
   const did = "D+flood";
   const smsOf = async () => (await ResiStatic.request(`/api/runs/${encodeURIComponent(did)}/outputs/sms`)).public;
   for (const id of ["D0", "D2", "D31"]) await ResiStatic.request(`/api/recommendations/${id}/approve`,
-    { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+    { method: "POST", body: JSON.stringify({ operator: "Op", role: "valilik" }) });
   out.smsDistrictOne = await smsOf();
   for (let i = 1; i <= 30; i++) if (i !== 2) await ResiStatic.request(`/api/recommendations/D${i}/approve`,
-    { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+    { method: "POST", body: JSON.stringify({ operator: "Op", role: "valilik" }) });
   out.smsDistrictAll = await smsOf();
   console.log(JSON.stringify(out));
 })().catch((e) => { console.error(e); process.exit(1); });
@@ -134,7 +134,7 @@ vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
   await ResiStatic.load();
   const ids = ["O1", "O2", "O3", "O4"];
   for (const id of ids) await ResiStatic.request(`/api/recommendations/${id}/approve`,
-    { method: "POST", body: JSON.stringify({ operator: "Op" }) });
+    { method: "POST", body: JSON.stringify({ operator: "Op", role: "valilik" }) });
   console.log(JSON.stringify({ cap: ResiStatic.renderCap("O+flood", ["O2", "O3", "O4"], "Ada") }));
 })().catch((e) => { console.error(e); process.exit(1); });
 """

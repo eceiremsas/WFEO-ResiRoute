@@ -180,7 +180,7 @@ vm.runInThisContext(fs.readFileSync(process.argv[3], "utf8"));
   try { await ResiStatic.request(`/api/recommendations/${closure.id}/approve`,
           { method: "POST", body: JSON.stringify({ operator: "" }) }); } catch (_) { refused = true; }
   await ResiStatic.request(`/api/recommendations/${closure.id}/approve`,
-    { method: "POST", body: JSON.stringify({ operator: "Test Operator" }) });
+    { method: "POST", body: JSON.stringify({ operator: "Test Operator", role: closure.approvers[0] }) });
   const sms = await ResiStatic.request(`/api/runs/${encodeURIComponent(res.run_id)}/outputs/sms`);
   const after = await ResiStatic.request("/api/audit");
   const tampered = after.entries.map((e) => ({ ...e }));

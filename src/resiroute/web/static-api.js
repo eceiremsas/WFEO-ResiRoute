@@ -262,13 +262,15 @@ window.ResiStatic = (() => {
     const operator = (body.operator || "").trim();
     if (operator.length < 2) throw new Error(T("static.need_operator"));
     // As DecisionRegister: the engine never approves its own recommendations.
-    if (operator === SYSTEM_ACTOR) throw new Error(T("static.engine_operator"));
+    if (operator.toLowerCase() === SYSTEM_ACTOR) throw new Error(T("static.engine_operator"));
     let rec = null;
     for (const r of Object.values(S.runs)) rec = rec || r.recommendations.find((x) => x.id === recId);
     if (!rec) throw new Error(T("static.unknown_rec", { id: recId }));
     const cur = withDecision(rec);
     if (cur.status !== "proposed") throw new Error(T(cur.status === "approved" ? "static.already_approved" : "static.already_rejected", { id: recId }));
-    // As the API (resiroute.decision.roles.check_role): a claimed role must be competent.
+    // As the API (ResiRouteService.decide): an approval needs a role, and a claimed role must
+    // be competent (resiroute.decision.roles.check_role).
+    if (act === "approve" && !body.role) throw new Error(T("static.role_refused", { id: recId }));
     if (body.role && Array.isArray(rec.approvers) && !rec.approvers.includes(body.role)) {
       throw new Error(T("static.role_refused", { id: recId }));
     }
