@@ -44,8 +44,9 @@ centre. Before and during a flash flood it shows, for each road and each type of
 is to be impassable. From that it works out which dialysis centres, care homes, maternity units,
 schools and residents an ambulance can no longer reach within 8 minutes, and it proposes a few
 ambulance moves (at most three per service, each adding at least one point of coverage and taking
-at most 20 minutes) and road closures that protect access. A named duty officer approves or rejects each proposal. Only approved decisions go out: to crews by SMS, to drivers through
-Waze, and to the alert authority as a public warning in the international alert format (CAP). A
+at most 20 minutes) and road closures that protect access. A named duty officer approves or
+rejects each proposal. Only approved decisions go out: to crews by SMS, to drivers through Waze,
+and to the alert authority as a public warning in the international alert format (CAP). A
 printed decision book keeps it usable in a power cut. It runs on a laptop with free data (§3).
 
 **What we can prove, and what we learned.** On demonstration data (synthetic) the whole chain
@@ -569,8 +570,7 @@ been contacted yet. We ask for three things (FEASIBILITY §12):
    points.
 3. **The provincial health command centre (İl Sağlık SKKM):** the fleet mix and wading guidance,
    so that each ambulance gets its real limit instead of the conservative 0.20 m.
-The software is free, the data are free, and any city with OpenStreetMap and a disaster centre can
-run it. We are asking for that first conversation.
+We are asking for that first conversation.
 
 ## 10. Use of AI tools
 
