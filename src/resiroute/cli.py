@@ -5,6 +5,8 @@
     resiroute validate             run validation tests A-E and write a Markdown/JSON report
                                    (--dataset NAME: measured validation on observed event data)
     resiroute decision-book        pre-compute the printed decision book (PDF)
+    resiroute live-forecast        write today's ECMWF rain forecast (Open-Meteo) for the gauges
+                                   as an hourly CSV in the forecast-file format (simulated)
     resiroute export               write CAP / Waze / GeoJSON / SMS for explicitly approved
                                    recommendations: list them first, then
                                    --approve-as NAME --role ROLE --run-fingerprint HEX
@@ -256,6 +258,31 @@ def cmd_static_demo(args) -> int:
     return 0
 
 
+def cmd_live_forecast(args) -> int:
+    from resiroute.feeds.open_meteo import fetch_forecast, read_gauges, to_csv
+
+    stations = Path(args.stations) if args.stations else (
+        Path(__file__).resolve().parent / "data" / "istanbul" / "rain_stations.csv")
+    if not 1 <= args.hours <= 240:
+        print("error: --hours must be between 1 and 240.", file=sys.stderr)
+        return 2
+    gauges = read_gauges(stations)
+    try:
+        result = fetch_forecast(gauges, timeout_s=args.timeout, horizon_h=args.hours)
+    except (OSError, ValueError) as exc:
+        print(f"error: live forecast not available ({exc}); nothing written.", file=sys.stderr)
+        return 1
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(to_csv(result.rows), encoding="utf-8")
+    print(f"Live forecast (ECMWF via Open-Meteo, labelled simulated) for {len(gauges)} gauges, "
+          f"{args.hours} h from {result.issued_at:%Y-%m-%d %H:%M}Z: {len(result.rows)} rows -> {out}")
+    if result.missing_hours:
+        print("  missing hours (not written as 0 mm): "
+              + ", ".join(f"{k} {v}" for k, v in sorted(result.missing_hours.items())))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="resiroute", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -306,6 +333,14 @@ def build_parser() -> argparse.ArgumentParser:
                                                           "succeed)")
     e.add_argument("--out", default=str(DEFAULT_OUT / "export"))
     e.set_defaults(func=cmd_export)
+
+    lf = sub.add_parser("live-forecast",
+                        help="write today's ECMWF rain forecast for the gauges (needs internet)")
+    lf.add_argument("--stations", help="rain_stations.csv (default: the Istanbul gauges)")
+    lf.add_argument("--hours", type=int, default=48, help="forecast horizon in hours (default 48)")
+    lf.add_argument("--timeout", type=float, default=15.0, help="request timeout in seconds")
+    lf.add_argument("--out", default=str(DEFAULT_OUT / "live_forecast_hourly.csv"))
+    lf.set_defaults(func=cmd_live_forecast)
 
     st = sub.add_parser("static-demo",
                         help="pre-compute the snapshot for the serverless dashboard")

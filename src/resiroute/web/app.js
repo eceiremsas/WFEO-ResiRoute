@@ -1296,7 +1296,54 @@ function renderIstanbul() {
   $("ist-notes").innerHTML = ist.notes.length ? ist.notes.map((n) => `<li>${esc(istNote(n))}</li>`).join("") : `<li class="empty">${esc(t("common.none"))}</li>`;
 }
 
+// Optional live forecast (live-forecast.js). Only on request; a failure leaves the frozen view as it is.
+let liveData = null;
+function renderLive() {
+  const ist = state.istanbul;
+  const status = $("ist-live-status"), table = $("ist-live-table");
+  if (!liveData) { table.hidden = true; return; }
+  if (liveData.error) {
+    status.innerHTML = `<span class="error">${esc(t("ist.live.failed", { err: liveData.error }))}</span>`;
+    table.hidden = true;
+    return;
+  }
+  const L = liveData;
+  const top = L.top;
+  status.innerHTML = `<span class="label label-simulated">${esc(opt("provenance.short", "simulated"))}</span> ` +
+    esc(t("ist.live.meta", { source: L.source, fetched: trt(L.fetched_at, true), start: trt(L.window_start, true), end: trt(L.window_end, true) })) +
+    "<br>" + esc(top
+      ? t("ist.live.top", { h: L.window_h, mm: num(top.max3_mm, 1), name: top.name, at: trt(top.max3_start, true),
+        share: top.share_of_event_peak == null ? "—" : pct(top.share_of_event_peak) })
+      : t("ist.live.none")) +
+    (L.incomplete ? `<br>${esc(t("ist.live.incomplete", { n: L.incomplete }))}` : "");
+  const cell = (v, d = 1) => (v == null ? "—" : num(v, d));
+  table.innerHTML = `<tr><th scope="col">${esc(t("ist.gauge.name"))}</th><th scope="col">${esc(t("ist.live.col24"))}</th>` +
+    `<th scope="col">${esc(t("ist.live.colmax", { h: L.window_h }))}</th><th scope="col">${esc(t("ist.live.colshare", { h: (ist && ist.summary.peak_hours) || L.window_h }))}</th></tr>` +
+    [...L.rows].sort((a, b) => (b.max3_mm ?? -1) - (a.max3_mm ?? -1)).map((r) =>
+      `<tr><td>${esc(r.name)}<br><small>${esc(r.district || "")}</small></td><td class="n">${cell(r.total24_mm)}</td>` +
+      `<td class="n">${cell(r.max3_mm)}${r.max3_start ? `<br><small>${esc(trt(r.max3_start, true))}</small>` : ""}</td>` +
+      `<td class="n">${r.share_of_event_peak == null ? "—" : pct(r.share_of_event_peak)}</td></tr>`).join("");
+  table.hidden = false;
+}
+
+async function loadLive() {
+  const btn = $("ist-live-load");
+  if (!state.istanbul || !window.ResiLive) return;
+  btn.disabled = true;
+  $("ist-live-status").textContent = t("ist.live.loading");
+  try {
+    liveData = await window.ResiLive.fetchForecast(state.istanbul.gauges, { timeoutMs: 10000 });
+  } catch (e) {
+    liveData = { error: e && e.name === "AbortError" ? t("ist.live.timeout") : String((e && e.message) || e) };
+  } finally {
+    btn.disabled = false;
+  }
+  renderLive();
+}
+
 function initIstanbulPanel() {
+  const liveBtn = $("ist-live-load");
+  if (liveBtn) liveBtn.addEventListener("click", loadLive);
   $("tab-istanbul").addEventListener("click", (e) => {
     const p = e.target.closest("button[data-point]");
     const g = e.target.closest("button[data-gauge]");
@@ -1420,6 +1467,7 @@ function initLanguage() {
     fillRoles();
     renderLegend();
     if (state.istanbul) renderIstanbul();
+    if (liveData) renderLive();
     if (state.brief) jobs.push(renderHeadline());
     applyAttribution();
     Promise.all(jobs).catch((e) => toast(e.message, true));

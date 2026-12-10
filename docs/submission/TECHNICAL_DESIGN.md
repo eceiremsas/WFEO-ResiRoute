@@ -833,9 +833,12 @@ Field reports (112, crews)  Corridors, closures
 Post-event (GFM, OPERA)
 ```
 
-Column 1 lists the data sources each plug-in is designed to read. No live feed is connected yet:
-parsers exist for NASA FIRMS CSV, AFAD event JSON and field-report JSON (`hazards/adapters.py`),
-and every other input is read from files. Live connectors are pilot phase 3.
+Column 1 lists the data sources each plug-in is designed to read. Parsers exist for NASA FIRMS
+CSV, AFAD event JSON and field-report JSON (`hazards/adapters.py`), and every other input is read
+from files. One live source is connected as an optional view: the ECMWF hourly rain forecast for
+the Istanbul gauges, read from Open-Meteo in the dashboard (on request) or by
+`resiroute live-forecast` (`feeds/open_meteo.py`), labelled simulated and not used by any
+recommendation. The other live connectors are pilot phase 3.
 
 * **Plug-in contract.** Every hazard implements `HazardPlugin.assess(network, now)` and returns,
   per link, either a water-depth sample (flood) or a blockage probability (other hazards).

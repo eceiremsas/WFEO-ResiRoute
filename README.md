@@ -167,6 +167,7 @@ resiroute decision-book                # printed decision book, 28 scenarios, 48
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
+resiroute live-forecast                # today's ECMWF rain forecast for the gauges (needs internet)
 python -m resiroute.static_istanbul --names-only   # place names in the frozen Istanbul tab (see ARCHITECTURE)
 ```
 
@@ -246,8 +247,10 @@ flowchart LR
 ```
 
 The sources in block 1 are what each plug-in is designed to read; the repository ships file
-parsers and synthetic inputs, and no live feed is connected yet (live connectors are pilot phase 3,
-see [docs/ROADMAP.md](docs/ROADMAP.md)). Every plug-in answers through one interface
+parsers and synthetic inputs. One live source is connected, as an optional view: the ECMWF rain
+forecast for the Istanbul gauges, read from Open-Meteo by the dashboard's Istanbul tab or by
+`resiroute live-forecast`; it is labelled simulated and drives no recommendation. The other live
+connectors are pilot phase 3 (see [docs/ROADMAP.md](docs/ROADMAP.md)). Every plug-in answers through one interface
 (`HazardPlugin.assess`) with either a water-depth sample or a blockage probability, so a new hazard never changes the engine. Mechanisms combine as
 `P_block = 1 − (1 − P_exceed) · Π(1 − p_i)`.
 

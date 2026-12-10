@@ -6,6 +6,17 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added (2026-12-11)
+
+- Optional live rain forecast: the dashboard's Istanbul tab can load the ECMWF IFS 0.25° hourly
+  forecast for the AKOM gauge positions from Open-Meteo (on request, 10 s timeout; a failure
+  leaves the frozen view unchanged), with the next 24 h, the highest 3-hour total and its share
+  of the 14 October 3-hour peak (itself an assumption). `resiroute live-forecast` writes the same
+  forecast in the format of `forecast_day1_hourly.csv`. Labelled simulated; it drives no
+  recommendation and is not part of the frozen test. Missing hours are never counted as dry;
+  de-accumulation rounding down to -0.1 mm is read as 0 mm. İBB open data is not used because it
+  sends no CORS headers.
+
 ### Documentation (2026-12-11, final source check)
 
 - Death toll corrected (ERRATA E14): two people died on the night, both on foot; İstanbul
