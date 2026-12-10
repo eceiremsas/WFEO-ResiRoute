@@ -14,6 +14,20 @@
 estimated costs, maintenance, and practical implementation"
 ([challenge page](https://worldengineeringday.net/hackathon/2027-challenge-4/)).
 
+**In one paragraph.** On 14 October 2026 Istanbul had its heaviest rain in 41 years: two people
+died on foot, 47 were trapped, and insurers reserved 312 M TRY (about €5.6 M) for motor claims in
+Istanbul alone (§10.1). ResiRoute tells a disaster centre which roads each emergency vehicle can
+still use and who has lost 8-minute ambulance access, and it proposes team moves and closures that
+the competent official approves. This study shows how it could run in Istanbul without new
+hardware: a 12-month shadow pilot hosted by AKOM, after a 3–9-month agreement phase, that
+publishes nothing (§2); about €55,200 a year to run once live and €389,200 over five years, mostly
+staff (§3); funding from GovTech İstanbul and an İBB service contract, with a bridge the team must
+still secure (§2.5); and a printed-book version for low-resource cities at about €1,400 a year
+(§7.2). On the one real event, our flood ranking did not beat the free rule of checking the
+underpasses, so the economic case credits it nothing: ResiRoute pays for itself over that rule only
+if it keeps about ten vehicles a year out of water on roads the rule does not watch (§10). No
+partner has agreed yet; we ask AKOM for a first conversation (§12).
+
 > **Conventions.** All web sources were accessed on **2026-12-08**. Prices are quoted as published.
 > Every figure we derived is marked **estimate**, together with its basis. Currency: EUR. TRY prices
 > are converted at the ECB reference rate of 7 December 2026, **55.4345 TRY/EUR**
@@ -533,7 +547,7 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 | Measured test does not beat B1 | **Occurred** on the October 2026 event (6 points) | High for the flood ranking and for civilian closures on links B1 does not list; none for the emergency-vehicle closures, coverage and approval layers (fallback: the B1 list) | Published unchanged (preregistration). Pilot phase 1 calibrates the underpass inventory; if B1 still wins on the pilot's scored events, ResiRoute uses B1 ranking for underpasses and keeps the vehicle-class, coverage and approval layers, which do not depend on it |
 | Municipal inventories not shared | Medium | High | Start with OSM-derived defaults (labelled); request only the minimum fields; seek a data-sharing protocol in phase 0 |
 | Satellite rainfall misses a convective burst | High | Medium | Select scenarios, do not compute millimetres; step up one return period under uncertainty; AKOM's own gauges can be added as a measured feed |
-| Over-closure (too many "likely closed") reduces trust | Medium | Medium | Report the share of links per status for each event; operators can reject a recommendation, and rejections are logged and reviewed |
+| Over-closure (too many "likely closed") reduces trust | Medium | Medium | Priority closures that add less than one point of coverage are not proposed (v1.3); report the share of links per status and the share of recommended closures executed per district for each event (§2.2, phase 4); operators can reject a recommendation, and rejections are logged and reviewed. The CBA prices no detour cost, so it cannot price over-closure |
 | Wrong vehicle threshold for the actual fleet | Medium | High | Calibrate with 112 in phase 1; keep the conservative value until then |
 | Unapproved output escapes | Low | Very high | `require_approved` in every channel, HTTP 409, tests; security test P4; shadow mode publishes nothing |
 | Audit log rewritten wholesale | Low | High | Anchor the head hash outside the system each shift |
@@ -952,7 +966,7 @@ mechanism for each target. Target texts are quoted from the UN SDG pages (access
 
 | Target (UN wording) | Mechanism in ResiRoute |
 |---|---|
-| **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road whose water is likely to exceed a vehicle's limit is shown as closed or likely closed for that vehicle, and no road is ever labelled "safe" (TECHNICAL_DESIGN Annex A.2); bus-line status; public alerts in Turkish, English, Arabic and Persian and GSM-7 SMS for basic phones |
+| **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road whose water is likely to exceed a vehicle's limit is shown as closed or likely closed for that vehicle, and no road is ever labelled "safe" (TECHNICAL_DESIGN Annex A.2); bus-line status; draft public alerts (CAP) in Turkish, English, Arabic and Persian, and a Turkish GSM-7 SMS for basic phones |
 | **11.5** "significantly reduce the number of deaths and the number of people affected … caused by disasters … with a focus on protecting the poor and people in vulnerable situations" (same page) | Approved closures are designed to keep vehicles out of flooded underpasses (benefit not yet measured, §10); coverage counts people, weighted by expected ambulance use (care-home residents about 6.4 and people aged 65–84 about 2.3 times an adult of working age, Tokuda et al. 2010; dialysis 3 and maternity 2 are assumptions; `network/model.py` `PERSON_WEIGHTS`) |
 | **11.b** "… adopting and implementing integrated policies and plans towards … resilience to disasters, and develop and implement, in line with the Sendai Framework … holistic disaster risk management at all levels" (same page) | Fits into AKOM's existing workflow through open standards (CAP 1.2, Waze CIFS, GeoJSON); the 12-month pilot ends in a written İBB decision (§2.2) |
 | **13.1** "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries" ([SDG 13](https://sdgs.un.org/goals/goal13)) | A scenario library from the 2-year to the 500-year storm (96 scenarios per rainfall pattern), recalibrated after each event (§4); transfer to other cities with 4–7 person-months of set-up, and a Tier 0 for cities with few resources (§7) |
@@ -971,3 +985,17 @@ are taken from the UNISDR chart of the Framework
 | Priority 4, "Enhancing disaster preparedness for effective response, and to 'Build Back Better' in recovery, rehabilitation and reconstruction" | Pre-computed decision book for outages; team moves planned from the forecast before the peak; post-event recalibration (§4) |
 | Target (d), "Substantially reduce disaster damage to critical infrastructure and disruption of basic services, among them health and educational facilities … by 2030" | Coverage loss of dialysis centres, maternity units, care homes and schools is the objective the relocation search restores |
 | Target (g), "Substantially increase the availability of and access to multi-hazard early warning systems and disaster risk information and assessments to people by 2030" | CAP 1.2 output in four languages for the alert authority; one engine for several hazards through plug-ins |
+
+## 12. What we ask
+
+No partner has been contacted yet. We ask for three things, in this order:
+
+1. **AKOM:** a 30-minute walkthrough of the online demo with a duty-shift lead, and an answer to
+   one question: would AKOM file this problem on GovTech İstanbul by 30 April 2027 (§2.5)?
+2. **İSKİ and İBB Ulaşım:** the underpass inventory and read-only SCADA levels under a protocol, so
+   that the flood ranking can be calibrated and tested against B1 on more than six points (§2.3).
+3. **İl Sağlık (SKKM):** the fleet mix and wading guidance, so that each ambulance gets its real
+   limit instead of the conservative 0.20 m (§2.4).
+
+If the pilot cannot show a gain over the free rule, the go/no-go matrix says so, and İstanbul keeps
+the printed book and the B1 list at about €6,900 a year (§2.3, §10.3).
