@@ -25,7 +25,7 @@ git grep -n "TO BE FILLED" -- docs README.md
 | G8 | **IST05 kaynağı**: Dereboyu Caddesi'nde ölen kişinin yaşı ve cinsiyeti. Gazete Oksijen yalnızca "S.Y." diyor; belgelerde şimdilik "34 yaşında yaya" yazıyor. Cinsiyet ya da yaşı belirten arşivlenmiş bir kaynak varsa eklenmeli, yoksa "yaya" kalmalı; yaş da kaynakla doğrulanmalı | `TECHNICAL_DESIGN.md` satır 28 ve 127, `JURY_BRIEF.md` satır 15, `ERRATA.md` E5, `data/istanbul/SOURCES.md` IST05 | Bir ekip üyesi **2026-12-11: Yaş (34) üç kaynakta doğrulandı (Gazete Oksijen, Posta/DHA, Evrensel 18 Ekim). Hiçbir kaynak cinsiyeti açıkça yazmıyor; "yaya" kalıyor, ad yazılmıyor (ERRATA E5).** | ☑ |
 | G9 | **Takım fotoğrafı**: herkesin görünür olduğu bir JPG ve herkesin WFEO'nun fotoğrafı kullanmasına onayı | Zealous formu; `CHECKLIST.md` U3 | Ekip lideri | ☐ |
 | G10 | **Video kaydı ve yükleme**: `VIDEO_SCRIPT.md` v1.3 sürümüyle kaydedilecek, İngilizce altyazı videoya gömülecek (`video_subtitles_en.srt`) | `CHECKLIST.md` U1 | Video sorumlusu | ☐ |
-| G11 | **PR #10'un main'e alınması** ve ardından `develop`'un main ile eşitlenmesi | GitHub | Repo sahibi **2026-12-11: PR #10 main'e alındı. `develop` main'in 7 commit gerisinde; repo sahibi eşitlemeli.** | ☐ yarım |
+| G11 | **PR #10'un main'e alınması** ve ardından `develop`'un main ile eşitlenmesi | GitHub | Repo sahibi **2026-12-11: PR #10 main'e alındı. `develop` main'in 7 commit gerisinde; repo sahibi eşitlemeli.** | ☑ |
 
 ## Notlar
 
@@ -33,8 +33,14 @@ git grep -n "TO BE FILLED" -- docs README.md
   bu yalnızca 14 Ekim gecesi için doğru. Valilik 19 Ekim'de İstanbul'da **6 ölüm** açıkladı.
   README, TECHNICAL_DESIGN, JURY_BRIEF, CRITERIA_MAP, FEASIBILITY ve video 2. replik
   ("Six people died.") düzeltildi. **Video bu satırla kaydedildiyse 2. replik yeniden
-  seslendirilmeli ya da altyazı düzeltilmeli.** E14'teki dört haber sayfası teslimden önce
-  web.archive.org'a arşivlenmeli.
+  seslendirilmeli ya da altyazı düzeltilmeli.** E14'teki dört kaynaktan üçünün arşivi var
+  (ERRATA E14). **Kalan tek iş:** Gazete Oksijen 19 Ekim sayfasını
+  <https://web.archive.org/save/https://gazeteoksijen.com/turkiye/istanbuldaki-sel-felaketinde-olenlerin-sayisi-6ya-yukseldi-293094>
+  adresinden kaydedip arşiv bağlantısını ERRATA E14'e ekleyin.
+- **PR #11 ve #12 main'e alındı, `develop` main ile eşitlendi (G11 tamam).** Dal koruması
+  (issue #7) yönetici yetkisi ister; repo sahibi açmalı.
+- **Canlı veri (PR #12):** İstanbul sekmesinde isteğe bağlı ECMWF yağış tahmini. İBB açık
+  verisi CORS yüzünden tarayıcıdan okunamıyor; Open-Meteo kullanıldı.
 - C11 (kur): ECB 10 Aralık 55,4666 (+%0,06), maliyetler değişmiyor.
 
 - Sürüm 1.3.0'daki düzeltmeler PR #10'dadır. Dondurulmuş v1.2.0 İstanbul sonucu değişmez.
