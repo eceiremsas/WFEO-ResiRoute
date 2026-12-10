@@ -5,26 +5,27 @@ Team: [TO BE FILLED BY THE TEAM: names, roles, disciplines, universities; true f
 Live demo, no installation: <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> ·
 Code (MIT): <https://github.com/eceiremsas/WFEO-ResiRoute>
 
-![The same 0.34 m of water closes the road to a 4x2 ambulance but not to a large SUV](../assets/banner.svg)
+![A synthetic sag in Beykoz (demo data) with a simulated median depth of 0.19 m: likely closed for the 4x2 ambulance (P 0.46) and the car (P 0.23), no known obstruction for a large SUV (P 0.03)](../assets/banner.png)
 
 ## The night of 14 October 2026
 
 Istanbul had its heaviest rain in 41 years. In Beykoz the gauge measured more than four times the
 average October total. Underpasses filled and cars were swept away on the Şile road. Two people
-died, both on foot: a 14-year-old boy electrocuted in a flooded park in Balat, and a 34-year-old
-man who slipped in flood water in Ayazağa. A woman driver in the Turgut Özal underpass was
-rescued with the help of an excavator. In 14 hours, 2,518 calls reached AFAD and 112, and 47
+died, both on foot: a 14-year-old boy electrocuted after stepping into a puddle in Balat, and a
+34-year-old man who slipped in flood water in Ayazağa. A woman driver in the Turgut Özal underpass
+was rescued with the help of an excavator. In 14 hours, 2,518 calls reached AFAD and 112, and 47
 people were trapped. Insurers reserved about €31 M for Istanbul claims.
 *(Sources: İBB AKOM; Al Jazeera and Gazete Oksijen, 15 Oct 2026; AA via Foreks and Gazete
 Oksijen. Full list: Technical Design §1.)*
 
 ## The problem: water closes roads by vehicle
 
-On such a night a dispatcher has one question: *which roads can my ambulance still use?* No map
-answers it. 20 cm of still water stops a standard 4x2 panel-van ambulance (Ford Transit manual); a
-large SUV stays stable in 50 cm (Australian Rainfall and Runoff). The same road can be open to a
-civilian SUV and closed to the ambulance. The navigation and disaster tools we reviewed do not
-document this distinction.
+On such a night a dispatcher has one question: *which roads can my ambulance still use?* The maps
+in use do not answer it. A Ford Transit panel-van ambulance may wade 20 cm of still water (owner's
+manual); a large SUV stays stable in 50 cm (Australian Rainfall and Runoff). The same road can be
+open to a civilian SUV and closed to the ambulance. The limit depends on the fleet: a Mercedes
+Sprinter 4x2 is rated 50 cm, so each city sets it for its own vans. The navigation and disaster
+tools we reviewed do not document a distinction by vehicle.
 
 ## What ResiRoute does
 
@@ -34,17 +35,19 @@ Free, open-source software for a city's disaster coordination centre (AKOM in Is
    ambulance, fire engine, bus, cars, pedestrian) it estimates the chance that the road is
    impassable. It never calls a road "safe"; missing data means "likely closed".
 2. **Sees who loses care.** It counts the people an ambulance can no longer reach within
-   8 minutes, with more weight for those who need one most: care-home residents, dialysis
-   patients, people with disabilities in group homes, women in labour.
+   8 minutes, with extra weight for care-home residents, dialysis patients, people in disability
+   group homes and women in labour. On the demo network most weight sits with ordinary residents,
+   so the facility weights matter most where facilities are dense; the pilot sets them with 112.
 3. **Proposes a plan, ideally the day before.** A few ambulance moves (at most three per service,
-   each must add at least one point of coverage) and road closures, computed from the day-ahead
-   forecast and updated when the rain comes.
-4. **Waits for the right person.** Each proposal shows the authority that decides it: the
-   governorship and AFAD for the public alert, the police and İBB for closures, 112
-   command-and-control for ambulances, the fire brigade for fire crews; AKOM coordinates. A named
-   officer approves or rejects each one. Before a public alert, the officer sees exactly what each
-   channel will send and must type CONFIRM. The software refuses to send anything not approved,
-   and every decision goes into a tamper-evident log.
+   each adding at least one point of coverage and taking at most 20 minutes) and road closures,
+   computed from the day-ahead forecast and updated as the rain arrives.
+4. **Waits for the right person.** Each group of proposals names the body that decides it: the
+   governorship and AFAD for the public alert, the police with İBB's transport department for
+   closures (the highways directorate on its own roads), the provincial health command centre for
+   ambulances, the fire brigade for fire crews; AKOM coordinates. A named officer approves or
+   rejects each item. Before a public alert, the officer sees exactly what each channel will send
+   and must type CONFIRM. The software refuses to send anything not approved, and every decision
+   goes into a tamper-evident log.
 5. **Sends through channels that already exist.** Crew SMS, a Waze closure feed, and a draft
    public alert in the international CAP format for the alert authority to send. The public SMS
    gives the time, a 6-hour validity, the closed roads by name and one rule: do not enter flood
@@ -52,13 +55,16 @@ Free, open-source software for a city's disaster coordination centre (AKOM in Is
 
 ## What we can prove, and what we learned
 
-**On demonstration data (synthetic), the chain shows why timing matters.** In the 50-year storm,
-27 roads are open to a large SUV but closed or likely closed to the 4x2 ambulance. The share of
-people an ambulance reaches within 8 minutes falls from 83.0 % to 33.1 %. Three ambulance moves
-made after the storm starts bring it back only to 51.6 %: the district labelled Beykoz stays cut
-off by steep roads where the water flows faster (3.1 m/s) than any vehicle class can safely
-cross. A plan made the day before, from the forecast, does much better: in our synthetic forecast
-test it keeps 71.7 % of coverage, against 45.4 % for a plan that ignores the flood and 46.6 % for random moves.
+**On demonstration data (synthetic), flood-aware planning protects access.** In the 50-year demo
+storm, 15 roads are open to a large SUV but likely closed to the 4x2 ambulance at the same 10 %
+threshold (27 with the stricter 5 % threshold for emergency vehicles). The share of people an
+ambulance reaches within 8 minutes falls from 83.0 % to 33.1 % (26.5–30.9 % averaged over 100
+simulated floods). Two moves proposed during the storm bring it back to 50.5 %. On the same storm,
+a plan made the day before from a synthetic forecast reaches 50.6 %, as good as the plan made
+during the storm, against 38.9 % for a plan that ignores the flood and 35.6 % for random moves. Its
+advantage is timing: the teams move before the roads close. The district labelled Beykoz stays
+largely cut off by steep roads where the water flows at 3.1 m/s, above the 3.0 m/s limit for
+passenger vehicles that we also apply to emergency vehicles.
 
 **On the real night, we tested ourselves first.** Before seeing the outcome we fixed and published
 a test on the measured October rain, Istanbul's real road network and six reported flood points.
@@ -70,6 +76,13 @@ is known: without İSKİ's underpass inventory (depths, drains, pumps), every un
 to the model. The vehicle-class closures, the coverage search and the human approval work on top
 of either ranking. If the rule keeps winning, ResiRoute will use the rule.
 
+**The real night also tested our timing idea, and the result is sobering.** Our synthetic forecast
+knew where the storm would fall. The real one did not: the free day-ahead forecast (ECMWF) saw
+only a 2-year storm, while the gauges measured a record one, and a plan made from it moved no team.
+That is why ResiRoute never relies on the forecast alone: it steps up one storm level when
+observations disagree, re-plans as the gauges report, and the printed decision book already holds
+the worse scenarios.
+
 ## Who benefits
 
 People who cannot drive themselves out of the water: dialysis patients (a missed session is
@@ -77,34 +90,38 @@ dangerous within days), care-home residents and people with disabilities in grou
 labour, older people, and pedestrians, who were both of the people who died. The draft public
 alert is in Turkish, English, Arabic and Persian (Istanbul hosts 405,016 Syrians under temporary
 protection), with Kurdish next on the roadmap. Arabic and Persian texts need native-speaker review
-before use. The public SMS is in Turkish, fits one 160-character message for basic phones and gives
-no metro advice, because the tool does not know which lines are running.
+before use. The public and crew SMS are in Turkish only: one 160-character message for basic
+phones, with no metro advice, because the tool does not know which lines are running.
 
 ## Why it scales, and what it costs
 
 Any city with OpenStreetMap and a disaster centre can run it: free global forecasts and open
 maps, a laptop, and a printed book when the power fails. Vehicle types are data, so a city can add
-its motorcycle ambulances or minibuses. A new city takes an estimated 4–7 person-months to set up;
-this estimate has not yet been tested on a second city. Data licences cost nothing. A city can
-start with the printed decision book alone: about €1,400 a year at Accra's wages. The full system
-in Istanbul costs about €55,200 a year to run and about €389,200 over five years, mostly staff time.
-Over the free "check the underpasses" rule it pays for itself only if its vehicle-class closures
-keep about 10 vehicles a year out of flood water that the rule would not have stopped (all
-estimates; Feasibility Study §3, §7.2, §10).
+its motorcycle ambulances or minibuses. A new city needs an estimated 3 person-months to start with
+the printed decision book alone (Tier 0: the engineer's rule plus our closures by vehicle class,
+no model at run time; about €2,250 in the first year and €1,400 a year after at Accra's wages) and
+4–7 person-months for the full engine. Neither estimate has been tested on a second city. Data
+licences cost nothing. The full system in Istanbul costs about €55,200 a year to run and about
+€389,200 over five years, mostly staff time. Over the free "check the underpasses" rule it pays
+for itself only if it keeps about 10 vehicles a year out of flood water that the rule would not
+have stopped (all estimates; Feasibility Study §3, §7.2, §10).
 
 ## Honest limits
 
-The flood ranking is not yet better than a rule of thumb, and on the real event the model is now
-too wet at sags and underpasses until it has İSKİ's data. The 4x4 ambulance and fire-engine depth
-limits are assumptions until 112 and the fire service confirm them. The public-alert area is the
-outline of a district's roads, not its official boundary. The demonstration city is
-synthetic, and every screen says so. No partner has agreed to a pilot yet.
+The flood ranking is not yet better than a rule of thumb, and on the real event the 1.3 model is
+too wet, mostly at road sags, until it has İSKİ's data. The 4x2 ambulance limit depends on the
+fleet, and the flowing-water rule behind most of the vehicle-class gap on streets is our
+assumption. The 4x4 ambulance and fire-engine depth limits are to be confirmed by 112 and the fire
+service. Live scenario selection uses 3-hour rain totals only, so short bursts are under-rated. The
+team-move search is greedy and not optimal. The public-alert area is the outline of a district's
+roads, not its official boundary. The demonstration city is synthetic, and every screen says so.
+No partner has agreed to a pilot yet.
 
 ## What we ask
 
-A 12-month **shadow pilot** with Istanbul's AKOM that publishes nothing and uses only data the
-city already holds. Three things decide whether ResiRoute saves lives: **İSKİ's underpass
-inventory**, **112's fleet mix** and **one AKOM shift lead** willing to try it for one rainy
-season. We are asking for that first conversation.
+A **shadow pilot** with Istanbul's AKOM: 12 months after a 3–9-month agreement phase, publishing
+nothing. Three things decide whether ResiRoute saves lives: **İSKİ's underpass inventory**,
+**112's fleet mix** and **one shift lead each at AKOM and at the provincial health command
+centre** willing to try it for one rainy season. We are asking for that first conversation.
 
 *Every number in our documents is labelled measured, simulated, synthetic or assumed.*
