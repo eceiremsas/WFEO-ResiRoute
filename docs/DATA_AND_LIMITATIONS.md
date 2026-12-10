@@ -126,7 +126,7 @@ preregistration and every default or simulated attribute.
 | Item | Label | Consequence |
 |---|---|---|
 | Ambulance teams and staging points (tests B and D) | **synthetic** (one ambulance station per district, at a hospital) | Coverage gains show how the decision rule behaves, not the gain for the real 112 fleet. The demand points are the same OSM hospitals, so the baseline coverage is high by construction. |
-| Hydrological attributes of OSM links | Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; **simulated**); catchment, curve number, drainage and pumps are class defaults (**assumption**); sag and street defaults corrected at model input since v1.3 (**assumption**) | Not calibrated against İSKİ inventories; see §6. In the post-hoc v1.3 rerun the model is too wet at sags and underpasses (964 links with P ≥ 0.5). |
+| Hydrological attributes of OSM links | Low points from OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; **simulated**); catchment, curve number, drainage and pumps are class defaults (**assumption**); sag and street defaults corrected at model input since v1.3 (**assumption**) | Not calibrated against İSKİ inventories; see §6. In the post-hoc v1.3 rerun the model is too wet: 964 links with P ≥ 0.5, of which 686 are sags (the v1.3 sag default fills to car depth with 4.5 mm of excess runoff) and 252 underpasses. The v1.3 defaults were chosen after the frozen outcome was known. |
 | Peak share of each gauge total | **assumption** (0.38 for every gauge) | Fixed in [PREREGISTRATION.md](PREREGISTRATION.md) §4 from an MGM figure (104 mm in 3 h at Beykoz) that has no source and from the SCS Type II curve, which in fact gives about 0.59, not 0.40, in its wettest 3 h ([ERRATA](ERRATA.md) E1). The true share was likely higher, so the model is biased towards under-prediction. Sensitivity runs use 0.30, 0.45 and the ERA5 profile (**simulated**; it smooths convective peaks, shares 0.16–0.23). |
 | IDF curve, drainage capacity, runoff parameters | proposal defaults | See §6. |
 | DEM for the network and test C | **measured** surface model (Copernicus GLO-30) | GLO-30 includes buildings; some DEM-derived sags may be artefacts of dense blocks. Test C runs (`dem_available: true`). |
@@ -135,21 +135,34 @@ preregistration and every default or simulated attribute.
 ## 5. Known limits (proposal, section 12)
 
 * The system recommends and never commands; every decision is human-approved and logged.
-* Under uncertainty a link counts as closed; the system never says "safe".
+* Under uncertainty a link counts as closed or likely closed; the system never says "safe".
 * Every output labels its values `measured`, `simulated`, `synthetic` or `estimate`.
   Every hazard plug-in takes the provenance of its input as a constructor argument; plug-ins
   whose input can be synthetic default to `synthetic`, so a real feed must be declared
   `measured` explicitly. The demonstration service labels all of its inputs `synthetic`.
-* The 4x2 ambulance wading depth rests on one manufacturer's manual and its stability depth is
-  assumed; the 4x4 ambulance depth is a 2013 Mercedes-Benz figure read in a secondary copy of the
-  press release; the fire-vehicle depth is an assumption. The Turkish fleet mix could not be
-  found.
+* The 4x2 ambulance wading depth (0.20 m) is the owner's-manual advice for emergency wading in a
+  Ford Transit, not a fording specification; the Mercedes-Benz source we cite for the 4x4 gives
+  0.50 m for a Sprinter 4x2. The 4x2 limit is therefore a fleet parameter, and 0.20 m is the
+  conservative value for an unknown fleet. Its stability depth is assumed, and the rule that
+  flowing water deeper than 0.10 m closes it is our assumption (the manual only advises extra
+  care in flowing water); most street links in the demo's vehicle-class gap close through that
+  rule. The 4x4 ambulance depth is a 2013 Mercedes-Benz figure read in a secondary copy of the
+  press release; the fire-vehicle depth is an assumption. The ARR limiting velocity (3.0 m/s) is
+  for passenger vehicles and is applied to every class as a conservative assumption. The Turkish
+  fleet mix could not be found.
 * `P(exceed | scenario)` is conditional on the selected scenario, not a calibrated frequency. The
   status thresholds (0.10 civilian, 0.05 emergency, 0.80 closed), the emergency routing cut-off
   (0.3) and the stall cost (900 s) are assumptions.
-* The v1.3 hydraulics are too wet at sags and underpasses: every one of the 874 Istanbul
-  underpasses is treated as pumped at 0.15 m³/s, and the Monte Carlo spreads are assumptions.
-  Street water is not routed from one link to the next; the IDF curve is illustrative, not fitted.
+* The v1.3 hydraulics are too wet, mostly at sags: a 16,000 m² default catchment drains into
+  120 m² of kerb storage, so 4.5 mm of excess runoff fills a sag to car depth and its status turns
+  on a narrow band of rain; kerb overflow onto footways, which would cap the depth, is not
+  modelled. Every one of the 874 Istanbul underpasses is treated as pumped at 0.15 m³/s, and the
+  Monte Carlo spreads are assumptions. The v1.3 defaults were chosen after the frozen outcome was
+  known. Street water is not routed from one link to the next; the IDF curve is illustrative, not
+  fitted.
+* Live scenario selection uses 3-hour totals only (`duration_min = 180` in `service.py`), so a
+  short burst is matched to a long, weaker storm: 43 mm in 30 minutes, close to the 100-year
+  30-minute depth, matches the 2-year 3-hour scenario.
 * Not done in v1.3: a pumped-underpass inventory, storm duration in scenario selection,
   antecedent moisture and initial abstraction for impervious catchments, torrent width and
   catchment, a separate bus envelope, and the 10 km/h speed cap of the 4x2 ambulance, which
@@ -158,7 +171,8 @@ preregistration and every default or simulated attribute.
   class; the storm congestion factor defaults to 1.0 (no Istanbul source); route reliability
   `Π (1 − P)` is a lower bound because blockages are positively correlated; expected coverage
   treats links without flood data as dry and other hazards as independent; relocation is a static
-  greedy plan.
+  greedy plan, at least 4.1 points of coverage below the best plan found in synthetic test B, and
+  a move may take at most 20 minutes (an assumption).
 * The accuracy of fill-and-spill at underpasses has not been measured in the literature. The
   measured test A on the October 2026 event did not show skill against chance or the
   underpass-and-rain rule ([VALIDATION.md](VALIDATION.md#measured-istanbul-1315-october-2026));
