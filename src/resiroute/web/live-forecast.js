@@ -21,6 +21,12 @@
   const HORIZON_H = 48;
   const WINDOW_H = 3;          // same duration as the peak column of the gauge table
   const HOUR = 3600 * 1000;
+  // ECMWF hourly totals are de-accumulated from running sums, which leaves small negative
+  // values (Open-Meteo returned -0.03 mm on 11 Dec 2026). Down to this limit they are read as
+  // 0 mm; anything more negative is treated as missing.
+  const NEG_TOLERANCE_MM = 0.1;
+  const clean = (v) => (typeof v !== "number" || !Number.isFinite(v) ? null
+    : v >= 0 ? v : v >= -NEG_TOLERANCE_MM ? 0 : null);
 
   // One request for all gauges; gauges that share a position are asked for once.
   function positions(gauges) {
@@ -55,7 +61,7 @@
     for (let h = 0; h < horizonH; h += 1) {
       const t = startMs + h * HOUR;
       const v = byHour.get(t);
-      hours.push({ t, mm: typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null });
+      hours.push({ t, mm: clean(v) });
     }
     const missing = hours.filter((x) => x.mm === null).length;
     const sum = (a) => a.reduce((s, x) => s + x.mm, 0);
@@ -131,7 +137,7 @@
     }
   }
 
-  const api = { ENDPOINT, MODEL, HORIZON_H, WINDOW_H, buildUrl, summarize, fetchForecast };
+  const api = { ENDPOINT, MODEL, HORIZON_H, WINDOW_H, NEG_TOLERANCE_MM, buildUrl, summarize, fetchForecast };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ResiLive = api;
 })(typeof window !== "undefined" ? window : globalThis);

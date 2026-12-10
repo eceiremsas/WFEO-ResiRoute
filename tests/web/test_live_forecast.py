@@ -23,6 +23,7 @@ const hours = (vals) => ({
 });
 const a = Array(72).fill(0); a[12] = 4; a[13] = 6; a[14] = 10;   // 20 mm in 12:00-15:00Z
 const c = Array(72).fill(1); c[20] = null;                        // one missing hour
+c[30] = -0.03; c[31] = -0.03; c[32] = -0.03;                      // rounding: read as 0 mm
 const json = [{ latitude: 41, longitude: 29, hourly: hours(a) }, { latitude: 41.25, longitude: 29, hourly: hours(c) }];
 const now = Date.UTC(2026, 11, 11, 9, 40);
 const s = L.summarize(json, gauges, now);

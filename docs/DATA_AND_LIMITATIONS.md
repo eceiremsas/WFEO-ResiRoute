@@ -20,8 +20,14 @@ as in the network's `metadata.json`). No other labels are used.
 | Post-event | Copernicus GFM, NASA OPERA DSWx, NASA Black Marble | hours | link sets |
 | Road network | OpenStreetMap (ODbL) | — | `network_from_osmnx_graph` |
 
-These are the sources each plug-in is designed to read. No live feed is connected yet: the parsers
-read files, and the connectors are planned for pilot phase 3 ([ROADMAP.md](ROADMAP.md)).
+These are the sources each plug-in is designed to read. The parsers read files, and the
+connectors are planned for pilot phase 3 ([ROADMAP.md](ROADMAP.md)). One exception, added on
+2026-12-11: the ECMWF hourly rain forecast for the Istanbul gauge positions can be read live from
+Open-Meteo (dashboard, Istanbul tab, on request; `resiroute live-forecast` writes it in the
+forecast-file format). It is a model forecast on a 0.25° grid (about 25 km, so nearby gauges
+share a value), labelled simulated, and it does not feed the engine's recommendations or the
+frozen October 2026 test. İBB open data (data.ibb.gov.tr) cannot be read from the static
+dashboard because it sends no CORS headers; a server-side connector is phase 3 work.
 
 ## 2. What is synthetic in the demonstration
 

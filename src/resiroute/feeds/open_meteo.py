@@ -6,7 +6,8 @@ the command-line counterpart: it writes the forecast as an hourly CSV in the for
 forecast exactly as on the frozen October 2026 one.
 
 * The forecast is a model output: every row is labelled ``simulated``, never ``measured``.
-* A missing or negative hourly value is left out (and counted), never written as 0 mm.
+* A missing hourly value is left out (and counted), never written as 0 mm. Small negative
+  values (de-accumulation rounding, down to -0.1 mm) are read as 0 mm; larger ones as missing.
 * Standard library only, so it runs where the rest of the engine is not installed.
 
 The parser is a pure function on text, like ``hazards/adapters.py``, so it is tested without
@@ -28,6 +29,10 @@ from pathlib import Path
 ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 MODEL = "ecmwf_ifs025"
 PROVENANCE = "simulated"
+# ECMWF hourly totals are de-accumulated from running sums, which leaves small negative values
+# (Open-Meteo returned -0.03 mm on 11 Dec 2026). Down to this limit they are read as 0 mm;
+# anything more negative is treated as missing.
+NEG_TOLERANCE_MM = 0.1
 CSV_FIELDS = ("station_id", "time", "precipitation_mm", "source_url", "provenance", "issued_at")
 
 
@@ -122,8 +127,11 @@ def parse_forecast(text: str, gauges: Sequence[Gauge], now: datetime, url: str =
             raise ValueError("hourly time and precipitation lengths differ")
         series = {}
         for t, v in zip(times, values, strict=True):
-            if isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v) and v >= 0:
-                series[_time(t)] = float(v)
+            if isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v):
+                if v >= 0:
+                    series[_time(t)] = float(v)
+                elif v >= -NEG_TOLERANCE_MM:
+                    series[_time(t)] = 0.0
         by_key[key] = series
     rows: list[dict[str, str]] = []
     missing: dict[str, int] = {}

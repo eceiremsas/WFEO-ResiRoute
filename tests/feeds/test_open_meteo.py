@@ -53,12 +53,15 @@ def test_rows_start_at_current_hour_and_are_labelled_simulated():
 def test_missing_and_invalid_values_are_not_written_as_dry():
     values = [1.0] * 72
     values[10], values[11], values[12] = None, -1.0, float("nan")
+    values[13] = -0.03                       # de-accumulation rounding: read as 0 mm
     gauges = [Gauge("A", 41.1, 29.0)]
     res = parse_forecast(json.dumps(_loc(41.0, 29.0, values=values)), gauges, NOW, horizon_h=24)
     times = {r["time"] for r in res.rows}
     assert "2026-12-11T10:00:00Z" not in times and "2026-12-11T12:00:00Z" not in times
     assert res.missing_hours == {"A": 3}
-    assert all(float(r["precipitation_mm"]) == 1.0 for r in res.rows)
+    assert {r["time"]: r["precipitation_mm"] for r in res.rows}["2026-12-11T13:00:00Z"] == "0"
+    assert all(float(r["precipitation_mm"]) == 1.0 for r in res.rows
+               if r["time"] != "2026-12-11T13:00:00Z")
 
 
 def test_single_location_object_and_count_mismatch():
