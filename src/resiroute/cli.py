@@ -65,7 +65,7 @@ def cmd_demo(args) -> int:
               f"(after relocation); Gini {b['equity'][service]['gini']}")
         for m in b["relocation"][service]["moves"]:
             print(f"   move {m['team_id']}: {m['from_node']} -> {m['to_node']} "
-                  f"({m['to_district']}), +{m['coverage_gain']:.1%}")
+                  f"({m['to_district']}), +{100 * m['coverage_gain']:.1f} pts")
     print(f"\nRecommendations awaiting approval: {len(svc.recommendations())}")
     if args.json:
         Path(args.json).write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")

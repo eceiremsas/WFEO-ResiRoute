@@ -122,6 +122,11 @@ def _pct(x: float | None) -> str:
     return "—" if x is None else f"%{x * 100:.1f}".replace(".", ",")
 
 
+def _pts(x: float | None) -> str:
+    """A coverage gain: a difference of shares, in percentage points (puan)."""
+    return "—" if x is None else f"+{x * 100:.1f} puan".replace(".", ",")
+
+
 def _num(x: float, d: int = 2) -> str:
     """Turkish number format (decimal comma)."""
     return f"{x:.{d}f}".replace(".", ",")
@@ -270,7 +275,7 @@ def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 6,
             moves.append([m["team_id"], VEHICLE_TR.get(m["vehicle_class"], m["vehicle_class"]),
                           m["from_district"],
                           _where_node(network, m["to_district"], m["to_node"]),
-                          f"~{round(m['travel_time_min'])} dk", _pct(m["coverage_gain"])])
+                          f"~{round(m['travel_time_min'])} dk", _pts(m["coverage_gain"])])
     if len(moves) == 1:
         moves.append(["—", "", "", "", "", "Kaydırma gerekmiyor"])
     story.append(_table(moves, [18 * mm, 30 * mm, 22 * mm, 76 * mm, 14 * mm, 20 * mm], styles, u))
@@ -285,7 +290,7 @@ def scenario_page(brief: dict, styles, unicode_ok: bool, max_rows: int = 6,
                      "—" if c["p_block"] is None else _pct(c["p_block"]), why])
     for c in brief["priority_closures"][:3]:
         rows.append([_where_link(network, c), "Acil koridor önceliği",
-                     f"ambulans kapsaması +{_pct(c['coverage_gain'])}", "—"])
+                     f"ambulans kapsaması {_pts(c['coverage_gain'])}", "—"])
     extra = len(brief["safety_closures"]) - max_rows
     if extra > 0:
         rows.append([f"+{extra} yol daha (GeoJSON katmanında)", "", "", ""])
