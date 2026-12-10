@@ -738,7 +738,7 @@ function card(r) {
     (r.status === "proposed"
       ? `<div class="actions"><button type="button" class="approve" data-id="${esc(r.id)}" data-act="approve" aria-label="${esc(t("queue.approve_aria", { title, id: r.id }))}">${esc(t("queue.approve"))}</button>` +
         `<button type="button" data-id="${esc(r.id)}" data-act="reject" aria-label="${esc(t("queue.reject_aria", { title, id: r.id }))}">${esc(t("queue.reject"))}</button></div>`
-      : `<div class="decided">${esc(t(decided, { name: r.decided_by, time: trt(r.decided_at) }))}</div>`) + "</li>";
+      : `<div class="decided">${esc(t(decided, { name: r.decided_role ? `${r.decided_by}, ${opt("role", r.decided_role)}` : r.decided_by, time: trt(r.decided_at) }))}</div>`) + "</li>";
 }
 
 // Approved closures drawn with a barrier pattern.
@@ -1470,7 +1470,9 @@ function renderLegend() {
   $("legend-fac").innerHTML = FACILITY_ORDER.map((k) => `<li><img alt="" src="${facilityIconUrl(k)}" width="16" height="16"><span>${esc(opt("facility", k))}</span></li>`).join("");
 }
 function tickClock() {
-  $("clock").textContent = trt(new Date().toISOString());
+  // The static replay shows the scenario clock, the clock its proposals and decisions use.
+  const ms = state.backend === "static" && window.ResiStatic.now ? window.ResiStatic.now() : Date.now();
+  $("clock").textContent = trt(new Date(ms).toISOString());
 }
 // District names on the synthetic map (HTML markers: no glyph server needed offline).
 function addDistrictLabels(fc) {
@@ -1523,6 +1525,7 @@ async function boot() {
   try {
     const [meta, scenarios, live] = await Promise.all([api("/api/meta"), api("/api/scenarios"), api("/api/live-selection")]);
     state.meta = meta;
+    tickClock();   // the static replay switches to the scenario clock once its meta is loaded
     renderLegend();
     fillRoles();
     state.scenarios = scenarios;

@@ -15,6 +15,13 @@ window.ResiStatic = (() => {
   let audit = [];
   const linkCache = {};
   const blobUrls = {};
+  let loadedAt = Date.now();
+  // A replay runs on the scenario clock: the snapshot's event time plus the time since the page
+  // loaded, so decisions, SMS and CAP times fall inside the proposals' validity window.
+  function replayNow() {
+    const base = S && S.meta ? Date.parse(S.meta.now) : NaN;
+    return Number.isFinite(base) ? base + (Date.now() - loadedAt) : Date.now();
+  }
 
   /* ------------------------------------------------------------ loading */
   function load(src = "demo/snapshot.js") {
@@ -22,6 +29,7 @@ window.ResiStatic = (() => {
     return new Promise((resolve, reject) => {
       const done = () => {
         S = window.RESIROUTE_SNAPSHOT;
+        loadedAt = Date.now();
         audit = S.audit.map((e) => ({ ...e }));
         resolve(S);
       };
@@ -102,7 +110,7 @@ window.ResiStatic = (() => {
   }
   function appendAudit(actor, action, subject, details) {
     const prev = audit.length ? audit[audit.length - 1].entry_hash : GENESIS;
-    const e = { sequence: audit.length, timestamp: new Date().toISOString().replace("Z", "+00:00"), actor, action, subject, details, previous_hash: prev };
+    const e = { sequence: audit.length, timestamp: new Date(replayNow()).toISOString().replace("Z", "+00:00"), actor, action, subject, details, previous_hash: prev };
     e.entry_hash = entryHash(e, prev);
     audit.push(e);
   }
@@ -197,7 +205,7 @@ window.ResiStatic = (() => {
     if (out.sms_public_template.includes("{{roads}}")) {
       const links = new Set(closures.map((r) => out.closures[r.id] && out.closures[r.id].link_id));
       const roads = uniq((out.sms_roads || []).filter(([l]) => links.has(l)).map(([, s]) => s));
-      return fillPublicSms(out.sms_public_template, names, roads, trtClock(issuedAt || Date.now()), hours);
+      return fillPublicSms(out.sms_public_template, names, roads, trtClock(issuedAt || replayNow()), hours);
     }
     // Older snapshots: a count ({{n}}) and possibly the districts.
     const base = out.sms_public_template.replace("{{n}}", String(closures.length));
@@ -245,7 +253,7 @@ window.ResiStatic = (() => {
     const approvedYet = items.length > 0;
     if (!approvedYet) items = recsOf(rid).filter((r) => r.kind === "civil_closure" && r.status === "proposed" && safeLinks.has(out.closures[r.id] && out.closures[r.id].link_id));
     const districts = uniq(items.map((r) => r.payload.district)).sort();
-    return { sms: publicSms(out, items, Date.now()), districts, closures: items, approvedYet,
+    return { sms: publicSms(out, items, replayNow()), districts, closures: items, approvedYet,
       roads: uniq(items.map((r) => out.closures[r.id] && out.closures[r.id].name)) };
   }
 
@@ -266,7 +274,7 @@ window.ResiStatic = (() => {
     }
     decisions[recId] = {
       status: act === "approve" ? "approved" : "rejected",
-      decided_by: operator, decided_at: new Date().toISOString(), note: body.note || "",
+      decided_by: operator, decided_at: new Date(replayNow()).toISOString(), note: body.note || "",
       decided_role: body.role || "",
     };
     // The approver's role key (skkm, itfaiye, emniyet, ...) goes into the chain.
@@ -389,7 +397,7 @@ window.ResiStatic = (() => {
     const earlier = issued[rid] || [];
     if (kind !== "alert" && !earlier.length) throw new Error(T("cap.need_earlier"));
     const out = runOr404(rid).outputs;
-    const sent = opts.sentAt || Date.now();
+    const sent = opts.sentAt || replayNow();
     const hours = opts.hours || DEFAULT_HOURS;
     const msgType = { alert: "Alert", update: "Update", clear: "Update", cancel: "Cancel" }[kind];
     const alert = approvedOf(rid, "public_alert")[0];
@@ -424,7 +432,7 @@ window.ResiStatic = (() => {
 
   return {
     load, request, outputUrl, capTemplate, renderCap, capMessage, logCap, issuedCaps, blobUrl,
-    capClosedLinks, previewPublic, trtClock, trtIso,
+    capClosedLinks, previewPublic, trtClock, trtIso, now: replayNow,
     generatedAt: () => (S ? S.generated_at || null : null),
     runCount: () => (S ? Object.keys(S.runs).length : 0),
     // Hazards that appear in at least one pre-computed run of this scenario.
