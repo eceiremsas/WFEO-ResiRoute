@@ -30,7 +30,7 @@ estimated costs, maintenance, and practical implementation"
 | Question | Evidence | Status |
 |---|---|---|
 | Does the engine run end to end? | `resiroute demo`, `resiroute validate`; automated test suite, CI on Python 3.11–3.13 | Shown on synthetic data |
-| Is it fast enough for an event? | About one second or less for selection, passability, coverage and relocation on the 168-node demo network, on a laptop (README; hardware-dependent). The full measured run (tests A–D, including the Monte Carlo ranking) took about 105 s on the Istanbul network in our runs before the freeze; that time was not recorded in any published artefact | Event-time chain at city scale is acceptance criterion P2 (§1.1) |
+| Is it fast enough for an event? | About one second or less for selection, passability, coverage and relocation on the 168-node demo network, on a laptop (README; hardware-dependent). The full measured run (tests A–D, including the Monte Carlo ranking) took about 105 s on the Istanbul network in our runs before the freeze (not recorded in any published artefact); with the v1.3 hydraulics one Monte Carlo run on Istanbul takes 16–19 s and the whole post-hoc analysis 274 s (`docs/validation/istanbul-oct2026-posthoc.md`) | Event-time chain at city scale is acceptance criterion P2 (§1.1) |
 | Does it run on a real road network? | `network/osm.py` imports OSM via `osmnx`. The Istanbul network ships with the package: 37,780 nodes, 51,865 links, 874 underpasses, 4,061 DEM sags, 1,129 torrent links (OSM as of 2026-10-12, the day before the event; Copernicus GLO-30). It covers the box lon 28.50–29.45 E, lat 40.80–41.32 N: 38 of Istanbul's 39 districts; Silivri and the outer parts of Çatalca and Şile lie outside it | Done; hydrological attributes are class defaults until inventories arrive |
 | Are the inputs available at no cost? | §3.2 | Open hazard data, OSM and the DEM, yes; MGM data are sold (small allowance budgeted); municipal inventories come in kind from partners |
 | Are live data feeds connected? | Rainfall, forecast and hazard inputs are read from files today; parsers exist for NASA FIRMS CSV, AFAD JSON and field reports | **Not yet:** live connectors are pilot phase 3 (§2.2) |
@@ -40,7 +40,8 @@ estimated costs, maintenance, and practical implementation"
 ### 1.1 Scaling from the demo to Istanbul
 
 Istanbul's road network is several orders of magnitude larger than the 168-node demonstration.
-The heavy computation, the 216-scenario Monte Carlo library, is done **before** the event and
+The heavy computation, the Monte Carlo scenario library (96 scenarios per rainfall pattern; one
+run takes 16–19 s on the Istanbul network), is done **before** the event and
 parallelises by scenario and by district. During an event, the engine only selects a scenario,
 rebuilds the per-class graphs and runs relocation. At city scale, routing will move to OSRM or
 pgRouting profiles per vehicle class, which take their weights from `vehicle_graph` (ARCHITECTURE
@@ -181,13 +182,13 @@ supports each competent authority; AKOM coordinates.
    prints the decision-book pages for that scenario and its neighbours, in case power or the
    network fails overnight, and sends the same pages to the SKKM and the İtfaiye duty desk.
 2. **14 October, evening.** Rain intensifies over the Asian side. The observation is flagged as
-   uncertain, so ResiRoute steps up one return period. The shared picture shows that 2x4
+   uncertain, so ResiRoute steps up one return period. The shared picture shows that 4x2
    panel-van ambulances lose 8-minute access to two dialysis centres and a care home, while 4x4
    ambulances and fire vehicles still reach them.
 3. **Night of 14–15 October.** The **SKKM duty officer** of the health directorate sees three
    proposed ambulance moves in her own queue, each with the coverage it adds; she approves two and
    rejects one with a note ("staging point occupied by the fire brigade"). The **İBB Ulaşım
-   officer** in AKOM sees two proposed underpass closures for cars and 2x4 vans on İBB roads and
+   officer** in AKOM sees two proposed underpass closures for cars and 4x2 vans on İBB roads and
    approves them; the police liaison desk in AKOM passes them to the traffic teams. A third
    proposed closure lies on a KGM state road, so it goes to the KGM 1st Region duty officer. The
    AKOM operator follows all queues and the coordination log. Each decision enters the audit chain
@@ -205,7 +206,7 @@ supports each competent authority; AKOM coordinates.
 | Organisation | What we will ask | Why |
 |---|---|---|
 | İBB AKOM | A 30-minute walkthrough of the online demo with a duty-shift lead; whether the split approval queue matches their coordination practice; interest in hosting a shadow pilot; read-only access to AKOM's rain-gauge feed (station, time, rainfall) | Pilot host; the gauges are the best measured feed |
-| İstanbul İl Sağlık Müdürlüğü (SKKM) | Ambulance fleet mix, wading guidance, station and staging points; an SKKM observer on event nights; AVL and dispatch logs after events, under protocol | Approver of ambulance moves; replaces the conservative 2x4 threshold and the synthetic teams |
+| İstanbul İl Sağlık Müdürlüğü (SKKM) | Ambulance fleet mix, wading guidance, station and staging points; an SKKM observer on event nights; AVL and dispatch logs after events, under protocol | Approver of ambulance moves; replaces the conservative 4x2 threshold and the synthetic teams |
 | İstanbul İl 112 Acil Çağrı ve Koordinasyon Müdürlüğü | How a shared picture could reach the call centre without adding load | Coordinates dispatch since Decree 201 |
 | İBB İtfaiye | Fleet and stations; a duty officer for the debrief | Approver of fire moves |
 | İBB Ulaşım / UKOME, İstanbul Emniyet traffic, KGM 1st Region | Who receives an approved closure and how (radio, AKOM liaison desk, UKOME protocol); underpass inventory | Executing agencies of closures |
@@ -516,7 +517,7 @@ legal department, not a legal opinion.**
   authority. During the pilot nothing is sent.
 * **Liability.** The system recommends and never commands, and each output is approved by the
   officer of the competent body (§2.1), under their own account. This does not move liability away
-  from the administration: an output that sends a 2x4 ambulance into water could be a service fault
+  from the administration: an output that sends a 4x2 ambulance into water could be a service fault
   (*hizmet kusuru*) of the body that acted on it, and the MIT licence's "as is" clause does not
   change that. Hence: the passability layer goes live only if P3 passes, otherwise only the
   conservative outputs go live (§2.3); the service contract carries warranty and support terms; and
@@ -736,14 +737,14 @@ what it costs **over the B1 option**.
 | Layer | Does B1 plus current practice already deliver it? | Credited here |
 |---|---|---|
 | Ranking of underpasses by flood probability | **Yes**, at least as well on the one measured event | **Nothing** |
-| Closures **by vehicle class** (a road closed to cars and 2x4 vans but kept open to 4x4 ambulances and fire engines) | No: B1 closes or leaves open, for everyone | Vehicles kept out of water that B1 would not have stopped; emergency vehicles not blocked by an all-vehicle closure |
+| Closures **by vehicle class** (a road closed to cars and 4x2 vans but kept open to 4x4 ambulances and fire engines) | No: B1 closes or leaves open, for everyone | Vehicles kept out of water that B1 would not have stopped; emergency vehicles not blocked by an all-vehicle closure |
 | Coverage-based ambulance and fire moves | No | Not monetised (below) |
 | Approval queue, audit chain, CAP/CIFS dissemination | Partly (closures are already decided and announced) | Not monetised |
 
 | ID | Benefit unit | Value | Arithmetic and source | Label |
 |---|---|---|---|---|
 | V1 | One vehicle kept out of flood water **that B1 and current practice would not have stopped** | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided. A median or a settled-claim figure would be better; we will ask the insurers' association (TSB) and the insurance information centre (SBM) for one |
-| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as vulnerability-weighted coverage (TECHNICAL_DESIGN Annex A.3); on the synthetic demonstration, three proposed moves restore 8-minute ambulance coverage from 76.2 % to 100 % (dashboard scenario). Test B on Istanbul gives 96.6 % → 98.3 %, but it is **model against model, not a measurement**: the plan from the day-ahead forecast is scored on the hindcast-model passability, the teams are synthetic and placed at OSM hospitals, and the facilities are OSM hospitals only (TECHNICAL_DESIGN Annex D.2) | Not counted below |
+| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as vulnerability-weighted coverage (TECHNICAL_DESIGN Annex A.3); on the synthetic demonstration (v1.3 engine, dashboard scenario), people-weighted 8-minute ambulance coverage falls from 83.0 % to 33.1 % and three moves made during the storm recover only 51.6 %; in synthetic test B a plan made from the day-ahead forecast keeps 71.7 % against 45.4 % for a plan that ignores the flood. Test B on Istanbul (frozen run) gave 96.6 % → 98.3 %, but it is **model against model, not a measurement**: the plan from the day-ahead forecast is scored on the hindcast-model passability, the teams are synthetic and placed at OSM hospitals, and the facilities are OSM hospitals only (TECHNICAL_DESIGN Annex D.2). The post-hoc v1.3 rerun (not preregistered) proposes no move at all there (92.4 % → 92.4 %): the frozen +1.7 points came from repositioning unoptimised synthetic teams, not from the forecast | Not counted below |
 | — | Emergency response time | physical KPI, not monetised | Minutes of 112 response time on event nights, from the 112 dispatch logs (§2.2, phase 4) | Pilot measurement |
 
 **Why we no longer count "person-hours of delay saved".** A closure *adds* delay for most drivers
@@ -819,10 +820,10 @@ mechanism for each target. Target texts are quoted from the UN SDG pages (access
 
 | Target (UN wording) | Mechanism in ResiRoute |
 |---|---|
-| **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road is never shown as usable to a vehicle that cannot wade it, and never labelled "safe" (TECHNICAL_DESIGN Annex A.2); bus-line status; public alerts in Turkish, English, Arabic and Persian and GSM-7 SMS for basic phones |
-| **11.5** "significantly reduce the number of deaths and the number of people affected … caused by disasters … with a focus on protecting the poor and people in vulnerable situations" (same page) | Approved closures are designed to keep vehicles out of flooded underpasses (benefit not yet measured, §10); coverage is weighted by vulnerability (dialysis 5, care home 4, maternity and school 3, population cell 1 + share aged 65+) |
+| **11.2** "provide access to safe, affordable, accessible and sustainable transport systems for all, improving road safety … with special attention to the needs of those in vulnerable situations" ([SDG 11](https://sdgs.un.org/goals/goal11)) | Passability per vehicle class, so a road whose water is likely to exceed a vehicle's limit is shown as closed or likely closed for that vehicle, and no road is ever labelled "safe" (TECHNICAL_DESIGN Annex A.2); bus-line status; public alerts in Turkish, English, Arabic and Persian and GSM-7 SMS for basic phones |
+| **11.5** "significantly reduce the number of deaths and the number of people affected … caused by disasters … with a focus on protecting the poor and people in vulnerable situations" (same page) | Approved closures are designed to keep vehicles out of flooded underpasses (benefit not yet measured, §10); coverage counts people, weighted by expected ambulance use (care-home residents about 6.4 and people aged 65–84 about 2.3 times an adult of working age, Tokuda et al. 2010; dialysis 3 and maternity 2 are assumptions; `network/model.py` `PERSON_WEIGHTS`) |
 | **11.b** "… adopting and implementing integrated policies and plans towards … resilience to disasters, and develop and implement, in line with the Sendai Framework … holistic disaster risk management at all levels" (same page) | Fits into AKOM's existing workflow through open standards (CAP 1.2, Waze CIFS, GeoJSON); the 12-month pilot ends in a written İBB decision (§2.2) |
-| **13.1** "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries" ([SDG 13](https://sdgs.un.org/goals/goal13)) | A 216-scenario library up to the 100-year storm, recalibrated after each event (§4); transfer to other cities with 4–7 person-months of set-up, and a Tier 0 for cities with few resources (§7) |
+| **13.1** "Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries" ([SDG 13](https://sdgs.un.org/goals/goal13)) | A scenario library from the 2-year to the 500-year storm (96 scenarios per rainfall pattern), recalibrated after each event (§4); transfer to other cities with 4–7 person-months of set-up, and a Tier 0 for cities with few resources (§7) |
 | **9.1** "Develop quality, reliable, sustainable and resilient infrastructure … with a focus on affordable and equitable access for all" ([SDG 9](https://sdgs.un.org/goals/goal9)) | Shows which links and pumped underpasses fail under which scenario, and measures the inequality of access loss across districts with a Gini coefficient (`access/equity.py`) |
 | **3.6** "By 2020, halve the number of global deaths and injuries from road traffic accidents" (the target date has passed; the aim stands); **3.8** "Achieve universal health coverage, including … access to quality essential health-care services" ([SDG 3](https://sdgs.un.org/goals/goal3)) | Closures for drivers address road deaths in floodwater; the 8-minute ambulance coverage of critical facilities, and the team moves that restore it, address access to essential care during the event |
 
