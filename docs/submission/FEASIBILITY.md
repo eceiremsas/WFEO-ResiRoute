@@ -212,7 +212,9 @@ times are an example of how the system would be used, not a record of what happe
 supports each competent authority; AKOM coordinates.
 
 1. **13 October, afternoon.** The day-ahead forecast selects only a low scenario (on the real
-   13 October the ECMWF forecast saw a 2-year storm, and the Istanbul plan proposed no move).
+   13 October the ECMWF forecast saw a 2-year storm; under the v1.3 rules, post-hoc, the
+   Istanbul plan finds no move worth a point, and the frozen run's +1.7 points came from
+   repositioning unoptimised synthetic teams).
    Because forecasts under-read convective cells, the AKOM duty operator prints the decision-book
    pages for that scenario and the two above it, in case power or the network fails overnight, and
    sends the same pages to the SKKM and the İtfaiye duty desk.
@@ -555,7 +557,7 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 | Key-person dependency in a small team | High | Medium | Open-source code (MIT), documentation, CI, run-books; two-person on-call rota (§3.5); a named İBB Bilgi İşlem counterpart from month 3 and a costed knowledge transfer (§3.5). If İBB declines to take over, the exit plan is to export the decision book and the B1 list, archive the audit log under the retention rules (§6) and switch the servers off |
 | Alert fatigue or confusion with official alerts | Medium | High | ResiRoute never publishes to the public; the authority decides; default CAP `status = Exercise`, an example sender address (`resiroute-demo@example.org`) and a sender name marked as an exercise example; the public SMS starts with "TATBIKAT-ResiRoute" and names no real authority |
 | Central–local coordination delays (İBB with the governor, AFAD, the health directorate, 112 and the police) | High | High: every phase slides with phase 0 | Phase 0 planned at 3–9 months (§2.2); start with AKOM-only data; add each partner's data only when its protocol is signed; the split approval queue lets one approver join without the others |
-| Approver competence: an output approved by someone not competent to decide it | Medium | Very high (legally void decision, *hizmet kusuru*) | Approval queue split by competent authority (§2.1); output-to-service-group mapping with AFAD İstanbul in phase 0 |
+| Approver competence: an output approved by someone not competent to decide it | Medium | Very high (legally void decision, *hizmet kusuru*) | Approval queue split by competent authority (§2.1); a role that is not competent for an item is blocked in the dashboard and refused by the API with HTTP 403 (`decision/roles.py`), but roles are self-asserted until per-user sign-on (phase 3); output-to-service-group mapping with AFAD İstanbul in phase 0 |
 | Competing priority: earthquake preparedness dominates AKOM's agenda | High | Medium | Present the engine as hazard-agnostic (earthquake road blockage uses the same access and approval chain); keep the pilot's demand on AKOM to the debriefs |
 | Change of leadership or political priorities at İBB | Medium | High | Protocols signed at directorate level; open code and data so any successor can continue or stop cleanly |
 | Data-sharing protocol revoked mid-pilot | Low | High | Each feed optional; fall back to OSM defaults with their labels; the exit plan above |
@@ -611,9 +613,10 @@ legal department, not a legal opinion.**
   stored, so no special-category data enter the system. If AKOM wants free text later, its DPO
   decides the Art. 6(3) basis first.
 
-  **Public outputs carry no names.** CAP, CIFS and the public SMS name the approving body's role and
-  the decision ID (for example "Approved by SKKM (İl Sağlık), decision R0076"), never a person. The
-  name stays in the internal, access-controlled identity map.
+  **Public outputs carry no names.** The CAP note names the approving role and the decision ID
+  (in the demonstrator: "Approved by Governorship / AFAD (exercise role; decision R0076)"); CIFS
+  and the public SMS carry no approver at all. The name stays in the internal audit and, in the
+  pilot, in the access-controlled identity map.
 
   **Why pseudonymous IDs.** An append-only hash chain cannot delete a name without breaking the
   chain, which would conflict with Art. 7. The chain therefore stores only a pseudonymous approver
@@ -623,7 +626,8 @@ legal department, not a legal opinion.**
   endpoints, and the operator name is typed in, so the "named official" is not authenticated
   (SECURITY.md). **Before the shadow pilot (phase 3):** per-user accounts through İBB's identity
   provider (single sign-on with İBB's directory, or e-Devlet where an approver is outside İBB), one
-  role per approver body (§2.1), multi-factor login for approvers, and server-side logs forwarded to
+  role per approver body (§2.1) taken from the account instead of chosen by the operator (the
+  software already refuses a non-competent role, but the role is self-asserted today), multi-factor login for approvers, and server-side logs forwarded to
   İBB's security monitoring. Controls are mapped to the CBDDO *Bilgi ve İletişim Güvenliği Rehberi*,
   which new public information systems must follow under Circular 2019/12 (§3.4). An external
   penetration test is budgeted before P4 and before go-live (§3.5). Which identity system İBB
@@ -876,7 +880,7 @@ about streets, sags or torrent links, and it closes a road for everyone or for n
 | ID | Benefit unit | Value | Arithmetic and source | Label |
 |---|---|---|---|---|
 | V1 | One vehicle kept out of flood water on a link **B1 does not list**: an emergency vehicle from go-live, a civilian car only after P3 passes | 466,601 TRY ≈ **€8,417** | 345,751,026 TRY ÷ 741 files (§10.1), at 55.4345 TRY/EUR | **Assumption:** the average kasko reserve per file equals the damage avoided. For an ambulance this is low: it leaves out the medical equipment, the days out of service and the patient on board. We keep the round-1 unit so that the break-even stays comparable. A median or a settled-claim figure would be better; we will ask the insurers' association (TSB) and the insurance information centre (SBM) for one |
-| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as people-weighted coverage (TECHNICAL_DESIGN Annex A.3). On the synthetic demonstration storm (v1.3 engine), 8-minute ambulance coverage falls from 83.0 % to 33.1 %, and two moves made during the storm bring it back to 50.5 %. On the same storm, synthetic test B scores a plan made from the day-ahead forecast at 50.6 %, a plan made during the storm at 50.5 %, a plan that ignores the flood at 38.9 % and random moves at 35.6 %: planning with the flood picture matters, and a day-ahead plan does as well as one made during the storm, while it is carried out before the roads close. The synthetic forecast shares the event's spatial pattern. **On the real night the ECMWF day-ahead forecast saw only a 2-year storm, and the Istanbul plan proposed no move.** Test B on Istanbul (frozen run) gave 96.6 % → 98.3 %, but it is model against model, not a measurement (synthetic teams at OSM hospitals; TECHNICAL_DESIGN Annex D.2); the post-hoc v1.3 rerun (not preregistered) proposes no move (92.4 % → 92.4 %) | Not counted below |
+| — | Lives, injuries, rescuers' risk, ambulance access | not monetised | Ambulance access is measured as people-weighted coverage (TECHNICAL_DESIGN Annex A.3). On the synthetic demonstration storm (v1.3 engine), 8-minute ambulance coverage falls from 83.0 % to 33.1 %, and two moves made during the storm bring it back to 50.5 %. On the same storm, synthetic test B scores a plan made from the day-ahead forecast at 50.6 %, a plan made during the storm at 50.5 %, a plan that ignores the flood at 38.9 % and random moves at 35.6 %: planning with the flood picture matters, and a day-ahead plan does as well as one made during the storm, while it is carried out before the roads close. The synthetic forecast shares the event's spatial pattern. **On the real night the ECMWF day-ahead forecast saw only a 2-year storm.** Test B on Istanbul (frozen run) gave 96.6 % → 98.3 %, but it is model against model, not a measurement (synthetic teams at OSM hospitals; TECHNICAL_DESIGN Annex D.2); the post-hoc v1.3 rerun (not preregistered) proposes no move (92.4 % → 92.4 %) | Not counted below |
 | — | Emergency response time | physical KPI, not monetised | Minutes of 112 response time on event nights, from the 112 dispatch logs (§2.2, phase 4) | Pilot measurement |
 
 **Why we no longer count "person-hours of delay saved".** A closure *adds* delay for most drivers

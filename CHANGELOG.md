@@ -79,7 +79,26 @@ neither hypothesis is supported there either.
   confirmed by typing ONAY / CONFIRM; name and role go into the audit chain.
 - Crew and public texts name streets and places; public SMS with TRT time, 6-hour validity and no
   transit advice; CAP lifecycle Alert / Update / All clear / Cancel with references.
-- Decision book with street names and a mini-map (18 pages by default).
+- Decision book with street names and a mini-map: 28 scenarios on 48 pages by default
+  (`north_convective` at all eight return periods, the other patterns at 10, 50 and 100 years,
+  both pump states), ordered so that the next page is the step-up; page 1 holds the paper depth
+  ladder and a table of 180-minute district totals.
+- Competent roles (`decision/roles.py`): İl Sağlık SKKM (112) approves ambulance moves, İBB
+  İtfaiye fire-crew moves, Emniyet or İBB Ulaşım closures, corridors and reopenings on city
+  roads, KGM on motorways and trunk roads, Valilik / AFAD the public alert; AKOM coordinates and
+  approves nothing. A role that is not competent is blocked in the dashboard and refused by the
+  API with HTTP 403; the role is written to the audit chain. The role is self-asserted (no
+  sign-on) and optional in the API.
+- The CAP note reads "Approved by <role> (exercise role; decision R…)"; the operator's name stays
+  in the internal audit only.
+- Public SMS shortens long district lists with "+N ilce"; team SMS carry the approval time and
+  "3 sa gecerli". A proposal can be approved for 3 hours after it is made.
+- Live selection reports the duration it matched (180 minutes by default);
+  `select_scenario_by_duration` matches 30-, 60- and 180-minute maxima and keeps the most severe
+  (43 mm in 30 minutes then selects a 30-minute scenario). The demo feeds 3-hour totals only.
+- The dashboard shows the status thresholds (likely closed from P 0.10 for civilian and 0.05 for
+  emergency classes, closed from 0.80) and all eight classes, pedestrian included, in the
+  vehicle selector and the depth ladder.
 - MapLibre and fonts bundled for offline use (licences included).
 
 ### Documentation

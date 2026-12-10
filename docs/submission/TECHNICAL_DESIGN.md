@@ -57,7 +57,9 @@ during the storm bring it to 50.5 %. On the same storm, a plan made the day befo
 synthetic forecast reaches 50.6 %: as good as the plan made with full knowledge during the storm,
 and carried out before the roads close. Random moves reach 35.6 % and a plan that ignores the
 flood 38.9 %. The synthetic forecast had the storm in the right place; the real one did not. On
-13 October the free ECMWF forecast saw only a 2-year storm, and the Istanbul plan proposed no move.
+13 October the free ECMWF forecast saw only a 2-year storm; under the v1.3 rules (post-hoc) the
+Istanbul plan finds no move worth a point, and the frozen run's +1.7 points came from
+repositioning unoptimised synthetic teams.
 This is why ResiRoute steps up one storm level when observations disagree, re-plans as the gauges
 report, and prints the worse scenarios in its decision book. Then we tested the flood model on the
 real October night, with the test fixed and published before we looked at the outcome. Over the
@@ -246,7 +248,8 @@ at the start of a rain warning. Four steps follow.
 3. **Decide.** The approval queue lists ranked proposals in plain words, for example a move
    of a 4x4 ambulance within Ümraniye (synthetic demo), with the nearest facility named. Each
    group names the body that owns the decision. The officer types a name, chooses the role, and
-   approves or rejects each item.
+   approves or rejects each item; a role that is not competent is blocked (HTTP 403 on the API).
+   The role is self-asserted until the pilot adds sign-on.
 4. **Send.** Approved decisions become a team SMS, a Waze closure feed and a draft public alert
    for the competent authority, and they are written to the decision log.
 
@@ -268,7 +271,7 @@ that approves it.*
 | Field crews | Which road to take with *this* vehicle | A route for their own vehicle; a 160-character SMS fallback | SMS |
 | Drivers | Avoid closed roads | Approved closures only | Waze for Cities closure feed, sent by the authority |
 | Citizens | Delay a trip, stay out of underpasses and flood water | A draft public alert (CAP) and SMS text for the alert authority (Valilik / AFAD), naming the closed roads, in Turkish local time and valid for 6 hours by default; before approval the operator sees a preview of every channel, the area, the named roads and the recipient estimate, and types ONAY (CONFIRM). The authority decides and sends it | The authority's own official channels |
-| Institutions during power or network loss | Act without the system | A printed decision book, one page per pre-computed scenario | Paper |
+| Institutions during power or network loss | Act without the system | A printed decision book: by default 28 scenarios on 48 pages, ordered so that the next page is the step-up, with a paper depth ladder and a table of 3-hour district totals on page 1 | Paper |
 
 **Five safety rules, enforced in code and tested.**
 
@@ -385,7 +388,8 @@ docs/ERRATA.md).
 
 **The real night also tested our timing idea, and the result is sobering.** The free day-ahead
 forecast (one ECMWF run) saw only a 2-year storm in every zone, while the gauges measured a record
-one; a plan made from that forecast alone proposed no move. This is why ResiRoute does not rely on
+one. Under the v1.3 rules (post-hoc) a plan made from it finds no move worth a point (Annex D.2,
+D.3). This is why ResiRoute does not rely on
 the forecast alone: it steps up one storm level when observations disagree, re-plans as the gauges
 report, and the printed decision book already holds the worse scenarios.
 
@@ -528,17 +532,13 @@ figures are in the executive summary above. Every input data set has a free lice
   runoff, so a sag's status turns on a narrow band of rain, and kerb overflow onto footways is not
   modelled. Every one of the 874 underpasses is treated as pumped at 0.15 m³/s, and the Monte Carlo
   spreads are assumptions.
-* **Thresholds.** The 4x2 ambulance wading limit is the owner's-manual advice for one van (Ford
-  Transit, 0.20 m); our own source gives 0.50 m for a Mercedes Sprinter 4x2, so the limit is a
-  fleet parameter. Its stability limit and the 0.10 m flowing-water rule are assumptions, and most
-  of the vehicle-class gap on demo streets comes from that rule. The 4x4 ambulance limit is a 2013
-  manufacturer figure read in a secondary copy; the fire-vehicle limit is an assumption; the ARR
-  velocity limit (3.0 m/s) is for passenger vehicles and is applied to every class as a
-  conservative assumption. Istanbul's ambulance fleet mix was not found.
-* **Live selection uses 3-hour totals only.** The duration is fixed at 180 minutes, so short
-  bursts are under-selected: with the illustrative rainfall curves, 43 mm in 30 minutes is close to
-  the 100-year 30-minute depth (45 mm) but matches the 2-year 3-hour scenario (43 mm). The 30- and
-  60-minute scenarios are reachable only by manual choice.
+* **Thresholds.** The 4x2 ambulance limit is a fleet parameter: 0.20 m from the Ford Transit
+  manual, 0.50 m for a Sprinter 4x2 in our own source. Its stability limit, the 0.10 m
+  flowing-water rule (behind most of the demo's street gap), the fire-vehicle limit and the ARR
+  passenger-vehicle velocity applied to every class are assumptions (§2). Istanbul's ambulance
+  fleet mix was not found.
+* **Live selection uses 3-hour totals by default,** so short bursts are under-selected. The engine
+  can match 30- and 60-minute maxima too, but the demo does not feed them (Annex A.1).
 * **Probabilities are conditional.** P(blocked) is the chance under the selected scenario, not a
   calibrated frequency; the decision thresholds (10 %, 5 %, 80 %, the 0.3 routing cut-off and the
   900 s stall cost) are assumptions.
@@ -666,9 +666,10 @@ scenario, not to supply millimetres. Uncertainty is carried as probability.
   nearest scenario minimises the RMSE of district depths. If the observation is flagged uncertain,
   if the relative error exceeds 15 %, or if any district is under-predicted by more than 15 %, the
   next higher return period is used; if the observation exceeds the top of the library, the
-  selection is reported as capped. **Limit:** the live service matches 3-hour totals only
-  (`duration_min = 180` in `service.py`), so a short convective burst is matched to a long, weaker
-  storm (§8). Matching the 30-, 60- and 180-minute maxima at once is the fix.
+  selection is reported as capped. By default the service matches 3-hour district totals
+  (`duration_min = 180`, reported in the result); `select_scenario_by_duration` matches 30-, 60-
+  and 180-minute maxima and keeps the most severe, so 43 mm in 30 minutes selects a 30-minute
+  scenario instead of the 2-year 3-hour storm. **Limit:** the demo feeds 3-hour totals only (§8).
 * **Run time.** One Monte Carlo run on the Istanbul network (51,865 links, N = 400, 36 five-minute
   steps) takes 16–19 s on a laptop; the lumped 1.2 model took about 6.5 s. The library is computed
   before the event.
@@ -936,11 +937,19 @@ HazardPlugin.assess ──► assess_passability ──► states[vehicle][link]
 
 | Output | Standard | Implementation | Constraint |
 |---|---|---|---|
-| Public alert (draft for the authority) | OASIS CAP 1.2, one `info` block per language | `dissemination/cap.py` | Only from an approved public-alert recommendation and its approved closures; default `status = Exercise`, an example sender address, a sender name marked "exercise, example" (a generic sender name: an open item). Lifecycle Alert, Update, All clear (Update with `responseType` AllClear) and Cancel, the last three referencing the earlier message; `sent` is the approval time in Turkish local time, `expires` 6 hours later by default. The area polygon is the hull of the district's network nodes (an approximation, not the official boundary) |
+| Public alert (draft for the authority) | OASIS CAP 1.2, one `info` block per language | `dissemination/cap.py` | Only from an approved public-alert recommendation and its approved closures; default `status = Exercise`, an example sender address, a sender name marked "exercise, example" (a generic sender name: an open item). Lifecycle Alert, Update, All clear (Update with `responseType` AllClear) and Cancel, the last three referencing the earlier message; `sent` is the approval time in Turkish local time, `expires` 6 hours later by default. The note names the approving role and decision ("Approved by <role> (exercise role; decision R…)"), never the operator. The area polygon is the hull of the district's network nodes (an approximation, not the official boundary) |
 | Road closures for drivers | Waze CIFS (JSON and XML) | `dissemination/waze.py` | Approved closures only |
 | Layers for institutions | GeoJSON with status, P(block), depth P50/P90, drivers | `dissemination/geojson.py` | Provenance label on every feature collection |
-| Outage mode | SMS ≤ 160 GSM-7 characters | `dissemination/sms.py` | Approved items only. The public text starts with an exercise marker, names no agency, gives the time in Turkish local time, the validity (6 hours by default) and the approved closed roads by name, advises not to enter water by car or on foot (after the US National Weather Service "Turn Around Don't Drown") and gives no transit advice. The team text names the vehicle class and the destination by street, junction or landmark, never by an engine id alone |
-| Decision book | PDF, one page per scenario (18 by default) | `dissemination/decision_book.py` | Works offline once printed; its SMS draft is worded exactly as the public SMS sent after approval |
+| Outage mode | SMS ≤ 160 GSM-7 characters | `dissemination/sms.py` | Approved items only. The public text starts with an exercise marker, names no agency, gives the time in Turkish local time, the validity (6 hours by default) and the approved closed roads by name, advises not to enter water by car or on foot (after the US National Weather Service "Turn Around Don't Drown") and gives no transit advice. Districts that do not fit give way to "+N ilce". The team text names the vehicle class and the destination by street, junction or landmark, never by an engine id alone, and carries the approval time and "3 sa gecerli" (valid 3 hours) |
+| Decision book | PDF, 28 scenarios on 48 pages by default: `north_convective` at all eight return periods, the other patterns at 10, 50 and 100 years, both pump states, ordered so that the next page is the step-up; page 1 holds the paper depth ladder and a table of 180-minute district totals | `dissemination/decision_book.py` | Works offline once printed; its SMS draft is worded exactly as the public SMS sent after approval |
+
+**Roles** (`decision/roles.py`). Seven roles: İl Sağlık SKKM (112) approves ambulance moves, İBB
+İtfaiye fire-crew moves, Emniyet or İBB Ulaşım closures, corridors and reopenings on city roads,
+KGM those on motorways and trunk roads (none in the demo), Valilik / AFAD the public alert; AKOM
+coordinates and approves nothing. A role that is not competent is blocked in the browser and
+refused by the API with HTTP 403, and the role is written to the decision log. *Limit:* the role
+is chosen by the operator and is optional in the API; per-user sign-on must fix both in the pilot
+(SECURITY.md).
 
 **Decision log** (`decision/audit.py`). Every proposal, approval and rejection is appended to a
 JSON Lines log. Each entry stores the SHA-256 of the previous entry, so editing or deleting any

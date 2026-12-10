@@ -170,7 +170,7 @@ it cannot be quietly changed.
 35
 00:03:07,000 --> 00:03:13,000
 When the power fails, a printed
-decision book holds 18 scenarios.
+decision book holds 28 scenarios.
 
 36
 00:03:13,000 --> 00:03:19,000

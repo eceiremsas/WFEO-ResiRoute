@@ -44,8 +44,9 @@ Free, open-source software for a city's disaster coordination centre (AKOM in Is
 4. **Waits for the right person.** Each group of proposals names the body that decides it: the
    governorship and AFAD for the public alert, the police with İBB's transport department for
    closures (the highways directorate on its own roads), the provincial health command centre for
-   ambulances, the fire brigade for fire crews; AKOM coordinates. A named officer approves or
-   rejects each item. Before a public alert, the officer sees exactly what each channel will send
+   ambulances, the fire brigade for fire crews; AKOM coordinates and approves nothing. A named
+   officer approves or rejects each item; a role that is not competent is blocked (the role is
+   self-asserted until a pilot adds sign-on). Before a public alert, the officer sees exactly what each channel will send
    and must type CONFIRM. The software refuses to send anything not approved, and every decision
    goes into a tamper-evident log. Public outputs name the approving role and the decision ID,
    never the person.
@@ -79,7 +80,9 @@ of either ranking. If the rule keeps winning, ResiRoute will use the rule.
 
 **The real night also tested our timing idea, and the result is sobering.** Our synthetic forecast
 knew where the storm would fall. The real one did not: the free day-ahead forecast (ECMWF) saw
-only a 2-year storm, while the gauges measured a record one, and a plan made from it moved no team.
+only a 2-year storm, while the gauges measured a record one. Under the v1.3 rules (post-hoc) a
+plan made from it finds no move worth a point; the frozen run's +1.7 points came from
+repositioning unoptimised synthetic teams.
 That is why ResiRoute never relies on the forecast alone: it steps up one storm level when
 observations disagree, re-plans as the gauges report, and the printed decision book already holds
 the worse scenarios.

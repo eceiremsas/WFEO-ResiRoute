@@ -4,6 +4,7 @@
 
 | Version | Supported |
 |---|---|
+| 1.3.x | Yes |
 | 1.2.x | Yes |
 | 1.1.x | Yes |
 | 1.0.x | Security fixes only |
@@ -23,6 +24,7 @@ Reports are especially welcome if any of the following can be bypassed:
 |---|---|
 | No recommendation is disseminated without a named human approval | `decision.workflow.require_approved`, called by every dissemination channel (CAP, Waze CIFS, SMS); the API answers HTTP 409 for CAP and Waze without an approved item and returns only approved SMS |
 | The engine cannot approve its own recommendations | `DecisionRegister._decide` |
+| A role that is not competent for an item cannot approve it | `decision.roles.check_role`, called by `ResiRouteService.decide` when a role is given (HTTP 403); the static dashboard applies the same rule |
 | Approve and reject over HTTP need a bearer token when `RESIROUTE_API_TOKEN` is set (401 otherwise; constant-time comparison) | `api.app.create_app` (`require_token`) |
 | A CLI approval applies only to the recommendations the operator listed | `resiroute export --run-fingerprint`: the 12-hex fingerprint of the listing must match the recomputed recommendations (`decision.workflow.run_fingerprint`), else exit 2 and nothing is approved |
 | A public alert never announces a closure nobody approved | `ResiRouteService._approved_alert` rebuilds districts and closure count from approved closures; CAP answers 409 and SMS has no public text without one |
@@ -63,8 +65,8 @@ schedules each fix before the shadow pilot starts.
 | Limit today | Consequence | Planned fix |
 |---|---|---|
 | One shared bearer token for the decision endpoints; the operator name is typed in | The "named official" in the audit chain is self-asserted, not authenticated | Per-user accounts through the institution's identity provider (single sign-on with İBB's directory, or e-Devlet for approvers outside İBB), one role per approving body, multi-factor login for approvers |
-| Roles are not enforced by the server | The browser dashboard groups the queue by competent authority and records the operator's role, but the server API records the name only and anyone with the token can approve any output type | Server-side roles: each output type can be approved only by the role of its competent authority |
-| Operator names stored in the hash chain | A name cannot be erased without breaking the chain (KVKK Art. 7) | Pseudonymous approver IDs in the chain; the ID-to-person map kept outside it and destroyed on a retention schedule. Public outputs (CAP, CIFS, public SMS) name the approving role and the decision ID, never a person |
+| Roles are self-asserted | The competent role of each item is enforced (`decision/roles.py`: a non-competent role is blocked in the browser and refused by the API with HTTP 403, and the role is written to the audit chain), but the operator chooses the role, and over the API an approval without a role is not checked; anyone with the token can therefore claim the competent role | Per-user sign-on (SSO) with the role taken from the account and required on every approval |
+| Operator names stored in the hash chain | A name cannot be erased without breaking the chain (KVKK Art. 7) | Pseudonymous approver IDs in the chain; the ID-to-person map kept outside it and destroyed on a retention schedule. The CAP note names the approving role and the decision ID ("Approved by <role> (exercise role; decision R…)"); CIFS and the public SMS carry no approver; no public output names a person |
 | Without `RESIROUTE_API_TOKEN` the server runs in demo mode, and the container listens on all interfaces | Anyone who can reach it can approve | Production images refuse to start without authentication configured |
 | The background basemap tiles (Esri) come from the internet; MapLibre and the fonts are bundled | Without internet the roads, statuses and facilities still show but the background map does not; operators' IP addresses reach Esri; Esri's terms apply to the tiles | Serve a self-hosted OSM vector-tile extract (ODbL) |
 | Logs stay on the server | No central monitoring | Forward server logs to the host institution's security monitoring |

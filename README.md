@@ -36,7 +36,7 @@ The van limit depends on the fleet (a Mercedes Sprinter 4x2 is rated 0.50 m), so
 each city sets. The same road can be open to civilians and closed to the ambulance, and the
 navigation and disaster tools we reviewed do not document that distinction.
 
-**ResiRoute makes it.** It computes, for every road link and **each of seven road-user classes**, the
+**ResiRoute makes it.** It computes, for every road link and **each of eight road-user classes**, the
 probability that the link is impassable, measures how many people lose ambulance access (with
 more weight for care homes, dialysis centres, group homes for people with disabilities and
 maternity units), and proposes team relocations, closures and emergency corridors. Nothing takes
@@ -122,8 +122,10 @@ to 50.5 %; no fire-crew move adds a full point, so none is proposed. On **the sa
 made the day before from a synthetic forecast reaches **50.6 %**, as good as the plan made during
 the storm (50.5 %), against 38.9 % for a plan that ignores the flood and 35.6 % for random moves;
 its advantage is that teams move before the roads close. The synthetic forecast has the storm in
-the right place. On the real night the free ECMWF forecast saw only a 2-year storm and the
-Istanbul plan proposed no move ([Validation](#validation)), which is why ResiRoute steps up one
+the right place. On the real night the free ECMWF forecast saw only a 2-year storm; under the
+v1.3 rules (post-hoc) the Istanbul plan finds no move worth a point, and the frozen run's
++1.7 points came from repositioning unoptimised synthetic teams ([Validation](#validation)). That
+is why ResiRoute steps up one
 storm level and re-plans as the gauges report. The full chain runs in **about one second or
 less** on a laptop (hardware-dependent).
 
@@ -159,7 +161,7 @@ resiroute serve                        # dashboard + API on http://127.0.0.1:800
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
 resiroute validate --dataset istanbul-oct2026   # measured validation against the frozen preregistration
-resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
+resiroute decision-book                # printed decision book, 28 scenarios, 48 pages -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
@@ -354,8 +356,9 @@ that cut-off was not preregistered, so we report it only as a description. The r
 the model is now too wet: 964 links have P ≥ 0.5 for a car, 686 of them sags, because the v1.3 sag
 default fills a sag to car depth with 4.5 mm of excess runoff (kerb overflow is not modelled); the
 uniform pumped-underpass default adds the rest. The v1.3 defaults were chosen after the frozen
-outcome was known. The real day-ahead forecast (ECMWF) saw only a 2-year storm, so the Istanbul
-plan proposed no move. The frozen run stays the result of
+outcome was known. The real day-ahead forecast (ECMWF) saw only a 2-year storm; under the v1.3
+rules the Istanbul plan finds no move worth a point (the frozen run's +1.7 points came from
+repositioning unoptimised synthetic teams). The frozen run stays the result of
 record (reproducible at tag v1.2.0). The result is published as produced, with its
 interpretation, in [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026);
 `resiroute validate --dataset istanbul-oct2026` reproduces it. Errors found after the freeze in
@@ -378,7 +381,9 @@ These rules from section 12 of the proposal are enforced in code and covered by 
 - **The right authority approves.** Each queue group names the body that decides it: Valilik/AFAD
   issue the public alert, the police with İBB Ulaşım close roads (KGM on its own roads), the
   provincial health command centre (İl Sağlık SKKM) moves ambulances, İBB İtfaiye moves fire crews,
-  and AKOM coordinates. A public alert is approved only
+  and AKOM coordinates and approves nothing. A role that is not competent for an item is blocked
+  in the dashboard and refused by the API (HTTP 403); the role is self-asserted until a pilot adds
+  sign-on (SECURITY.md). A public alert is approved only
   after a preview of every channel (SMS, CAP, Waze) with its area, named roads and a recipient
   estimate, and after the operator types `ONAY` / `CONFIRM`; name and role go into the audit
   chain. Public outputs name the approving role and the decision ID, never a person.
@@ -406,8 +411,9 @@ are class-default assumptions and teams are synthetic.
 Known limits: the 4x2 ambulance threshold is a fleet parameter (0.20 m from one van's manual,
 0.50 m for another van) and its flowing-water rule is an assumption; free satellites cannot see
 water inside an underpass; infrared rainfall can underestimate convective bursts, so it selects a
-scenario rather than supplying millimetres; live selection matches 3-hour totals only, so short
-bursts are under-selected; P is conditional on the chosen scenario and not yet calibrated; team
+scenario rather than supplying millimetres; by default live selection matches 3-hour
+totals (30- and 60-minute maxima can be matched, but the demo does not feed them), so short bursts
+are under-selected there; P is conditional on the chosen scenario and not yet calibrated; team
 moves come from a greedy search that is not optimal; the CAP alert area is the outline of the
 district's road nodes, not the official district boundary. Full list:
 [docs/DATA_AND_LIMITATIONS.md](docs/DATA_AND_LIMITATIONS.md).

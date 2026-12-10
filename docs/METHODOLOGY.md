@@ -96,11 +96,13 @@ observation is flagged uncertain, relative error exceeds 15 % or any district is
 by more than 15 %. If an observation exceeds the top of the library the selection is flagged
 `capped` and must not be read as conservative.
 
-**Limit: duration.** `select_scenario` accepts a duration, but the live service calls it with
-`duration_min = 180` (`service.py`), so every live selection is a 3-hour storm. Short bursts are
-under-selected: with the illustrative IDF, 43 mm in 30 minutes is close to the 100-year
-30-minute depth (45.1 mm) but matches T002-D180 (42.8 mm). The 30- and 60-minute scenarios are
-reachable only by manual choice. Matching the 30-, 60- and 180-minute maxima at once is the fix.
+**Duration.** By default the service matches 3-hour district totals (`duration_min = 180`, which
+the result reports). On 3-hour totals alone short bursts are under-selected: with the illustrative
+IDF, 43 mm in 30 minutes is close to the 100-year 30-minute depth (45.1 mm) but matches T002-D180
+(42.8 mm). `select_scenario_by_duration` matches the 30-, 60- and 180-minute maxima separately
+(RMSE over district depths for each) and keeps the most severe selection; ties go to the smaller
+relative error, then the shorter duration. That burst then selects a 30-minute scenario.
+**Limit:** the demo feeds 3-hour totals only, so the dashboard still shows the 3-hour match.
 
 ## 5. Vehicle classes (5) — `core/vehicles.py`, `core/speed.py`, `engine/routing.py`
 
