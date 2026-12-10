@@ -1,132 +1,158 @@
-# ResiRoute: video script (target 4:45)
+# ResiRoute: video script (target 4:35)
 
 **Deliverable:** 5-minute video, English narration, burned-in or uploaded English subtitles
 ([hackathon page](https://worldengineeringday.net/hackathon/): "Videos may be recorded in another
 language but must include English subtitles"). Subtitle file:
-[video_subtitles_en.srt](video_subtitles_en.srt). It has 50 contiguous cues that match the
-timecodes below, uses at most 2 lines of 42 characters per cue, and reads at no more than 17
-characters per second. These limits were checked by script for every cue.
+[video_subtitles_en.srt](video_subtitles_en.srt). It has 48 cues whose text and timecodes are
+identical to the table in §2, uses at most 2 lines of 42 characters per cue, reads at no more than
+17 characters per second and no cue exceeds 2.5 words per second. These limits and the identity of
+script and SRT were checked by script for every cue.
 
-**Total running time: 4:45**, which leaves 15 s of margin under the official 5 minutes for titles,
-transitions and export rounding. Narration is about 573 words, roughly 121 words per minute, and
-no cue exceeds 2.5 words per second.
+**Total running time: 4:35**: 4 s of rain sound before the first word, narration to 4:27, then an
+8 s end card. That leaves 25 s of margin under the official 5 minutes. Narration is 539 words.
 
 ## Production rules
 
 * **Screen recordings come from the real prototype only:** the online demo
   (<https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en>) or `resiroute serve`. No mock-ups, no
   AI-generated footage of the product, no AI-generated voices, and no rendered flood imagery that
-  the system does not produce. The information kit says AI "must not mislead or misrepresent the
-  potential or feasibility of a solution", including through "unrealistic visualisations"
-  ([information kit, English PDF](https://drive.google.com/uc?export=download&id=1m5S2dHJeK7frlbzJ6c-nEWQDwMUg9jVp)).
+  the system does not produce. The hackathon says AI "must not mislead or misrepresent the
+  potential or feasibility of your solution", including through "unrealistic visualizations"
+  ([hackathon page](https://worldengineeringday.net/hackathon/)).
 * **Record the dashboard in English** (`#lang=en` in every URL, or the TR / EN switch in the top
   bar). Tab and panel names used below are the English labels: *Decision*, *Approval queue* (on the
   *Decision* tab), *Outputs*, *Validation*, *Measured: Istanbul*.
 * **Keep the dashboard's synthetic-data label ("synthetic demo") visible** in every dashboard shot.
   When a shot shows synthetic data, add a lower-third caption: *"Synthetic demonstration data"*.
-  The synthetic map is drawn on a plain background with no street basemap; keep its attribution
-  "Road network: synthetic lattice (not real streets)" in frame. Only the *Measured: Istanbul* view
-  has a basemap (credited to Esri, OpenStreetMap (ODbL) and the Copernicus DEM).
+  The synthetic map uses real district names on invented roads; keep its attribution "Road
+  network: synthetic lattice (not real streets)" in frame. Only the *Measured: Istanbul* view has
+  a basemap (credited to Esri, OpenStreetMap (ODbL) and the Copernicus DEM).
+* **The persona (cues 25–26) is illustrative.** "Mrs A." is a composite, not a real person, as in
+  FEASIBILITY §2.4. Keep the caption *"Illustrative persona"* on screen for both cues. Film it on a
+  dashboard run where the dialysis centre D1 (synthetic, Beykoz) is shown as not reached within
+  8 minutes; in the v1.3 demo scenario D1 is 7.4 min away on the dry network and 17.9 min away in
+  the storm. If the recording-day snapshot shows otherwise, use the disability group home E1
+  (3.5 → 8.4 min) and change "dialysis three times a week" to fit.
+* **Record from a v1.3 build.** Every spoken number below comes from the v1.3 engine. The online
+  demo shows them only after the dashboard snapshot (`web/demo/snapshot.js`) has been regenerated
+  for the 1.3.0 release; before recording, check on screen that the *Decision* tab shows 27 links
+  and 83.0 → 33.1 → 50.5 % with two moves. If it does not, record with `resiroute serve` instead.
+* **Basemap.** The Esri tiles of the *Measured: Istanbul* view are not cleared for video or
+  print (FEASIBILITY §3.2: their terms have not been cleared). Do not record that view online.
+  Either record it offline (it then draws roads and points without a basemap and shows "Basemap
+  unavailable (offline)") or use Figure 1 of the Technical Design (OpenStreetMap and Copernicus
+  data only) for cues 38–39. Keep the OpenStreetMap attribution visible.
 * **Decisions in the online demo live only in the browser tab** and are lost on reload. Record
-  scene 7 in one take without reloading, or record it with `resiroute serve`.
-* **News footage of the October 2026 flood:** use only material we have a licence for, or show
-  headlines as cited text cards with source and date. Do not use third-party video without
-  permission ("Music, stock footage and other third-party content must be copyright-free or
-  appropriately licensed").
-* **Music:** copyright-free only. Note the track and its licence in CHECKLIST.md (C7).
-* **Measured results (cues 44–45)** come from the frozen run, `docs/validation/istanbul-oct2026.json`.
-  The result is negative and is said so on camera. Never record a number that is not in that file.
+  scene 6 in one take without reloading, or record it with `resiroute serve`.
+* **News of the October 2026 flood:** show headlines only as cited text cards with source and date.
+  Do not use third-party video or photos without a licence ("Music, stock footage and other
+  third-party content must be copyright-free or appropriately licensed").
+* **Music and rain sound:** copyright-free only. Note each track and its licence in CHECKLIST.md
+  (C7).
+* **Team on camera (cue 4):** names and disciplines in a lower third:
+  "[TEAM: name, discipline, university] · [TEAM: …] · [TEAM: …]". Every person shown must accept
+  WFEO's right to use and modify the video.
+* **Measured results (cues 38–42)** come from the frozen, preregistered run,
+  `docs/validation/istanbul-oct2026.json` (tag v1.2.0), which stays the result of record. Never
+  record a number that is not in that file. A later rerun with the v1.3 code
+  (`docs/validation/istanbul-oct2026-posthoc.md`) is post-hoc, not preregistered, and gives the same
+  verdict on both hypotheses; it is shown only as an on-screen caption and never narrated as a
+  result.
 
 ## 1. Scene plan
 
 | # | Time | Scene | On screen / demo action | Cues |
 |---|---|---|---|---|
-| 1 | 0:00–0:17 | Hook | Text cards: "13–15 Oct 2026 · Istanbul · up to 269.5 mm (AKOM, 30 gauges)", "Şile Road, 15 Oct 00:30: vehicles swept away (İndigo Dergisi live blog)", each with source and date. Team on camera for cue 4 (4 s) | 1–4 |
-| 2 | 0:17–0:48 | The idea | Animated depth ladder (from `docs/assets/banner.svg`): one water line at 0.34 m, vehicle silhouettes with limits 0.20 / 0.30 / 0.50 m; sources appear as captions (Ford Transit manual; ARR Project 10) | 5–10 |
-| 3 | 0:48–1:26.5 | Demo 1: ambulance view | Browser opens `…/WFEO-ResiRoute/#lang=en&vehicle=ambulance_2x4&link=L0707h`. Zoom to the synthetic label. Click link L0707h; the depth ladder panel opens. Highlight the rows for ambulance (closed), car (likely closed: median depth 0.345 m, P(blocked) 0.618) and SUV (no known obstruction). Caption: "The system never says 'safe'" | 11–17 |
-| 4 | 1:26.5–1:45.5 | Demo 2: car view | Switch vehicle selector to car (`#lang=en&vehicle=car&link=L0707h`). Point to the red box at the top of the *Decision* tab: "14 links open for SUV, closed or likely closed for ambulance". Likely-closed links are dashed; the hazard box reads "Flood (rainfall scenario)" | 18–20 |
-| 5 | 1:45.5–2:31.5 | How it works | Architecture diagram (README "How it works" Mermaid, exported as an image). Then a short screen recording of `docs/METHODOLOGY.md` §2–4 equations, highlighted one by one: SCS-CN, ponding, `P_exceed`, status table | 21–28 |
-| 6 | 2:31.5–3:02 | Decision | *Decision* tab: coverage table (86.6 → 76.2 → 100 %, dashboard demo scenario: 50-year scenario after the step-up, with field reports), map with team moves animated by the dashboard; the queue titles name the vehicle class, districts and nearest facility, not engine ids. Caption: "Synthetic team positions" | 29–33 |
-| 7 | 3:02–3:39 | Human approval and outputs | *Approval queue* (on the *Decision* tab): type "Duty officer (demo)" and approve the public alert and one of its safety closures (without an approved safety closure there is no public SMS). Open *Outputs*: show CAP XML (`<sender>resiroute-demo@example.org</sender>`, `<status>Exercise</status>`, then the four `info` blocks with a `senderName` marked as an exercise example), Waze JSON, SMS (the public text starts with "TATBIKAT - ResiRoute:"; the team text names the vehicle class and both districts). Then show an unapproved output request returning 409 (terminal: `curl -i …/outputs/cap.xml` before approval, recorded with `resiroute serve` in demo mode, i.e. without `RESIROUTE_API_TOKEN`). Show the audit chain panel with `intact: true`. Hold up a printed decision-book page for cue 39 | 34–39 |
-| 8 | 3:39–4:15 | Validation | *Validation* tab (synthetic tests A–E, label visible). Then `docs/VALIDATION.md` with the freeze commit hash, then the *Measured: Istanbul* tab or the measured report `docs/validation/istanbul-oct2026.md`: hypothesis rows (top 1 %: model vs B0, then model vs B1, both "not supported") first, then the B0/B1 table and the IST02 row (first rank 9). Caption: "Preregistered before scoring · result negative" | 40–45 |
-| 9 | 4:15–4:39 | Feasibility | Table from FEASIBILITY §3.5/§3.6 as a clean card: "Data licences €0 · Infrastructure + SMS < €2,200/yr (published prices) · 5-yr TCO ≈ €126k (estimate, mostly staff)". Pilot phases timeline (FEASIBILITY §2.2) | 46–49 |
-| 10 | 4:39–4:45 | Close | Logo (`docs/assets/logo.svg`), repository URL, online demo URL, "WFEO Hackathon 2027 · Challenge 4" | 50 |
+| 1 | 0:00–0:23 | Hook | 0:00–0:04: black, sound of heavy rain only; text card "Istanbul · 14 October 2026". Cue 1: card "More than 4× the October average in Beykoz · İBB AKOM". Cue 2: card "Şile road, 00:30: vehicles swept away · İndigo Dergisi live blog" and "2 people died · Gazete Oksijen, 15 Oct 2026". Cue 3: the depth ladder (`docs/assets/banner.svg`) with the water line rising past the ambulance. Cue 4: team on camera, names in a lower third | 1–4 |
+| 2 | 0:23–0:46 | The idea | Animated depth ladder: one water line, vehicle silhouettes with limits 0.20 / 0.30 / 0.50 m; sources only as captions ("Ford Transit owner's manual", "Australian Rainfall and Runoff, Project 10") | 5–9 |
+| 3 | 0:46–1:30.5 | Demo: ambulance and car view | Browser opens `…/WFEO-ResiRoute/#lang=en&vehicle=ambulance_2x4&link=L0605v`. Zoom to the synthetic label. Click link L0605v (a sag in Beykoz); the depth ladder panel opens. Highlight the rows for the 4x2 ambulance (likely closed: median depth 0.191 m, P(blocked) 0.463 against its 0.20 m limit, a fleet parameter) and the large SUV (no known obstruction, P 0.027). Caption: "The system never says 'safe'". Switch to `vehicle=car`; point to the box "27 links open for SUV, closed or likely closed for the 4x2 ambulance" | 10–18 |
+| 4 | 1:30.5–1:53 | How it works (22.5 s) | One animated diagram, no equations on screen: a shelf of 288 flood maps ("before the storm"), a rain gauge picking one ("during the storm"), an arrow to the next worse map ("under doubt"), then the depth ladder repeated for eight vehicles | 19–22 |
+| 5 | 1:53–2:36 | Who loses access | *Decision* tab: facility icons on the map. Cues 25–26: zoom on dialysis centre D1, caption "Illustrative persona". Then the coverage table (83.0 → 33.1 → 50.5 %, dashboard demo scenario: 50-year scenario after the step-up, with field reports) and the two team moves animated by the dashboard. Cue 29: zoom on Beykoz (8.9 % covered in the storm, 25.3 % after the moves) and its torrent roads. Caption: "Synthetic team positions" | 23–29 |
+| 6 | 2:36–3:13 | Human approval and outputs | *Approval queue*: type "Duty officer (demo)", choose the role "Governorship / AFAD", approve one safety closure, then open the public alert: the dialog previews the SMS (Turkish only), the CAP alert (four languages) and Waze texts with the area, the named roads and a recipient estimate; type CONFIRM. Open *Outputs*: the draft alert marked "Exercise", the Waze feed and the SMS. On screen only, not spoken: an unapproved request refused with HTTP 409 (`curl -i …/outputs/cap.xml` before approval, `resiroute serve` in demo mode), and the decision-log panel with `intact: true`. Hold up a printed decision-book page for cue 35 | 30–35 |
+| 7 | 3:13–3:54 | Proof and lesson | Cues 36–37: a card with the test B table on the dashboard storm (VALIDATION.md; label "Synthetic" visible): plan from the forecast 50.6 %, plan made during the storm 50.5 %, random moves 35.6 %, no moves 33.1 %; caption on cue 37: "Real ECMWF day-ahead forecast for 14 Oct 2026: a 2-year storm everywhere". Then `docs/validation/istanbul-oct2026.md` (no Esri basemap). Cues 38–39: the map of the six points (Figure 1 of the Technical Design). Cue 40 caption: "Top 1 % = 519 of 51,865 road links". Cues 41–42 caption: "Preregistered before scoring · result negative · a post-hoc rerun with the v1.3 code, not preregistered, gives the same verdict" | 36–42 |
+| 8 | 3:54–4:16 | Scale and cost | World map with the Meteosat disk and OpenStreetMap coverage; then a clean card: "Data licences €0 · Printed decision book (Tier 0), Accra ≈ €1,400/yr, set-up ≈ 3 person-months · Full system, Istanbul ≈ €55,200/yr, 5-yr ≈ €389,200, set-up 4–7 person-months · Pays off over the free underpass rule only if ≈ 10 emergency vehicles/yr are kept out of flood water on roads the rule does not watch (range 9–28) (all estimates, mostly staff)" | 43–46 |
+| 9 | 4:16–4:35 | Ask and close | Card: "After a 3–9-month agreement phase: 12-month shadow pilot · AKOM: a demo walkthrough with a shift lead · İSKİ / İBB: underpass inventory and SCADA levels · İl Sağlık SKKM: ambulance fleet mix". Then the logo, repository URL, online demo URL, "WFEO Hackathon 2027 · Challenge 4", held to 4:35 | 47–48 |
 
 ## 2. Narration and subtitles
 
-The subtitle text is the narration word for word. Timecodes are `m:ss.s`.
+The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothing is spoken from
+0:00 to 0:04 (rain sound only).
 
 | Cue | In | Out | Narration / subtitle |
 |---:|---|---|---|
-| 1 | 0:00.0 | 0:04.5 | October 2026: Istanbul gauges measured up to 270 mm of rain. |
-| 2 | 0:04.5 | 0:08.5 | Underpasses flooded. Cars were swept away on Şile Road. |
-| 3 | 0:08.5 | 0:13.0 | One engineering question: which roads can an ambulance still use? |
-| 4 | 0:13.0 | 0:17.0 | We are ResiRoute, with our answer to Challenge 4. |
-| 5 | 0:17.0 | 0:21.0 | A road network does not close for everyone at once. |
-| 6 | 0:21.0 | 0:24.0 | It closes by vehicle class. |
-| 7 | 0:24.0 | 0:30.0 | A panel-van ambulance may wade 20 cm, according to the Ford Transit manual. |
-| 8 | 0:30.0 | 0:36.0 | Australian guidance gives 30 cm for a car and 50 cm for a large SUV. |
-| 9 | 0:36.0 | 0:42.0 | So the same road can be open to an SUV and closed to the ambulance. |
-| 10 | 0:42.0 | 0:48.0 | Navigation apps and the tools we reviewed do not make this distinction. |
-| 11 | 0:48.0 | 0:53.0 | This is our working prototype. It runs in any browser. |
-| 12 | 0:53.0 | 0:59.0 | Everything you see here is synthetic and labelled as such on screen. |
-| 13 | 0:59.0 | 1:05.0 | This sag in Beykoz holds a median 0.34 m of water in the simulated event. |
-| 14 | 1:05.0 | 1:10.0 | The depth ladder compares that depth with each vehicle's limit. |
-| 15 | 1:10.0 | 1:16.0 | 2x4 ambulance: closed. Car: likely closed, 62 % of draws above 0.30 m. |
-| 16 | 1:16.0 | 1:20.0 | Still no known obstruction for a large SUV. |
-| 17 | 1:20.0 | 1:26.5 | Notice: the system never says "safe". Under doubt, a road counts as closed. |
-| 18 | 1:26.5 | 1:32.5 | Now the same event, seen as a car. Most of these roads are open. |
-| 19 | 1:32.5 | 1:39.5 | Here 14 links are open for an SUV but closed or likely closed for the ambulance. |
-| 20 | 1:39.5 | 1:45.5 | A navigation app built for cars would send the ambulance into them. |
-| 21 | 1:45.5 | 1:50.5 | How does it work? Four layers, all in open-source Python. |
-| 22 | 1:50.5 | 1:57.5 | Plug-ins are designed for free data: EUMETSAT satellite rain, ECMWF forecasts. |
-| 23 | 1:57.5 | 2:03.5 | Before the event we compute 216 flood scenarios with SCS curve numbers |
-| 24 | 2:03.5 | 2:08.5 | and fill-and-spill ponding at underpasses and sags. |
-| 25 | 2:08.5 | 2:15.5 | Monte Carlo sampling turns them into the probability a road is blocked, |
-| 26 | 2:15.5 | 2:19.5 | for each of eight vehicle classes. |
-| 27 | 2:19.5 | 2:25.5 | During the event, satellite rain only selects the nearest scenario. |
-| 28 | 2:25.5 | 2:31.5 | If the observation is uncertain, we step up one return period. |
-| 29 | 2:31.5 | 2:37.5 | Who loses access? Each team drives on its own vehicle class's graph. |
-| 30 | 2:37.5 | 2:44.5 | Dialysis centres, care homes, maternity units and schools carry higher weights. |
-| 31 | 2:44.5 | 2:51.5 | In this demo scenario, 8-minute ambulance coverage drops from 86.6 to 76.2 percent. |
-| 32 | 2:51.5 | 2:57.0 | A constrained relocation search proposes three ambulance moves. |
-| 33 | 2:57.0 | 3:02.0 | They restore 100 percent coverage in this synthetic scenario. |
-| 34 | 3:02.0 | 3:08.0 | But nothing happens yet. The system recommends; it never commands. |
-| 35 | 3:08.0 | 3:14.0 | The duty operator types a name and approves the alert and one closure. |
-| 36 | 3:14.0 | 3:21.0 | Only then do CAP 1.2 alerts in four languages, a Waze feed and SMS appear. |
-| 37 | 3:21.0 | 3:27.0 | Unapproved items are refused in code. The API returns HTTP 409. |
-| 38 | 3:27.0 | 3:33.0 | Each decision is added to a SHA-256 hash chain, so edits are detectable. |
-| 39 | 3:33.0 | 3:39.0 | Without power or internet, the printed decision book holds 18 scenarios. |
-| 40 | 3:39.0 | 3:45.0 | Does the model work? Our synthetic tests show the method runs end to end. |
-| 41 | 3:45.0 | 3:51.0 | They are not proof. So we set a measured test on the October event |
-| 42 | 3:51.0 | 3:57.0 | and freeze it before scoring: 30 AKOM gauges, the real OSM network |
-| 43 | 3:57.0 | 4:02.0 | and six reported flooded roads, each checked against an archived source. |
-| 44 | 4:02.0 | 4:09.0 | Result: neither preregistered hypothesis holds. Rule: 2 of 6 points; model: 1. |
-| 45 | 4:09.0 | 4:15.0 | Its one hit ranked 9th of 51,865 links. Next we need İSKİ's underpass inventory. |
-| 46 | 4:15.0 | 4:21.0 | Is it affordable? All hazard data is free: EUMETSAT, ECMWF, OSM, Copernicus. |
-| 47 | 4:21.0 | 4:27.0 | Hosting and SMS at published prices cost under 2,200 euros a year. |
-| 48 | 4:27.0 | 4:33.0 | We estimate a five-year cost of about 126,000 euros, mostly staff time. |
-| 49 | 4:33.0 | 4:39.0 | Our next step is to propose a 12-month shadow pilot to Istanbul's AKOM. |
-| 50 | 4:39.0 | 4:45.0 | ResiRoute: the right road for the right vehicle. Thank you. |
+| 1 | 0:04.0 | 0:09.0 | Istanbul, October 2026. Four times October's normal rain fell in a day. |
+| 2 | 0:09.0 | 0:13.5 | Underpasses filled. Cars were swept away. Two people died. |
+| 3 | 0:13.5 | 0:17.5 | Twenty centimetres of water stops a standard ambulance. |
+| 4 | 0:17.5 | 0:23.0 | Which roads can it still use tonight? We built ResiRoute to answer that. |
+| 5 | 0:23.0 | 0:27.0 | A road network does not close for everyone at once. |
+| 6 | 0:27.0 | 0:30.0 | It closes by vehicle class. |
+| 7 | 0:30.0 | 0:35.0 | A large SUV stays stable in fifty centimetres; a car in thirty. |
+| 8 | 0:35.0 | 0:41.0 | So one road can be open to an SUV and closed to the ambulance. |
+| 9 | 0:41.0 | 0:46.0 | The navigation tools we reviewed do not document this distinction. |
+| 10 | 0:46.0 | 0:50.5 | This is our working prototype. It runs in any browser. |
+| 11 | 0:50.5 | 0:55.0 | Everything here is synthetic and labelled as such on screen. |
+| 12 | 0:55.0 | 1:00.5 | This synthetic dip, labelled Beykoz, holds about 19 centimetres of water. |
+| 13 | 1:00.5 | 1:05.0 | The depth ladder compares that depth with each vehicle's limit. |
+| 14 | 1:05.0 | 1:10.5 | The 4x2 ambulance: likely closed. Almost half the simulations exceed 20 cm. |
+| 15 | 1:10.5 | 1:14.0 | Still no known obstruction for a large SUV. |
+| 16 | 1:14.0 | 1:19.0 | The system never says "safe". Missing data means likely closed. |
+| 17 | 1:19.0 | 1:25.5 | Here 27 roads are open for an SUV but closed or likely closed for the ambulance. |
+| 18 | 1:25.5 | 1:30.5 | A map built for cars could send the ambulance into them. |
+| 19 | 1:30.5 | 1:36.5 | Before the storm, we pre-compute 288 possible floods for this network. |
+| 20 | 1:36.5 | 1:42.5 | During the storm, observed rain picks the closest one. |
+| 21 | 1:42.5 | 1:47.5 | If the rain is uncertain, we assume the next worse one. |
+| 22 | 1:47.5 | 1:53.0 | Each road gets a chance of being blocked, for each of eight vehicles. |
+| 23 | 1:53.0 | 1:59.0 | Who loses access? Each team drives on its own vehicle's map. |
+| 24 | 1:59.0 | 2:06.0 | Coverage counts people; care homes, group homes and dialysis count more. |
+| 25 | 2:06.0 | 2:12.0 | Take Mrs A., an illustrative person: dialysis three times a week. |
+| 26 | 2:12.0 | 2:18.5 | If she collapses there tonight, a standard ambulance cannot reach her in 8 minutes. |
+| 27 | 2:18.5 | 2:25.0 | In this demo, 8-minute ambulance coverage falls from 83 to 33 percent. |
+| 28 | 2:25.0 | 2:31.0 | Two moves made during the storm bring it back only to about half. |
+| 29 | 2:31.0 | 2:36.0 | Beykoz stays largely cut off by its steep torrent roads. |
+| 30 | 2:36.0 | 2:42.0 | But nothing happens yet. The system recommends; it never commands. |
+| 31 | 2:42.0 | 2:48.0 | The duty officer gives a name and role and types CONFIRM for the alert. |
+| 32 | 2:48.0 | 2:55.0 | Only then: a public alert in four languages, a Waze feed, crew SMS. |
+| 33 | 2:55.0 | 3:01.0 | The software refuses anything a person has not approved, |
+| 34 | 3:01.0 | 3:07.0 | and every decision is logged so it cannot be quietly changed. |
+| 35 | 3:07.0 | 3:13.0 | When the power fails, a printed decision book holds 28 scenarios. |
+| 36 | 3:13.0 | 3:19.0 | In a synthetic test, a plan from a good forecast kept 51 percent; |
+| 37 | 3:19.0 | 3:25.5 | random moves kept 36. But the real forecast saw only a 2-year storm. |
+| 38 | 3:25.5 | 3:31.5 | Then, before scoring, we fixed a test on six flood points reported that night: |
+| 39 | 3:31.5 | 3:37.5 | three underpasses and three streets, one where a man on foot died. |
+| 40 | 3:37.5 | 3:43.0 | Among its top 519 roads, the model found one of the six places; |
+| 41 | 3:43.0 | 3:49.0 | a simple rule, check underpasses where most rain fell, found two. |
+| 42 | 3:49.0 | 3:54.0 | We published that. The fix is the city's underpass data. |
+| 43 | 3:54.0 | 3:59.0 | Any city with OpenStreetMap and a disaster centre can start small: |
+| 44 | 3:59.0 | 4:04.5 | a printed decision book costs about 1,400 euros a year in Accra. |
+| 45 | 4:04.5 | 4:10.0 | The full system in Istanbul costs about 55,200 euros a year to run, |
+| 46 | 4:10.0 | 4:16.0 | about 389,200 euros over five years, mostly staff, by our estimate. |
+| 47 | 4:16.0 | 4:22.0 | Our ask: a 12-month shadow pilot with Istanbul's AKOM. |
+| 48 | 4:22.0 | 4:27.0 | ResiRoute: the right road for the right vehicle. Thank you. |
 
 ### Traceability of spoken claims
 
 | Cue | Claim | Source |
 |---|---|---|
-| 1 | Up to 270 mm (269.5 mm, Beykoz, 13 Oct 00:00 – 15 Oct 07:30 TRT) | `src/resiroute/data/istanbul/rain_stations.csv`; AA via SOURCES.md |
-| 2 | Underpass flooded (Pendik); vehicles swept away on Şile Yolu | SOURCES.md, event window row 8 (İndigo Dergisi live blog, archived) |
-| 7–8 | 0.20 / 0.30 / 0.50 m | `core/vehicles.py`; TECHNICAL_DESIGN §1 (Ford Transit manual, ARR Project 10) |
-| 13–19 | Median depth 0.345 m and P(blocked) 0.618 for a car at L0707h; 14 links open for an SUV but closed or likely closed for the 2x4 ambulance | Dashboard snapshot (`web/demo/snapshot.js`); JURY_GUIDE minutes 1–2; README "Key results" (synthetic) |
-| 22 | Plug-ins designed for EUMETSAT and ECMWF data (live connectors: pilot phase 3) | TECHNICAL_DESIGN §3; FEASIBILITY §2.2 |
-| 23 | 216 scenarios | `flood/scenarios.py`; README |
-| 31–33 | 86.6 → 76.2 → 100 %, three ambulance moves (dashboard demo scenario) | README "Key results" (synthetic) |
-| 37 | HTTP 409 | `api/app.py` (CAP and Waze endpoints), docs/API.md |
-| 39 | 18 scenarios | `cli.py` decision-book default ("18-page core set") |
-| 42 | 30 AKOM gauges | `rain_stations.csv` |
-| 43 | Six reported flooded roads, each checked against an archived source | `flooded_points.geojson` (`verified_by`, archive URLs); SOURCES.md |
-| 44 | Neither hypothesis (vs. chance B0, vs. underpass-and-rain rule B1) supported; top 1 % of links: B1 2 of 6 points, model 1 of 6 | `docs/validation/istanbul-oct2026.json` (`A_model.hypothesis`, `secondary_hypotheses`); VALIDATION.md |
-| 45 | IST02 first candidate link at rank 9 of 51,865; underpass ranking needs İSKİ's inventory | `first_hit_rank.model.IST02`, `modelled_links`; VALIDATION.md "Interpretation"; PREREGISTRATION §3b |
-| 47–48 | < €2,200 / yr; ≈ €126k | FEASIBILITY §3.5–3.6 (published prices; staff cost is an estimate) |
+| 1 | Four times October's normal rain in a day (AKOM: Beykoz 277.1 mm, 4.1 × the October long-term average) | İBB AKOM, "Aylık toplam yağışın 4 katı bir günde düştü", <https://akom.ibb.istanbul/haberler/aylik-toplam-yagisin-4-kati-bir-gunde-dustu/> (SOURCES.md, rain table) |
+| 2 | Underpasses filled; vehicles swept away on the Şile road; two people died | SOURCES.md row 8 (İndigo Dergisi live blog, 00:30); Gazete Oksijen, 15 Oct 2026 (SOURCES.md row 11); Al Jazeera, 15 Oct 2026 |
+| 3, 7 | 20 cm stops a 4x2 panel-van ambulance; 30 cm car, 50 cm large SUV | `core/vehicles.py`; TECHNICAL_DESIGN §2 (Ford Transit manual; ARR Project 10) |
+| 9 | The tools we reviewed do not document a vehicle-class distinction | TECHNICAL_DESIGN Annex C.1 ("not documented" does not mean "cannot") |
+| 12–17 | Synthetic sag L0605v labelled Beykoz: median depth 0.191 m, spoken "about 19 centimetres"; 4x2 ambulance P(blocked) 0.463, spoken "almost half the simulations" (likely closed; 0.20 m is a fleet parameter, TECHNICAL_DESIGN §2), large SUV 0.027 (no known obstruction); 27 links open for a large SUV but closed or likely closed for the 4x2 ambulance (street 15, sag 7, torrent 3, underpass 2) with the stricter 5 % emergency threshold; 15 when both classes use the same 10 % threshold; none "closed" | `resiroute demo` on the v1.3 engine (400 draws); README "Key results" (synthetic) |
+| 19–22 | 288 scenarios on the demo network (96 per rainfall pattern, 2- to 500-year storms); step up one return period under uncertainty; eight vehicle classes | `flood/scenarios.py`, `flood/selection.py`, `core/vehicles.py` |
+| 24 | Coverage counts people; residents of care homes and group homes for people with disabilities, and dialysis patients, weigh more (multipliers per person, assumptions with stated basis) | `network/model.py` (`PERSON_WEIGHTS`); TECHNICAL_DESIGN §5.1 |
+| 25–26 | Mrs A. | **Illustrative persona**, not a real person (FEASIBILITY §2.4); facility D1 is synthetic (7.4 min dry, 17.9 min in the storm) |
+| 27–29 | 83.0 → 33.1 → 50.5 % people-weighted 8-minute ambulance coverage, spoken rounded (83, 33, "about half"); two ambulance moves, each within 20 minutes and adding at least one point; Beykoz 8.9 % in the storm, 25.3 % after the moves; torrent flow 3.1 m/s, above the 3.0 m/s limit for every class | `resiroute demo` (synthetic); README "Key results" |
+| 31 | Name, role and typed CONFIRM before a public alert is approved | dashboard approval dialog (`web/app.js`, `web/i18n.js` `dlg.word`); a role that is not competent for the item is blocked (API: HTTP 403, `decision/roles.py`); the role is recorded in the audit chain |
+| 33 | Unapproved items are refused | `require_approved`; HTTP 409 in `api/app.py`, docs/API.md |
+| 34 | Decisions logged so they cannot be quietly changed | SHA-256 hash chain, `decision/audit.py` |
+| 35 | 28 scenarios on 48 pages in the default decision book (`north_convective` at all eight return periods, the other patterns at 10, 50 and 100 years, both pump states) | `dissemination/decision_book.py` (`BOOK_RETURN_PERIODS`, `BOOK_FULL_LADDER_PATTERN`) |
+| 38–39 | 30 AKOM gauges; six reported flood points (three underpasses, three streets), one of them the place where a pedestrian died (IST05, Dereboyu Caddesi) | `rain_stations.csv`; `flooded_points.geojson`; SOURCES.md |
+| 36–37 | Synthetic test B on the dashboard storm (the same storm as cues 27–29): plan from a synthetic forecast at 72–124 % of the storm's depth 50.6 %, spoken 51; random moves 35.6 % (mean of 20), spoken 36; plan made during the storm 50.5 %, no moves 33.1 % (on screen only). The real ECMWF run before the October 2026 storm forecast 3-hour peaks of a 2-year storm everywhere (TECHNICAL_DESIGN §4.2, Annex D.2) | `resiroute validate` on the dashboard storm (synthetic); VALIDATION.md; README "Key results" |
+| 40–41 | Top 1 % of links (519 of 51,865): model 1 of 6 points, the rule (underpasses by rain, B1) 2 of 6; neither hypothesis supported | `docs/validation/istanbul-oct2026.json` (frozen run, `primary_hypothesis`, `secondary_hypotheses`); VALIDATION.md. The post-hoc v1.3 rerun (`istanbul-oct2026-posthoc.json`) gives the same top-1 % recall (1 of 6) and the same verdict; it is not preregistered and not narrated |
+| 42 | The fix is the city's underpass data | VALIDATION.md "Interpretation"; PREREGISTRATION §3b |
+| 43–44 | Any city with OpenStreetMap and a disaster centre can start small; Tier 0 (printed decision book) ≈ €1,376 a year in Accra, spoken as about 1,400 | TECHNICAL_DESIGN §6; FEASIBILITY §7, §7.2 (estimate at local wages; set-up 4–7 person-months per city, not yet tested on a second city) |
+| 45–46 | Full system ≈ €55,209 a year to run (spoken 55,200); 5-year cost ≈ €389,171 (spoken 389,200; range €331,624–524,338) | FEASIBILITY §3.6 (estimate; staff about three quarters) |
+| 47 | 12-month shadow pilot with AKOM, after a 3–9-month agreement phase | FEASIBILITY §2, §12; TECHNICAL_DESIGN §9; this is our request, no partner has been contacted yet |
 
 ## 3. Recording checklist
 
@@ -134,4 +160,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`.
 * Open every dashboard URL with `#lang=en`.
 * Record each scene separately, then edit to the timecodes above.
 * Run `resiroute serve` with a fresh audit log so the chain starts at entry 0 on camera.
-* Check the final cut length: target **4:45**, never more than **5:00** (CHECKLIST.md, U2).
+* Check the final cut length: target **4:35**, never more than **5:00** (CHECKLIST.md, U2).
+* After any edit to the narration, regenerate the SRT from the same cue list and re-run the
+  subtitle check (identity of script and SRT, 42 characters per line, 17 characters and 2.5 words
+  per second).

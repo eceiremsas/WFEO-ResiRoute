@@ -21,17 +21,67 @@ EARTH_RADIUS_M = 6_371_000.0
 FACILITY_WEIGHTS: dict[str, float] = {
     "dialysis": 5.0,
     "care_home": 4.0,
+    "disability_home": 4.0,
     "maternity": 3.0,
     "school": 3.0,
     "hospital": 3.0,
     "assembly_area": 2.0,
 }
 """Demand weights (proposal, section 6.1). ``hospital`` and ``assembly_area`` are not weighted in
-the proposal and use documented assumptions. Population cells weigh ``1 + share of 65+``."""
+the proposal and use documented assumptions. Population cells weigh ``1 + share of 65+``.
+These are the v1.2 *point* weights (``Facility.weight``, kept for the map symbols); coverage
+counts people with :data:`PERSON_WEIGHTS` (``Facility.person_weight``)."""
+
+RR_ELDERLY = 90.0 / 39.0
+"""Ambulance use of people aged 65-84 relative to adults aged 25-64: 90 vs 37-41 transports per
+1,000 per year in Tokyo (Tokuda et al. 2010, J Epidemiol 20(6):468-472, Table 1; 39 is the mean
+of 37 and 41). Transfer to Istanbul is an assumption."""
+RR_OLDEST_OLD = 250.0 / 39.0
+"""Same source, residents aged 85-99 (250 per 1,000 per year)."""
+
+
+@dataclass(frozen=True)
+class PersonWeight:
+    """Person-equivalent demand of one facility kind: ``occupants x multiplier``.
+
+    ``occupants`` is used when the facility record has no ``population`` (e.g. an OSM
+    ``capacity`` tag); ``multiplier`` is the expected emergency demand per occupant relative to
+    an average resident. ``basis`` states where each number comes from.
+    """
+
+    occupants: float
+    multiplier: float
+    basis: str
+
+
+PERSON_WEIGHTS: dict[str, PersonWeight] = {
+    "dialysis": PersonWeight(
+        20.0, 3.0, "assumption: about 20 patients on one shift; multiplier 3 for "
+        "time-critical, high-acuity patients (missed sessions are life-threatening)"),
+    "care_home": PersonWeight(
+        50.0, RR_OLDEST_OLD, "occupants: assumption (50 residents); multiplier: ambulance use "
+        "of residents aged 85+ vs adults 25-64, Tokuda et al. 2010"),
+    "disability_home": PersonWeight(
+        20.0, RR_ELDERLY, "assumption: 20 residents; multiplier taken equal to the 65-84 "
+        "ratio of Tokuda et al. 2010 (no source read for disability group homes)"),
+    "maternity": PersonWeight(
+        20.0, 2.0, "assumption: 20 obstetric beds; multiplier 2 for obstetric emergencies"),
+    "school": PersonWeight(
+        500.0, 1.0, "assumption: 500 pupils in school hours; children are not a high-use "
+        "group (multiplier 1)"),
+    "hospital": PersonWeight(
+        200.0, 1.0, "assumption: 200 in-patients; a hospital is a demand point only in the "
+        "v1.2 Istanbul case, where it stands in for the population around it"),
+    "assembly_area": PersonWeight(
+        100.0, 1.0, "assumption: 100 people sheltering"),
+}
+"""Person-equivalent weights (jury C4). Population cells weigh
+``population x (1 + (RR_ELDERLY - 1) x share of 65+)``."""
 
 FACILITY_LABELS_TR: dict[str, str] = {
     "dialysis": "Diyaliz merkezi",
     "care_home": "Bakım evi",
+    "disability_home": "Engelli bakım evi",
     "maternity": "Doğumevi",
     "school": "Okul",
     "hospital": "Hastane",
@@ -57,7 +107,7 @@ class Node:
 
 @dataclass
 class RoadLink:
-    """An undirected road segment between two nodes."""
+    """A road segment between two nodes, drivable both ways unless ``oneway``."""
 
     link_id: str
     u: str
@@ -73,6 +123,15 @@ class RoadLink:
     hydro: HydroLink | None = None
     geometry: list[tuple[float, float]] = field(default_factory=list)
     """Polyline as ``(lat, lon)`` pairs."""
+    oneway: bool = False
+    """Drivable only from ``u`` to ``v`` (OSM ``oneway=yes``; ``-1`` is stored reversed).
+
+    Not serialised when false, so networks without direction data (the shipped Istanbul shards)
+    keep their content fingerprint."""
+
+    def arcs(self) -> tuple[tuple[str, str], ...]:
+        """Directed arcs ``(from, to)`` that traffic may use."""
+        return ((self.u, self.v),) if self.oneway else ((self.u, self.v), (self.v, self.u))
 
     @property
     def free_travel_time_s(self) -> float:
@@ -96,6 +155,15 @@ class Facility:
         if self.kind == "population":
             return 1.0 + self.elderly_share
         return FACILITY_WEIGHTS[self.kind]
+
+    @property
+    def person_weight(self) -> float:
+        """Person-equivalent emergency demand (:data:`PERSON_WEIGHTS`)."""
+        if self.kind == "population":
+            return self.population * (1.0 + (RR_ELDERLY - 1.0) * self.elderly_share)
+        pw = PERSON_WEIGHTS[self.kind]
+        occupants = self.population if self.population > 0 else pw.occupants
+        return occupants * pw.multiplier
 
 
 @dataclass(frozen=True)
@@ -197,10 +265,16 @@ class RoadNetwork:
         lons = [n.lon for n in self.nodes.values()]
         return min(lons), min(lats), max(lons), max(lats)
 
-    def base_graph(self) -> nx.Graph:
-        """Undirected graph with free-flow travel time as ``weight``.
+    @property
+    def directed(self) -> bool:
+        """True if any link carries direction data (``oneway``)."""
+        return any(lk.oneway for lk in self.links.values())
 
-        Parallel links between the same node pair keep the fastest one.
+    def base_graph(self) -> nx.Graph:
+        """Undirected graph with free-flow travel time as ``weight`` (connectivity checks).
+
+        Parallel links between the same node pair keep the fastest one. Routing uses the
+        directed vehicle graphs of :mod:`resiroute.engine.routing`.
         """
         g = nx.Graph()
         for node in self.nodes.values():
@@ -239,7 +313,8 @@ class RoadNetwork:
             "attribution": self.attribution,
             "nodes": [asdict(n) for n in self.nodes.values()],
             "links": [
-                {**{k: v for k, v in asdict(lk).items() if k != "hydro"},
+                {**{k: v for k, v in asdict(lk).items()
+                    if k != "hydro" and not (k == "oneway" and not v)},
                  "hydro": asdict(lk.hydro) if lk.hydro else None}
                 for lk in self.links.values()
             ],

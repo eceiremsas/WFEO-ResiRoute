@@ -17,7 +17,7 @@ from resiroute.access.coverage import (
     evaluate_coverage,
     team_positions,
 )
-from resiroute.access.relocation import MAX_REPOSITION_TIME_S, MIN_GAIN
+from resiroute.access.relocation import MAX_REPOSITION_TIME_S, MIN_GAIN, MIN_MOVE_GAIN
 from resiroute.engine import assess_passability
 from resiroute.flood.scenarios import ScenarioLibrary
 from resiroute.hazards import FloodPlugin
@@ -65,7 +65,7 @@ def reference_plan(network, passability, service, max_moves, surge=None, thresho
                 gain = score(trial).coverage - cov
                 if gain > MIN_GAIN and (best is None or gain > best[0] + MIN_GAIN):
                     best = (gain, team_id, cand, t_move)
-        if best is None:
+        if best is None or best[0] < MIN_MOVE_GAIN:
             break
         gain, team_id, cand, t_move = best
         moves.append((team_id, cand, t_move, gain))
@@ -182,7 +182,7 @@ def test_max_candidates_limits_search_to_nearest_sites(grid):
                         if c != m.from_node and reach.get(c, UNREACHABLE)
                         <= MAX_REPOSITION_TIME_S)
         assert grid.staging_nodes.index(m.to_node) in [i for _, i in ranked[:k]]
-    s = sensitivity_analysis(grid, None, limited, 3, max_candidates=k)
+    s = sensitivity_analysis(grid, None, limited, 3, max_candidates=k, n_random=0)
     assert s["runs"] == 2 * 3 + 2
     with pytest.raises(ValueError):
         plan_relocation(grid, None, "ambulance", 3, max_candidates=-1)
@@ -196,3 +196,11 @@ def test_bounded_dijkstra_equals_networkx_within_cutoff(grid):
         full = nx.single_source_dijkstra_path_length(g, source, weight="weight")
         bounded = _bounded_dijkstra(adjacency, source, 480.0)
         assert bounded == {k: v for k, v in full.items() if v <= 480.0}
+
+
+def test_no_move_below_the_minimum_gain():
+    from resiroute.access.relocation import plan_relocation
+    from resiroute.network.demo import build_demo_network
+
+    plan = plan_relocation(build_demo_network(), None, "ambulance", max_moves=3)
+    assert all(m.gain >= MIN_MOVE_GAIN for m in plan.moves)

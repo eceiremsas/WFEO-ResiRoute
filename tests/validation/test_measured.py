@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from resiroute.core.vehicles import get_vehicle
+from resiroute.core.vehicles import FLOW_HAZARD_FLOOR_M, get_vehicle
 from resiroute.flood.montecarlo import FloodSimulation
 from resiroute.network.demo import build_demo_network
 from resiroute.validation.measured import (
@@ -476,11 +476,13 @@ def test_flow_floor_treats_thin_flowing_water_as_still():
     velocity = np.array([[7.0, 0.0, 2.0]])
     sim = FloodSimulation("s", ["t"], depth, velocity)
     car = get_vehicle("car")
-    # 0.05 m x 7 m/s exceeds the car's 0.30 m2/s; 0.2 m flowing exceeds 0.10 m.
+    # 0.05 m x 7 m/s exceeds the car's 0.30 m2/s and 3 m/s; 0.2 m x 2 m/s exceeds 0.30 m2/s.
     assert sim.exceedance(car)[0] == pytest.approx(2 / 3)
     assert apply_flow_floor(sim, None) is sim
-    floored = apply_flow_floor(sim, 0.1)
-    assert floored.exceedance(car)[0] == pytest.approx(1 / 3)
+    # The preregistered 0.10 m floor is the engine's own rule: nothing left to apply.
+    assert apply_flow_floor(sim, FLOW_HAZARD_FLOOR_M) is sim
+    floored = apply_flow_floor(sim, 0.25)
+    assert floored.exceedance(car)[0] == pytest.approx(0.0)
     assert floored.depth_m is sim.depth_m and sim.velocity_ms[0, 0] == 7.0
 
 
@@ -494,7 +496,8 @@ def test_flow_floor_only_lowers_the_ranking_probabilities(prereg, inputs):
     p1 = dict(ranked_probabilities(*model_inputs(net, rain, profile, floored), True, floored))
     assert all(p1[lid] <= p0[lid] + 1e-12 for lid in p0)
     lowered = [lid for lid in p0 if p1[lid] < p0[lid]]
-    assert lowered and all(net.links[lid].hydro.kind == "torrent" for lid in lowered)
+    # Only links that convey flowing water (torrents and street gutters) can be lowered.
+    assert lowered and all(net.links[lid].hydro.kind in ("torrent", "street") for lid in lowered)
     r = run_validation_measured(net, flooded, rain, profile, forecast, floored)
     assert r.labels["flow_hazard_floor_m"] == 0.25 and r.test_b["status"] == "ok"
 
@@ -581,3 +584,25 @@ def test_sensitivity_reports_the_hypothesis_share(report):
         assert set(run) == {"recall_at_k0", "recall_at_share"}
         assert 0.0 <= run["recall_at_share"] <= 1.0
     assert "recall in top 1%" in report.to_markdown()
+
+
+def test_test_b_reports_counterfactual_plans(report):
+    b = report.test_b
+    plans = b["counterfactuals"]["plans"]
+    assert set(plans) >= {"no_moves", "dry", "forecast", "hindcast"}
+    assert plans["no_moves"]["coverage"] == b["coverage_without_moves"]
+    assert plans["forecast"]["coverage"] == b["coverage_with_moves"]
+    assert "value_of_forecast" in b["counterfactuals"]
+
+
+def test_markdown_prints_test_c_result_after_the_recall_by_kind_table(report):
+    # the recall-by-kind table once shadowed the test C dict, so test C printed "None"
+    assert report.test_a.get("recall_by_kind") and report.test_c.get("status") == "ok"
+    md = report.to_markdown()
+    section = md.split("## C.")[1].split("## D.")[0]
+    assert "with vs without" in section and "None" not in section
+
+
+def test_turkish_data_label_has_no_english_provenance_words(report):
+    tr = report.labels["data_tr"]
+    assert not any(w in tr.split() for w in ("measured", "simulated", "synthetic", "estimated"))

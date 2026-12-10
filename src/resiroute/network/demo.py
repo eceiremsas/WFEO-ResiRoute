@@ -282,6 +282,8 @@ def _facilities(rng: np.random.Generator) -> list[Facility]:
         ("C2", "Bakım Evi C2", "care_home", 11, 8),
         ("C3", "Bakım Evi C3", "care_home", 5, 13),
         ("C4", "Bakım Evi C4", "care_home", 1, 6),
+        ("E1", "Engelli Bakım Evi E1", "disability_home", 6, 4),
+        ("E2", "Engelli Bakım Evi E2", "disability_home", 10, 11),
         ("M1", "Doğumevi M1", "maternity", 2, 3),
         ("M2", "Doğumevi M2", "maternity", 8, 9),
         ("S1", "Okul S1", "school", 0, 1),

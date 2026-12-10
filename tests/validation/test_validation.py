@@ -29,15 +29,20 @@ def test_recall_is_a_fraction_and_misses_are_explained(report):
     assert all(m["reason"] for m in a["missed"])
 
 
-def test_dem_correction_does_not_hurt_recall(report):
+def test_dem_correction_sensitivity_is_reported(report):
+    """Test C is a sensitivity run (jury A7): its direction is reported, not asserted."""
     c = report.test_c
-    assert c["recall_with_correction"] >= c["recall_without_correction"]
+    assert 0.0 <= c["recall_with_correction"] <= 1.0
+    assert 0.0 <= c["recall_without_correction"] <= 1.0
 
 
 def test_forecast_decision_protects_access(report):
     b = report.test_b
     assert b["coverage_with_moves"] >= b["coverage_without_moves"]
     assert b["protected_coverage"] >= 0
+    cf = b["counterfactuals"]["plans"]
+    assert cf["no_moves"]["coverage"] == b["coverage_without_moves"]
+    assert cf["forecast"]["coverage"] == b["coverage_with_moves"]
 
 
 def test_sensitivity_and_transfer(report):
@@ -51,6 +56,7 @@ def test_markdown_report(report):
     md = report.to_markdown()
     assert md.startswith("# ResiRoute validation report")
     assert "recall@20" in md and "synthetic" in md
+    assert "Counterfactual plans" in md and "Value of the forecast" in md
 
 
 def test_ranking_without_rain_finds_nothing(net):
@@ -59,3 +65,13 @@ def test_ranking_without_rain_finds_nothing(net):
     dry = {d: 0.0 for d in OBSERVED_3H_MM_2026_10_14}
     r = rank_and_score(net, s, demo_flooded_links(net), dry, True, n_samples=50)
     assert r.recall_at_k <= 0.5
+
+
+def test_test_b_scores_the_same_plans_on_the_dashboard_storm(report):
+    ds = report.test_b["dashboard_storm"]
+    plans = ds["plans"]
+    assert ds["scenario"].startswith("T050") and set(plans) >= {
+        "no_moves", "random", "dry", "forecast", "hindcast"}
+    # one storm for every row: each plan is scored on the same state as "no moves"
+    assert plans["forecast"]["coverage"] > plans["no_moves"]["coverage"]
+    assert "dashboard's storm" in report.to_markdown()

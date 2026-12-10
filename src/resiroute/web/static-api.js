@@ -15,6 +15,13 @@ window.ResiStatic = (() => {
   let audit = [];
   const linkCache = {};
   const blobUrls = {};
+  let loadedAt = Date.now();
+  // A replay runs on the scenario clock: the snapshot's event time plus the time since the page
+  // loaded, so decisions, SMS and CAP times fall inside the proposals' validity window.
+  function replayNow() {
+    const base = S && S.meta ? Date.parse(S.meta.now) : NaN;
+    return Number.isFinite(base) ? base + (Date.now() - loadedAt) : Date.now();
+  }
 
   /* ------------------------------------------------------------ loading */
   function load(src = "demo/snapshot.js") {
@@ -22,6 +29,7 @@ window.ResiStatic = (() => {
     return new Promise((resolve, reject) => {
       const done = () => {
         S = window.RESIROUTE_SNAPSHOT;
+        loadedAt = Date.now();
         audit = S.audit.map((e) => ({ ...e }));
         resolve(S);
       };
@@ -102,7 +110,7 @@ window.ResiStatic = (() => {
   }
   function appendAudit(actor, action, subject, details) {
     const prev = audit.length ? audit[audit.length - 1].entry_hash : GENESIS;
-    const e = { sequence: audit.length, timestamp: new Date().toISOString().replace("Z", "+00:00"), actor, action, subject, details, previous_hash: prev };
+    const e = { sequence: audit.length, timestamp: new Date(replayNow()).toISOString().replace("Z", "+00:00"), actor, action, subject, details, previous_hash: prev };
     e.entry_hash = entryHash(e, prev);
     audit.push(e);
   }
@@ -152,19 +160,58 @@ window.ResiStatic = (() => {
   }
 
   // Same rules as resiroute.dissemination.sms.fill_public_sms: GSM-7 septets (extension
-  // characters count twice), at most 160; trailing districts give way to "vd." (and others).
+  // characters count twice), at most 160. Roads give way first ("+2"), then districts ("+2 ilce");
+  // one street is kept whenever one fits.
   const SMS_LIMIT = 160;
   const GSM7_EXTENDED = "^{}\\[~]|€";
   const NO_DISTRICT = "ilceniz";
+  const NO_ROAD = "bolgedeki yollar";
+  const DEFAULT_HOURS = 6;
   const gsm7Length = (text) => [...text].reduce((s, c) => s + (GSM7_EXTENDED.includes(c) ? 2 : 1), 0);
-  function publicSms(out, closures) {
-    const base = out.sms_public_template.replace("{{n}}", String(closures.length));
-    // Older snapshots name the proposal's districts in the template itself.
-    if (!base.includes("{{districts}}")) return base;
+  const uniq = (xs) => xs.filter((x, i) => x && xs.indexOf(x) === i);
+  function shorten(names, suffix) {
+    const out = names.length ? [names.join(", ")] : [];
+    for (let k = names.length - 1; k > 0; k--) out.push(names.slice(0, k).join(", ") + suffix(names.length - k));
+    return out;
+  }
+  function fillPublicSms(template, districts, roads, time, hours = DEFAULT_HOURS) {
+    const base = template.replace("{{time}}", time).replace("{{hours}}", String(hours));
+    const dOpts = [...shorten(districts, (k) => ` +${k} ilce`), NO_DISTRICT];
+    for (const rOpts of [shorten(roads, (k) => ` +${k}`), [NO_ROAD]]) {
+      for (const d of dOpts) {
+        for (const r of rOpts) {
+          const text = base.replace("{{districts}}", d).replace("{{roads}}", r);
+          if (gsm7Length(text) <= SMS_LIMIT) return text;
+        }
+      }
+    }
+    return base.replace("{{districts}}", NO_DISTRICT).replace("{{roads}}", NO_ROAD);
+  }
+  // Turkish local time (UTC+03:00 all year since 2016), as resiroute.dissemination.sms.TRT.
+  const TRT_MS = 3 * 3600 * 1000;
+  const pad = (n) => String(n).padStart(2, "0");
+  function trtParts(when) {
+    const d = new Date(new Date(when).getTime() + TRT_MS);
+    return { y: d.getUTCFullYear(), mo: pad(d.getUTCMonth() + 1), d: pad(d.getUTCDate()),
+      h: pad(d.getUTCHours()), mi: pad(d.getUTCMinutes()), s: pad(d.getUTCSeconds()) };
+  }
+  const trtClock = (when) => { const p = trtParts(when); return `${p.h}:${p.mi}`; };
+  const trtIso = (when) => { const p = trtParts(when); return `${p.y}-${p.mo}-${p.d}T${p.h}:${p.mi}:${p.s}+03:00`; };
+  const trtStamp = (when) => { const p = trtParts(when); return `${p.y}${p.mo}${p.d}T${p.h}${p.mi}${p.s}`; };
+
+  function publicSms(out, closures, issuedAt, hours = DEFAULT_HOURS) {
     const approved = new Set(closures.map((r) => r.payload.district).filter(Boolean));
     const names = (out.sms_districts || []).filter(([d]) => approved.has(d)).map(([, s]) => s);
+    if (out.sms_public_template.includes("{{roads}}")) {
+      const links = new Set(closures.map((r) => out.closures[r.id] && out.closures[r.id].link_id));
+      const roads = uniq((out.sms_roads || []).filter(([l]) => links.has(l)).map(([, s]) => s));
+      return fillPublicSms(out.sms_public_template, names, roads, trtClock(issuedAt || replayNow()), hours);
+    }
+    // Older snapshots: a count ({{n}}) and possibly the districts.
+    const base = out.sms_public_template.replace("{{n}}", String(closures.length));
+    if (!base.includes("{{districts}}")) return base;
     for (let k = names.length; k > 0; k--) {
-      const text = base.replace("{{districts}}", names.slice(0, k).join(", ") + (k < names.length ? " vd." : ""));
+      const text = base.replace("{{districts}}", names.slice(0, k).join(", ") + (k < names.length ? ` +${names.length - k} ilce` : ""));
       if (gsm7Length(text) <= SMS_LIMIT) return text;
     }
     return base.replace("{{districts}}", NO_DISTRICT);
@@ -173,23 +220,41 @@ window.ResiStatic = (() => {
   function sms(rid) {
     const out = runOr404(rid).outputs;
     const res = { teams: [] };
-    // Public text names and counts approved safety closures only (template from the
-    // snapshot). With no approved safety closure there is nothing to announce
-    // (public_blocked); a snapshot without the template has no public text at all.
-    if (approvedOf(rid, "public_alert").length && out.sms_public_template) {
+    // Public text names approved safety closures only (template from the snapshot), issued
+    // at the alert's approval time. With no approved safety closure there is nothing to
+    // announce (public_blocked); a snapshot without the template has no public text at all.
+    const alerts = approvedOf(rid, "public_alert");
+    if (alerts.length && out.sms_public_template) {
       const safe = safetyClosures(rid);
-      if (safe.length) res.public = publicSms(out, safe);
+      if (safe.length) res.public = publicSms(out, safe, alerts[0].decided_at);
       else res.public_blocked = true;
     }
     const closures = approvedOf(rid, "civil_closure");
     if (closures.length) {
-      // Same text as resiroute.dissemination.sms.closure_sms (link ids are GSM-7 safe).
-      const ids = closures.slice(0, 8).map((r) => out.closures[r.id].link_id).join(", ");
-      const more = closures.length > 8 ? ` +${closures.length - 8}` : "";
-      res.closures = `KAPATMA (${closures.length}): ${ids}${more}. Bariyer ekipleri sevk edilsin.`;
+      // One SMS per approved closure, as resiroute.dissemination.sms.closure_sms.
+      res.closures = closures.map((r, i) => {
+        const c = out.closures[r.id];
+        if (c.sms) return c.sms.replace("{{i}}", String(i + 1)).replace("{{n}}", String(closures.length));
+        return `KAPATMA ${i + 1}/${closures.length} ${r.id}: ${c.link_id}. Arac trafigine kapatin.`;
+      });
     }
-    for (const r of approvedOf(rid, "team_move")) if (out.team_sms[r.id]) res.teams.push(out.team_sms[r.id]);
+    // Team drafts carry {{time}}: the approval time, as the server's team_move_sms.
+    for (const r of approvedOf(rid, "team_move")) if (out.team_sms[r.id]) res.teams.push(out.team_sms[r.id].replace("{{time}}", trtClock(r.decided_at)));
     return res;
+  }
+
+  /* Preview of the public texts for an alert that is about to be approved: the closures named
+   * are the approved safety closures, or (if none is approved yet) every proposed one. */
+  function previewPublic(rid) {
+    const out = runOr404(rid).outputs;
+    if (!out.sms_public_template) return null;
+    const safeLinks = new Set(out.cap_closed_links || []);
+    let items = safetyClosures(rid);
+    const approvedYet = items.length > 0;
+    if (!approvedYet) items = recsOf(rid).filter((r) => r.kind === "civil_closure" && r.status === "proposed" && safeLinks.has(out.closures[r.id] && out.closures[r.id].link_id));
+    const districts = uniq(items.map((r) => r.payload.district)).sort();
+    return { sms: publicSms(out, items, replayNow()), districts, closures: items, approvedYet,
+      roads: uniq(items.map((r) => out.closures[r.id] && out.closures[r.id].name)) };
   }
 
   const SYSTEM_ACTOR = "resiroute-engine";     // resiroute.decision.workflow.SYSTEM_ACTOR
@@ -203,11 +268,17 @@ window.ResiStatic = (() => {
     if (!rec) throw new Error(T("static.unknown_rec", { id: recId }));
     const cur = withDecision(rec);
     if (cur.status !== "proposed") throw new Error(T(cur.status === "approved" ? "static.already_approved" : "static.already_rejected", { id: recId }));
+    // As the API (resiroute.decision.roles.check_role): a claimed role must be competent.
+    if (body.role && Array.isArray(rec.approvers) && !rec.approvers.includes(body.role)) {
+      throw new Error(T("static.role_refused", { id: recId }));
+    }
     decisions[recId] = {
       status: act === "approve" ? "approved" : "rejected",
-      decided_by: operator, decided_at: new Date().toISOString(), note: body.note || "",
+      decided_by: operator, decided_at: new Date(replayNow()).toISOString(), note: body.note || "",
+      decided_role: body.role || "",
     };
-    appendAudit(operator, act, recId, { note: body.note || "" });
+    // The approver's role key (skkm, itfaiye, emniyet, ...) goes into the chain.
+    appendAudit(operator, act, recId, body.role ? { note: body.note || "", role: body.role } : { note: body.note || "" });
     return withDecision(rec);
   }
 
@@ -281,12 +352,17 @@ window.ResiStatic = (() => {
   }
 
   /* ------------------------------------------- CAP from approved items */
-  // Snapshots with outputs.cap_template build the CAP message in the browser from the approved
-  // closures the operator ticked; placeholders {{operator}}, {{n}} and {{districts}}.
+  // Snapshots with outputs.cap_templates build the CAP message in the browser from the
+  // approved closures the operator ticked. Kinds: alert, update, clear (all clear), cancel;
+  // the last three reference the messages issued before in this tab.
   const xmlEsc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
-  function capTemplate(rid) {
+  const issued = {};               // rid -> [{identifier, sent, sender, kind}]
+  function capTemplate(rid, kind = "alert") {
     const r = S && S.runs[rid];
-    return (r && r.outputs && r.outputs.cap_template) || null;
+    const out = r && r.outputs;
+    if (!out) return null;
+    if (out.cap_templates) return out.cap_templates[kind] || null;
+    return kind === "alert" ? out.cap_template || null : null;
   }
   function capItems(rid, recIds, operator) {
     const name = (operator || "").trim();
@@ -297,32 +373,71 @@ window.ResiStatic = (() => {
     if (!items.length || items.some((r) => !r)) throw new Error(T("static.cap_unapproved"));
     return { name, items };
   }
+  // The public CAP names the approving body (resiroute.dissemination.cap.approver_label), never
+  // the operator: the name stays in the audit trail only.
+  function approverLabel(alert) {
+    const roles = (S && S.meta && S.meta.roles) || [];
+    const key = alert.decided_role || (alert.approvers || [])[0];
+    const role = roles.find((r) => r.key === key);
+    return role ? role.label_en : "the competent authority";
+  }
   function capClosedLinks(rid) {
     const r = S && S.runs[rid];
     const links = r && r.outputs && r.outputs.cap_closed_links;
     return Array.isArray(links) ? links : null;
   }
-  function renderCap(rid, recIds, operator) {
-    const template = capTemplate(rid);
+  const areaXml = (district, polygon) =>
+    `    <area>\n      <areaDesc>${xmlEsc(district)}</areaDesc>\n      <polygon>${polygon}</polygon>\n    </area>`;
+  // Same as the server: sender of the template, the issue time in +03:00.
+  function capMessage(rid, recIds, operator, opts = {}) {
+    const kind = opts.kind || "alert";
+    const template = capTemplate(rid, kind);
     if (!template) throw new Error(T("static.cap_no_template"));
-    const { name, items } = capItems(rid, recIds, operator);
+    const { items } = capItems(rid, recIds, operator);   // the issuer is named, but only in the audit
+    const earlier = issued[rid] || [];
+    if (kind !== "alert" && !earlier.length) throw new Error(T("cap.need_earlier"));
+    const out = runOr404(rid).outputs;
+    const sent = opts.sentAt || replayNow();
+    const hours = opts.hours || DEFAULT_HOURS;
+    const msgType = { alert: "Alert", update: "Update", clear: "Update", cancel: "Cancel" }[kind];
+    const alert = approvedOf(rid, "public_alert")[0];
+    const identifier = `RESIROUTE-${alert.scenario_id}-${alert.id}-${msgType}-${trtStamp(sent)}`;
     // Code-point order, as the server's sorted() (service._approved_alert) and the public SMS.
-    const districts = [...new Set(items.map((r) => r.payload.district).filter(Boolean))]
-      .sort().join(", ");
-    const values = { operator: xmlEsc(name), n: String(items.length), districts: xmlEsc(districts) };
-    return template.replace(/\{\{(operator|n|districts)\}\}/g, (_, k) => values[k]);
+    const districts = [...new Set(items.map((r) => r.payload.district).filter(Boolean))].sort();
+    const roads = uniq(items.map((r) => out.closures[r.id] && out.closures[r.id].name));
+    const areas = out.cap_areas || {};
+    const references = kind === "alert" ? "" : earlier.map((m) => `${m.sender},${m.identifier},${m.sent}`).join(" ");
+    const values = {
+      approver: xmlEsc(approverLabel(alert)), n: String(items.length), districts: xmlEsc(districts.join(", ")),
+      roads: xmlEsc(roads.join(", ") || "—"), identifier: xmlEsc(identifier),
+      sent: trtIso(sent), expires: trtIso(new Date(sent).getTime() + hours * 3600 * 1000),
+      references: xmlEsc(references),
+      areas: districts.filter((d) => areas[d]).map((d) => areaXml(d, areas[d])).join("\n"),
+    };
+    values.operator = values.approver;   // older snapshots: the placeholder was {{operator}}
+    let xml = template.replace(/\{\{(approver|operator|n|districts|roads|identifier|sent|expires|references|areas)\}\}/g, (_, k) => values[k]);
+    if (!references) xml = xml.replace(/\s*<references><\/references>/, "");
+    const sender = (/<sender>([^<]*)<\/sender>/.exec(xml) || [])[1] || "";
+    return { xml, identifier, sent: values.sent, sender, kind, items };
   }
-  function logCap(rid, recIds, operator) {
-    const { name, items } = capItems(rid, recIds, operator);
-    appendAudit(name, "issue_cap", rid, { recommendations: items.map((r) => r.id) });
+  const renderCap = (rid, recIds, operator, opts) => capMessage(rid, recIds, operator, opts).xml;
+  function logCap(rid, recIds, operator, opts) {
+    const msg = capMessage(rid, recIds, operator, opts);
+    appendAudit(operator.trim(), "issue_cap", rid,
+      { recommendations: msg.items.map((r) => r.id), kind: msg.kind, identifier: msg.identifier });
+    (issued[rid] ||= []).push({ identifier: msg.identifier, sent: msg.sent, sender: msg.sender, kind: msg.kind });
+    return msg;
   }
+  const issuedCaps = (rid) => (issued[rid] || []).slice();
 
   return {
-    load, request, outputUrl, capTemplate, renderCap, logCap, blobUrl, capClosedLinks,
+    load, request, outputUrl, capTemplate, renderCap, capMessage, logCap, issuedCaps, blobUrl,
+    capClosedLinks, previewPublic, trtClock, trtIso, now: replayNow,
+    generatedAt: () => (S ? S.generated_at || null : null),
     runCount: () => (S ? Object.keys(S.runs).length : 0),
     // Hazards that appear in at least one pre-computed run of this scenario.
     hazardsFor: (scenarioId) => (S ? [...new Set(Object.values(S.runs)
       .filter((r) => r.scenario_id === scenarioId).flatMap((r) => r.hazards))] : null),
-    _internals: { sha256, pyJson, verifyAudit },
+    _internals: { sha256, pyJson, verifyAudit, fillPublicSms },
   };
 })();

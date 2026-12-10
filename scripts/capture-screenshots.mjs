@@ -20,8 +20,8 @@ const PORT = 9333;
 const OUT = new URL("../docs/assets/", import.meta.url);
 
 const SHOTS = [
-  { file: "dashboard.png", hash: "vehicle=ambulance_2x4&link=L0707h", width: 1600, height: 1000 },
-  { file: "dashboard-car.png", hash: "vehicle=car&link=L0707h", width: 1600, height: 1000 },
+  { file: "dashboard.png", hash: "vehicle=ambulance_2x4&link=L0605v", width: 1600, height: 1000 },
+  { file: "dashboard-car.png", hash: "vehicle=car&link=L0605v", width: 1600, height: 1000 },
   { file: "dashboard-validation.png", hash: "tab=validation", width: 1600, height: 1000 },
   { file: "dashboard-mobile.png", hash: "", width: 430, height: 900, mobile: true },
 ];

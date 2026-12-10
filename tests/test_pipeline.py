@@ -40,6 +40,9 @@ def test_run_brief_is_json_serialisable(run):
     text = json.dumps(brief, ensure_ascii=False)
     assert "ambulance" in brief["coverage"]
     assert brief["provenance"] == "synthetic"
+    routing = brief["routing"]
+    assert routing["emergency_p_max"] == 0.3 and routing["rain_intensity_mm_h"] > 0
+    assert 0.94 <= routing["rain_speed_factor"] < 1.0
     assert len(text) > 1000
 
 
@@ -79,3 +82,10 @@ def test_demo_service_never_labels_synthetic_inputs_as_measured():
     wallet = svc.wallet_demo()
     assert "measured" not in wallet["aggregate"]["provenance"]
     assert "measured" not in json.dumps(brief)
+
+
+def test_brief_reports_expected_next_to_deterministic(run):
+    amb = run.brief()["coverage"]["ambulance"]
+    exp = amb["expected"]
+    assert exp["deterministic"] == amb["impacted"]["coverage"]
+    assert exp["expected_planned_route"] <= exp["expected_rerouting"] + 1e-9

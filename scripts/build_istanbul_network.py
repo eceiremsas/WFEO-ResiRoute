@@ -63,6 +63,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from resiroute.flood.defaults import FROZEN_CLASS_DEFAULTS, corrected_defaults  # noqa: E402
 from resiroute.flood.hydrology import HydroLink  # noqa: E402
 from resiroute.network.model import (  # noqa: E402
     Facility,
@@ -78,6 +79,7 @@ from resiroute.network.osm import (  # noqa: E402
     DEFAULT_UNDERPASS,
     OSM_ATTRIBUTION,
     SPEED_BY_HIGHWAY,
+    oneway_direction,
 )
 from resiroute.provenance import Provenance  # noqa: E402
 
@@ -109,12 +111,15 @@ SIMPLIFY_TOLERANCE_M = 10.0
 COORD_DECIMALS = 5
 
 # Hydrological defaults (demo / osm.py / METHODOLOGY); every value is listed in metadata.json.
+# Sag and street use the corrected class defaults of resiroute.flood.defaults (inlet capacity per
+# catchment area, sag kerb storage). The committed v1.2.0 shards still carry the earlier values
+# (FROZEN_CLASS_DEFAULTS); the flood model corrects those at model input, so a rebuild with these
+# constants gives the same model result.
 UNDERPASS = dict(DEFAULT_UNDERPASS, side_slope=0.0)
-SAG = {"catchment_m2": 16000.0, "cn": 88.0, "drain_capacity_m3s": 0.18, "pond_area_m2": 3300.0,
-       "side_slope": 1500.0, "pumped": False}
+SAG = dict(FROZEN_CLASS_DEFAULTS["sag"], **corrected_defaults("sag"))
 TORRENT = {"catchment_m2": 45000.0, "cn": 80.0, "drain_capacity_m3s": 0.05,
            "pond_area_m2": 3250.0, "pumped": False}
-STREET = dict(DEFAULT_STREET, pumped=False)
+STREET = dict(DEFAULT_STREET, pumped=False, **corrected_defaults("street"))
 BRIDGE_DAM_DRAIN_M3S = 0.08
 DEFAULT_SLOPE = 0.01
 # Long road tunnels (ventilated, with their own drainage) are not pumped urban underpasses.
@@ -597,7 +602,20 @@ def round_pt(p: tuple[float, float]) -> tuple[float, float]:
     return (round(p[0], COORD_DECIMALS), round(p[1], COORD_DECIMALS))
 
 
-def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool) -> tuple[RoadNetwork, dict]:
+def orient(u: str, v: str, geom: list, tags: dict, directed: bool
+           ) -> tuple[str, str, list, bool]:
+    """Apply the OSM ``oneway`` tag: ``(u, v, geometry, oneway)`` with ``-1`` ways reversed.
+
+    Without ``directed`` every link stays two-way, which reproduces the shipped (frozen) shards.
+    """
+    d = oneway_direction(tags) if directed else 0
+    if d < 0:
+        return v, u, list(reversed(geom)), True
+    return u, v, geom, d > 0
+
+
+def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool,
+          directed: bool = False) -> tuple[RoadNetwork, dict]:
     nodes_xy = osm["nodes"]
     ways = osm["ways"]
     if drop_tertiary:
@@ -761,9 +779,12 @@ def build(osm: dict, cache: Path, use_dem: bool, drop_tertiary: bool) -> tuple[R
                               dem_artifact="bridge_dam" if dam else None, **params)
         hw = tags.get("highway", "road")
         name = tags.get("name") or tags.get("ref") or hw
-        links.append(RoadLink(lid, lk["u"], lk["v"], round(lk["length"], 1), hw, speed_of(tags),
+        u, v, geom, oneway = orient(lk["u"], lk["v"], lk["geom"], tags, directed)
+        if oneway:
+            stats["oneway_links"] += 1
+        links.append(RoadLink(lid, u, v, round(lk["length"], 1), hw, speed_of(tags),
                               name, district, structure=structure, slope=slope, hydro=hydro,
-                              geometry=lk["geom"]))
+                              geometry=geom, oneway=oneway))
 
     used_nodes = {lk.u for lk in links} | {lk.v for lk in links}
     nodes = {k: v for k, v in nodes.items() if k in used_nodes}
@@ -938,7 +959,8 @@ def assumptions(dem: bool) -> list[dict]:
          "value": json.dumps(UNDERPASS, sort_keys=True) + " (osm.py DEFAULT_UNDERPASS; "
                   "all underpasses pumped)"},
         {"attribute": "street attributes", "provenance": "assumption",
-         "value": json.dumps(STREET, sort_keys=True) + " (osm.py DEFAULT_STREET)"},
+         "value": json.dumps(STREET, sort_keys=True) + " (osm.py DEFAULT_STREET; drain from "
+             "resiroute.flood.defaults)"},
         {"attribute": "dem_artifact bridge_dam", "provenance": "simulated",
          "value": "street links sharing a node with a bridge/viaduct within "
                   f"{WATERWAY_BRIDGE_DIST_M:.0f} m of an OSM waterway; drain capacity "
@@ -971,7 +993,8 @@ def assumptions(dem: bool) -> list[dict]:
                       f">= {SAG_DIP_M} m below both ends, or the shortest link at a node lying "
                       f">= {SAG_DIP_M} m below all its neighbours"},
             {"attribute": "sag attributes", "provenance": "assumption",
-             "value": json.dumps(SAG, sort_keys=True) + " (midpoints of the demo ranges)"},
+             "value": json.dumps(SAG, sort_keys=True) + " (resiroute.flood.defaults: inlet "
+             "capacity per area, kerb storage)"},
             {"attribute": "hydro kind torrent", "provenance": "simulated",
              "value": f"road link with slope >= {TORRENT_MIN_SLOPE} within "
                       f"{TORRENT_MAX_DIST_M:.0f} m of an OSM waterway "
@@ -1058,6 +1081,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-dem", action="store_true", help="build without the DEM")
     p.add_argument("--drop-tertiary", action="store_true",
                    help="drop tertiary roads (underpasses kept) if the data set is too large")
+    p.add_argument("--directed", action="store_true",
+                   help="keep OSM oneway direction (the shipped v1.2 shards were built without "
+                        "it, i.e. undirected)")
     p.add_argument("--fetch-only", action="store_true")
     p.add_argument("--osm-date", type=parse_osm_date, default=None,
                    help='OSM state at this UTC instant (YYYY-MM-DDTHH:MM:SSZ): adds [date:"..."] '
@@ -1068,7 +1094,7 @@ def main(argv: list[str] | None = None) -> int:
     log(f"{len(osm['ways'])} ways, {len(osm['nodes'])} nodes, OSM base {osm['stamp']}")
     if args.fetch_only:
         return 0
-    network, info = build(osm, args.cache, not args.no_dem, args.drop_tertiary)
+    network, info = build(osm, args.cache, not args.no_dem, args.drop_tertiary, args.directed)
     meta = write_outputs(network, info, osm["stamp"], args.drop_tertiary, args.osm_date)
     log(json.dumps({k: meta[k] for k in ("counts", "largest_component_node_share", "files",
                                           "sha256", "dem", "fallback_counts")}, indent=1))

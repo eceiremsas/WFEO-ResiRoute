@@ -14,6 +14,13 @@ Recovery        GFM, OPERA, Black Marble                         Reopening list 
 
 Satellite rainfall is used to *select* a scenario, not to compute millimetres: infrared
 estimates can underestimate short convective bursts.
+
+Matching is by spatial pattern: the observed district depths are compared with each scenario's
+district depths (design depth times the pattern's district multiplier) and the scenario with
+the smallest root-mean-square difference across districts is the match. The comparison is made
+for one storm duration. :func:`select_scenario_by_duration` matches the 30-, 60- and 180-minute
+maxima separately and keeps the most severe selection, so that a short burst is not read as a
+long, weaker storm.
 """
 
 from __future__ import annotations
@@ -90,14 +97,32 @@ class SelectionResult:
     relative_error: float
     stepped_up: bool
     reasons: list[str]
+    capped: bool = False
+    """True if the observation exceeds the library or the step-up hit the top of the library."""
+    observed_mm: Mapping[str, float] = field(default_factory=dict)
+
+    @property
+    def duration_min(self) -> int:
+        return self.matched.duration_min
+
+    def district_table(self) -> list[dict]:
+        """Observed against matched and selected scenario depth, per district."""
+        return [{"district": d, "observed_mm": round(v, 1),
+                 "matched_mm": round(self.matched.depth_for_district_mm(d), 1),
+                 "selected_mm": round(self.selected.depth_for_district_mm(d), 1)}
+                for d, v in self.observed_mm.items()]
 
     def to_dict(self) -> dict:
         return {
+            "method": "spatial_rmse",
+            "duration_min": self.duration_min,
+            "districts": self.district_table(),
             "matched": self.matched.scenario_id,
             "selected": self.selected.scenario_id,
             "rmse_mm": round(self.rmse_mm, 2),
             "relative_error": round(self.relative_error, 3),
             "stepped_up": self.stepped_up,
+            "capped": self.capped,
             "reasons": self.reasons,
         }
 
@@ -158,10 +183,48 @@ def select_scenario(
         reasons.append(f"Scenario under-predicts: {', '.join(sorted(under))}.")
         step = True
 
-    selected = library.next_higher(matched) if step else matched
+    above = sorted(d for d in districts if library.exceeds_library(
+        observed_district_mm[d], matched.duration_min, matched.pattern.key, d))
+    capped = bool(above)
+    if above:
+        reasons.append(f"WARNING: observed rainfall exceeds the top of the library "
+                       f"(T{library.top_return_period}) in {', '.join(above)}; depths are "
+                       "under-estimated there.")
+    if step and matched.return_period_years == library.top_return_period:
+        selected = matched
+        capped = True
+        reasons.append("WARNING: already at the highest return period in the library; step-up "
+                       "capped.")
+    else:
+        selected = library.next_higher(matched) if step else matched
     stepped = selected is not matched
-    if step and not stepped:
-        reasons.append("Already at the highest return period in the library.")
-    elif stepped:
+    if stepped:
         reasons.append(f"Stepped up to {selected.scenario_id} (conservative choice).")
-    return SelectionResult(matched, selected, error, relative, stepped, reasons)
+    return SelectionResult(matched, selected, error, relative, stepped, reasons, capped,
+                           dict(observed_district_mm))
+
+
+def select_scenario_by_duration(
+    library: ScenarioLibrary,
+    observed_by_duration: Mapping[int, Mapping[str, float]],
+    drainage: str = "working",
+    soil: str = "wet",
+    uncertain: bool = False,
+) -> SelectionResult:
+    """Match each duration's observed maxima (e.g. 30, 60 and 180 min) and keep the most severe.
+
+    Severity is the selected return period; ties go to the smaller relative match error, then
+    to the shorter duration. A 43 mm burst in 30 minutes then selects a 30-minute scenario of
+    its own return period instead of the 2-year 3-hour storm a 3-hour total would match.
+    """
+    if not observed_by_duration:
+        raise ValueError("no observed duration given")
+    results = [select_scenario(library, obs, drainage, soil, duration_min=d, uncertain=uncertain)
+               for d, obs in sorted(observed_by_duration.items())]
+    best = max(results, key=lambda r: (r.selected.return_period_years, -r.relative_error,
+                                       -r.duration_min))
+    others = ", ".join(f"{r.duration_min} min -> {r.selected.scenario_id}"
+                       for r in results if r is not best)
+    if others:
+        best.reasons.append(f"Most severe of the durations matched (others: {others}).")
+    return best

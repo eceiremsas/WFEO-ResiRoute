@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from resiroute import __version__
 from resiroute.access.coverage import team_positions
+from resiroute.decision.roles import RoleError
 from resiroute.decision.workflow import DecisionError
 from resiroute.dissemination.decision_book import build_decision_book
 from resiroute.dissemination.geojson import (
@@ -55,6 +56,10 @@ class DecisionRequest(BaseModel):
     operator: str = Field(..., min_length=2, max_length=OPERATOR_MAX,
                           description="Name of the approving human operator")
     note: str = Field("", max_length=NOTE_MAX)
+    role: str | None = Field(
+        None, max_length=32,
+        description="Approving role key (see /api/meta 'roles'); when given it must be "
+                    "competent for the item, and it is written to the audit")
 
     @field_validator("operator")
     @classmethod
@@ -114,8 +119,10 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
                 and (drainage is None or s["drainage"] == drainage)]
 
     @app.get("/api/live-selection")
-    def live_selection(uncertain: bool = True) -> dict:
-        return svc.live_selection(uncertain=uncertain)
+    def live_selection(uncertain: bool = True, duration_min: int | None = None) -> dict:
+        if duration_min is not None and duration_min not in svc.library.durations:
+            raise HTTPException(400, f"duration_min must be one of {list(svc.library.durations)}")
+        return svc.live_selection(uncertain=uncertain, duration_min=duration_min)
 
     @app.post("/api/runs")
     def create_run(req: RunRequest) -> dict:
@@ -167,14 +174,14 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         if vehicle not in run.passability.states:
             raise HTTPException(400, f"unknown vehicle '{vehicle}'")
         g = vehicle_graph(svc.network, vehicle, run.passability)
-        r = shortest_route(svc.network, g, origin, destination)
+        r = shortest_route(svc.network, g, origin, destination, run.passability, vehicle)
         if r is None:
             raise HTTPException(404, "no route for this vehicle class")
         return route_feature(svc.network, r, vehicle)
 
     @app.get("/api/recommendations")
     def recommendations(run_id: str | None = None) -> list[dict]:
-        return [r.to_dict() for r in svc.recommendations(run_id)]
+        return svc.recommendation_dicts(run_id)
 
     def decide(rec_id: str, req: DecisionRequest, approve: bool) -> dict:
         try:
@@ -182,8 +189,9 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         except DecisionError as exc:
             raise HTTPException(404, str(exc)) from exc
         try:
-            fn = svc.register.approve if approve else svc.register.reject
-            return fn(rec_id, req.operator, req.note).to_dict()
+            return svc.decide(rec_id, approve, req.operator, req.note, req.role).to_dict()
+        except RoleError as exc:
+            raise HTTPException(403, str(exc)) from exc
         except DecisionError as exc:
             raise HTTPException(409, str(exc)) from exc
 
@@ -230,7 +238,8 @@ def create_app(service: ResiRouteService | None = None, api_token: str | None = 
         # A private directory per request: a shared, predictable temp file name would let
         # concurrent requests (or other local users) overwrite or read each other's PDF.
         with tempfile.TemporaryDirectory(prefix="resiroute-") as tmp:
-            pdf = build_decision_book([run.brief()], Path(tmp) / "karar-kitabi.pdf")
+            pdf = build_decision_book([run.brief()], Path(tmp) / "karar-kitabi.pdf",
+                                      network=svc.network)
             content = pdf.read_bytes()
         name = f"karar-kitabi-{run.scenario_id}.pdf"
         return Response(content, media_type="application/pdf",

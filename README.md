@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="ResiRoute: the same 0.34 m of water closes the road to a 2x4 ambulance but not to a large SUV" width="100%">
+  <img src="docs/assets/banner.svg" alt="ResiRoute: on a synthetic sag in Beykoz with a simulated median depth of 0.19 m, the 4x2 ambulance is likely closed while a large SUV meets no known obstruction" width="100%">
 </p>
 
 <p align="center">
@@ -11,37 +11,52 @@
   <a href="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/pages.yml"><img alt="Live demo deployment" src="https://github.com/eceiremsas/WFEO-ResiRoute/actions/workflows/pages.yml/badge.svg"></a>
   <img alt="Python 3.11 | 3.12 | 3.13" src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-1f6fa8">
-  <img alt="Tests passing" src="https://img.shields.io/badge/tests-passing-2d6a3e">
   <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/badge/lint-ruff-261230"></a>
   <img alt="OASIS CAP 1.2" src="https://img.shields.io/badge/OASIS-CAP_1.2-e0a100">
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-3d5568"></a>
 </p>
 
 <p align="center">
-  <b>Satellite- and open-data-based decision support for multi-vehicle transport access during disasters.</b><br>
+  <b>Open-data decision support for multi-vehicle transport access during disasters.</b><br>
   WFEO Hackathon 2027 · Challenge 4 · <a href="#türkçe-özet">Türkçe özet</a>
 </p>
 
 ---
 
-During a disaster the road network does not close for everyone at once: it closes **by vehicle
-class**. A 2x4 panel-van ambulance may wade 0.20 m of water (Ford Transit owner's manual); a large
-SUV is stable up to 0.50 m (Australian Rainfall and Runoff, Project 10). The same road can be open
-to civilians and closed to the ambulance, and today's navigation and disaster systems do not make
-that distinction.
+On the night of 14 October 2026 Istanbul had its heaviest rain in 41 years. Underpasses filled,
+cars were swept away on the Şile road, and two people died, both on foot. Between 06:00 and 20:00,
+2,518 calls reached AFAD and 112 and 47 people were trapped
+([sources](docs/submission/TECHNICAL_DESIGN.md#1-the-night-of-14-october-2026)). On such a night a
+dispatcher has one question: *which roads can my ambulance still use?*
 
-**ResiRoute does.** It computes, for every road link and **every vehicle class**, the probability
-that the link is passable, measures the loss of access to dialysis centres, care homes, maternity
-units and schools, and proposes team relocations, closures and emergency corridors. Nothing takes
-effect until a named person approves it. Approved decisions go out as OASIS CAP 1.2 in four
-languages, Waze CIFS, GeoJSON, 160-character SMS and a printed decision book that works without
-power or internet.
+The maps in use do not answer it, because the road network does not close for everyone at once:
+it closes **by vehicle class**. A Ford Transit panel-van ambulance may wade 0.20 m of water
+(owner's manual); a large SUV is stable up to 0.50 m (Australian Rainfall and Runoff, Project 10).
+The van limit depends on the fleet (a Mercedes Sprinter 4x2 is rated 0.50 m), so it is a parameter
+each city sets. The same road can be open to civilians and closed to the ambulance, and the
+navigation and disaster tools we reviewed do not document that distinction.
+
+**ResiRoute makes it.** It computes, for every road link and **each of eight road-user classes**, the
+probability that the link is impassable, measures how many people lose ambulance access (with
+more weight for care homes, dialysis centres, group homes for people with disabilities and
+maternity units), and proposes team relocations, closures and emergency corridors. Nothing takes
+effect until a named person approves it, and each kind of decision is shown with the authority
+that owns it. Approved decisions go out as a draft public alert in the CAP format for the alert
+authority, a Waze closure feed, map layers, 160-character SMS and a printed decision book that
+works without power or internet.
+
+**What we learned on the real event.** In a test fixed before scoring, our flood ranking found one
+of six reported flood points among its top 1 % of roads; the engineer's rule (underpasses where it
+rained most) found two. Without İSKİ's underpass inventory the model cannot tell underpasses apart;
+the vehicle-class, coverage and approval layers work on top of either ranking
+([Validation](#validation)). A later rerun with the v1.3 code, which is post-hoc and not
+preregistered, gives the same verdict on both hypotheses.
 
 <p align="center">
-  <a href="https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=ambulance_2x4&link=L0707h">
-    <img src="docs/assets/dashboard.png" alt="Operator dashboard: road links coloured by status for a 2x4 ambulance, depth ladder for a flooded sag in Beykoz, coverage figures and approval queue" width="100%">
+  <a href="https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=ambulance_2x4&link=L0605v">
+    <img src="docs/assets/dashboard.png" alt="Operator dashboard: road links coloured by status for a 4x2 ambulance, depth ladder for a flooded sag in Beykoz, coverage figures and proposed team moves" width="100%">
   </a>
-  <br><sub>Operator dashboard, 2x4 ambulance view. The depth ladder compares the simulated water depth with each vehicle class's threshold. Click the image to open this exact view.</sub>
+  <br><sub>Operator dashboard, 4x2 ambulance view. The depth ladder compares the simulated water depth with each vehicle class's threshold. Click the image to open this exact view.</sub>
 </p>
 
 ## Contents
@@ -60,10 +75,11 @@ power or internet.
 
 ## Key results
 
-Replay of the 14 October 2026 Istanbul event on the synthetic Asian-side demonstration network.
-The observed rainfall matches the 25-year, 180-minute northern convective scenario; because
-infrared satellite rainfall can underestimate convective bursts, the system steps up one level to
-the 50-year scenario.
+Synthetic replay of the 14 October 2026 event on the synthetic Asian-side demonstration network
+(invented roads under real district names), computed with the v1.3 engine. The synthetic replay
+rainfall matches the 25-year, 180-minute northern convective scenario; because infrared satellite
+rainfall can underestimate convective bursts, the system steps up one level to the 50-year
+scenario. None of these figures is a measurement of the real event.
 
 <table>
 <tr>
@@ -73,13 +89,17 @@ the 50-year scenario.
 
 | Vehicle class | Closed | Likely closed |
 |---|---:|---:|
-| Passenger car | 3 | 5 |
-| Large SUV | 3 | 2 |
-| **Ambulance, 2x4 panel van** | **15** | **4** |
-| Ambulance, 4x4 | 3 | 1 |
-| Fire / high-water vehicle | 3 | 1 |
+| Passenger car | 12 | 14 |
+| Large SUV | 4 | 18 |
+| **Ambulance, 4x2 panel van** | **16** | **33** |
+| Ambulance, 4x4 | 4 | 18 |
+| Fire / high-water vehicle | 4 | 17 |
 
-**14 links** are open for a large SUV but closed or likely closed for a 2x4 ambulance.
+**15 links** (of 296) are open for a large SUV but likely closed for a 4x2 ambulance
+(`ambulance_2x4`) when both classes use the same 10 % threshold: 6 sags, 4 streets, 3 torrent
+roads and 2 underpasses. With the stricter 5 % emergency threshold the count is **27** (15
+streets, 7 sags, 3 torrent roads, 2 underpasses). None is "closed" for the 4x2; most street links
+close through the assumed 0.10 m flowing-water rule.
 
 </td>
 <td width="50%" valign="top">
@@ -88,12 +108,26 @@ the 50-year scenario.
 
 | Service | Before | During | After moves |
 |---|---:|---:|---:|
-| Ambulance, 8 min | 86.6 % | **76.2 %** | **100 %** |
-| Fire, 10 min | 82.5 % | 82.5 % | 88.8 % |
+| Ambulance, 8 min | 83.0 % | **33.1 %** | **50.5 %** |
+| Fire, 10 min | 87.5 % | 81.5 % | 81.5 % |
 
-Scenario: the stepped-up 50-year replay with field reports, as shown on the live dashboard. Loss is
-concentrated in Beykoz (Gini 0.75). Three ambulance moves and one fire-crew move restore access;
-the full chain runs in **about one second or less** on a laptop (hardware-dependent).
+Scenario: the stepped-up 50-year replay with field reports. Coverage counts people, weighted by
+how often they need an ambulance. The deterministic 33.1 % is optimistic: over 100 Monte Carlo
+draws of the flood, expected coverage is 30.9 % if teams re-route around the closures they meet
+and 26.5 % if they keep the planned route. The district labelled Beykoz is hit hardest: its steep
+torrent roads carry water at 3.1 m/s, above 3.0 m/s, the ARR limit for passenger vehicles that we
+also apply to ambulances and fire trucks, and its coverage falls to 8.9 % (access-loss Gini 0.41).
+Two ambulance moves, each adding at least one point and taking at most 20 minutes, bring coverage
+to 50.5 %; no fire-crew move adds a full point, so none is proposed. On **the same storm**, a plan
+made the day before from a synthetic forecast reaches **50.6 %**, as good as the plan made during
+the storm (50.5 %), against 38.9 % for a plan that ignores the flood and 35.6 % for random moves;
+its advantage is that teams move before the roads close. The synthetic forecast has the storm in
+the right place. On the real night the free ECMWF forecast saw only a 2-year storm; under the
+v1.3 rules (post-hoc) the Istanbul plan finds no move worth a point, and the frozen run's
++1.7 points came from repositioning unoptimised synthetic teams ([Validation](#validation)). That
+is why ResiRoute steps up one
+storm level and re-plans as the gauges report. The full chain runs in **about one second or
+less** on a laptop (hardware-dependent).
 
 </td>
 </tr>
@@ -123,11 +157,11 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 
-resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 216 scenarios)
+resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 288 scenarios)
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
 resiroute validate --dataset istanbul-oct2026   # measured validation against the frozen preregistration
-resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
+resiroute decision-book                # printed decision book, 28 scenarios, 48 pages -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
@@ -215,23 +249,34 @@ see [docs/ROADMAP.md](docs/ROADMAP.md)). Every plug-in answers through one inter
 (`HazardPlugin.assess`) with either a water-depth sample or a blockage probability, so a new hazard never changes the engine. Mechanisms combine as
 `P_block = 1 − (1 − P_exceed) · Π(1 − p_i)`.
 
-**From rainfall to a closed road.** The scenario library (6 return periods × 3 durations × 3
-spatial patterns × pumps working/failed × dry/wet soil = 216 scenarios) is computed before the
-event with SCS-CN runoff, drainage capacity and fill-and-spill ponding at underpasses and sags;
-torrent streets use Manning sheet flow. Each scenario is sampled 400 times (curve number,
-drainage, storage area), giving the probability that each vehicle class's envelope is exceeded.
+**From rainfall to a closed road.** The scenario library (8 return periods from 2 to 500 years ×
+3 durations × pumps working/failed × dry/wet soil = 96 scenarios per spatial rainfall pattern; 288
+on the demo network with three patterns) is computed before the event. Rain is routed in
+5-minute steps: SCS-CN runoff fills the storage at underpasses and sags, drains empty it, and the
+depth comes from the highest storage; streets carry the overflow as kerb gutter flow, read at the
+wheel track; torrent streets use the peak 5-minute flow. Each scenario is sampled 400 times
+(curve number, drainage, storage area and other stated uncertainties), giving
+P(exceed | scenario), the probability that each vehicle class's limit (still-water depth,
+depth × velocity, velocity ≤ 3.0 m/s) is exceeded. The rainfall intensity curves are illustrative,
+not fitted to Istanbul data.
 
 | Status | Condition |
 |---|---|
-| Closed | P ≥ 0.8 |
-| Likely closed | 0.3 ≤ P < 0.8, **or data missing or stale** |
-| No known obstruction | P < 0.3 and data current — the system never says "safe" |
+| Closed | P ≥ 0.80 |
+| Likely closed | P ≥ 0.10 (civilian vehicles) or P ≥ 0.05 (emergency vehicles), **or data missing or stale** |
+| No known obstruction | below those thresholds and data current — the system never says "safe" |
 
-**From closures to decisions.** Each team travels on its own vehicle class's graph. Coverage is
-`C = Σ wᵢ·1[tᵢ ≤ T] / Σ wᵢ` with weights dialysis 5, care home 4, maternity 3, school 3; a greedy
-maximal-covering search moves teams under three constraints (every district keeps a team, a move
-limit, staging point reachable within 30 min) and is re-run with weights ±50 % and thresholds
-±20 % to report how stable the advice is.
+Emergency routes never use a link with P ≥ 0.30; below that, each link costs P × 900 s of expected
+stall time (an assumption).
+
+**From closures to decisions.** Each team travels on its own vehicle class's graph, at storm
+speeds. Coverage `C = Σ wᵢ·1[tᵢ ≤ T] / Σ wᵢ` counts people: each facility or population cell
+weighs its occupants times how often they need an ambulance (for example care-home residents
+about 6.4 times an adult of working age, from Tokuda et al. 2010; most occupant counts are
+assumptions, listed in `network/model.py`). A greedy maximal-covering search moves teams under
+three constraints (every district keeps a team, a move limit, staging point reachable within
+30 min); a move is proposed only if it adds at least one point of coverage. The search is re-run
+with perturbed weights and thresholds ±20 % to report how stable the advice is.
 
 ```mermaid
 sequenceDiagram
@@ -256,8 +301,8 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | Proposal section | Module | Status |
 |---|---|---|
 | 3 · Hazard plug-ins (flood, wildfire, landslide, earthquake, field reports, post-event) | `resiroute.hazards` | ✅ with FIRMS CSV and AFAD JSON parsers |
-| 4.1 · Scenario library | `resiroute.flood.scenarios` | ✅ 216 scenarios |
-| 4.2 · SCS-CN runoff, drainage, ponding, DEM correction | `resiroute.flood.hydrology` | ✅ |
+| 4.1 · Scenario library | `resiroute.flood.scenarios` | ✅ 96 scenarios per rainfall pattern (288 on the demo) |
+| 4.2 · SCS-CN runoff, 5-minute storage routing, kerb gutter flow, DEM correction | `resiroute.flood.hydrology` | ✅ |
 | 4.3 · Monte Carlo exceedance, status classes | `resiroute.flood.montecarlo`, `resiroute.core.status` | ✅ |
 | 4.4 · Operating modes, live scenario selection | `resiroute.flood.selection` | ✅ |
 | 5 · Vehicle thresholds, Pregnolato speed function, per-class graphs | `resiroute.core`, `resiroute.engine` | ✅ 8 classes |
@@ -279,28 +324,45 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 | Test | Question | Result (synthetic) |
 |---|---|---|
-| **A** · Model | Are the 16 flooded points among the 20 top-ranked links (car `P_exceed`)? | recall@20 = **50 %** (8/16), every miss explained |
-| **B** · Decision | Would a move chosen from the 13 October forecast alone have helped? | **+21.5 points** of critical access (78.5 % → 100 %, scored on the matched 25-year flood-only replay) |
-| **C** · DEM correction | Does the OSM tunnel/bridge correction help? | 50 % vs 44 % recall |
-| **D** · Sensitivity | Same advice under weights ±50 %, thresholds ±20 %? | **88 %** identical; first move stable in 100 % |
-| **E** · Transfer | Does the same engine run a second hazard? | Wildfire: 1 + 13 closures, 2 moves, **0.02 s** |
+| **A** · Model | Are the 16 flooded points among the 20 top-ranked links (car `P_exceed`)? | recall@20 = **44 %** (7/16), every miss explained |
+| **B** · Decision | Does a plan made from the synthetic day-ahead forecast protect access? | On the dashboard storm: forecast plan **50.6 %**, plan made during the storm 50.5 %, plan that ignores the flood 38.9 %, 20 random plans 35.6 %, no moves 33.1 %. On the 25-year replay: 71.7 %, 67.6 %, 45.4 %, 46.6 %, 38.9 % |
+| **C** · DEM correction | Does the OSM tunnel/bridge correction change the ranking? | 44 % with vs 56 % without; a sensitivity run, not a benefit |
+| **D** · Sensitivity | Same advice under perturbed weights and thresholds ±20 %? | Identical in 2 of the 7 runs that can change the plan (random weights 2/5, thresholds 0/2); the 16 facility-kind runs are identical by construction (78 % of all 23) |
+| **E** · Transfer | Does the same engine run a second hazard? | Wildfire: 1 closed + 26 likely closed (car), 2 moves, **0.02 s** |
 
 Misses are reported, not hidden: three are ordinary streets flooded by blocked drains, which a
-low-point model cannot represent, and five low points received less simulated water than the
-ranking cut-off. Details: [docs/VALIDATION.md](docs/VALIDATION.md).
-
-The table above is the **synthetic** replay; its coverage figures (test B, 78.5 % → 100 %) come
-from a different scenario than the dashboard's key results above (86.6 % → 76.2 % → 100 %).
-The measured test on the observed 13–15 October 2026 event (30 AKOM gauges, OpenStreetMap network
-with Copernicus DEM, 6 reported flooded points) runs under a
+low-point model cannot represent, and six low points (three underpasses, three sags) received
+less simulated water than the ranking cut-off. On the 25-year replay the forecast plan scores
+4.1 points above the plan made with hindsight, which shows that the greedy search is not optimal.
+Both synthetic forecasts share the event's spatial pattern. Details:
+[docs/VALIDATION.md](docs/VALIDATION.md).
+The measured test on the observed 13–15 October 2026 event (30 AKOM gauges, an OpenStreetMap
+network box that leaves out Silivri and most of Çatalca and Şile, low points simulated from the Copernicus DEM, class-default
+hydraulic attributes, 6 news-reported flooded points) runs under a
 [preregistration](docs/PREREGISTRATION.md), frozen on 2026-12-09 before scoring. It tests the
 model's recall in the top 1 % of links against a random ranking (B0, primary) and against the
 underpass-and-rain baseline B1 (secondary). **Neither hypothesis is supported** by the single
-frozen run: the model finds 1 of 6 points in the top 1 % (B1: 2 of 6), though its one hit is
-ranked 9th of 51,865 links, where B1 needs 96. Improving the underpass ranking needs İSKİ's
-underpass inventory (depths, pumps, drains), the first data request of the pilot. The result is published as produced, with its
+frozen run: the model finds 1 of 6 points in the top 1 % (B1: 2 of 6). Its one hit is a
+candidate link within the 75 m snapping radius of İncirli, ranked 9th of 51,865 links (B1 needs
+96); the link the sources name ranks 83rd, and on the preregistered nearest-link metric the
+model's recall@20 is 0 %. Improving the underpass ranking needs İSKİ's
+underpass inventory (depths, pumps, drains), the first data request of the pilot.
+
+**Post-hoc rerun (not preregistered).** After the frozen run we reran the same frozen inputs with
+the v1.3 code ([report](docs/validation/istanbul-oct2026-posthoc.md)). Both hypotheses are still
+not supported (top 1 %: model 1 of 6, random 21 %, B1 2 of 6). The İncirli hit falls from rank 9
+to 127, so recall@20 is now 0 %. In the top 5 % of links the model finds 5 of 6 points (B1 4 of 6);
+that cut-off was not preregistered, so we report it only as a description. The rerun also shows
+the model is now too wet: 964 links have P ≥ 0.5 for a car, 686 of them sags, because the v1.3 sag
+default fills a sag to car depth with 4.5 mm of excess runoff (kerb overflow is not modelled); the
+uniform pumped-underpass default adds the rest. The v1.3 defaults were chosen after the frozen
+outcome was known. The real day-ahead forecast (ECMWF) saw only a 2-year storm; under the v1.3
+rules the Istanbul plan finds no move worth a point (the frozen run's +1.7 points came from
+repositioning unoptimised synthetic teams). The frozen run stays the result of
+record (reproducible at tag v1.2.0). The result is published as produced, with its
 interpretation, in [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026);
-`resiroute validate --dataset istanbul-oct2026` reproduces it.
+`resiroute validate --dataset istanbul-oct2026` reproduces it. Errors found after the freeze in
+the frozen material are listed in [docs/ERRATA.md](docs/ERRATA.md); none changes a frozen number.
 
 ## Design rules
 
@@ -308,14 +370,28 @@ These rules from section 12 of the proposal are enforced in code and covered by 
 
 - **Recommends, never commands.** The engine cannot approve its own recommendations; every channel
   calls `require_approved` and refuses anything else.
-- **Never "safe".** Under uncertainty a road counts as closed; missing or stale data becomes
-  "likely closed".
+- **Never "safe".** Under uncertainty a road counts as closed or likely closed; missing or stale
+  data becomes "likely closed".
 - **Provenance everywhere.** Every value is labelled `measured`, `simulated`, `synthetic` or
   `estimate` in every output, including the printed book and the CAP message (`status: Exercise`).
 - **Exercise material, no agency's name.** Public texts are marked as exercise material from a
-  demonstrator: the public SMS starts with `TATBIKAT - ResiRoute:`, the CAP sender is
+  demonstrator: the public SMS starts with `TATBIKAT-ResiRoute`, the CAP sender is
   `resiroute-demo@example.org` and its `senderName` is a generic directorate marked "exercise,
   example". The real alert authority decides whether and how anything is ever sent.
+- **The right authority approves.** Each queue group names the body that decides it: Valilik/AFAD
+  issue the public alert, the police with İBB Ulaşım close roads (KGM on its own roads), the
+  provincial health command centre (İl Sağlık SKKM) moves ambulances, İBB İtfaiye moves fire crews,
+  and AKOM coordinates and approves nothing. A role that is not competent for an item is blocked
+  in the dashboard and refused by the API (HTTP 403); the role is self-asserted until a pilot adds
+  sign-on (SECURITY.md). A public alert is approved only
+  after a preview of every channel (SMS, CAP, Waze) with its area, named roads and a recipient
+  estimate, and after the operator types `ONAY` / `CONFIRM`; name and role go into the audit
+  chain. Public outputs name the approving role and the decision ID, never a person.
+- **Public text that people can act on.** The public SMS gives the issue time (Turkish time,
+  TRT), a 6-hour validity, the districts and named roads closed, and the advice not to enter water
+  by car or on foot, after the US National Weather Service "Turn Around Don't Drown" guidance. It
+  gives no metro advice, because the tool does not know which lines run. CAP messages follow the
+  Alert / Update / All clear / Cancel lifecycle with references; `sent` is the approval time.
 - **Tamper evidence.** Every proposal, approval and rejection is appended to a SHA-256 hash chain
   that is verified on each read, in Python and in the browser.
 - **Credits never touch routing.** The wallet package does not import the engine; reports suppress
@@ -323,13 +399,23 @@ These rules from section 12 of the proposal are enforced in code and covered by 
 
 ## Data provenance and limitations
 
-| Synthetic in this repository | From the proposal and its sources | Illustrative, to be calibrated |
+| Synthetic in the demonstration | From the proposal and its sources | Illustrative, to be calibrated |
 |---|---|---|
-| Road network and hydrological attributes, facilities, stations, team positions, field reports, wildfire hotspots, landslide cells, rainfall replay, flooded-point list, fare-card taps | Vehicle thresholds, status classes, equations, weights, coverage thresholds, validation design | IDF curve (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic counts), emission factors |
+| Road network and hydrological attributes, facilities, stations, team positions, field reports, wildfire hotspots, landslide cells, rainfall replay and forecast, flooded-point list, fare-card taps | Vehicle thresholds, status classes, equations, weights, coverage thresholds, validation design | IDF curve (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic counts), emission factors |
 
-Known limits: the ambulance threshold rests on one manufacturer's manual; free satellites cannot
-see water inside an underpass; infrared rainfall can underestimate convective bursts, so it
-selects a scenario rather than supplying millimetres. Full list:
+The measured Istanbul data set is different: gauge totals are measured (AKOM), the six flooded
+points are news-reported (checked against archives by an AI assistant; team review outstanding),
+the road geometry is OpenStreetMap, low points are simulated from the DEM, hydraulic attributes
+are class-default assumptions and teams are synthetic.
+
+Known limits: the 4x2 ambulance threshold is a fleet parameter (0.20 m from one van's manual,
+0.50 m for another van) and its flowing-water rule is an assumption; free satellites cannot see
+water inside an underpass; infrared rainfall can underestimate convective bursts, so it selects a
+scenario rather than supplying millimetres; by default live selection matches 3-hour
+totals (30- and 60-minute maxima can be matched, but the demo does not feed them), so short bursts
+are under-selected there; P is conditional on the chosen scenario and not yet calibrated; team
+moves come from a greedy search that is not optimal; the CAP alert area is the outline of the
+district's road nodes, not the official district boundary. Full list:
 [docs/DATA_AND_LIMITATIONS.md](docs/DATA_AND_LIMITATIONS.md).
 
 ## Repository layout
@@ -356,7 +442,7 @@ src/resiroute/
 ├── static_demo.py   snapshot builder for the serverless dashboard
 ├── static_istanbul.py  data for the measured Istanbul tab
 └── cli.py           command-line interface
-tests/               about 390 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               about 500 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, preregistration, API, roadmap,
                      contracts, written submission, proposal
 scripts/             network build, rain timing fetch, result filling, screenshot capture
@@ -371,6 +457,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 | [Methodology](docs/METHODOLOGY.md) | Every equation and parameter with the module that implements it |
 | [Validation](docs/VALIDATION.md) | Measured Istanbul test and synthetic tests A–E in detail |
 | [Preregistration](docs/PREREGISTRATION.md) | Parameters and hypothesis of the measured Istanbul validation, frozen before scoring |
+| [Errata](docs/ERRATA.md) | Errors found after the freeze in the frozen preregistration, data set and report |
 | [Data and limitations](docs/DATA_AND_LIMITATIONS.md) | Sources, provenance labels, what is synthetic, calibration needs |
 | [Istanbul sources](src/resiroute/data/istanbul/SOURCES.md) | Every source, quote and archive link of the measured data set |
 | [Contracts](docs/CONTRACTS.md) | Stable interfaces between work packages (data sets, loaders, reports, CLI) |
@@ -383,7 +470,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # about 390 tests
+pytest                  # about 500 tests (505 collected; Node tests skip without Node.js)
 ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```
@@ -395,44 +482,83 @@ Security: [SECURITY.md](SECURITY.md). Citation: [CITATION.cff](CITATION.cff).
 ## Türkçe özet
 
 **ResiRoute**, afet anında ulaşım ağının **araç sınıfına göre** kapandığı fikrine dayanır.
-Panelvan ambulansın su geçiş sınırı 0,20 m, büyük SUV'unki 0,50 m'dir; aynı yol sivile açıkken
-ambulansa kapalı olabilir. Bugünkü navigasyon ve afet sistemleri bu ayrımı yapmıyor.
+Ford Transit panelvan ambulansın su geçiş sınırı 0,20 m, büyük SUV'unki 0,50 m'dir; aynı yol
+sivile açıkken ambulansa kapalı olabilir. Panelvan sınırı filoya bağlıdır (Mercedes Sprinter 4x2
+için 0,50 m), bu yüzden her şehir kendi değerini girer. İncelediğimiz navigasyon ve afet araçlarının belgelerinde bu ayrım
+yer almıyor. 14 Ekim 2026 gecesi İstanbul'da alt geçitler doldu, Şile yolunda araçlar sürüklendi
+ve ikisi de yaya olan iki kişi hayatını kaybetti.
 
 Sistem her tehlikeyi en hızlı gören açık veri kaynağından almak üzere tasarlanmıştır (EUMETSAT H
 SAF, MTG, ECMWF, FIRMS, LHASA, AFAD, saha raporları; canlı bağlantılar pilotun 3. aşamasında). Her
 yol parçası ve her araç sınıfı için geçilebilirliği Monte Carlo ile olasılık olarak hesaplar,
-diyaliz merkezi, bakım evi, doğumevi ve okullara erişim kaybını ölçer, ekip kaydırma, yol kapatma
-ve acil koridor önerileri üretir.
+ambulans erişimini kaybeden kişi sayısını ölçer (bakım evi, diyaliz merkezi, engelli bakım evi ve
+doğumevi sakinleri daha yüksek ağırlıkla), ekip kaydırma, yol kapatma ve acil koridor önerileri
+üretir.
 
-**Demo sonuçları (sentetik veri):** 2x4 ambulans için 15 kapalı + 4 muhtemelen kapalı bağlantı,
-büyük SUV için 3 + 2; 14 bağlantı SUV'a açık, ambulansa kapalı veya muhtemelen kapalı. Ambulans
-kapsaması %86,6'dan %76,2'ye düşüyor, önerilen üç ekip kaydırmasıyla %100'e çıkıyor (50 yıllık,
-saha raporlu senaryo). Tüm zincir bir dizüstü bilgisayarda yaklaşık bir saniye veya daha kısa
-sürede çalışıyor.
+**Demo sonuçları (sentetik veri, v1.3 motoru; ilçe adları sentetik ızgaradaki etiketlerdir):**
+4x2 ambulans için 16 kapalı + 33 muhtemelen kapalı bağlantı, büyük SUV için 4 + 18. İki sınıf
+için aynı %10 eşiği kullanıldığında 296 bağlantıdan 15'i büyük SUV'a açık, 4x2 ambulansa
+muhtemelen kapalı; acil araçlar için daha sıkı %5 eşiğiyle bu sayı 27. Kişi ağırlıklı 8 dakikalık
+ambulans kapsaması kuru ağda %83,0'tan fırtınada %33,1'e düşüyor (100 Monte Carlo çekilişinde
+beklenen değer %26,5–30,9). Fırtına sırasında önerilen iki ambulans kaydırması (her biri en az bir
+puan katmalı ve en çok 20 dakika sürmeli) kapsamayı %50,5'e çıkarıyor (50 yıllık, saha raporlu
+sentetik senaryo). Aynı fırtınada bir gün önceki sentetik tahminle yapılan plan %50,6'ya ulaşıyor:
+fırtına sırasında tam bilgiyle yapılan plan kadar iyi, ama ekipler yollar kapanmadan yer
+değiştiriyor; seli hesaba katmayan plan %38,9'da, rastgele kaydırmalar %35,6'da kalıyor. Sentetik
+tahmin fırtınanın yerini biliyordu; gerçek gecede ECMWF tahmini yalnızca 2 yıllık bir fırtına
+gördü ve İstanbul planı hiçbir kaydırma önermedi. Bu yüzden ResiRoute gözlem tahminle
+uyuşmadığında bir üst senaryoya çıkar ve yağış geldikçe planı yeniler. Beykoz etiketli ilçe dik
+sel yollarıyla kesiliyor (akış hızı 3,1 m/s; binek araçlar için ARR sınırı 3,0 m/s, acil araçlara
+da ihtiyatla uygulanıyor; kapsama %8,9). Tüm zincir bir dizüstü bilgisayarda yaklaşık bir saniye
+veya daha kısa sürede çalışıyor.
 
 **Ölçülmüş doğrulama (İstanbul, 13–15 Ekim 2026):** puanlamadan önce dondurulan protokolle
 yapılan tek çalıştırmada iki hipotez de desteklenmedi: bağlantıların ilk %1'inde model 6 su basan
-noktadan 1'ini, "yağış alan alt geçitler" kuralı (B1) 2'sini buldu. Modelin bulduğu nokta 51.865
-bağlantı içinde 9. sıradadır. Sonuç olduğu gibi yayımlandı; alt geçit sıralamasının iyileşmesi
-İSKİ'nin alt geçit envanterine bağlıdır.
+noktadan 1'ini, "yağış alan alt geçitler" kuralı (B1) 2'sini buldu. Modelin bulduğu nokta,
+İncirli'de 75 m yakalama yarıçapındaki bir aday bağlantıyla 51.865 bağlantı içinde 9. sıradadır;
+kaynakların gösterdiği bağlantı 83. sıradadır, en yakın bağlantı ölçütünde ilk 20'deki isabet
+oranı %0'dır. Ağ, Silivri ile Çatalca ve Şile'nin büyük kısmını dışarıda bırakan bir kutudur.
+Sonuç olduğu gibi yayımlandı; alt geçit sıralamasının iyileşmesi İSKİ'nin alt geçit envanterine
+bağlıdır. Dondurulmuş çalıştırmadan sonra aynı girdilerle v1.3 koduyla yapılan, ön kayda bağlı
+olmayan (post-hoc) tekrar çalıştırmada da iki hipotez desteklenmedi (ilk %1: model 6'da 1, B1
+6'da 2); İncirli isabeti 9. sıradan 127. sıraya indi. İlk %5'te model 6 noktanın 5'ini buluyor
+(B1 4'ünü), ancak bu eşik ön kayıtta yoktu ve yalnızca betimleyici olarak verilir. Yeni model
+fazla ıslaktır: araba için P ≥ 0,5 olan 964 bağlantının 686'sı çukur noktadır (v1.3 varsayılanı).
+Kayıt sonucu
+dondurulmuş çalıştırmadır (v1.2.0 etiketi). Dondurmadan sonra bulunan hatalar
+[docs/ERRATA.md](docs/ERRATA.md) dosyasındadır.
 
 **Tasarım kuralları:** sistem öneri verir, karar vermez; her karar adı belirtilen bir operatörün
-onayıyla yürürlüğe girer ve SHA-256 hash zincirli denetim kaydına yazılır. Belirsizlikte yol kapalı
-sayılır, hiçbir yol "güvenli" ilan edilmez. Onaylanan kararlar CAP 1.2 (TR, EN, AR, FA), Waze CIFS,
-GeoJSON, 160 karakterlik SMS ve elektrik/internet kesintisinde kullanılacak basılı karar kitabı
-olarak dağıtılır. Yeşil + Dayanıklılık Kredisi cüzdanı GPS kullanmadan talep tarafını yönetir.
+onayıyla yürürlüğe girer ve SHA-256 hash zincirli denetim kaydına yazılır. Her öneri grubu yetkili
+kurumuyla gösterilir: vatandaş uyarısını Valilik/AFAD, yol kapatmayı Emniyet ile İBB Ulaşım (KGM
+yollarında KGM), ambulans kaydırmayı İl Sağlık SKKM, itfaiye kaydırmayı İBB İtfaiyesi onaylar;
+AKOM koordine eder. Vatandaş uyarısı, her kanalın (SMS, CAP, Waze) alan, yol adları ve tahmini alıcı sayısıyla
+önizlemesinden sonra operatör `ONAY` yazınca onaylanır. Vatandaş SMS'i saat (TSİ), 6 saatlik
+geçerlilik, ilçe ve kapalı yol adlarını ve "suya araçla/yaya girmeyin" uyarısını içerir; metro
+önerisi vermez. CAP alanı ilçenin resmî sınırı değil, ilçedeki yol düğümlerinin dış çizgisidir.
+Belirsizlikte yol kapalı veya muhtemelen kapalı sayılır, hiçbir yol "güvenli" ilan edilmez. Onaylanan kararlar uyarı makamı için CAP 1.2 taslağı,
+Waze CIFS, GeoJSON, 160 karakterlik SMS ve elektrik/internet kesintisinde kullanılacak basılı
+karar kitabı olarak dağıtılır. Yeşil + Dayanıklılık Kredisi cüzdanı (GPS kullanmadan talep
+tarafı) yalnızca sentetik veride çalışan bir gelecek çalışmadır ve pilotun kapsamı dışındadır.
 
 **Denemek için:** [canlı demo](https://eceiremsas.github.io/WFEO-ResiRoute/) (kurulum gerekmez) ya
 da `pip install -e ".[dev]"` ardından `resiroute serve` ve `http://127.0.0.1:8000`.
 Hakemler için altı dakikalık tur: [docs/JURY_GUIDE.md](docs/JURY_GUIDE.md).
 
-Bu depodaki demo ağı ve olay verileri **sentetiktir** ve her ekranda ve çıktıda öyle etiketlenir;
-yöntem, eşikler ve doğrulama tasarımı teknik belgeyle birebir uyumludur.
+Demo ağı ve demo olay verileri **sentetiktir** ve her ekranda ve çıktıda öyle etiketlenir. Ölçülmüş
+İstanbul doğrulaması ise ölçülmüş AKOM istasyon toplamlarını, haberlerden derlenen altı su basan
+noktayı ve OpenStreetMap yol ağını kullanır; ekipler orada da sentetiktir. Yöntem, eşikler ve
+doğrulama tasarımı teknik belgeyle uyumludur.
 
 ## Licence
 
 MIT, see [LICENSE](LICENSE). OpenStreetMap data © OpenStreetMap contributors (ODbL). Elevation:
-Copernicus GLO-30 DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
-under COPERNICUS by the European Union and ESA. Basemap tiles (measured Istanbul view only):
-Powered by Esri | Esri, HERE, Garmin, © OpenStreetMap contributors. The synthetic demonstration
+the network's sags and torrent links were derived from a filtered (3×3 minimum) Copernicus GLO-30
+DEM, which is an adaptation; as the licence requires: "produced using Copernicus WorldDEM-30 © DLR
+e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
+European Union and ESA; all rights reserved". The organisations in charge of the Copernicus
+programme by law or by delegation do not incur any liability for any use of the Copernicus
+WorldDEM-30. Basemap tiles (measured Istanbul view only, optional, loaded online): Powered by Esri
+| Esri, HERE, Garmin, © OpenStreetMap contributors; we have not cleared their terms for use in a
+video or print, so the submission video and figures do not show them. The synthetic demonstration
 map has no basemap.

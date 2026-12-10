@@ -38,6 +38,7 @@ from pathlib import Path
 
 import numpy as np
 
+from resiroute.access.counterfactual import plan_counterfactuals
 from resiroute.access.coverage import (
     SERVICE_THRESHOLDS_S,
     GraphCache,
@@ -46,7 +47,7 @@ from resiroute.access.coverage import (
     evaluate_coverage,
 )
 from resiroute.access.relocation import plan_relocation, sensitivity_analysis
-from resiroute.core.vehicles import get_vehicle
+from resiroute.core.vehicles import FLOW_HAZARD_FLOOR_M, get_vehicle
 from resiroute.engine.passability import assess_passability
 from resiroute.flood.montecarlo import FloodSimulation, simulate_depths
 from resiroute.flood.rainfall import RETURN_PERIODS_YEARS, design_depth_mm
@@ -295,10 +296,16 @@ _PEAK_TEXT = {
 }
 
 
+_PROVENANCE_TR = {"measured": "ölçülmüş", "simulated": "simüle", "synthetic": "sentetik",
+                  "estimated": "tahmini"}
+
+
 def _peak_label(prereg: Mapping, lang: int) -> str:
     cfg = rainfall_settings(prereg)
-    fallback = _PEAK_TEXT[cfg["measured_fallback"]][lang].format(share=cfg["peak_share"])
-    return _PEAK_TEXT[cfg["peak_rule"]][lang].format(share=cfg["peak_share"], fallback=fallback)
+    share = cfg["peak_share"]
+    share = str(share).replace(".", ",") if lang == 1 else share  # Turkish decimal comma
+    fallback = _PEAK_TEXT[cfg["measured_fallback"]][lang].format(share=share)
+    return _PEAK_TEXT[cfg["peak_rule"]][lang].format(share=share, fallback=fallback)
 
 
 def flow_hazard_floor(prereg: Mapping) -> float | None:
@@ -321,13 +328,15 @@ def _validate_passability(prereg: Mapping) -> None:
 
 
 def apply_flow_floor(sim: FloodSimulation, floor_m: float | None) -> FloodSimulation:
-    """Treat flowing water shallower than ``floor_m`` as not flowing (measured validation only).
+    """Treat flowing water shallower than ``floor_m`` as not flowing.
 
-    Vehicle limits for flowing water start at 0.10 m (car), so a thin sheet of runoff on a steep
-    street closes it. With a floor, samples below it are judged against the still-water limit.
-    ``None`` returns ``sim`` unchanged; the core vehicle limits are not modified.
+    Since the improvement round the flow-hazard floor is part of the core vehicle rule
+    (:data:`resiroute.core.vehicles.FLOW_HAZARD_FLOOR_M`, 0.10 m, the preregistered value): a
+    preregistered floor equal to it returns ``sim`` unchanged, so the validated rule is the
+    deployed rule. ``None`` also returns ``sim`` unchanged. Any other value keeps the frozen-run
+    behaviour (velocities below the floor set to zero).
     """
-    if floor_m is None:
+    if floor_m is None or math.isclose(floor_m, FLOW_HAZARD_FLOOR_M):
         return sim
     velocity = np.where(sim.depth_m < floor_m, 0.0, sim.velocity_ms)
     return FloodSimulation(sim.scenario_id, sim.link_ids, sim.depth_m, velocity,
@@ -345,7 +354,8 @@ class _FlooredFloodPlugin(FloodPlugin):
         out = super().assess(network, now)
         if self.flow_floor_m is None or out.flood is None:
             return out
-        notes = [*out.notes, f"Flowing water below {self.flow_floor_m} m treated as still water."]
+        notes = [*out.notes, f"Flow-hazard floor {self.flow_floor_m} m: shallower flowing water "
+                             "does not trigger a flowing-water depth rule."]
         return dataclasses.replace(out, flood=apply_flow_floor(out.flood, self.flow_floor_m),
                                    notes=notes)
 
@@ -482,8 +492,8 @@ class MeasuredValidationReport:
                           f"{fr['unranked_as']})."]
         rk = a.get("recall_by_kind")
         if rk:
-            c = rk["cutoffs"]
-            lines += ["", f"Recall by point kind (top {c['k0']} / top {c['share']:.0%}):", "",
+            cut = rk["cutoffs"]
+            lines += ["", f"Recall by point kind (top {cut['k0']} / top {cut['share']:.0%}):", "",
                       "| Kind | n | Model | B0 random | B1 underpass + rain |", "|---|---|---|---|---|"]
             for kind, v in rk["kinds"].items():
                 cells = " | ".join(f"{v[m]['k0']:.0%} / {v[m]['share']:.0%}"
@@ -707,7 +717,8 @@ def run_validation_measured(
                     f"road network {network.provenance.value}; teams synthetic",
             "data_tr": f"istasyon toplamları ölçülmüş (AKOM); {_peak_label(prereg, 1)}; su basan "
                        "noktalar resmî açıklama ve haberlerden; "
-                       f"yol ağı {network.provenance.value}; ekipler sentetik",
+                       f"yol ağı {_PROVENANCE_TR.get(network.provenance.value, network.provenance.value)}; "
+                       "ekipler sentetik",
             "peak_rule": rain_cfg["peak_rule"],
             "flow_hazard_floor_m": flow_hazard_floor(prereg),
             "test_b": TEST_B_FRAMING[0],
@@ -1044,10 +1055,16 @@ def run_validation_measured(
             "coverage_with_moves": round(with_moves.coverage, 4),
             "protected_coverage": round(with_moves.coverage - without.coverage, 4),
         }
+        # Added after the frozen run (v1.3): the plans test B is compared against.
+        obs_plan = plan_relocation(zoned, obs_pass, service, max_moves=reloc["max_moves"])
+        report.test_b["counterfactuals"] = plan_counterfactuals(
+            zoned, obs_pass, fc_pass, service, max_moves=reloc["max_moves"],
+            hindcast_plan=obs_plan)
 
     # --- D: sensitivity of the recommendation -----------------------------------------------
     if has_teams:
-        obs_plan = plan_relocation(zoned, obs_pass, service, max_moves=reloc["max_moves"])
+        if report.test_b.get("status") != "ok":
+            obs_plan = plan_relocation(zoned, obs_pass, service, max_moves=reloc["max_moves"])
         report.test_d = sensitivity_analysis(zoned, obs_pass, obs_plan,
                                              max_moves=reloc["max_moves"])
     else:

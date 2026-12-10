@@ -2,11 +2,13 @@
 
 Each scenario is the combination of four axes:
 
-1. rainfall intensity and duration — design storm for 2-100 year return periods and
+1. rainfall intensity and duration — design storm for 2-500 year return periods and
    30/60/180 minute durations with a 5-minute hyetograph; longer events (6-24 h) use the same
    engine constants through ``ScenarioLibrary(durations=(180, 360, 720, 1440), ...)``
    (contract C7), with identifiers such as ``T100-D1440-uniform-working-wet``;
-2. spatial pattern — district multipliers derived from past events (IMERG Final, gauges);
+2. spatial pattern — district multipliers. They are illustrative: set by hand on the demo
+   (``north_convective``, ``south_frontal``) and uniform on Istanbul; none is derived from
+   IMERG, gauges or any past event yet;
 3. drainage state — pumps working or failed;
 4. soil moisture — dry or wet antecedent conditions (ERA5-Land).
 """
@@ -14,6 +16,7 @@ Each scenario is the combination of four axes:
 from __future__ import annotations
 
 import itertools
+import warnings
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 
@@ -102,6 +105,9 @@ class FloodScenario:
             "drainage": self.drainage,
             "soil": self.soil,
             "design_depth_mm": round(self.design_depth_mm, 1),
+            # District depths after the spatial pattern (what the live selection compares).
+            "district_depths_mm": {d: round(self.depth_for_district_mm(d), 1)
+                                   for d in sorted(self.pattern.district_factor)},
             "description_tr": self.describe_tr(),
         }
 
@@ -171,10 +177,28 @@ class ScenarioLibrary:
             ).scenario_id
         )
 
+    @property
+    def top_return_period(self) -> int:
+        return self.return_periods[-1]
+
+    def exceeds_library(self, depth_mm: float, duration_min: int, pattern: str = "uniform",
+                        district: str | None = None) -> bool:
+        """True if ``depth_mm`` over ``duration_min`` is above the top scenario's design depth."""
+        top = FloodScenario(self.top_return_period, duration_min, self.patterns[pattern],
+                            self.drainage_states[0], self.soil_states[0], self.idf)
+        ref = top.depth_for_district_mm(district) if district else top.design_depth_mm
+        return depth_mm > ref
+
     def next_higher(self, scenario: FloodScenario) -> FloodScenario:
-        """Scenario one return period above ``scenario`` (or itself at the top of the library)."""
+        """Scenario one return period above ``scenario``.
+
+        At the top of the library ``scenario`` itself is returned with a ``UserWarning``: the
+        step-up is capped and the caller must not read the result as conservative.
+        """
         idx = self.return_periods.index(scenario.return_period_years)
         if idx + 1 >= len(self.return_periods):
+            warnings.warn(f"scenario {scenario.scenario_id} is the top of the library; step-up "
+                          "capped", UserWarning, stacklevel=2)
             return scenario
         return self.find(
             self.return_periods[idx + 1],
