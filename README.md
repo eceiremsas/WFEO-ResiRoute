@@ -36,7 +36,7 @@ The van limit depends on the fleet (a Mercedes Sprinter 4x2 is rated 0.50 m), so
 each city sets. The same road can be open to civilians and closed to the ambulance, and the
 navigation and disaster tools we reviewed do not document that distinction.
 
-**ResiRoute makes it.** It computes, for every road link and **each of seven road-user classes**, the
+**ResiRoute makes it.** It computes, for every road link and **each of eight road-user classes**, the
 probability that the link is impassable, measures how many people lose ambulance access (with
 more weight for care homes, dialysis centres, group homes for people with disabilities and
 maternity units), and proposes team relocations, closures and emergency corridors. Nothing takes
@@ -159,7 +159,7 @@ resiroute serve                        # dashboard + API on http://127.0.0.1:800
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
 resiroute validate --dataset istanbul-oct2026   # measured validation against the frozen preregistration
-resiroute decision-book                # printed decision book, 18 scenarios -> outputs/karar-kitabi.pdf
+resiroute decision-book                # printed decision book, 28 scenarios, 48 pages -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
@@ -378,7 +378,9 @@ These rules from section 12 of the proposal are enforced in code and covered by 
 - **The right authority approves.** Each queue group names the body that decides it: Valilik/AFAD
   issue the public alert, the police with İBB Ulaşım close roads (KGM on its own roads), the
   provincial health command centre (İl Sağlık SKKM) moves ambulances, İBB İtfaiye moves fire crews,
-  and AKOM coordinates. A public alert is approved only
+  and AKOM coordinates and approves nothing. A role that is not competent for an item is blocked
+  in the dashboard and refused by the API (HTTP 403); the role is self-asserted until a pilot adds
+  sign-on (SECURITY.md). A public alert is approved only
   after a preview of every channel (SMS, CAP, Waze) with its area, named roads and a recipient
   estimate, and after the operator types `ONAY` / `CONFIRM`; name and role go into the audit
   chain. Public outputs name the approving role and the decision ID, never a person.
@@ -406,8 +408,9 @@ are class-default assumptions and teams are synthetic.
 Known limits: the 4x2 ambulance threshold is a fleet parameter (0.20 m from one van's manual,
 0.50 m for another van) and its flowing-water rule is an assumption; free satellites cannot see
 water inside an underpass; infrared rainfall can underestimate convective bursts, so it selects a
-scenario rather than supplying millimetres; live selection matches 3-hour totals only, so short
-bursts are under-selected; P is conditional on the chosen scenario and not yet calibrated; team
+scenario rather than supplying millimetres; by default live selection matches 3-hour
+totals (30- and 60-minute maxima can be matched, but the demo does not feed them), so short bursts
+are under-selected there; P is conditional on the chosen scenario and not yet calibrated; team
 moves come from a greedy search that is not optimal; the CAP alert area is the outline of the
 district's road nodes, not the official district boundary. Full list:
 [docs/DATA_AND_LIMITATIONS.md](docs/DATA_AND_LIMITATIONS.md).
