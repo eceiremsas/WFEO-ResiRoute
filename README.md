@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="ResiRoute: the same 0.34 m of water closes the road to a 4x2 ambulance but not to a large SUV" width="100%">
+  <img src="docs/assets/banner.svg" alt="ResiRoute: on a synthetic sag in Beykoz with a simulated median depth of 0.19 m, the 4x2 ambulance is likely closed while a large SUV meets no known obstruction" width="100%">
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <b>Satellite- and open-data-based decision support for multi-vehicle transport access during disasters.</b><br>
+  <b>Open-data decision support for multi-vehicle transport access during disasters.</b><br>
   WFEO Hackathon 2027 · Challenge 4 · <a href="#türkçe-özet">Türkçe özet</a>
 </p>
 
@@ -29,11 +29,12 @@ cars were swept away on the Şile road, and two people died, both on foot. Betwe
 ([sources](docs/submission/TECHNICAL_DESIGN.md#1-the-night-of-14-october-2026)). On such a night a
 dispatcher has one question: *which roads can my ambulance still use?*
 
-No map answers it, because the road network does not close for everyone at once: it closes **by
-vehicle class**. A 4x2 panel-van ambulance may wade 0.20 m of water (Ford Transit owner's manual);
-a large SUV is stable up to 0.50 m (Australian Rainfall and Runoff, Project 10). The same road can
-be open to civilians and closed to the ambulance, and the navigation and disaster tools we reviewed
-do not document that distinction.
+The maps in use do not answer it, because the road network does not close for everyone at once:
+it closes **by vehicle class**. A Ford Transit panel-van ambulance may wade 0.20 m of water
+(owner's manual); a large SUV is stable up to 0.50 m (Australian Rainfall and Runoff, Project 10).
+The van limit depends on the fleet (a Mercedes Sprinter 4x2 is rated 0.50 m), so it is a parameter
+each city sets. The same road can be open to civilians and closed to the ambulance, and the
+navigation and disaster tools we reviewed do not document that distinction.
 
 **ResiRoute makes it.** It computes, for every road link and **every vehicle class**, the
 probability that the link is impassable, measures how many people lose ambulance access (with
@@ -94,8 +95,11 @@ scenario. None of these figures is a measurement of the real event.
 | Ambulance, 4x4 | 4 | 18 |
 | Fire / high-water vehicle | 4 | 17 |
 
-**27 links** (of 296) are open for a large SUV but closed or likely closed for a 4x2 ambulance
-(`ambulance_2x4`): 15 streets, 7 sags, 3 torrent roads and 2 underpasses.
+**15 links** (of 296) are open for a large SUV but likely closed for a 4x2 ambulance
+(`ambulance_2x4`) when both classes use the same 10 % threshold: 6 sags, 4 streets, 3 torrent
+roads and 2 underpasses. With the stricter 5 % emergency threshold the count is **27** (15
+streets, 7 sags, 3 torrent roads, 2 underpasses). None is "closed" for the 4x2; most street links
+close through the assumed 0.10 m flowing-water rule.
 
 </td>
 <td width="50%" valign="top">
@@ -104,19 +108,24 @@ scenario. None of these figures is a measurement of the real event.
 
 | Service | Before | During | After moves |
 |---|---:|---:|---:|
-| Ambulance, 8 min | 83.0 % | **33.1 %** | **51.6 %** |
+| Ambulance, 8 min | 83.0 % | **33.1 %** | **50.5 %** |
 | Fire, 10 min | 87.5 % | 81.5 % | 81.5 % |
 
 Scenario: the stepped-up 50-year replay with field reports. Coverage counts people, weighted by
-how often they need an ambulance. The district labelled Beykoz is hit hardest: its steep torrent
-roads carry water at 3.1 m/s, above the 3.0 m/s limit of every vehicle class, and its ambulance
-coverage falls to 8.9 % (access-loss Gini 0.41). Three ambulance moves made after the storm starts
-recover only part of the loss (Beykoz 30.7 %); no fire-crew move adds a full point, so none is
-proposed. This is why ResiRoute plans the day before: in synthetic test B a plan made from the
-day-ahead forecast keeps **71.7 %** of coverage against 45.4 % for a plan that ignores the flood
-([Validation](#validation)). Over 100 Monte Carlo draws of the flood, expected ambulance coverage
-is 30.9 % if teams re-route around the closures they meet and 26.5 % if they keep the planned
-route. The full chain runs in **about one second or less** on a laptop (hardware-dependent).
+how often they need an ambulance. The deterministic 33.1 % is optimistic: over 100 Monte Carlo
+draws of the flood, expected coverage is 30.9 % if teams re-route around the closures they meet
+and 26.5 % if they keep the planned route. The district labelled Beykoz is hit hardest: its steep
+torrent roads carry water at 3.1 m/s, above 3.0 m/s, the ARR limit for passenger vehicles that we
+also apply to ambulances and fire trucks, and its coverage falls to 8.9 % (access-loss Gini 0.41).
+Two ambulance moves, each adding at least one point and taking at most 20 minutes, bring coverage
+to 50.5 %; no fire-crew move adds a full point, so none is proposed. On **the same storm**, a plan
+made the day before from a synthetic forecast reaches **50.6 %**, as good as the plan made during
+the storm (50.5 %), against 38.9 % for a plan that ignores the flood and 35.6 % for random moves;
+its advantage is that teams move before the roads close. The synthetic forecast has the storm in
+the right place. On the real night the free ECMWF forecast saw only a 2-year storm and the
+Istanbul plan proposed no move ([Validation](#validation)), which is why ResiRoute steps up one
+storm level and re-plans as the gauges report. The full chain runs in **about one second or
+less** on a laptop (hardware-dependent).
 
 </td>
 </tr>
@@ -314,20 +323,17 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | Test | Question | Result (synthetic) |
 |---|---|---|
 | **A** · Model | Are the 16 flooded points among the 20 top-ranked links (car `P_exceed`)? | recall@20 = **44 %** (7/16), every miss explained |
-| **B** · Decision | Does a plan made from the synthetic day-ahead forecast protect access? | Plan from the forecast **71.7 %**; plan that ignores the flood 45.4 %; 20 random plans 46.6 % on average; no moves 38.9 % (all scored on the 25-year hindcast replay) |
+| **B** · Decision | Does a plan made from the synthetic day-ahead forecast protect access? | On the dashboard storm: forecast plan **50.6 %**, plan made during the storm 50.5 %, plan that ignores the flood 38.9 %, 20 random plans 35.6 %, no moves 33.1 %. On the 25-year replay: 71.7 %, 67.6 %, 45.4 %, 46.6 %, 38.9 % |
 | **C** · DEM correction | Does the OSM tunnel/bridge correction change the ranking? | 44 % with vs 56 % without; a sensitivity run, not a benefit |
-| **D** · Sensitivity | Same advice under perturbed weights and thresholds ±20 %? | **78 %** of 23 informative runs identical; first move stable in 87 % |
+| **D** · Sensitivity | Same advice under perturbed weights and thresholds ±20 %? | Identical in 2 of the 7 runs that can change the plan (random weights 2/5, thresholds 0/2); the 16 facility-kind runs are identical by construction (78 % of all 23) |
 | **E** · Transfer | Does the same engine run a second hazard? | Wildfire: 1 closed + 26 likely closed (car), 2 moves, **0.02 s** |
 
 Misses are reported, not hidden: three are ordinary streets flooded by blocked drains, which a
 low-point model cannot represent, and six low points (three underpasses, three sags) received
-less simulated water than the ranking cut-off. In test B the forecast plan scores slightly above
-the plan made with hindsight because the greedy search is not optimal. Details:
+less simulated water than the ranking cut-off. On the 25-year replay the forecast plan scores
+4.1 points above the plan made with hindsight, which shows that the greedy search is not optimal.
+Both synthetic forecasts share the event's spatial pattern. Details:
 [docs/VALIDATION.md](docs/VALIDATION.md).
-
-The table above is the **synthetic** suite; test B is scored on the 25-year replay without field
-reports, so its coverage figures differ from the dashboard's key results above (83.0 % → 33.1 % →
-51.6 %, stepped-up 50-year scenario with field reports).
 The measured test on the observed 13–15 October 2026 event (30 AKOM gauges, an OpenStreetMap
 network box that leaves out Silivri and most of Çatalca and Şile, low points simulated from the Copernicus DEM, class-default
 hydraulic attributes, 6 news-reported flooded points) runs under a
@@ -345,8 +351,11 @@ the v1.3 code ([report](docs/validation/istanbul-oct2026-posthoc.md)). Both hypo
 not supported (top 1 %: model 1 of 6, random 21 %, B1 2 of 6). The İncirli hit falls from rank 9
 to 127, so recall@20 is now 0 %. In the top 5 % of links the model finds 5 of 6 points (B1 4 of 6);
 that cut-off was not preregistered, so we report it only as a description. The rerun also shows
-the model is now too wet at sags and underpasses: all 874 underpasses are still treated as pumped
-at the same default rate, which only İSKİ's inventory can fix. The frozen run stays the result of
+the model is now too wet: 964 links have P ≥ 0.5 for a car, 686 of them sags, because the v1.3 sag
+default fills a sag to car depth with 4.5 mm of excess runoff (kerb overflow is not modelled); the
+uniform pumped-underpass default adds the rest. The v1.3 defaults were chosen after the frozen
+outcome was known. The real day-ahead forecast (ECMWF) saw only a 2-year storm, so the Istanbul
+plan proposed no move. The frozen run stays the result of
 record (reproducible at tag v1.2.0). The result is published as produced, with its
 interpretation, in [docs/VALIDATION.md](docs/VALIDATION.md#measured-istanbul-1315-october-2026);
 `resiroute validate --dataset istanbul-oct2026` reproduces it. Errors found after the freeze in
@@ -358,17 +367,18 @@ These rules from section 12 of the proposal are enforced in code and covered by 
 
 - **Recommends, never commands.** The engine cannot approve its own recommendations; every channel
   calls `require_approved` and refuses anything else.
-- **Never "safe".** Under uncertainty a road counts as closed; missing or stale data becomes
-  "likely closed".
+- **Never "safe".** Under uncertainty a road counts as closed or likely closed; missing or stale
+  data becomes "likely closed".
 - **Provenance everywhere.** Every value is labelled `measured`, `simulated`, `synthetic` or
   `estimate` in every output, including the printed book and the CAP message (`status: Exercise`).
 - **Exercise material, no agency's name.** Public texts are marked as exercise material from a
   demonstrator: the public SMS starts with `TATBIKAT-ResiRoute`, the CAP sender is
   `resiroute-demo@example.org` and its `senderName` is a generic directorate marked "exercise,
   example". The real alert authority decides whether and how anything is ever sent.
-- **The right authority approves.** Each queue item names the body that decides it: Valilik/AFAD
-  issue the public alert, the police and İBB close roads, health command-and-control (112) moves
-  ambulances, İBB İtfaiye moves fire crews, and AKOM coordinates. A public alert is approved only
+- **The right authority approves.** Each queue group names the body that decides it: Valilik/AFAD
+  issue the public alert, the police with İBB Ulaşım close roads (KGM on its own roads), the
+  provincial health command centre (İl Sağlık SKKM) moves ambulances, İBB İtfaiye moves fire crews,
+  and AKOM coordinates. A public alert is approved only
   after a preview of every channel (SMS, CAP, Waze) with its area, named roads and a recipient
   estimate, and after the operator types `ONAY` / `CONFIRM`; name and role go into the audit
   chain (in the browser dashboard; the server API records the name only).
@@ -393,11 +403,13 @@ points are news-reported (checked against archives by an AI assistant; team revi
 the road geometry is OpenStreetMap, low points are simulated from the DEM, hydraulic attributes
 are class-default assumptions and teams are synthetic.
 
-Known limits: the 4x2 ambulance threshold rests on one manufacturer's manual; free satellites
-cannot see water inside an underpass; infrared rainfall can underestimate convective bursts, so it
-selects a scenario rather than supplying millimetres; P is conditional on the chosen scenario and
-not yet calibrated; the CAP alert area is the outline of the district's road nodes, not the
-official district boundary; recommendations do not yet expire. Full list:
+Known limits: the 4x2 ambulance threshold is a fleet parameter (0.20 m from one van's manual,
+0.50 m for another van) and its flowing-water rule is an assumption; free satellites cannot see
+water inside an underpass; infrared rainfall can underestimate convective bursts, so it selects a
+scenario rather than supplying millimetres; live selection matches 3-hour totals only, so short
+bursts are under-selected; P is conditional on the chosen scenario and not yet calibrated; team
+moves come from a greedy search that is not optimal; the CAP alert area is the outline of the
+district's road nodes, not the official district boundary. Full list:
 [docs/DATA_AND_LIMITATIONS.md](docs/DATA_AND_LIMITATIONS.md).
 
 ## Repository layout
@@ -464,8 +476,9 @@ Security: [SECURITY.md](SECURITY.md). Citation: [CITATION.cff](CITATION.cff).
 ## Türkçe özet
 
 **ResiRoute**, afet anında ulaşım ağının **araç sınıfına göre** kapandığı fikrine dayanır.
-Panelvan ambulansın su geçiş sınırı 0,20 m, büyük SUV'unki 0,50 m'dir; aynı yol sivile açıkken
-ambulansa kapalı olabilir. İncelediğimiz navigasyon ve afet araçlarının belgelerinde bu ayrım
+Ford Transit panelvan ambulansın su geçiş sınırı 0,20 m, büyük SUV'unki 0,50 m'dir; aynı yol
+sivile açıkken ambulansa kapalı olabilir. Panelvan sınırı filoya bağlıdır (Mercedes Sprinter 4x2
+için 0,50 m), bu yüzden her şehir kendi değerini girer. İncelediğimiz navigasyon ve afet araçlarının belgelerinde bu ayrım
 yer almıyor. 14 Ekim 2026 gecesi İstanbul'da alt geçitler doldu, Şile yolunda araçlar sürüklendi
 ve ikisi de yaya olan iki kişi hayatını kaybetti.
 
@@ -477,15 +490,21 @@ doğumevi sakinleri daha yüksek ağırlıkla), ekip kaydırma, yol kapatma ve a
 üretir.
 
 **Demo sonuçları (sentetik veri, v1.3 motoru; ilçe adları sentetik ızgaradaki etiketlerdir):**
-4x2 ambulans için 16 kapalı + 33 muhtemelen kapalı bağlantı, büyük SUV için 4 + 18; 296
-bağlantıdan 27'si büyük SUV'a açık, 4x2 ambulansa kapalı veya muhtemelen kapalı. Kişi ağırlıklı
-8 dakikalık ambulans kapsaması kuru ağda %83,0'tan fırtınada %33,1'e düşüyor; fırtına başladıktan
-sonra yapılan üç ambulans kaydırması kapsamayı ancak %51,6'ya çıkarıyor (50 yıllık, saha raporlu
-sentetik senaryo). Beykoz etiketli ilçe dik sel yollarıyla kesiliyor (akış hızı 3,1 m/s, her araç
-sınıfının 3,0 m/s sınırının üstünde; kapsama %8,9). Bu yüzden ResiRoute bir gün önceden plan
-yapar: sentetik B testinde bir gün önceki tahminle yapılan plan kapsamanın %71,7'sini korurken
-seli hesaba katmayan plan %45,4'te, rastgele kaydırmalar ortalama %46,6'da kalıyor. Tüm zincir
-bir dizüstü bilgisayarda yaklaşık bir saniye veya daha kısa sürede çalışıyor.
+4x2 ambulans için 16 kapalı + 33 muhtemelen kapalı bağlantı, büyük SUV için 4 + 18. İki sınıf
+için aynı %10 eşiği kullanıldığında 296 bağlantıdan 15'i büyük SUV'a açık, 4x2 ambulansa
+muhtemelen kapalı; acil araçlar için daha sıkı %5 eşiğiyle bu sayı 27. Kişi ağırlıklı 8 dakikalık
+ambulans kapsaması kuru ağda %83,0'tan fırtınada %33,1'e düşüyor (100 Monte Carlo çekilişinde
+beklenen değer %26,5–30,9). Fırtına sırasında önerilen iki ambulans kaydırması (her biri en az bir
+puan katmalı ve en çok 20 dakika sürmeli) kapsamayı %50,5'e çıkarıyor (50 yıllık, saha raporlu
+sentetik senaryo). Aynı fırtınada bir gün önceki sentetik tahminle yapılan plan %50,6'ya ulaşıyor:
+fırtına sırasında tam bilgiyle yapılan plan kadar iyi, ama ekipler yollar kapanmadan yer
+değiştiriyor; seli hesaba katmayan plan %38,9'da, rastgele kaydırmalar %35,6'da kalıyor. Sentetik
+tahmin fırtınanın yerini biliyordu; gerçek gecede ECMWF tahmini yalnızca 2 yıllık bir fırtına
+gördü ve İstanbul planı hiçbir kaydırma önermedi. Bu yüzden ResiRoute gözlem tahminle
+uyuşmadığında bir üst senaryoya çıkar ve yağış geldikçe planı yeniler. Beykoz etiketli ilçe dik
+sel yollarıyla kesiliyor (akış hızı 3,1 m/s; binek araçlar için ARR sınırı 3,0 m/s, acil araçlara
+da ihtiyatla uygulanıyor; kapsama %8,9). Tüm zincir bir dizüstü bilgisayarda yaklaşık bir saniye
+veya daha kısa sürede çalışıyor.
 
 **Ölçülmüş doğrulama (İstanbul, 13–15 Ekim 2026):** puanlamadan önce dondurulan protokolle
 yapılan tek çalıştırmada iki hipotez de desteklenmedi: bağlantıların ilk %1'inde model 6 su basan
@@ -497,19 +516,21 @@ Sonuç olduğu gibi yayımlandı; alt geçit sıralamasının iyileşmesi İSKİ
 bağlıdır. Dondurulmuş çalıştırmadan sonra aynı girdilerle v1.3 koduyla yapılan, ön kayda bağlı
 olmayan (post-hoc) tekrar çalıştırmada da iki hipotez desteklenmedi (ilk %1: model 6'da 1, B1
 6'da 2); İncirli isabeti 9. sıradan 127. sıraya indi. İlk %5'te model 6 noktanın 5'ini buluyor
-(B1 4'ünü), ancak bu eşik ön kayıtta yoktu ve yalnızca betimleyici olarak verilir. Kayıt sonucu
+(B1 4'ünü), ancak bu eşik ön kayıtta yoktu ve yalnızca betimleyici olarak verilir. Yeni model
+fazla ıslaktır: araba için P ≥ 0,5 olan 964 bağlantının 686'sı çukur noktadır (v1.3 varsayılanı).
+Kayıt sonucu
 dondurulmuş çalıştırmadır (v1.2.0 etiketi). Dondurmadan sonra bulunan hatalar
 [docs/ERRATA.md](docs/ERRATA.md) dosyasındadır.
 
 **Tasarım kuralları:** sistem öneri verir, karar vermez; her karar adı belirtilen bir operatörün
-onayıyla yürürlüğe girer ve SHA-256 hash zincirli denetim kaydına yazılır. Her öneri yetkili
-kurumuyla gösterilir: vatandaş uyarısını Valilik/AFAD, yol kapatmayı Emniyet ve İBB, ambulans
-kaydırmayı 112 sağlık komuta kontrol, itfaiye kaydırmayı İBB İtfaiyesi onaylar; AKOM koordine
-eder. Vatandaş uyarısı, her kanalın (SMS, CAP, Waze) alan, yol adları ve tahmini alıcı sayısıyla
+onayıyla yürürlüğe girer ve SHA-256 hash zincirli denetim kaydına yazılır. Her öneri grubu yetkili
+kurumuyla gösterilir: vatandaş uyarısını Valilik/AFAD, yol kapatmayı Emniyet ile İBB Ulaşım (KGM
+yollarında KGM), ambulans kaydırmayı İl Sağlık SKKM, itfaiye kaydırmayı İBB İtfaiyesi onaylar;
+AKOM koordine eder. Vatandaş uyarısı, her kanalın (SMS, CAP, Waze) alan, yol adları ve tahmini alıcı sayısıyla
 önizlemesinden sonra operatör `ONAY` yazınca onaylanır. Vatandaş SMS'i saat (TSİ), 6 saatlik
 geçerlilik, ilçe ve kapalı yol adlarını ve "suya araçla/yaya girmeyin" uyarısını içerir; metro
-önerisi vermez. CAP alanı ilçenin resmî sınırı değil, ilçedeki yol düğümlerinin dış çizgisidir. Belirsizlikte yol kapalı
-sayılır, hiçbir yol "güvenli" ilan edilmez. Onaylanan kararlar uyarı makamı için CAP 1.2 taslağı,
+önerisi vermez. CAP alanı ilçenin resmî sınırı değil, ilçedeki yol düğümlerinin dış çizgisidir.
+Belirsizlikte yol kapalı veya muhtemelen kapalı sayılır, hiçbir yol "güvenli" ilan edilmez. Onaylanan kararlar uyarı makamı için CAP 1.2 taslağı,
 Waze CIFS, GeoJSON, 160 karakterlik SMS ve elektrik/internet kesintisinde kullanılacak basılı
 karar kitabı olarak dağıtılır. Yeşil + Dayanıklılık Kredisi cüzdanı (GPS kullanmadan talep
 tarafı) yalnızca sentetik veride çalışan bir gelecek çalışmadır ve pilotun kapsamı dışındadır.
@@ -526,7 +547,12 @@ doğrulama tasarımı teknik belgeyle uyumludur.
 ## Licence
 
 MIT, see [LICENSE](LICENSE). OpenStreetMap data © OpenStreetMap contributors (ODbL). Elevation:
-Copernicus GLO-30 DEM, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
-under COPERNICUS by the European Union and ESA; all rights reserved. Basemap tiles (measured Istanbul view only):
-Powered by Esri | Esri, HERE, Garmin, © OpenStreetMap contributors. The synthetic demonstration
+the network's sags and torrent links were derived from a filtered (3×3 minimum) Copernicus GLO-30
+DEM, which is an adaptation; as the licence requires: "produced using Copernicus WorldDEM-30 © DLR
+e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
+European Union and ESA; all rights reserved". The organisations in charge of the Copernicus
+programme by law or by delegation do not incur any liability for any use of the Copernicus
+WorldDEM-30. Basemap tiles (measured Istanbul view only, optional, loaded online): Powered by Esri
+| Esri, HERE, Garmin, © OpenStreetMap contributors; we have not cleared their terms for use in a
+video or print, so the submission video and figures do not show them. The synthetic demonstration
 map has no basemap.
