@@ -273,7 +273,7 @@ def build_parser() -> argparse.ArgumentParser:
     b = sub.add_parser("decision-book", help="pre-compute the printed decision book")
     b.add_argument("--out", default=str(DEFAULT_OUT))
     b.add_argument("--max-moves", type=int, default=3)
-    b.add_argument("--scenarios", nargs="*", help="scenario ids (default: 18-page core set)")
+    b.add_argument("--scenarios", nargs="*", help="scenario ids (default: the core set of the printed book)")
     b.set_defaults(func=cmd_decision_book)
 
     e = sub.add_parser("export", help="export approved CAP/Waze/GeoJSON/SMS outputs")

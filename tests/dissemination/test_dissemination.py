@@ -163,10 +163,29 @@ def test_decision_book_names_streets_and_indexes_real_pages(ctx, tmp_path):
     assert pages >= 3
 
 
-def test_decision_book_scenarios_are_the_documented_18():
+def test_decision_book_prints_the_full_ladder_of_the_event_pattern():
     from resiroute.dissemination.decision_book import decision_book_scenarios
 
-    assert len(decision_book_scenarios(demo_library())) == 18
+    ids = decision_book_scenarios(demo_library())
+    assert len(ids) == 28        # 8 return periods x 2 pump states + 2 patterns x 3 x 2
+    # The live rule (nearest, then one step up) can be followed on paper for the event
+    # pattern: the matched T025 and the step-up T050 are next to each other.
+    north = [i for i in ids if "north_convective-working" in i]
+    assert [int(i[1:4]) for i in north] == [2, 5, 10, 25, 50, 100, 250, 500]
+    assert "T025-D180-north_convective-working-wet" in ids
+
+
+def test_decision_book_opens_with_the_paper_ladder_and_a_matching_table():
+    from resiroute.dissemination import decision_book
+    from resiroute.service import ResiRouteService
+
+    svc = ResiRouteService(n_samples=40)
+    briefs = [svc.run(sid, ("flood",)).brief() for sid in
+              ("T010-D180-north_convective-working-wet", "T025-D180-north_convective-working-wet")]
+    assert "north_convective: 10 yıl → 25 yıl" in decision_book._ladder_text(briefs)
+    styles, ok = decision_book._styles()
+    flow = decision_book._matching_table(briefs, styles, ok)
+    assert flow and len(flow[2]._cellvalues) == 3      # header + one row per scenario
 
 
 def test_cap_template_needs_no_approval_and_carries_placeholders(ctx):
