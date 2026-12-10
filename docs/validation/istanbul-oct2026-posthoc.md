@@ -34,7 +34,7 @@ First candidate rank per point (lower is better):
 | IST05 | 5943 | 834 |
 | IST07 | 4528 | 3571 |
 
-Post-hoc run time: 274 s (whole analysis, tests A-D).
+Post-hoc run time: 268 s (whole analysis, tests A-D).
 
 ---
 
@@ -146,5 +146,5 @@ Nearest-link recall (secondary): top 1% 17% (B1 33%), top 5% 50% (B1 33%).
 ## Notes
 
 - rain_peak_measured.csv: not preregistered and not present
-- POST-HOC: code fingerprint 8eeba0446d7bc00ca64b6611df16c883180294a85cbf934fad7e137bbc24031c differs from the preregistered 0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420 (check bypassed explicitly by scripts/posthoc_istanbul.py)
+- POST-HOC: code fingerprint a575e397f39ec1b04727d50a955a1852685ef65c68624892316c2dfdf3d1e6d0 differs from the preregistered 0805d0ab9898c4b5871141e3afb399e4f5551cd5ac9019efc22ecc207c26a420 (check bypassed explicitly by scripts/posthoc_istanbul.py)
 - AKOM-CRS and AKOM-CTL have identical coordinates; merged into rainfall zone AKOM-CRS+AKOM-CTL (rainfall = mean of their peaks)
