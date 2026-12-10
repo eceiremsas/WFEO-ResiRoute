@@ -261,6 +261,10 @@ window.RESIROUTE_I18N = /*I18N-BEGIN*/
     "ist.tests.title": "Testler B–E",
     "ist.tests.b_ok": "Tahmin senaryosu {scenario}; kaydırmalar: {moves}. Gözlenen geçilebilirlikte kapsama {before} → {after} ({delta}).",
     "ist.tests.c_ok": "Düzeltmeyle {with}, düzeltmesiz {without}.",
+    "ist.tests.moves_n": "{n} kaydırma (yer adları bu veri dosyasında yok)",
+    "ist.note.not_present": "{file}: dosya yok ve ön kayıtta yer almıyor.",
+    "ist.note.merged": "{a} ve {b} istasyonları aynı koordinatta; tek yağış bölgesinde birleştirildi ({zone}; yağış iki zirvenin ortalaması).",
+    "ist.note.untranslated": "(İngilizce teknik not) {text}",
     "ist.tests.d_ok": "Aynı öneri payı {share}, ortalama Jaccard {j}.",
     "ist.status_code.not_run_no_dem": "Çalıştırılmadı: DEM yok.",
     "ist.status_code.not_run_no_teams": "Çalıştırılmadı: ağda ekip yok.",
@@ -679,6 +683,10 @@ window.RESIROUTE_I18N = /*I18N-BEGIN*/
     "ist.tests.title": "Tests B–E",
     "ist.tests.b_ok": "Forecast scenario {scenario}; moves: {moves}. Coverage on observed passability {before} → {after} ({delta}).",
     "ist.tests.c_ok": "With the correction {with}, without {without}.",
+    "ist.tests.moves_n": "{n} moves (place names are not in this data file)",
+    "ist.note.not_present": "{file}: not present and not preregistered.",
+    "ist.note.merged": "Gauges {a} and {b} have identical coordinates; merged into one rainfall zone ({zone}; rainfall = mean of their peaks).",
+    "ist.note.untranslated": "{text}",
     "ist.tests.d_ok": "Identical recommendation share {share}, mean Jaccard {j}.",
     "ist.status_code.not_run_no_dem": "Not run: no DEM available.",
     "ist.status_code.not_run_no_teams": "Not run: no teams on the network.",
@@ -876,6 +884,11 @@ window.ResiI18n = (() => {
     const s = Number(x).toFixed(d);
     return lang === "tr" ? s.replace(".", ",") : s;
   }
+  // Whole numbers with the language's thousands separator (51.865 / 51,865).
+  function int(x) {
+    if (x == null || Number.isNaN(Number(x))) return "—";
+    return Math.round(Number(x)).toLocaleString(lang === "tr" ? "tr-TR" : "en-GB");
+  }
   function pct(x) {
     if (x == null || Number.isNaN(Number(x))) return "—";
     const s = num(Number(x) * 100, 1);
@@ -915,7 +928,7 @@ window.ResiI18n = (() => {
   });
 
   return {
-    t, has, num, pct, apply, set,
+    t, has, num, int, pct, apply, set,
     onChange: (f) => listeners.push(f),
     get lang() { return lang; },
   };

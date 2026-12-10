@@ -1206,6 +1206,20 @@ function dataLabel(label) {
     .replace(/(\d)\.(\d)/g, "$1,$2");
 }
 
+// The measured report writes its notes in English (they are part of the frozen output); the
+// known ones are shown in the interface language.
+const IST_NOTES = [
+  [/^(\S+): not present and not preregistered$/, (m) => t("ist.note.not_present", { file: m[1] })],
+  [/^(\S+) and (\S+) have identical coordinates; merged into rainfall zone (\S+) \(rainfall = mean of their peaks\)$/,
+    (m) => t("ist.note.merged", { a: m[1], b: m[2], zone: m[3] })],
+];
+function istNote(text) {
+  for (const [re, fn] of IST_NOTES) {
+    const m = re.exec(text);
+    if (m) return fn(m);
+  }
+  return t("ist.note.untranslated", { text });
+}
 function renderIstanbul() {
   const ist = state.istanbul;
   if (!ist) return;
@@ -1215,25 +1229,27 @@ function renderIstanbul() {
   $("ist-banner").innerHTML = `<p><strong>${esc(t("ist.banner.title"))}</strong> ${esc(dataLabel(ist.data_label))}</p><ul class="layer-labels">${layers}</ul>`;
   $("ist-sha").textContent = ist.preregistration_sha256 || "—";
   renderIstContext();
+  // The scenario-template paragraph (ist.match) is in the event panel only, not repeated here.
   $("ist-summary").textContent = t("ist.summary", {
-    points: s.observed_points, links: ist.links.total_modelled, scenario: s.scenario ? scenarioName(s.scenario) : "—",
-    shown: ist.links.shown, top: ist.links.top_n,
-  }) + (ist.links.probabilities === "computed" ? "" : ` ${t("ist.no_probabilities")}`) +
-    ` ${t("ist.match", { scenario: s.scenario ? scenarioName(s.scenario) : "—", h: s.peak_hours })}`;
+    points: s.observed_points, links: I.int(ist.links.total_modelled), scenario: s.scenario ? scenarioName(s.scenario) : "—",
+    shown: I.int(ist.links.shown), top: I.int(ist.links.top_n),
+  }) + (ist.links.probabilities === "computed" ? "" : ` ${t("ist.no_probabilities")}`);
 
   const share = (v) => t("ist.recall.top_share", { s: num(Number(v) * 100, 0) });
   const rows = [...ist.recall.rows].sort((x, y) => x.k - y.k).map((r) => `<tr><th scope="row">${esc(r.cut === "k" ? t("ist.recall.top_k", { k: r.k }) : `${share(r.value)} (k = ${r.k})`)}</th>` +
     `<td class="n">${pct(r.model)}</td><td class="n">${pct(r.b0)}</td><td class="n">${pct(r.b1)}</td></tr>`).join("");
-  $("ist-recall").innerHTML = `<caption class="sr-only">${esc(t("ist.recall.title"))}</caption>` +
-    `<tr><th scope="col">${esc(t("ist.recall.cut"))}</th><th scope="col">${esc(t("ist.recall.model"))}</th><th scope="col">${esc(t("ist.recall.b0"))}</th><th scope="col">${esc(t("ist.recall.b1"))}</th></tr>${rows}`;
+  $("ist-recall").innerHTML = `<tr><th scope="col">${esc(t("ist.recall.cut"))}</th><th scope="col">${esc(t("ist.recall.model"))}</th><th scope="col">${esc(t("ist.recall.b0"))}</th><th scope="col">${esc(t("ist.recall.b1"))}</th></tr>${rows}`;
   const ci = ist.recall.ci95 || [];
   $("ist-ci").textContent = ci.length === 2
     ? t("ist.recall.ci", { k: ist.recall.primary_k, lo: pct(ci[0]), hi: pct(ci[1]) }) : "";
 
   const st = (x) => (x && x.status && x.status !== "ok" ? opt("ist.status_code", x.status, x.status) : null);
   const B = ist.tests.B || {}, C = ist.tests.C || {}, D = ist.tests.D || {}, E = ist.tests.E || {};
+  // Moves by station and junction name; older data files carry only OSM ids, which are not shown.
+  const moves = Array.isArray(B.moves_named) ? B.moves_named.map((m) => m[I.lang] || m.en).join("; ")
+    : (B.moves || []).length ? t("ist.tests.moves_n", { n: B.moves.length }) : "";
   const bText = st(B) || t("ist.tests.b_ok", {
-    moves: (B.moves || []).map((x) => String(x).replace(/→(\S+)$/, (_, n) => ` → ${t("rec.junction", { id: n })}`)).join(", ") || t("common.none"),
+    moves: moves || t("common.none"),
     scenario: B.forecast_scenario ? scenarioName(B.forecast_scenario) : "—",
     before: pct(B.coverage_without_moves), after: pct(B.coverage_with_moves),
     delta: `${B.protected_coverage >= 0 ? "+" : ""}${pct(B.protected_coverage)}`,
@@ -1258,7 +1274,7 @@ function renderIstanbul() {
     ["hit", "", t("ist.legend.hit")], ["miss", "", t("ist.legend.miss")], ["excluded", "", t("ist.legend.excluded")],
     ["gauge", "", t("ist.legend.gauge")],
   ].map(([shape, color, label]) => `<li><i class="lg lg-${shape}"${color ? ` style="background:${color}"` : ""}></i>${esc(label)}</li>`).join("");
-  $("ist-notes").innerHTML = ist.notes.length ? ist.notes.map((n) => `<li>${esc(n)}</li>`).join("") : `<li class="empty">${esc(t("common.none"))}</li>`;
+  $("ist-notes").innerHTML = ist.notes.length ? ist.notes.map((n) => `<li>${esc(istNote(n))}</li>`).join("") : `<li class="empty">${esc(t("common.none"))}</li>`;
 }
 
 function initIstanbulPanel() {
@@ -1302,7 +1318,6 @@ function renderIstContext() {
   const peak = Math.max(...ist.gauges.map((g) => g.peak_mm || 0));
   const w = ist.event_window || {};
   $("ist-context").innerHTML = `<h2>${esc(t("ist.ctx.title"))}</h2>` +
-    `<p>${esc(t("ist.title"))}</p>` +
     (w.start ? `<p class="hint">${esc(t("ist.ctx.window", { start: trt(w.start, true), end: trt(w.end, true) }))}</p>` : "") +
     (top ? `<p>${esc(t("ist.ctx.gauges", { n: ist.gauges.length, total: num(top.total_mm, 1), name: top.name, h: s.peak_hours, peak: num(peak, 1) }))}</p>` : "") +
     `<p>${esc(t("ist.ctx.points", { n: s.observed_points }))}</p>` +
