@@ -100,7 +100,7 @@ type goes to the officer of the body that may legally decide it.
 | Role | Organisation (proposed) | Responsibility |
 |---|---|---|
 | Contractor and developer | A company founded by the team in a university technopark, with the academic adviser's university as research partner (§2.5) | Software, calibration, hosting operations, on-call, reporting |
-| Project lead (young engineer, team leader) | ResiRoute team | Plan, partner liaison, preregistration of each test event, reporting |
+| Project lead (team leader) | ResiRoute team | Plan, partner liaison, preregistration of each test event, reporting |
 | Software/GIS engineer | ResiRoute team | Network, routing profiles, feeds, hosting, security |
 | Hydrology/drainage engineer | ResiRoute team (with an academic adviser) | IDF calibration, catchments, curve numbers, recalibration after events |
 | Pilot host and coordinating viewer | İBB AKOM | Shadow use, feedback, debrief, liaison with the approvers above |
@@ -125,7 +125,7 @@ falls **15–21 months** after the first letter, not 12.
 | 0. Agreement | 0–6 (3–9) | Protocol with AKOM; data-sharing protocols (İSKİ, İBB Ulaşım, AKOM gauges, 112 logs); output-to-service-group mapping with AFAD İstanbul (§2.1); KVKK assessment and VERBİS entry (§6); shadow-mode rules (no output leaves the system); named İBB counterpart | Signed protocols. Start with AKOM-only data; use the İSKİ inventory only once signed |
 | 1. Calibration | +1–4 | MGM IDF coefficients; İSKİ drainage and pump inventory; underpass geometry; 112 fleet mix and wading depths; staging points | Illustrative parameters replaced; each replacement logged |
 | 2. Network | +3–6 | OSM → PostGIS (all 39 districts, closing the gap of the test network); catchments from Copernicus DEM with OSM underpass/bridge correction; OSRM/pgRouting profiles for 8 classes; road owner (İBB, KGM, district) per link | P1, P2 met (§2.3) |
-| 3. Live feeds and security | +5–8 | H SAF H60B/H90, ECMWF open ensemble, AKOM gauges, field reports; staleness rules; per-user accounts through İBB's identity provider; bundled map assets (§6); penetration test | 30 days of unattended ingestion with alarms on stale data; P4 |
+| 3. Live feeds and security | +5–8 | H SAF H60B/H90, ECMWF open ensemble, AKOM gauges, field reports; staleness rules; per-user accounts through İBB's identity provider; self-hosted basemap tiles (§6); penetration test | 30 days of unattended ingestion with alarms on stale data; P4 |
 | 4. Shadow operation | +7–12 | During rain events the recommendations are recorded next to the real decisions of each approver and never published. A team member sits in AKOM on event nights as shadow analyst; 112 AVL/dispatch logs are compared after each event. Each significant rain event is preregistered and scored | P3, P5 data collected (§2.3) |
 | 5. Decision gate | +12 | İBB, with the approvers of §2.1, decides by the go/no-go matrix of §2.3 | Written decision |
 | Go-live (year 2, only if the gate says so) | +13–18 | Production hardening, high availability, 112 MDT/CAD and police liaison integration, Waze for Cities onboarding, CAP channel agreement with AFAD, DPIA update for live crew SMS, handover to İBB Bilgi İşlem (§3.5) | Signed go-live acceptance |
@@ -171,8 +171,8 @@ an endorsement or a quote. The roles follow from the public mandates in §2.1.
 | Operates | ResiRoute company, İBB Bilgi İşlem | Calibration, hosting, maintenance, on-call (§3.5, §4) |
 | Uses outputs | 112 health teams, İBB İtfaiye crews, field crews | Vehicle-class routes, team moves; SMS only as third channel after the 112 mobile data terminals and radio |
 | Uses outputs | Drivers, bus operator İETT | Approved closures through Waze for Cities (feeds Google Maps), İBB's variable message signs and its own traffic channels; Yandex Navigasyon is also widely used in Türkiye (we have no verified market-share figure) and we found no public closure-feed programme for it, so it is a phase-0 question. The share of drivers reached is **unknown** and is a pilot measurement |
-| Affected | Residents who depend on critical facilities | Weighted in the coverage metric (`network/model.py`, `access/coverage.py`): dialysis centres 5, care homes 4, maternity units 3, schools 3, population cells 1 + share aged 65+ |
-| Affected | Arabic and Persian speakers; people with basic phones | Public alert templates in four languages; GSM-7 SMS |
+| Affected | Residents who depend on critical facilities | Counted as people weighted by expected ambulance use (`PERSON_WEIGHTS` in `network/model.py`, TECHNICAL_DESIGN §5.1): care-home residents × 6.41, dialysis patients × 3, people in disability group homes × 2.31, women in maternity units × 2, residents × (1 + 1.31 × share aged 65+) |
+| Affected | Arabic and Persian speakers; people with basic phones | Draft public alert (CAP) in Turkish, English, Arabic and Persian (Arabic and Persian need native-speaker review). Public and crew SMS are in Turkish only: one 160-character GSM-7 message. An Arabic SMS would need UCS-2 (70 characters a message); we leave it out by design and say so to AFAD |
 
 **User journey (illustrative, shadow mode).** The persona is a composite, not a real person, and the
 times are an example of how the system would be used, not a record of what happened. ResiRoute
@@ -289,7 +289,7 @@ headline. §3.6 gives the range (€332k–524k) and §10 sets the cost against 
 | OpenStreetMap | ODbL; attribution and share-alike for the database | `network/osm.py` (`OSM_ATTRIBUTION`) |
 | Waze for Cities (closure feed) | "a free data-sharing partnership" | [waze.com/ccp](https://www.waze.com/ccp) |
 | **MGM** IDF values and archive rainfall | **Sold**, not free: MGM sells data and products against payment, and its meteorological data sales system (MEVBİS) is listed among its paid products; we found no price for IDF analyses or archive series ([MGM paid products](https://mgm.gov.tr/site/urunler.aspx)) | **Allowance €1,000 in year 1 and €250 a year after (assumption)**, until a MEVBİS quote; ask MGM whether a protocol with İBB or academic use changes the price |
-| Basemap for the dashboard | The current dashboard loads Esri tiles, MapLibre and fonts from the internet; production use of Esri tiles depends on Esri's terms, which we have not cleared | Replaced in phase 3 by bundled MapLibre and fonts and a self-hosted OSM vector-tile extract (ODbL), so licence cost €0 holds (§6) |
+| Basemap for the dashboard | MapLibre and the fonts are bundled with the application (v1.3, SECURITY.md). Only the optional Esri background tiles come from the internet; production use of Esri tiles depends on Esri's terms, which we have not cleared | Phase 3 replaces the Esri tiles with a self-hosted OSM vector-tile extract (ODbL), so the licence cost stays €0 (§6) |
 | Municipal inventories (İSKİ, İBB), AKOM gauges, 112 fleet data and logs | In kind under the data-sharing protocols; Presidential Decree No. 4, Art. 51, requires data usable in disasters to be shared with AFAD free of charge, but not with a contractor | to be agreed |
 
 ### 3.3 Staff-cost basis (estimate)
@@ -342,7 +342,7 @@ split is what §7 uses for other cities).
 |---|---:|---:|---:|---|
 | Routing profiles (OSRM/pgRouting, 8 classes) and city-scale performance (P2) | 4 | 4 | 0 | software |
 | Live feeds (H SAF, ECMWF, AKOM gauges, field reports), staleness rules | 3 | 3 | 0 | software |
-| Security and offline: per-user accounts via İBB's identity provider, bundled map assets, fixes after the penetration test | 2 | 2 | 0 | software |
+| Security and offline: per-user accounts via İBB's identity provider, self-hosted basemap tiles (MapLibre and fonts are already bundled), fixes after the penetration test | 2 | 2 | 0 | software |
 | Network: OSM → PostGIS for all 39 districts, tag review, catchments, road owner per link | 3 | 0 | 3 | software |
 | Hydrology calibration: IDF with MGM, İSKİ inventory for 874 underpasses, pumps and drains | 6 | 1 | 5 | hydrology |
 | Protocols, liaison with seven institutions, KVKK file, funding and procurement | 3 | 0 | 3 | lead |
@@ -357,7 +357,7 @@ split is what §7 uses for other cities).
 | Hosting (pilot allowance) and burst | 3,600 + 100 | 3,700.00 |
 | Penetration test before P4 | **assumption** | 4,000.00 |
 | Legal and KVKK work (DPIA, VERBİS entry, protocol review) | **assumption** | 3,000.00 |
-| Decision books | 38 districts × 6 return periods × 2 pages × 10 copies × 2 prints × €0.05 (**assumed** price per page) | 456.00 |
+| Decision books | 38 districts × 6 return periods (2 to 100 years, so that the one-level step-up rule can be followed on paper) × 2 pages × 10 copies × 2 prints × €0.05 (**assumed** price per page). The demonstration book has fewer return periods | 456.00 |
 | MGM data | allowance (§3.2) | 1,000.00 |
 | Crew SMS | none: shadow mode sends nothing | 0 |
 | Contingency (10 %) | | 9,579.91 |
@@ -504,11 +504,13 @@ legal department, not a legal opinion.**
   which new public information systems must follow under Circular 2019/12 (§3.4). An external
   penetration test is budgeted before P4 and before go-live (§3.5). Which identity system İBB
   offers is a phase 0 question.
-* **Works without the internet.** The engine and the printed book do. The dashboard does not yet:
-  it loads MapLibre from unpkg, fonts from Google Fonts and basemap tiles from Esri, which also sends
-  operators' IP addresses to third parties abroad. **Phase 3 bundles MapLibre and the fonts with the
-  application and serves a self-hosted OSM vector-tile extract of Istanbul**, so the dashboard runs on
-  the internal network alone and the licence cost of the basemap stays €0 (ODbL attribution).
+* **Works without the internet.** The engine and the printed book do. The dashboard does too, except
+  for its background map: MapLibre and the fonts are bundled with the application (v1.3), and
+  without internet the roads, statuses and facilities still show, with the note "Basemap
+  unavailable (offline)". The optional Esri background tiles are the only external request, and they
+  send operators' IP addresses to a third party abroad. **Phase 3 replaces them with a self-hosted
+  OSM vector-tile extract of Istanbul**, so the dashboard runs on the internal network alone and the
+  licence cost of the basemap stays €0 (ODbL attribution).
 * **The wallet module is excluded from the pilot.** It would process fare-card data, which needs a
   separate assessment.
 * **Public alerts through official channels only.** ResiRoute produces CAP 1.2 and CIFS files. Only
@@ -598,10 +600,9 @@ Ghana. Its flood history is not part of this estimate.
   Ghana **US$279.26** (GHS 3,506.65; PPP$667.94), Türkiye **US$1,603.64** (TRY 63,271; PPP$3,565.71)
   ([ILOSTAT, indicator EAR_EMTA_SEX_OCU_CUR_NB, queried 2026-12-09](https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_OCU_CUR_NB_A&ref_area=GHA&sex=SEX_T&classif1=OCU_ISCO08_2&timefrom=2015&format=.csv);
   [Türkiye](https://rplumber.ilo.org/data/indicator/?id=EAR_EMTA_SEX_OCU_CUR_NB_A&ref_area=TUR&sex=SEX_T&classif1=OCU_ISCO08_2&timefrom=2015&format=.csv)).
-  We scale our Turkish rate by the ratio of the US-dollar values, 279.26 ÷ 1,603.64 = 0.174:
-  €2,433.26 × 0.174 = **€423.73 per PM** (2027 basis; loaded €529.66). In purchasing-power terms the
-  ratio is 667.94 ÷ 3,565.71 = 0.187, so a Ghanaian budget feels the cost about 7 % more heavily than
-  the exchange-rate figure shows.
+  We scale our Turkish rate by the ratio of the US-dollar values, 279.26 ÷ 1,603.64 = 0.17414:
+  €2,433.26 × 0.17414 = **€423.73 per PM** (2027 basis; loaded €529.66). Only staff time is scaled;
+  hosting and printing are priced in EUR as in Istanbul.
 * **Population.** Greater Accra Region, 5,455,692 (2021 census, Ghana Statistical Service, via
   [City Population](https://www.citypopulation.de/en/ghana/admin/03__greater_accra)). Istanbul,
   15,754,053 (§3.6).
