@@ -102,12 +102,13 @@ floods, including a flooded underpass, as an acute shock
 ([challenge page](https://worldengineeringday.net/hackathon/2027-challenge-4/), accessed
 2026-12-08). Istanbul answered that question six weeks before this submission.
 
-![Map of Istanbul: the 30 AKOM rain gauges sized by their 13–15 October totals, the six reported flood points, the two places where people died, and the box that the modelled network covers](figures/istanbul-flooded-points.png)
+![Map of Istanbul: the 30 AKOM rain gauges sized by their 13–15 October totals, the six reported flood points (one of them, Dereboyu Caddesi, where a pedestrian died), and the box that the modelled network covers, drawn over the network's OpenStreetMap roads](figures/istanbul-flooded-points.png)
 
 *Figure 1. Istanbul, 13–15 October 2026. Rain gauge totals (measured, AKOM via AA), the six
 reported flood points used in the test (reported; three underpasses, three streets, one of them
-the place where a pedestrian died), the place in Balat where the boy died (reported, not a test
-point), and the box the modelled road network covers (lon 28.50–29.45 E, lat 40.80–41.32 N).*
+the place where a pedestrian died), and the box the modelled road network covers (lon 28.50–29.45 E,
+lat 40.80–41.32 N). The place in Balat where the boy died is not drawn: no coordinate for it is
+recorded in the repository's sources.*
 <!-- FIGURE: must show the 30 gauges from rain_stations.csv as circles scaled by total_mm (82.2 to
 269.5 mm), IST01–IST07 labelled by type, a separate marker for Balat (Al Jazeera, Gazete Oksijen),
 the network bounding box, and district outlines; source credits in the corner. -->
@@ -162,7 +163,7 @@ crews, drivers and citizens through channels they already use?
 **A road network does not close for everyone at once. It closes by vehicle class.** The same depth
 of still water is passable for one vehicle and not for another:
 
-![Depth ladder: a water line at 0.34 m against the silhouettes of a 2x4 ambulance (0.20 m), a car (0.30 m), a large SUV (0.50 m), a 4x4 ambulance (0.61 m) and a fire / high-water vehicle (0.76 m)](figures/depth-ladder.png)
+![Depth ladder: a water line at 0.34 m against the bars of a 4x2 ambulance (0.20 m), a car (0.30 m), a large SUV (0.50 m), a 4x4 ambulance (0.61 m) and a fire / high-water vehicle (0.76 m)](figures/depth-ladder.png)
 
 *Figure 2. The vehicle depth ladder. One water line, five answers. The 0.20, 0.30 and 0.50 m
 limits are sourced; the 0.61 and 0.76 m limits are assumptions until 112 and İBB İtfaiye confirm
@@ -240,7 +241,7 @@ at the start of a rain warning. Four steps follow.
 4. **Send.** Approved decisions become a team SMS, a Waze closure feed and a draft public alert
    for the competent authority, and they are written to the decision log.
 
-![Dashboard, 2x4 ambulance view: roads coloured by status, the depth ladder of one flooded sag, coverage figures](figures/dashboard-ambulance.png)
+![Dashboard, 4x2 ambulance view: roads coloured by status, the depth ladder of one flooded sag, coverage figures](figures/dashboard-ambulance.png)
 
 *Figure 4. Dashboard, ambulance view (synthetic demonstration data, labelled on screen).*
 <!-- FIGURE: screenshot of https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&vehicle=ambulance_2x4&link=L0707h
@@ -296,7 +297,7 @@ invented roads, teams and rain), one scenario shows the whole idea:
   event; three proposed ambulance moves bring it back to 100 %. <!-- SYNC: model numbers -->
 * The chain from rain to proposals runs in about a second on a laptop.
 
-![Before, during and after: synthetic demonstration map with facilities coloured by whether an ambulance reaches them in 8 minutes, and a bar chart of coverage 86.6 %, 76.2 %, 100 %](figures/coverage-before-after.png)
+![Before, during and after: synthetic demonstration map with facilities coloured by whether an ambulance reaches them in 8 minutes, and a bar chart of coverage 83.0 %, 33.1 %, 51.6 %](figures/coverage-before-after.png)
 
 *Figure 6. Coverage before the event, during it, and after three approved ambulance moves
 (synthetic demonstration data).* <!-- SYNC: model numbers -->
