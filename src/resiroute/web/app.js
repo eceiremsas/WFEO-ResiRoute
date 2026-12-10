@@ -666,7 +666,7 @@ function card(r) {
   const tid = `rt-${r.id}`;
   const decided = r.status === "approved" ? "queue.approved_by" : "queue.rejected_by";
   return `<li data-status="${esc(r.status)}"><div class="title" id="${esc(tid)}"><span class="rid">${esc(r.id)}</span> ${esc(title)}</div>` +
-    `<div class="why">${esc(recRationale(r))}${r.created_at ? ` · <small>${esc(t("queue.proposed_at", { time: trt(r.created_at) }))}</small>` : ""}</div>` +
+    `<div class="why">${esc(recRationale(r))}${r.created_at ? ` · <small>${esc(t("queue.proposed_at", { time: trt(r.created_at) }))}</small>` : ""}${r.valid_until ? ` · <small>${esc(t("queue.valid_until", { time: trt(r.valid_until) }))}</small>` : ""}</div>` +
     (r.status === "proposed"
       ? `<div class="actions"><button type="button" class="approve" data-id="${esc(r.id)}" data-act="approve" aria-label="${esc(t("queue.approve_aria", { title, id: r.id }))}">${esc(t("queue.approve"))}</button>` +
         `<button type="button" data-id="${esc(r.id)}" data-act="reject" aria-label="${esc(t("queue.reject_aria", { title, id: r.id }))}">${esc(t("queue.reject"))}</button></div>`
