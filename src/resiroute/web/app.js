@@ -572,7 +572,7 @@ async function renderHeadline() {
     (c ? `<p>${esc(t("head.coverage", { before: pct(c.baseline.coverage), now: pct(c.impacted.coverage),
       delta: num((c.impacted.coverage - c.baseline.coverage) * 100, 1), after: pct(c.after_relocation) }))}</p>` : "") +
     `<p>${pending.length ? `${esc(t("head.pending", { n: pending.length, list }))} <a href="#queue-title">${esc(t("head.go_queue"))}</a>` : esc(t("head.pending_none"))}</p>` +
-    `<p class="h-sub">${esc(t("head.suv", { n: diff }))}</p>`;
+    `<p class="h-sub">${esc(t("head.suv", { n: diff, m: (b.differential.same_threshold || []).length }))}</p>`;
 }
 
 /* Operator-facing titles are built from the payload and the place names the backend adds
