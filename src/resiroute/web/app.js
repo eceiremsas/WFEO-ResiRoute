@@ -1158,7 +1158,7 @@ function istPopup(lngLat, html) {
 }
 function pointText(p) {
   const status = t(`ist.status.${p.status}`);
-  const rank = p.first_rank != null ? ` · ${t("ist.first_rank", { r: p.first_rank })}` : "";
+  const rank = p.first_rank != null ? ` · ${t("ist.first_rank", { r: I.int(p.first_rank) })}` : "";
   const reason = p.status === "miss" ? ` · ${missReason(p)}` : "";
   return `${status}${rank}${reason}`;
 }
@@ -1236,7 +1236,7 @@ function renderIstanbul() {
   }) + (ist.links.probabilities === "computed" ? "" : ` ${t("ist.no_probabilities")}`);
 
   const share = (v) => t("ist.recall.top_share", { s: num(Number(v) * 100, 0) });
-  const rows = [...ist.recall.rows].sort((x, y) => x.k - y.k).map((r) => `<tr><th scope="row">${esc(r.cut === "k" ? t("ist.recall.top_k", { k: r.k }) : `${share(r.value)} (k = ${r.k})`)}</th>` +
+  const rows = [...ist.recall.rows].sort((x, y) => x.k - y.k).map((r) => `<tr><th scope="row">${esc(r.cut === "k" ? t("ist.recall.top_k", { k: r.k }) : `${share(r.value)} (k = ${I.int(r.k)})`)}</th>` +
     `<td class="n">${pct(r.model)}</td><td class="n">${pct(r.b0)}</td><td class="n">${pct(r.b1)}</td></tr>`).join("");
   $("ist-recall").innerHTML = `<tr><th scope="col">${esc(t("ist.recall.cut"))}</th><th scope="col">${esc(t("ist.recall.model"))}</th><th scope="col">${esc(t("ist.recall.b0"))}</th><th scope="col">${esc(t("ist.recall.b1"))}</th></tr>${rows}`;
   const ci = ist.recall.ci95 || [];
