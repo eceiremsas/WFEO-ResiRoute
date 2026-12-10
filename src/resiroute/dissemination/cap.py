@@ -242,9 +242,10 @@ def _cap_document(
         sub(info, "effective", sent_text)
         sub(info, "expires", expires_text)
         sub(info, "senderName", render(lang, "sender"))
-        sub(info, "headline", render(lang, "headline" + suffix, districts=district_text))
-        sub(info, "description", render(lang, "description" + suffix, n=n_text,
-                                        roads=roads_text))
+        mark = f"{render(lang, 'exercise')}: " if status == "Exercise" else ""
+        sub(info, "headline", mark + render(lang, "headline" + suffix, districts=district_text))
+        sub(info, "description", mark + render(lang, "description" + suffix, n=n_text,
+                                               roads=roads_text))
         sub(info, "instruction", render(lang, "instruction" + suffix))
         sub(info, "web", DEFAULT_WEB)
         sub(info, "contact", render(lang, "contact"))

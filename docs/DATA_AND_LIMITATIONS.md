@@ -46,7 +46,7 @@ Beykoz" on the dashboard is a synthetic link labelled Beykoz. The dashboard
 therefore draws it on a plain background without a basemap, credited "Road network: synthetic
 lattice (not real streets)"; over real map tiles its straight streets would cross the Bosphorus
 and read as a wrong map of Istanbul. Basemap tiles appear only in the measured Istanbul view,
-which credits Esri's required line, OpenStreetMap contributors (ODbL) for the road network and
+which credits OpenStreetMap contributors for the basemap tiles and (ODbL) for the road network, and
 the Copernicus GLO-30 DEM for the hydrology. Because the sags and torrent links are derived from
 the DEM (adapted data), the notice the Copernicus Data Space Ecosystem collection page requires
 for adapted GLO-30 data applies: "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and

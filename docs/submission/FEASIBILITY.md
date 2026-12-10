@@ -384,7 +384,7 @@ headline. §3.6 gives the range (€332k–524k) and §10 sets the cost against 
 | OpenStreetMap | ODbL; attribution and share-alike for the database | `network/osm.py` (`OSM_ATTRIBUTION`) |
 | Waze for Cities (closure feed) | "a free data-sharing partnership" | [waze.com/ccp](https://www.waze.com/ccp) |
 | **MGM** IDF values and archive rainfall | **Sold**, not free: MGM sells data and products against payment, and its meteorological data sales system (MEVBİS) is listed among its paid products; we found no price for IDF analyses or archive series ([MGM paid products](https://mgm.gov.tr/site/urunler.aspx)) | **Allowance €1,000 in year 1 and €250 a year after (assumption)**, until a MEVBİS quote; ask MGM whether a protocol with İBB or academic use changes the price |
-| Basemap for the dashboard | MapLibre and the fonts are bundled with the application (v1.3, SECURITY.md). Only the optional Esri background tiles come from the internet; production use of Esri tiles depends on Esri's terms, which we have not cleared | Phase 3 replaces the Esri tiles with a self-hosted OSM vector-tile extract (ODbL), so the licence cost stays €0 (§6) |
+| Basemap for the dashboard | MapLibre and the fonts are bundled with the application (v1.3, SECURITY.md). Only the optional OpenStreetMap background tiles come from the internet (tile.openstreetmap.org, free for light use under the OSM tile usage policy, not for an operations centre's load) | Phase 3 replaces them with a self-hosted OSM vector-tile extract (ODbL), so the licence cost stays €0 (§6) |
 | Municipal inventories (İSKİ, İBB), AKOM gauges, 112 fleet data and logs | In kind under the data-sharing protocols; Presidential Decree No. 4, Art. 51, requires data usable in disasters to be shared with AFAD free of charge, but not with a contractor | to be agreed |
 
 ### 3.3 Staff-cost basis (estimate)
@@ -635,8 +635,8 @@ legal department, not a legal opinion.**
 * **Works without the internet.** The engine and the printed book do. The dashboard does too, except
   for its background map: MapLibre and the fonts are bundled with the application (v1.3), and
   without internet the roads, statuses and facilities still show, with the note "Basemap
-  unavailable (offline)". The optional Esri background tiles are the only external request, and they
-  send operators' IP addresses to a third party abroad. **Phase 3 replaces them with a self-hosted
+  unavailable (offline)". The optional OpenStreetMap background tiles are the only external request, and they
+  send operators' IP addresses to the OSM tile servers abroad. **Phase 3 replaces them with a self-hosted
   OSM vector-tile extract of Istanbul**, so the dashboard runs on the internal network alone and the
   licence cost of the basemap stays €0 (ODbL attribution).
 * **The wallet module is excluded from the pilot.** It would process fare-card data, which needs a

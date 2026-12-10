@@ -86,6 +86,8 @@ def test_waze_cifs_from_approved_closures(ctx):
     inc = feed["incidents"][0]
     assert inc["type"] == "ROAD_CLOSED" and inc["direction"] == "BOTH_DIRECTIONS"
     assert len(inc["polyline"].split()) >= 4
+    assert all(i["description"].startswith("TATBİKAT / EXERCISE (ResiRoute): ")
+               for i in feed["incidents"])
     xml = build_cifs_xml(closures, net, EVENT_TIME)
     assert ET.fromstring(xml.split("?>", 1)[1]).tag == "incidents"
 
@@ -336,9 +338,17 @@ def test_public_texts_are_marked_as_an_exercise_and_name_no_agency(ctx):
     assert root.findtext("cap:sender", namespaces=ns) == "resiroute-demo@example.org"
     assert root.findtext("cap:status", namespaces=ns) == "Exercise"
     names = [i.findtext("cap:senderName", namespaces=ns) for i in root.findall("cap:info", ns)]
-    assert names[0] == "İl Afet ve Acil Durum Müdürlüğü (tatbikat, örnek)"
-    assert names[1] == "Provincial Disaster and Emergency Directorate (exercise, example)"
+    assert names[0] == "ResiRoute tatbikat iletisi (resmî kurum değil)"
+    assert names[1] == "ResiRoute exercise message (not an official agency)"
     assert all(n.endswith(")") for n in names)
+    # Receivers often show only headline and description: both carry the exercise mark.
+    info = root.findall("cap:info", ns)
+    assert info[0].findtext("cap:headline", namespaces=ns).startswith("TATBİKAT: ")
+    assert info[1].findtext("cap:description", namespaces=ns).startswith("EXERCISE: ")
+    actual = ET.fromstring(build_cap_alert(alert, net, EVENT_TIME, status="Actual")
+                           .split("?>", 1)[1])
+    assert "EXERCISE" not in actual.find("cap:info", ns)[0].text + str(
+        actual.findtext("cap:info/cap:headline", namespaces=ns))
 
 
 def test_team_sms_names_a_junction_not_a_node_id(ctx):

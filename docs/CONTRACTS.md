@@ -1,6 +1,6 @@
-# Module contracts (release 1.2.0)
+# Module contracts (release 1.3.0)
 
-These interfaces are stable for the 1.2.0 work so that every work package can proceed
+These interfaces were fixed for the 1.2.0 work and are kept, with the additions noted, in 1.3.0, so that every work package can proceed
 independently ("frozen" is reserved for the preregistration).
 Work packages: **P1** network data (network, loader, facilities), **P2** engine and command line
 (plug-ins, scenarios, CLI), **P3** dashboard (static demo, interface language); "validation" is the
@@ -24,8 +24,9 @@ follow the schema below.
 | C11 | Interface language | P3 |
 
 All data files live under `src/resiroute/data/istanbul/` and must be listed in the package data of
-`pyproject.toml` so that `pip install .` (used by the Pages build) ships them. Every file stays below
-2.4 MB (the pre-commit limit is 2.5 MB). The data set name is `istanbul-oct2026`.
+`pyproject.toml` so that `pip install .` (used by the Pages build) ships them. Every data file stays
+below 2.4 MB; the generated dashboard snapshot (`web/demo/snapshot.js`, about 3.6 MB) stays below
+the pre-commit limit of 4 MB. The data set name is `istanbul-oct2026`.
 
 ## C1 — Real road network data set
 
@@ -145,8 +146,9 @@ cannot run (for example C without a DEM) reports `{"status": "not_run_<reason>"}
 
 ```
 resiroute export --approve-as NAME                             # list; prints "Run fingerprint: <12 hex>"
-resiroute export --approve-as NAME --run-fingerprint HEX --approve R0001 R0004 ...   # no bulk approval
-resiroute validate --dataset istanbul-oct2026                  # calls measured.main
+resiroute export --approve-as NAME --role ROLE ... --run-fingerprint HEX --approve R0001 R0004 ...
+                                                               # no bulk approval; each item needs a competent role
+resiroute validate --dataset istanbul-oct2026                  # calls measured.main; runs only at tag v1.2.0
 resiroute serve --audit-path FILE                              # also export: persist the audit log
 ```
 
@@ -161,11 +163,15 @@ cannot encode with `?`; files are always written as UTF-8.
 is written to `web/demo/istanbul.js` as `window.RESIROUTE_ISTANBUL` (≤ 2.4 MB). CAP messages are
 built in the browser from approved items only; the snapshot carries `outputs.cap_template` with the
 placeholders `{{operator}}`, `{{n}}` and `{{districts}}`. The public SMS is built the same way:
-`outputs.sms_public_template` holds `{{districts}}` and `{{n}}`, and `outputs.sms_districts` lists
-`[district, GSM-7 name]` pairs in the server's order; the browser names only the districts of
-approved safety closures. Both changes are additive: an older snapshot whose template has no
-`{{districts}}` still works (only `{{n}}` is filled). Generated files are committed only on the
-release branch.
+`outputs.sms_public_template` holds `{{time}}`, `{{hours}}`, `{{districts}}` and `{{roads}}`;
+`outputs.sms_districts` lists `[district, GSM-7 name]` and `outputs.sms_roads` lists
+`[link id, GSM-7 street name]` pairs in the server's order; the browser names only the districts
+and streets of approved safety closures. Both changes are additive: an older snapshot whose template has no
+`{{districts}}` still works (only `{{n}}` is filled). The generated files (`snapshot.js`, `istanbul.js`,
+`karar-kitabi.pdf`) are committed on `main` and regenerated with every engine change, so a clone
+opened from disk shows the current engine; the Pages build recomputes the snapshot and the book
+anyway. `istanbul.js` is never recomputed with newer code: it is the frozen run, and only its
+place names are added (`python -m resiroute.static_istanbul --names-only`).
 
 ## C11 — Interface language
 

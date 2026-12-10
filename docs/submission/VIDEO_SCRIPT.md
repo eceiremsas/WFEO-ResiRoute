@@ -26,7 +26,7 @@ script and SRT were checked by script for every cue.
   When a shot shows synthetic data, add a lower-third caption: *"Synthetic demonstration data"*.
   The synthetic map uses real district names on invented roads; keep its attribution "Road
   network: synthetic lattice (not real streets)" in frame. Only the *Measured: Istanbul* view has
-  a basemap (credited to Esri, OpenStreetMap (ODbL) and the Copernicus DEM).
+  a basemap (OpenStreetMap tiles; credited to OpenStreetMap contributors (ODbL) and the Copernicus DEM).
 * **The persona (cues 25–26) is illustrative.** "Mrs A." is a composite, not a real person, as in
   FEASIBILITY §2.4. Keep the caption *"Illustrative persona"* on screen for both cues. Film it on a
   dashboard run where the dialysis centre D1 (synthetic, Beykoz) is shown as not reached within
@@ -34,14 +34,13 @@ script and SRT were checked by script for every cue.
   the storm. If the recording-day snapshot shows otherwise, use the disability group home E1
   (3.5 → 8.4 min) and change "dialysis three times a week" to fit.
 * **Record from a v1.3 build.** Every spoken number below comes from the v1.3 engine. The online
-  demo shows them only after the dashboard snapshot (`web/demo/snapshot.js`) has been regenerated
-  for the 1.3.0 release; before recording, check on screen that the *Decision* tab shows 27 links
+  demo recomputes its snapshot from the engine on `main` at every deployment, and the committed
+  `web/demo/snapshot.js` is regenerated with each engine change; before recording, check on screen that the *Decision* tab shows 27 links
   and 83.0 → 33.1 → 50.5 % with two moves. If it does not, record with `resiroute serve` instead.
-* **Basemap.** The Esri tiles of the *Measured: Istanbul* view are not cleared for video or
-  print (FEASIBILITY §3.2: their terms have not been cleared). Do not record that view online.
-  Either record it offline (it then draws roads and points without a basemap and shows "Basemap
-  unavailable (offline)") or use Figure 1 of the Technical Design (OpenStreetMap and Copernicus
-  data only) for cues 38–39. Keep the OpenStreetMap attribution visible.
+* **Basemap.** The *Measured: Istanbul* view uses OpenStreetMap tiles (CC BY-SA cartography,
+  ODbL data), which may be shown in a video with the attribution "© OpenStreetMap contributors"
+  in frame. Figure 1 of the Technical Design (OpenStreetMap and Copernicus data only) remains an
+  alternative for cues 38–39.
 * **Decisions in the online demo live only in the browser tab** and are lost on reload. Record
   scene 6 in one take without reloading, or record it with `resiroute serve`.
 * **News of the October 2026 flood:** show headlines only as cited text cards with source and date.
@@ -69,7 +68,7 @@ script and SRT were checked by script for every cue.
 | 4 | 1:30.5–1:53 | How it works (22.5 s) | One animated diagram, no equations on screen: a shelf of 288 flood maps ("before the storm"), a rain gauge picking one ("during the storm"), an arrow to the next worse map ("under doubt"), then the depth ladder repeated for eight vehicles | 19–22 |
 | 5 | 1:53–2:36 | Who loses access | *Decision* tab: facility icons on the map. Cues 25–26: zoom on dialysis centre D1, caption "Illustrative persona". Then the coverage table (83.0 → 33.1 → 50.5 %, dashboard demo scenario: 50-year scenario after the step-up, with field reports) and the two team moves animated by the dashboard. Cue 29: zoom on Beykoz (8.9 % covered in the storm, 25.3 % after the moves) and its torrent roads. Caption: "Synthetic team positions" | 23–29 |
 | 6 | 2:36–3:13 | Human approval and outputs | *Approval queue*: type "Duty officer (demo)", choose the role "Governorship / AFAD", approve one safety closure, then open the public alert: the dialog previews the SMS (Turkish only), the CAP alert (four languages) and Waze texts with the area, the named roads and a recipient estimate; type CONFIRM. Open *Outputs*: the draft alert marked "Exercise", the Waze feed and the SMS. On screen only, not spoken: an unapproved request refused with HTTP 409 (`curl -i …/outputs/cap.xml` before approval, `resiroute serve` in demo mode), and the decision-log panel with `intact: true`. Hold up a printed decision-book page for cue 35 | 30–35 |
-| 7 | 3:13–3:54 | Proof and lesson | Cues 36–37: a card with the test B table on the dashboard storm (VALIDATION.md; label "Synthetic" visible): plan from the forecast 50.6 %, plan made during the storm 50.5 %, random moves 35.6 %, no moves 33.1 %; caption on cue 37: "Real ECMWF day-ahead forecast for 14 Oct 2026: a 2-year storm everywhere". Then `docs/validation/istanbul-oct2026.md` (no Esri basemap). Cues 38–39: the map of the six points (Figure 1 of the Technical Design). Cue 40 caption: "Top 1 % = 519 of 51,865 road links". Cues 41–42 caption: "Preregistered before scoring · result negative · a post-hoc rerun with the v1.3 code, not preregistered, gives the same verdict" | 36–42 |
+| 7 | 3:13–3:54 | Proof and lesson | Cues 36–37: a card with the test B table on the dashboard storm (VALIDATION.md; label "Synthetic" visible): plan from the forecast 50.6 %, plan made during the storm 50.5 %, random moves 35.6 %, no moves 33.1 %; caption on cue 37: "Real ECMWF day-ahead forecast for 14 Oct 2026: a 2-year storm everywhere". Then `docs/validation/istanbul-oct2026.md`. Cues 38–39: the map of the six points (Figure 1 of the Technical Design). Cue 40 caption: "Top 1 % = 519 of 51,865 road links". Cues 41–42 caption: "Preregistered before scoring · result negative · a post-hoc rerun with the v1.3 code, not preregistered, gives the same verdict" | 36–42 |
 | 8 | 3:54–4:16 | Scale and cost | World map with the Meteosat disk and OpenStreetMap coverage; then a clean card: "Data licences €0 · Printed decision book (Tier 0), Accra ≈ €1,400/yr, set-up ≈ 3 person-months · Full system, Istanbul ≈ €55,200/yr, 5-yr ≈ €389,200, set-up 4–7 person-months · Pays off over the free underpass rule only if ≈ 10 emergency vehicles/yr are kept out of flood water on roads the rule does not watch (range 9–28) (all estimates, mostly staff)" | 43–46 |
 | 9 | 4:16–4:35 | Ask and close | Card: "After a 3–9-month agreement phase: 12-month shadow pilot · AKOM: a demo walkthrough with a shift lead · İSKİ / İBB: underpass inventory and SCADA levels · İl Sağlık SKKM: ambulance fleet mix". Then the logo, repository URL, online demo URL, "WFEO Hackathon 2027 · Challenge 4", held to 4:35 | 47–48 |
 

@@ -45,8 +45,8 @@ Neither covers storm congestion (gridlock from traffic volume and incidents), wh
 read quantifies for Istanbul: ``storm_congestion_factor`` multiplies all travel times and is a
 sensitivity parameter (default 1.0).
 
-Shortest paths are computed with Dijkstra. City-scale deployments use OSRM or pgRouting with the
-same weights exported per vehicle class.
+Shortest paths are computed with Dijkstra. City-scale deployments would use OSRM or pgRouting with
+the same weights per vehicle class; that exporter is not implemented yet (docs/ARCHITECTURE.md).
 """
 
 from __future__ import annotations

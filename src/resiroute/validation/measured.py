@@ -10,7 +10,7 @@ Runs validation tests A-E of the proposal with observed data instead of the synt
   computes from the gauge peaks (not on observed road closures).
 * **C. Sensitivity to the OSM tunnel/bridge correction** (key ``C_dem_correction``) — test A without the OSM tunnel/bridge correction (needs a DEM-derived
   network; otherwise ``not_run_no_dem``).
-* **D. Sensitivity** — stability of the relocation recommendation on observed passability.
+* **D. Sensitivity** — stability of the relocation recommendation on the hindcast-model passability.
 * **E. Transfer** — not part of the measured event (``not_run_synthetic_only``).
 
 Every parameter comes from the preregistration file, frozen before the flooded points meet the
@@ -714,10 +714,12 @@ def run_validation_measured(
             "dataset": prereg["dataset"],
             "data": f"gauge totals measured (AKOM); {_peak_label(prereg, 0)}; flooded points "
                     "from official statements and news reports; "
-                    f"road network {network.provenance.value}; teams synthetic",
+                    f"road network {network.provenance.value} (topology and geometry from OSM; "
+                    "drainage and road attributes assumed); teams synthetic",
             "data_tr": f"istasyon toplamları ölçülmüş (AKOM); {_peak_label(prereg, 1)}; su basan "
                        "noktalar resmî açıklama ve haberlerden; "
-                       f"yol ağı {_PROVENANCE_TR.get(network.provenance.value, network.provenance.value)}; "
+                       f"yol ağı {_PROVENANCE_TR.get(network.provenance.value, network.provenance.value)} "
+                       "(topoloji ve geometri OSM'den; drenaj ve yol öznitelikleri varsayım); "
                        "ekipler sentetik",
             "peak_rule": rain_cfg["peak_rule"],
             "flow_hazard_floor_m": flow_hazard_floor(prereg),

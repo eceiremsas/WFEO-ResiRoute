@@ -155,8 +155,10 @@ function initMap() {
       sources: {
         basemap: {
           type: "raster", tileSize: 256,
-          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"],
-          maxzoom: 16,
+          // OpenStreetMap standard tiles (open data, ODbL; tile usage policy: low traffic, with
+          // attribution). Only the measured Istanbul view shows them.
+          tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+          maxzoom: 19,
         },
       },
       layers: [
@@ -248,17 +250,16 @@ function initMap() {
 const empty = () => ({ type: "FeatureCollection", features: [] });
 
 /* Attribution for what the current view shows, rebuilt on every view or language change.
- * Esri's and the Copernicus DEM's credit lines are prescribed wording and stay in English. */
-const ESRI_CREDIT = "Powered by Esri | Esri, HERE, Garmin, © OpenStreetMap contributors";
+ * The Copernicus DEM's credit line is prescribed wording and stays in English. */
 const COPERNICUS_DEM_CREDIT = "© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 " +
-  "provided under COPERNICUS by the European Union and ESA";
+  "provided under COPERNICUS by the European Union and ESA; all rights reserved";
 function attributionFor(view) {
   const synthetic = esc(t("map.attribution.synthetic"));
   if (view !== "istanbul") return [synthetic];
   const real = state.istanbul && state.istanbul.layers && state.istanbul.layers.network !== "synthetic";
-  const osm = `${esc(t("map.attribution.network"))} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">` +
-    `${esc(t("map.attribution.osm"))}</a> (ODbL) · ${esc(t("map.attribution.dem"))} ${COPERNICUS_DEM_CREDIT}`;
-  return [real ? osm : synthetic, ESRI_CREDIT];
+  const osmLink = `<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${esc(t("map.attribution.osm"))}</a>`;
+  const osm = `${esc(t("map.attribution.network"))} ${osmLink} (ODbL) · ${esc(t("map.attribution.dem"))} ${COPERNICUS_DEM_CREDIT}`;
+  return [real ? osm : synthetic, `${esc(t("map.attribution.basemap"))} ${osmLink}`];
 }
 function applyAttribution() {
   const m = state.map;
@@ -1213,10 +1214,13 @@ function setView(view) {
 }
 
 // The TR data label from the snapshot still carries English enum values (road network "measured")
-// and decimal points; both are localised here for display.
+// and decimal points; both are localised here for display. The frozen label calls the road
+// network "measured": only its topology and geometry are (ERRATA E3), which is added here.
 function dataLabel(label) {
-  if (I.lang !== "tr") return label.en;
-  return String(label.tr || label.en)
+  // Before the provenance words are localised; "yol a\S+" avoids Turkish letters in the script.
+  const scope = (s) => s.replace(/\b(road network|yol a\S+) measured\b(?! \()/, (m) => `${m} ${t("ist.network_scope")}`);
+  if (I.lang !== "tr") return scope(label.en);
+  return String(scope(label.tr || label.en))
     .replace(/\b(measured|simulated|estimate|reported|synthetic)\b/g, (w) => opt("provenance.short", w, w))
     .replace(/(\d)\.(\d)/g, "$1,$2");
 }

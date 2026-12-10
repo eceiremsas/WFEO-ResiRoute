@@ -7,8 +7,9 @@
   <!-- Everything the dashboard needs is served locally, so it works without internet
        (vendor/: MapLibre GL JS 4.7.1, BSD-3-Clause; Fira Sans, SIL OFL 1.1). -->
   <link rel="stylesheet" href="vendor/fonts/fonts.css">
-  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css"
-        integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V">
+  <!-- Same-origin vendor files carry no integrity attribute: Chrome cannot check SRI on file://
+       and would refuse MapLibre there. tests/web/test_sri.py pins their SHA-384 instead. -->
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="app.css">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
@@ -220,8 +221,7 @@
     </div>
   </dialog>
 
-  <script src="vendor/maplibre/maplibre-gl.js"
-          integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj"></script>
+  <script src="vendor/maplibre/maplibre-gl.js"></script>
   <script src="i18n.js"></script>
   <script src="static-api.js"></script>
   <script src="app.js"></script>

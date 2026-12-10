@@ -560,7 +560,6 @@ DEM, which is an adaptation; as the licence requires: "produced using Copernicus
 e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
 European Union and ESA; all rights reserved". The organisations in charge of the Copernicus
 programme by law or by delegation do not incur any liability for any use of the Copernicus
-WorldDEM-30. Basemap tiles (measured Istanbul view only, optional, loaded online): Powered by Esri
-| Esri, HERE, Garmin, © OpenStreetMap contributors; we have not cleared their terms for use in a
-video or print, so the submission video and figures do not show them. The synthetic demonstration
-map has no basemap.
+WorldDEM-30. Basemap tiles (measured Istanbul view only, optional, loaded online): OpenStreetMap
+standard tiles, © OpenStreetMap contributors, used under the OSM tile usage policy (light traffic,
+attribution shown). The synthetic demonstration map has no basemap.

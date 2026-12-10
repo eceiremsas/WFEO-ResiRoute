@@ -11,14 +11,16 @@ sampled water state exceeds the class envelope (the same rule as
 Passable links take the travel time of the draw's depth (:func:`resiroute.engine.routing.
 link_time_s`, which includes the storm speed factors).
 
-Two expectations are reported, as bounds on what dispatch achieves:
+Two expectations are reported. They are estimates under two dispatch assumptions, not bounds
+on the deterministic coverage; in every draw re-routing covers at least what the planned route
+does:
 
 * **expected coverage (re-routing)**: in each draw the teams route on the realised network, as
-  if they knew every closure. This is an upper bound: ``E_k[C_k]``.
+  if they knew every closure: ``E_k[C_k]``.
 * **planned-route coverage**: each demand point is served by the team and route chosen on the
   deterministic risk-rule graph; it counts as covered in a draw only if every link of that route
-  is passable and the realised travel time is within the threshold. No re-routing en route, so
-  this is a lower bound. Per demand point this is the Monte Carlo route reliability.
+  is passable and the realised travel time is within the threshold. No re-routing en route.
+  Per demand point this is the Monte Carlo route reliability.
 
 Links without flood data stay at their dry travel time in the draws (no sample exists); they are
 counted in ``unknown_links``. Draws are taken evenly spaced from the sample (``n_draws``).
@@ -127,8 +129,8 @@ class ExpectedCoverage:
             "unknown_links": self.unknown_links,
             "routing": self.options,
             "method": "Monte Carlo draws of the flood sample; re-routing = teams know the "
-                      "realised closures (upper bound); planned route = route fixed on the "
-                      "risk-rule graph, covered only if passable in the draw (lower bound)",
+                      "realised closures; planned route = route fixed on the risk-rule graph, "
+                      "covered only if passable in the draw (two estimates, not bounds)",
         }
 
 
