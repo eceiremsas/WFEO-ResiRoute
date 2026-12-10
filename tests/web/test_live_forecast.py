@@ -65,3 +65,15 @@ def test_dashboard_loads_it_and_every_key_is_translated():
     app = (WEB / "app.js").read_text(encoding="utf-8")
     used = set(re.findall(r'"(ist\.live\.[a-z0-9]+)"', app + html))
     assert used <= set(keys)
+
+
+def test_pages_workflow_publishes_every_local_file_the_dashboard_loads():
+    """The Pages build copies an explicit file list; a file missing there is a 404 online."""
+    root = WEB.parents[2]
+    workflow = (root / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    local = [p for p in re.findall(r'(?:src|href)="([^"#:]+)"', html)
+             if not p.startswith(("demo/", "vendor/"))]
+    assert local, "no local files found in index.html"
+    for name in local:
+        assert f"src/resiroute/web/{name}" in workflow, f"{name} is not copied to the site"

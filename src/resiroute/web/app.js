@@ -1328,7 +1328,12 @@ function renderLive() {
 
 async function loadLive() {
   const btn = $("ist-live-load");
-  if (!state.istanbul || !window.ResiLive) return;
+  if (!state.istanbul) return;
+  if (!window.ResiLive) {
+    liveData = { error: "live-forecast.js not loaded" };
+    renderLive();
+    return;
+  }
   btn.disabled = true;
   $("ist-live-status").textContent = t("ist.live.loading");
   try {
