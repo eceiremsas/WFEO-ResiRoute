@@ -422,6 +422,10 @@ warnings; outside warnings, the next working day.
 | 5 | 28,388 | 11,756 | 2,017 | 4,216 | 8,832 | **55,209** |
 | **5-year TCO** | | | | | | **≈ 389,200** |
 
+Year 2 holds the go-live block in place of the yearly items it supersedes: the go-live penetration
+test (€5,000) replaces the yearly retest (€3,000), and the go-live legal work (€2,000) replaces the
+yearly legal upkeep (€1,000). Adding both would give €102,590.
+
 Staff is 76 % of the cost before contingency and KDV. Hosting and burst are 17 % of the
 steady-state cost before contingency and KDV.
 
