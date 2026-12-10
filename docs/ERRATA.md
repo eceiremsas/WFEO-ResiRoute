@@ -319,6 +319,5 @@ wrong argument.
 * **Archived copies (checked 2026-12-11):**
   [Posta, 15 Oct](http://web.archive.org/web/20261015185507/https://www.posta.com.tr/gundem/istanbulu-sel-vurdu-can-kaybi-4e-cikti-3052300) ·
   [NTV, 18 Oct](http://web.archive.org/web/20261018172957/https://www.ntv.com.tr/turkiye/galeri-istanbuldaki-sel-faciasinda-can-kaybi-5e-yukseldi-1746803) ·
-  [Evrensel, 18 Oct](http://web.archive.org/web/20261102185019/https://www.evrensel.net/haber/6005462/selde-hayatini-kaybeden-dursun-un-torunu-afad-ekipler-gelemez-dedi).
-  The Gazete Oksijen page of 19 Oct (the count of six) had no archived copy at that check; it
-  must be saved at web.archive.org before upload (PENDING_INPUTS).
+  [Evrensel, 18 Oct](http://web.archive.org/web/20261102185019/https://www.evrensel.net/haber/6005462/selde-hayatini-kaybeden-dursun-un-torunu-afad-ekipler-gelemez-dedi) ·
+  [Gazete Oksijen, 19 Oct](http://web.archive.org/web/20261210233556/https://gazeteoksijen.com/turkiye/istanbuldaki-sel-felaketinde-olenlerin-sayisi-6ya-yukseldi-293094) (the count of six; saved by the team on 2026-12-11).
