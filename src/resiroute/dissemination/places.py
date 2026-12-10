@@ -25,9 +25,16 @@ CLASS_RANK = {"motorway": 0, "trunk": 1, "arterial": 2, "primary": 2, "secondary
 UNNAMED = {"tr": "isimsiz yol", "en": "unnamed road"}
 
 
+# OSM ``highway`` values that some imports copy into the name of an unnamed road.
+OSM_ROAD_TYPES = frozenset(CLASS_RANK) | {"unclassified", "service", "living_street", "road",
+                                          "track", "busway"}
+
+
 def _named(name: str | None) -> str | None:
     name = (name or "").strip()
-    return name or None
+    if not name or name in OSM_ROAD_TYPES or name.removesuffix("_link") in OSM_ROAD_TYPES:
+        return None
+    return name
 
 
 @lru_cache(maxsize=8)

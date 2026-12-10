@@ -467,3 +467,18 @@ def test_public_cap_names_the_approving_role_not_the_person(ctx):
     assert alert.decided_by not in xml
     # Without a recorded role the competent role for public alerts is named.
     assert "Approved by Governorship / AFAD" in build_cap_alert(alert, net)
+
+
+def test_osm_road_types_copied_into_names_count_as_unnamed():
+    from resiroute.dissemination.places import junction_name, link_place
+    from resiroute.network.model import Node, RoadLink, RoadNetwork
+
+    nodes = [Node("a", 41.0, 29.0, "Pendik"), Node("b", 41.001, 29.0, "Pendik"),
+             Node("c", 41.002, 29.0, "Pendik")]
+    links = [RoadLink("x", "a", "b", 100.0, "trunk", 50.0, "trunk_link", "Pendik"),
+             RoadLink("y", "b", "c", 100.0, "trunk", 50.0, "Teknopark Bulvarı", "Pendik"),
+             RoadLink("z", "a", "c", 100.0, "tertiary", 30.0, "tertiary", "Pendik")]
+    net = RoadNetwork("t", nodes, links)
+    assert not link_place(net, "x")["named"]
+    assert junction_name(net, "b") == "Teknopark Bulvarı"
+    assert "tertiary" not in junction_name(net, "a")
