@@ -226,6 +226,9 @@ select#role { width: 100%; padding: 7px 8px; border: 1px solid var(--rule); bord
 .queue .group-approve { margin: 6px 0; padding: 6px 12px; min-height: 32px; border: 1px solid var(--ink); background: #fff; border-radius: 4px; cursor: pointer; font-weight: 600; }
 .queue .cards { margin-top: 6px; }
 .queue .cards > li { border: 1px solid var(--rule); border-radius: 4px; padding: 8px 10px; }
+.queue .cards > li.road { border: 0; padding: 0; }
+.queue .cards > li.road .road-title { font-weight: 600; margin: 2px 0 4px; }
+.queue .cards > li.road > .cards { margin-top: 0; padding-left: 10px; }
 .rid { font-family: var(--num); font-size: 12px; color: var(--ink-2); background: #eef2f5; border-radius: 3px; padding: 0 4px; }
 .queue .cards > li[data-status="approved"] { border-left: 4px solid #2d6a3e; }
 .queue .cards > li[data-status="rejected"] { border-left: 4px solid var(--ink-2); opacity: 0.7; }

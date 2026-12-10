@@ -607,6 +607,25 @@ function movePlace(r) {
   return `${p.to_district}, ${t("rec.junction", { id: p.to_node })}`;
 }
 const linkName = (r) => localName(r.place ? r.place.name : (r.payload.name || r.payload.link_id));
+// Street, district and the cross streets at both ends, so that six sections of one long road
+// are told apart ("Demo Link Road V6, Beykoz (between X and Y)").
+const linkPlace = (r) => (r.place && r.place.text_tr
+  ? localName(I.lang === "tr" ? r.place.text_tr : r.place.text_en || r.place.text_tr)
+  : `${linkName(r)} (${r.payload.district || "—"})`);
+// Road groups (closures, corridors, reopenings) list the sections of one road together.
+const ROAD_GROUPS = new Set(["civil_closure", "emergency_corridor", "reopen_candidate"]);
+const roadKey = (r) => `${linkName(r)} (${r.payload.district || "—"})`;
+function roadCards(items) {
+  const roads = new Map();
+  for (const r of items) {
+    const k = roadKey(r);
+    if (!roads.has(k)) roads.set(k, []);
+    roads.get(k).push(r);
+  }
+  return [...roads.entries()].map(([road, rs]) => (rs.length > 1
+    ? `<li class="road"><div class="road-title">${esc(t("queue.road", { road, n: rs.length }))}</div><ul class="cards">${rs.map(card).join("")}</ul></li>`
+    : card(rs[0]))).join("");
+}
 function recTitle(r) {
   const p = r.payload || {};
   const fallback = I.lang === "tr" ? r.title_tr : r.title_en || r.title_tr;
@@ -615,10 +634,10 @@ function recTitle(r) {
     return t(local ? "rec.team_local" : "rec.team_move", { team: p.team_id, vehicle: vehicleName(p.vehicle_class), from: p.from_district || "—", place: movePlace(r) });
   }
   if (r.kind === "civil_closure" && p.link_id) {
-    return t("rec.civil_closure", { name: linkName(r), id: p.link_id, district: p.district || "—" });
+    return t("rec.civil_closure", { place: linkPlace(r) });
   }
   if (r.kind === "emergency_corridor" && p.link_id) {
-    return t("rec.emergency_corridor", { name: linkName(r), id: p.link_id, district: p.district || "—", vehicles: (p.open_for || []).map(vehicleName).join(", ") });
+    return t("rec.emergency_corridor", { place: linkPlace(r), vehicles: (p.open_for || []).map(vehicleName).join(", ") });
   }
   if (r.kind === "public_alert" && Array.isArray(p.districts)) {
     return t("rec.public_alert", { districts: p.districts.join(", ") || "—" });
@@ -664,7 +683,7 @@ async function loadQueue() {
       `<summary><span class="g-title">${esc(t(`queue.group.${g}`))} <span class="count">${esc(t("queue.pending_of", { n: pending.length, total: items.length }))}</span></span>` +
       `<small>${esc(t("queue.authority", { who: t(GROUP_AUTHORITY[g]) }))}</small></summary>` +
       (pending.length > 1 && g !== "public_alert" ? `<button type="button" class="group-approve" data-group="${esc(g)}">${esc(t("queue.approve_group", { n: pending.length }))}</button>` : "") +
-      `<ul class="cards">${items.map((r) => card(r)).join("")}</ul></details></li>`;
+      `<ul class="cards">${ROAD_GROUPS.has(g) ? roadCards(items) : items.map((r) => card(r)).join("")}</ul></details></li>`;
   }).join("") : `<li class="empty">${esc(t("queue.empty"))}</li>`;
   if (state.brief) renderHeadline().catch(() => {});
   updateApprovedLayer();
