@@ -33,10 +33,7 @@ git grep -n "TO BE FILLED" -- docs README.md
   bu yalnızca 14 Ekim gecesi için doğru. Valilik 19 Ekim'de İstanbul'da **6 ölüm** açıkladı.
   README, TECHNICAL_DESIGN, JURY_BRIEF, CRITERIA_MAP, FEASIBILITY ve video 2. replik
   ("Six people died.") düzeltildi. **Video bu satırla kaydedildiyse 2. replik yeniden
-  seslendirilmeli ya da altyazı düzeltilmeli.** E14'teki dört kaynaktan üçünün arşivi var
-  (ERRATA E14). **Kalan tek iş:** Gazete Oksijen 19 Ekim sayfasını
-  <https://web.archive.org/save/https://gazeteoksijen.com/turkiye/istanbuldaki-sel-felaketinde-olenlerin-sayisi-6ya-yukseldi-293094>
-  adresinden kaydedip arşiv bağlantısını ERRATA E14'e ekleyin.
+  seslendirilmeli ya da altyazı düzeltilmeli.** E14'teki dört kaynağın dördünün de arşivi var (ERRATA E14; Gazete Oksijen 11 Aralık'ta kaydedildi).
 - **PR #11 ve #12 main'e alındı, `develop` main ile eşitlendi (G11 tamam).** Dal koruması
   (issue #7) yönetici yetkisi ister; repo sahibi açmalı.
 - **Canlı veri (PR #12):** İstanbul sekmesinde isteğe bağlı ECMWF yağış tahmini. İBB açık
