@@ -337,6 +337,9 @@ body[data-view="istanbul"] .static-banner { display: none; }
 .label-simulated { background: #1f6fa8; color: #fff; }
 .label-synthetic, .label-estimate { background: #e0a100; color: #14324a; }
 .label-reported { background: #5b3f8c; color: #fff; }
+.ist-live { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--rule); }
+.ist-live .primary { margin-top: 8px; }
+.ist-live .error { color: #c8102e; }
 .vtable th[scope="row"] { font-weight: 500; }
 .ist-points button, .linkish {
   display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; padding: 6px 4px;

@@ -197,6 +197,13 @@
         <ul class="plain ist-points" id="ist-points"></ul>
         <h3 data-i18n="ist.gauges.title"></h3>
         <table class="vtable" id="ist-gauges"></table>
+        <section class="ist-live" id="ist-live" aria-labelledby="ist-live-title">
+          <h3 id="ist-live-title" data-i18n="ist.live.title"></h3>
+          <p class="hint" data-i18n="ist.live.hint"></p>
+          <button type="button" class="primary" id="ist-live-load" data-i18n="ist.live.load"></button>
+          <p class="hint" id="ist-live-status" role="status" aria-live="polite"></p>
+          <table class="vtable" id="ist-live-table" hidden></table>
+        </section>
         <h3 data-i18n="ist.legend.title"></h3>
         <ul class="plain ist-legend" id="ist-legend"></ul>
         <h3 data-i18n="ist.notes"></h3>
@@ -224,6 +231,7 @@
   <script src="vendor/maplibre/maplibre-gl.js"></script>
   <script src="i18n.js"></script>
   <script src="static-api.js"></script>
+  <script src="live-forecast.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
