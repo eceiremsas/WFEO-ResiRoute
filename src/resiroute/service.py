@@ -19,6 +19,7 @@ from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.audit import AuditLog
 from resiroute.decision.roles import COORDINATION_ONLY, ROLES, approving_roles, check_role
 from resiroute.decision.workflow import (
+    VALID_FOR,
     DecisionRegister,
     Recommendation,
     RecommendationKind,
@@ -111,6 +112,7 @@ class ResiRouteService:
             "status_thresholds": {"closed": CLOSED_THRESHOLD,
                                   "likely_closed_civilian": LIKELY_CLOSED_THRESHOLD,
                                   "likely_closed_emergency": EMERGENCY_LIKELY_CLOSED_THRESHOLD},
+            "proposal_valid_hours": VALID_FOR.total_seconds() / 3600,
             "roles": [{"key": k, "label_tr": v["tr"], "label_en": v["en"],
                        "approves": k not in COORDINATION_ONLY} for k, v in ROLES.items()],
             "hazard_plugins": [cls.describe() for cls in PLUGIN_REGISTRY.values()],
