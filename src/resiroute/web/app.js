@@ -853,10 +853,13 @@ async function confirmAlert(r, who) {
   const body =
     (pre && !pre.approvedYet ? `<p class="warn">${esc(t("dlg.alert_pending"))}</p>` : "") +
     `<p>${esc(t("dlg.alert_area", { districts: districts.join(", ") || "—" }))}</p>` +
+    // The card lists every proposed district; the alert covers those with approved closures.
+    (pre && pre.approvedYet && (r.payload.districts || []).length > districts.length
+      ? `<p class="hint">${esc(t("dlg.alert_area_note", { n: r.payload.districts.length, districts: districts.join(", ") || "—" }))}</p>` : "") +
     (roads.length ? `<p>${esc(t("dlg.alert_roads", { roads: roads.join(", ") }))}</p>` : "") +
     (people ? `<p>${esc(t("dlg.alert_people", { n: people.toLocaleString(I.lang === "tr" ? "tr-TR" : "en-GB") }))}</p>` : "") +
     (pre ? `<h4>${esc(t("dlg.alert_sms"))}</h4><p class="sms-preview">${esc(pre.sms)}</p>` : "") +
-    `<h4>${esc(t("dlg.alert_cap"))}</h4><p>${esc(t("dlg.alert_cap_text", { districts: districts.join(", ") || "—", hours: 6 }))}</p>` +
+    `<h4>${esc(t("dlg.alert_cap"))}</h4><p>${esc(t("dlg.alert_cap_text", { districts: districts.join(", ") || "—", hours: capOpts().hours }))}</p>` +
     `<p>${esc(t("dlg.alert_waze"))}</p>` +
     `<p class="hint">${esc(t("dlg.alert_note"))}</p>`;
   return confirmDialog({ title: t("dlg.alert_title"), body, word: t("dlg.word") });
