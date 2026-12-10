@@ -65,7 +65,7 @@ jobs:
             cp src/resiroute/web/demo/istanbul.js _site/demo/
           fi
           touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
