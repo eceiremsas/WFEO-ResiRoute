@@ -7,7 +7,9 @@ report `docs/validation/istanbul-oct2026.{json,md}`. Those files stay exactly as
 so that the preregistered run remains reproducible at tag v1.2.0; the corrections are made here
 and in the documents that quote them.
 
-The errors were found by an adversarial fact-check of the submission on 2026-12-09. Every
+The errors E1–E10 were found by an adversarial fact-check of the submission on 2026-12-09;
+E11 and E12 were found by the engineering jury review that started the v1.3 improvement round
+and added on 2026-12-10. Every
 correction below was re-checked against the repository data or the frozen JSON; the checks are
 named in each entry. External sources that were re-read for this list are cited with their URL.
 
@@ -29,6 +31,8 @@ wrong argument.
 | E8 | ERA5-to-gauge ratio | No |
 | E9 | Frozen markdown report: test C and reason codes | No (display only) |
 | E10 | Network extent: bounding box, Silivri, gauges outside | No; scope of the claim narrowed |
+| E11 | Frozen network shards: sag and street defaults cannot hold water; every underpass pumped | No; explains part of the result |
+| E12 | Frozen model: whole-storm ponding balance, hyetograph not used | No; explains part of the result |
 
 ---
 
@@ -146,7 +150,9 @@ wrong argument.
 ## E6. Who checked the flooded points: `verified_by`
 
 * **Location:** `flooded_points.geojson` (`verified_by` on all six points); `SOURCES.md` lines
-  78–82; documents that say each point was "checked by hand" or that the team checked all data.
+  78–82; `PREREGISTRATION.md` §4, inclusion table ("Checked by hand against the source"); the
+  v1.2.0 entry of `CHANGELOG.md` (corrected there); documents that say each point was "checked by
+  hand" or that the team checked all data.
 * **What it says:** `verified_by` = "Claude for B. Yavuz (archived-source and OSM check,
   2026-12-08)"; elsewhere "checked by hand against its archived source and against OSM".
 * **What is correct:** the archived-source and OSM checks of the six points were **delegated to
@@ -196,6 +202,10 @@ wrong argument.
   `A_model.points`.
 * **Effect on the frozen result:** none; a display bug in `to_markdown` and a coarse reason code.
   The JSON is the record. Already noted in `docs/VALIDATION.md`.
+* **Status:** the display bug is fixed in the code after the freeze (commit 3186775,
+  "fix(validation): print the test C result in the measured report"); a report written by the
+  current code prints the test C values. The frozen report itself is left unedited. The reason
+  code is unchanged.
 
 ## E10. Network extent: a bounding box, not the whole province
 
@@ -217,3 +227,54 @@ wrong argument.
   `rain_stations.csv` coordinates. All six flooded points lie inside the box.
 * **Effect on the frozen result:** none on the numbers; the measured test covers the network
   inside the box only, and claims about "the city" must say so.
+
+## E11. Frozen network shards: the sag and street defaults cannot hold water; every underpass is pumped
+
+* **Location:** `src/resiroute/data/istanbul/network-*.json.gz` (class defaults written by
+  `scripts/build_istanbul_network.py` at v1.2.0); `metadata.json`; `DATA_AND_LIMITATIONS.md` §3.
+* **What it says:** every sag link carries a 16,000 m² catchment, curve number 88, a drain of
+  0.18 m³/s and a 3,300 m² pond growing by 1,500 m² per metre of depth; every street link a
+  5,000 m² catchment, a drain of 0.2 m³/s and a 15,000 m² pond; every one of the 874 underpasses is
+  pumped at 0.15 m³/s.
+* **What is correct:** these values cannot produce depth under any rain the frozen run used. In
+  3 hours the sag drain removes 1,944 m³ and the street drain 2,160 m³. On wet soil (AMC III) the
+  runoff of the largest gauge-derived 3-hour peak (Beykoz, 102.4 mm) is about 1,380 m³ from a sag
+  catchment and about 430 m³ from a street catchment, so under the frozen whole-storm balance
+  (E12) no sag or street can hold water. A street "pond" three times the catchment it drains is not
+  a physical storage. Treating all 874 underpasses as pumped is a class default, not a record: the
+  İSKİ SCADA case study cited in the technical design names 62 monitored underpasses on major
+  roads.
+* **Evidence:** `flood/defaults.py` (`FROZEN_CLASS_DEFAULTS`, the values in the shards); runoff
+  computed with the repository's own `scs_cn_runoff_mm` and `adjust_cn_for_moisture` (CN 88 →
+  94.4 under AMC III; 102.4 mm → 86.3 mm of runoff). Read-only computation, no run on the flooded
+  points. The engineering jury review raised the same point (finding A3, A9).
+* **Effect on the frozen result:** none on the numbers. It explains why no sag, street or torrent
+  link exceeded the car limit in the frozen run and why the three street points could not be
+  found. Since v1.3 the sag and street defaults are corrected at model input
+  (`flood/defaults.py`); the shards and their fingerprint are unchanged, so the frozen run stays
+  reproducible. The pumped-underpass default is not corrected: that needs İSKİ's inventory. The
+  post-hoc rerun (`docs/validation/istanbul-oct2026-posthoc.md`, not preregistered) shows the
+  corrected model is too wet at sags and underpasses.
+
+## E12. Frozen model: a whole-storm ponding balance; the hyetograph was described but not used
+
+* **Location:** the model code at tag v1.2.0 (`flood/montecarlo.py`, `flood/hydrology.py`), which
+  the preregistration pins by code fingerprint; the v1.2.0 `docs/METHODOLOGY.md` §1–2 and
+  `docs/submission/TECHNICAL_DESIGN.md` Annex A.1, which present the 5-minute alternating-block
+  hyetograph as part of the flood model; the reason code of every miss in the frozen report (E9).
+* **What it says:** design rainfall "with a 5-minute alternating-block hyetograph"; ponding
+  `V_in = Q·A_catchment − D_capacity·t`.
+* **What is correct:** at v1.2.0 the hyetograph was computed but not used by the depth model.
+  Ponding subtracted the drain or pump capacity over the whole storm duration from the whole
+  runoff volume, and torrent flow used the storm-mean runoff times a constant
+  `PEAK_TO_MEAN_RUNOFF = 2.0`. The peak storage of a routed store, `max_k S_k`, is larger whenever
+  the inflow peak exceeds the drainage for part of the storm, so the frozen model under-predicted
+  ponding at realistic intensities. The miss reason "local drain blockage not represented" is
+  therefore at best partial: under the frozen model the low points could not fill.
+* **Evidence:** `git show v1.2.0:src/resiroute/flood/montecarlo.py` (`v_in = runoff_m3 -
+  drain_s * duration_s`; `peak_excess = ... * PEAK_TO_MEAN_RUNOFF - drain_s`). The engineering
+  jury review raised the same point (findings A1, A2).
+* **Effect on the frozen result:** none on the numbers; the frozen run is what was preregistered
+  and stays the result of record. Since v1.3 the hyetograph is routed in 5-minute steps
+  (`S_k = max(0, S_{k−1} + (Q_in,k − D)Δt)`). The post-hoc rerun with the corrected model, which
+  is not preregistered, does not change the verdict on either hypothesis.
