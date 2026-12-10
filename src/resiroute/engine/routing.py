@@ -10,8 +10,8 @@ Emergency vehicles follow a risk-averse rule (:class:`RoutingOptions`) instead o
 classes alone, so that a route never runs through a link that is more likely than not to stop the
 vehicle:
 
-* a link whose blockage probability ``p`` is at least ``emergency_p_max`` (default 0.3, the
-  "likely closed" boundary) is removed from the emergency graph (a per-link chance constraint);
+* a link whose blockage probability ``p`` is at least ``emergency_p_max`` (default 0.3; an
+  assumption, above the 0.05 emergency "likely closed" label) is removed from the emergency graph (a per-link chance constraint);
 * below that, the expected delay of meeting a blocked link is added to the travel time::
 
       w = t(depth) + p * C_stall

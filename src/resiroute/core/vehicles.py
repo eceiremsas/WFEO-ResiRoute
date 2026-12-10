@@ -75,7 +75,7 @@ class VehicleClass:
             ``None`` means no such rule (the ARR envelope governs).
         flow_dv_m2s: Maximum depth x velocity product (ARR stability; failure mode: sliding).
         flow_velocity_ms: Maximum flow velocity (ARR: 3.0 m/s at low depth).
-        max_speed_in_water_kmh: Speed cap when wading (e.g. 10 km/h for the 2x4 ambulance).
+        max_speed_in_water_kmh: Speed cap when wading (e.g. 10 km/h for the 4x2 ambulance).
         emergency: True for emergency-service vehicles.
         source: Bibliographic source of the limits.
         assumption: True where a limit is not taken from a source for this vehicle.

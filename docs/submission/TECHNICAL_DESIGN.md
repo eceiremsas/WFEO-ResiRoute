@@ -16,7 +16,7 @@ Territorial Transport Systems.** Written submission, part 1 of 2 (part 2:
 (CHANGELOG, "Unreleased"). The frozen measured run was made with version 1.2.0 and stays
 reproducible at tag v1.2.0.
 
-![The same 0.34 m of water closes the road to a 2x4 ambulance but not to a large SUV](../assets/banner.svg)
+![The same 0.34 m of water closes the road to a 4x2 ambulance but not to a large SUV](../assets/banner.svg)
 
 *ResiRoute: the right road for the right vehicle.*
 

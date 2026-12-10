@@ -93,7 +93,7 @@ class PassabilityResult:
         """Links with no known obstruction for ``open_for`` but (likely) closed for ``closed_for``.
 
         This is the proposal's distinctive finding: e.g. open for a large SUV, closed for a
-        2x4 ambulance.
+        4x2 ambulance.
         """
         return [
             lid
