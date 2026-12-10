@@ -443,7 +443,7 @@ src/resiroute/
 ├── static_demo.py   snapshot builder for the serverless dashboard
 ├── static_istanbul.py  data for the measured Istanbul tab
 └── cli.py           command-line interface
-tests/               531 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               533 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, preregistration, API, roadmap,
                      contracts, written submission, proposal
 scripts/             network build, rain timing fetch, result filling, screenshot capture
@@ -471,7 +471,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # 531 tests collected (Node tests skip without Node.js)
+pytest                  # 533 tests collected (Node tests skip without Node.js)
 ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```
