@@ -5,17 +5,22 @@ Surface runoff (SCS Curve Number)::
     S = 25400 / CN - 254                      [mm]
     Q = (P - 0.2 S)^2 / (P + 0.8 S)           if P > 0.2 S, otherwise 0
 
-Ponding at underpasses and sags::
+Ponding at underpasses and sags is routed in 5-minute steps (level pool, see
+:func:`resiroute.flood.montecarlo.route_storage`)::
 
-    V_in = Q * A_catchment - D_capacity * t
-    h    = g(max(0, V_in))
+    S_k = max(0, S_{k-1} + (Q_in,k - D_capacity) dt)
+    h   = g(max_k S_k)
 
 where ``g`` is the volume-depth relationship of the low point. A prismatic basin with optional
 side slopes is used: ``V(h) = A h + s h^2 / 2``.
 
+Ordinary street links do not pond: the runoff their inlets cannot take (bypass flow) runs along
+the kerbs. The depth at the kerb follows from the gutter-flow equation for a straight cross slope
+(:func:`gutter_flow`).
+
 Steep links next to waterways ("torrent" flag) convey water instead of storing it. Their depth
-and velocity follow from the peak excess discharge with Manning's equation for a wide street
-section (:func:`sheet_flow`).
+and velocity follow from the peak 5-minute excess discharge with Manning's equation for a wide
+street section (:func:`sheet_flow`).
 
 A 30 m DEM cannot resolve an underpass (GLO-30 absolute vertical error up to 4 m). Underpass
 geometry is therefore taken from OSM tags (``tunnel``, ``layer=-1``), municipal records and
@@ -32,8 +37,20 @@ import numpy as np
 LINK_KINDS = ("underpass", "sag", "street", "torrent")
 MANNING_N_ROAD = 0.02
 STREET_FLOW_WIDTH_M = 7.0
-PEAK_TO_MEAN_RUNOFF = 2.0
-"""Ratio of peak to mean runoff rate over the storm (alternating-block storms peak sharply)."""
+GUTTER_MANNING_N = 0.016
+GUTTER_CROSS_SLOPE = 0.02
+GUTTER_KU_SI = 0.377
+"""Gutter flow ``Q = (Ku / (n Sx)) S_L^0.5 d^(8/3)``: the ODOT Hydraulics Manual (2014, Appendix D)
+gives ``Ku = 0.56`` in US units with ``n = 0.016`` (asphalt) and ``Sx = 0.02``
+(https://www.oregon.gov/odot/hydraulics/Docs_Hydraulics_Manual/Hydraulics-13-D.pdf). The SI
+conversion (cfs -> m3/s and ft -> m) gives 0.56 x 0.3048^3 / 0.3048^(8/3) = 0.377, the value
+used here; HEC-22 prints the SI constant rounded as 0.376."""
+GUTTERS_PER_STREET = 2
+WHEEL_PATH_OFFSET_M = 0.75
+"""Distance from the kerb face to the nearside wheel track of a vehicle driven in the kerb lane
+(assumption: a 2.0–2.3 m wide vehicle centred in a 3.5 m lane). Vehicles are exposed to the
+water depth there, which on a straight cross slope is the kerb depth minus ``Sx`` times this
+offset; the kerb depth itself overstates what a wheel meets."""
 DEM_CELL_AREA_M2 = 30.0 * 30.0
 UNCORRECTED_POND_AREA_M2 = 4 * DEM_CELL_AREA_M2
 """Pond area of an underpass that the 30 m DEM smears into its neighbourhood."""
@@ -140,6 +157,36 @@ def sheet_flow(
     with np.errstate(divide="ignore", invalid="ignore"):
         v = np.where(h > 0, q / (width_m * h), 0.0)
     return h, np.nan_to_num(v)
+
+
+def gutter_flow(
+    discharge_m3s: np.ndarray | float,
+    slope: np.ndarray | float,
+    gutters: int = GUTTERS_PER_STREET,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Kerb depth and mean velocity of bypass flow along a crowned street.
+
+    The discharge is shared by ``gutters`` kerbs; each carries a triangular section
+    ``Q = (Ku / (n Sx)) S^0.5 d^(8/3)`` (area ``d^2 / (2 Sx)``). Returns ``(depth_m, velocity_ms)``.
+    """
+    q = np.maximum(np.asarray(discharge_m3s, dtype=float), 0.0) / gutters
+    s = np.maximum(np.asarray(slope, dtype=float), 1e-4)
+    d = (q * GUTTER_MANNING_N * GUTTER_CROSS_SLOPE / (GUTTER_KU_SI * np.sqrt(s))) ** 0.375
+    area = d * d / (2.0 * GUTTER_CROSS_SLOPE)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        v = np.where(d > 0, q / area, 0.0)
+    return d, np.nan_to_num(v)
+
+
+def wheel_path_depth(kerb_depth_m: np.ndarray | float,
+                     offset_m: float = WHEEL_PATH_OFFSET_M) -> np.ndarray:
+    """Water depth at the nearside wheel track: ``max(0, d_kerb - Sx * offset)``.
+
+    On a straight cross slope ``Sx`` the gutter-flow surface is level across the street, so the
+    depth falls linearly from the kerb. The nearside wheel is the deeper of the two tracks.
+    """
+    d = np.asarray(kerb_depth_m, dtype=float)
+    return np.maximum(d - GUTTER_CROSS_SLOPE * offset_m, 0.0)
 
 
 def effective_geometry(link: HydroLink, dem_corrected: bool) -> tuple[float, float, float]:

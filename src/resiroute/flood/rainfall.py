@@ -6,9 +6,25 @@ Design storms are derived from an intensity-duration-frequency (IDF) relationshi
 
 and distributed over 5-minute blocks with the alternating block method.
 
-The default coefficients are **illustrative** values of the right order of magnitude for
-Istanbul. Operational use requires calibration against the return-period values published by the
-Turkish State Meteorological Service (MGM); pass calibrated coefficients through ``IDFCurve``.
+The default coefficients are **illustrative, not fitted**: no numerical Istanbul annual-maximum
+series or published IDF table could be read for this release. Checked (December 2026):
+
+* Şen & Aksu (2021), "İstanbul İçin Standart Süreli Gözlenen En Büyük Yağışların Eğilimleri",
+  Teknik Dergi 32(1) (https://dergipark.org.tr/en/pub/tekderg/article/647558): MGM standard-duration
+  annual maxima (5 min - 24 h) of Florya, Sarıyer, Kumköy, Çorlu, Şile, Göztepe and Kartal; IDF
+  curves are given only as figures (Sarıyer) and percentage changes, not as fitted coefficients.
+* Karakaş & Şen (2019), "İstanbul Yağış Şiddetinin Alansal Tahmini", Su Kaynakları 4(2): a table of
+  intensities by return period for five stations (from the İstanbul Havza Planı, 1995) without a
+  duration, so it cannot fix an intensity-duration curve.
+
+Operational use requires a Gumbel/GEV fit to the MGM standard-duration annual maxima ("Standart
+zamanlarda gözlenen en büyük yağışlar", available on request from MGM); pass the fitted
+coefficients through ``IDFCurve(calibrated=True, source=...)``.
+
+Under the illustrative curve the 100-year 3-hour depth is about 87 mm, below the 102 mm the
+preregistered peak rule gives Beykoz on 14 October 2026. The library therefore extends to 250 and
+500 years, and scenario selection reports when an observation exceeds even the top of the library
+(:meth:`~resiroute.flood.scenarios.ScenarioLibrary.exceeds_library`).
 """
 
 from __future__ import annotations
@@ -17,7 +33,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-RETURN_PERIODS_YEARS: tuple[int, ...] = (2, 5, 10, 25, 50, 100)
+RETURN_PERIODS_YEARS: tuple[int, ...] = (2, 5, 10, 25, 50, 100, 250, 500)
 DURATIONS_MIN: tuple[int, ...] = (30, 60, 180)
 BLOCK_MIN = 5
 
@@ -29,7 +45,8 @@ class IDFCurve:
     c: float = 12.0
     d: float = 0.75
     calibrated: bool = False
-    source: str = "Illustrative coefficients; calibrate with MGM return-period values."
+    source: str = ("Illustrative coefficients, not fitted to Istanbul data; calibrate with MGM "
+                   "standard-duration annual maxima.")
 
     def intensity_mm_h(self, return_period_years: float, duration_min: float) -> float:
         if return_period_years <= 0 or duration_min <= 0:

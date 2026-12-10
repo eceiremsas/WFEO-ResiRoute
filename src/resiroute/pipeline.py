@@ -19,6 +19,12 @@ from resiroute.access.coverage import (
     service_coverage,
 )
 from resiroute.access.equity import equity_report
+from resiroute.access.expected import (
+    DEFAULT_DRAWS,
+    DrawSampler,
+    ExpectedCoverage,
+    expected_coverage,
+)
 from resiroute.access.relocation import RelocationPlan, plan_relocation, sensitivity_analysis
 from resiroute.core.vehicles import VEHICLE_CLASSES
 from resiroute.decision.recommendations import (
@@ -29,7 +35,7 @@ from resiroute.decision.recommendations import (
 )
 from resiroute.decision.workflow import DecisionRegister, Recommendation, RecommendationKind
 from resiroute.engine.passability import PassabilityResult, assess_passability
-from resiroute.engine.routing import transit_line_status
+from resiroute.engine.routing import RoutingOptions, rain_intensity_from, transit_line_status
 from resiroute.hazards.base import HazardPlugin
 from resiroute.network.model import RoadNetwork
 
@@ -56,6 +62,8 @@ class ScenarioRun:
     reopening: list[dict]
     runtime_s: float
     scenario_meta: dict = field(default_factory=dict)
+    options: RoutingOptions | None = None
+    expected: dict[str, ExpectedCoverage] = field(default_factory=dict)
 
     def brief(self) -> dict:
         """JSON-serialisable decision brief."""
@@ -74,12 +82,17 @@ class ScenarioRun:
                 "open_for_large_suv_closed_for_ambulance_2x4":
                     p.differential_links("large_suv", "ambulance_2x4")
                     if {"large_suv", "ambulance_2x4"} <= set(p.vehicles()) else [],
+                # the same with one 0.10 threshold for both classes (no emergency label)
+                "same_threshold":
+                    p.differential_same_threshold("large_suv", "ambulance_2x4")
+                    if {"large_suv", "ambulance_2x4"} <= set(p.vehicles()) else [],
             },
             "coverage": {
                 s: {
                     "baseline": self.baseline[s].to_dict(),
                     "impacted": self.impacted[s].to_dict(),
                     "after_relocation": round(self.relocation[s].coverage_after, 4),
+                    **({"expected": self.expected[s].to_dict()} if s in self.expected else {}),
                 }
                 for s in self.baseline
             },
@@ -91,6 +104,7 @@ class ScenarioRun:
             "priority_closures": self.priority_closures,
             "transit": self.transit,
             "reopening_candidates": self.reopening,
+            "routing": None if self.options is None else self.options.to_dict(),
         }
 
 
@@ -106,25 +120,37 @@ def run_scenario(
     services: Iterable[str] = SERVICES,
     scenario_meta: dict | None = None,
     max_candidates: int | None = None,
+    options: RoutingOptions | None = None,
+    expected_draws: int | None = DEFAULT_DRAWS,
 ) -> ScenarioRun:
     """Execute the full decision chain for one network state.
 
     ``max_candidates`` limits relocation to the nearest staging sites per team (``None``: all),
-    for city-scale networks.
+    for city-scale networks. ``options`` sets the routing risk rule and storm speeds of the
+    event state; by default the rain speed factor follows the flood scenario's mean intensity.
+    The baseline stays the dry, free-flow network. ``expected_draws`` Monte Carlo draws give
+    the expected coverage next to the deterministic one (``None`` skips it).
     """
     started = time.perf_counter()
     assessments = [plugin.assess(network, now) for plugin in plugins]
     passability = assess_passability(network, assessments, now, VEHICLE_CLASSES)
+    if options is None:
+        options = RoutingOptions(rain_intensity_mm_h=rain_intensity_from(assessments))
 
     base_cache = GraphCache(network, None)
-    hit_cache = GraphCache(network, passability)
+    hit_cache = GraphCache(network, passability, options=options)
     baseline, impacted, relocation, cut, equity = {}, {}, {}, {}, {}
+    expected: dict[str, ExpectedCoverage] = {}
+    sampler = DrawSampler(network, passability, expected_draws) if expected_draws else None
     for service in services:
         if not any(t.service == service for t in network.teams.values()):
             continue
         baseline[service] = service_coverage(network, None, service, surge=surge, cache=base_cache)
         impacted[service] = service_coverage(network, passability, service, surge=surge,
                                              cache=hit_cache)
+        if sampler is not None:
+            expected[service] = expected_coverage(network, passability, service, surge=surge,
+                                                  options=options, sampler=sampler)
         plan = plan_relocation(network, passability, service, max_moves, surge, cache=hit_cache,
                                max_candidates=max_candidates)
         if with_sensitivity:
@@ -144,13 +170,16 @@ def run_scenario(
         relocation=relocation,
         corridors=emergency_corridors(network, passability),
         safety_closures=safety_closures(network, passability),
-        priority_closures=corridor_priority_closures(network, passability, surge=surge),
+        priority_closures=corridor_priority_closures(network, passability, surge=surge,
+                                                     options=options),
         cut_off=cut,
         equity=equity,
         transit=transit_line_status(network, passability),
         reopening=reopening_candidates(network, passability),
         runtime_s=time.perf_counter() - started,
         scenario_meta=scenario_meta or {},
+        options=options,
+        expected=expected,
     )
 
 

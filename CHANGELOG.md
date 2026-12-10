@@ -4,7 +4,110 @@ All notable changes to this project are documented in this file. The format foll
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [Unreleased] (1.3.0)
+
+Improvement round after the engineering, feasibility, practitioner and impact jury reviews. The
+frozen measured run of 1.2.0 stays the result of record (reproducible at tag v1.2.0); the
+Istanbul test was rerun on the new code as a labelled post-hoc analysis, not preregistered, and
+neither hypothesis is supported there either.
+
+### Hydraulics
+
+- 5-minute storage routing of the hyetograph through every underpass and sag
+  (`S_k = max(0, S_{k-1} + (Q_in,k - D) dt)`, depth from the peak storage); torrent links convey
+  the peak 5-minute excess. Replaces the whole-storm balance and `PEAK_TO_MEAN_RUNOFF`.
+- Street links carry their bypass flow along the kerbs (ODOT gutter-flow equation, n 0.016,
+  Sx 0.02); vehicles are exposed to the depth at the wheel track 0.75 m from the kerb.
+- Sag and street class defaults of the frozen Istanbul shards are corrected at model input
+  (`flood/defaults.py`: inlet capacity `C i(T, 10 min) A`, sag carriageway storage); the shards and
+  their fingerprint are unchanged.
+- Monte Carlo: city-wide and per-link rainfall factors, catchment and side-slope spreads, a
+  common-mode drainage factor and inlet blockage, each listed with its basis (`UNCERTAINTIES`).
+- Scenario library to 500 years (96 scenarios per pattern; 288 on the demo); selection warns when
+  an observation exceeds the library. The IDF is stated as illustrative, not fitted.
+
+### Vehicles
+
+- Wading (manufacturer) and stability (ARR) limits kept apart; the ARR envelope and the 0.10 m
+  flow-hazard floor are applied in the engine. The 4x4 ambulance depth cites the 2013 Sprinter
+  4x4 press release (secondary copy); the fire-vehicle flow limit is the ARR large-4WD envelope
+  (assumption) instead of the unsourced 0.99 m²/s.
+- Likely-closed threshold 0.10 for civilian and 0.05 for emergency classes (was 0.3), so a link
+  whose P90 depth exceeds the vehicle limit is never "no known obstruction".
+- "4x2 ambulance" in texts (European usage); the code key stays `ambulance_2x4`.
+
+### Transport and access
+
+- Directed routing graphs from OSM `oneway` (the frozen Istanbul shards stay undirected).
+- Storm-time speeds: Pregnolato depth function on the median depth, FHWA rain factor, a storm
+  congestion factor (default 1.0).
+- Emergency vehicles never use a link with P >= 0.3 and pay P x 900 s below it (assumptions,
+  with a sensitivity report); routes report their reliability.
+- Coverage counts people (`PERSON_WEIGHTS`, with a stated basis; new `disability_home` kind);
+  expected coverage over the Monte Carlo draws, if teams re-route and if they keep the planned
+  route (two estimates, not bounds).
+- A relocation move must add at least one point of coverage (`MIN_MOVE_GAIN`) and take at most
+  20 minutes (`MAX_REPOSITION_TIME_S`, an assumption); a proposed closure must also cost at least
+  one point.
+- Vehicle-class gap reported both by label (27 links on the demo) and at the same depth threshold
+  (15 links); all of them are "likely closed", none "closed".
+- Test B is also run on the dashboard storm, so the forecast plan and the plan made during the
+  storm are compared on one storm (50.6 % against 50.5 %).
+- OSM importer for 112 stations and vulnerable facilities (`network/osm.py`, `with_demand()`);
+  not run for Istanbul.
+
+### Validation
+
+- Test B scores counterfactual plans (no moves, 20 random, dry, forecast, hindcast) and reports
+  the value of the forecast; test D skips runs that cannot change the plan and adds seeded random
+  weight perturbations.
+- The measured report prints the test C result (display bug of the frozen report; ERRATA E9).
+- Post-hoc rerun of the Istanbul analysis (`scripts/posthoc_istanbul.py`,
+  `docs/validation/istanbul-oct2026-posthoc.*`), labelled post-hoc, after the frozen run, not
+  preregistered: top-1 % recall 17 % (B0 21 %, B1 33 %), recall@20 0 %, the model too wet at
+  sags and underpasses, no test B move worth proposing.
+- Synthetic suite on the new model: recall@20 44 % (was 50 %); test B forecast plan 71.7 %
+  against 38.9 % without moves, 45.4 % dry plan and 46.6 % random plans; test C now favours no
+  correction (44 % vs 56 %); demo coverage 83.0 % → 33.1 % → 50.5 % with two moves (was 86.6 % → 76.2 % → 100 %,
+  point-weighted on the lumped model). The 71.7 % of test B is a different storm (the 25-year
+  replay) and is not comparable with the dashboard figure.
+
+### Operator interface and outputs
+
+- Operator headline, grouped approval queue, institution and role on every decision, and a
+  public-alert dialog with a preview of every channel, area, named roads and recipient estimate,
+  confirmed by typing ONAY / CONFIRM; name and role go into the audit chain.
+- Crew and public texts name streets and places; public SMS with TRT time, 6-hour validity and no
+  transit advice; CAP lifecycle Alert / Update / All clear / Cancel with references.
+- Decision book with street names and a mini-map: 28 scenarios on 48 pages by default
+  (`north_convective` at all eight return periods, the other patterns at 10, 50 and 100 years,
+  both pump states), ordered so that the next page is the step-up; page 1 holds the paper depth
+  ladder and a table of 180-minute district totals.
+- Competent roles (`decision/roles.py`): İl Sağlık SKKM (112) approves ambulance moves, İBB
+  İtfaiye fire-crew moves, Emniyet or İBB Ulaşım closures, corridors and reopenings on city
+  roads, KGM on motorways and trunk roads, Valilik / AFAD the public alert; AKOM coordinates and
+  approves nothing. A role that is not competent is blocked in the dashboard and refused by the
+  API with HTTP 403; the role is written to the audit chain. The role is self-asserted (no
+  sign-on) and optional in the API.
+- The CAP note reads "Approved by <role> (exercise role; decision R…)"; the operator's name stays
+  in the internal audit only.
+- Public SMS shortens long district lists with "+N ilce"; team SMS carry the approval time and
+  "3 sa gecerli". A proposal can be approved for 3 hours after it is made.
+- Live selection reports the duration it matched (180 minutes by default);
+  `select_scenario_by_duration` matches 30-, 60- and 180-minute maxima and keeps the most severe
+  (43 mm in 30 minutes then selects a 30-minute scenario). The demo feeds 3-hour totals only.
+- The dashboard shows the status thresholds (likely closed from P 0.10 for civilian and 0.05 for
+  emergency classes, closed from 0.80) and all eight classes, pedestrian included, in the
+  vehicle selector and the depth ladder.
+- MapLibre and fonts bundled for offline use (licences included).
+
+### Documentation
+
+- Feasibility study costed as a Turkish public buyer would (pilot about €126,200, recurring about
+  €55,200 a year, 5-year TCO about €389,200), break-even against the free B1 rule, tiers for cities
+  with few resources, competent authorities and the KVKK data inventory.
+- Technical design, methodology, validation, data and limitations rewritten for the v1.3 model;
+  errata E11 and E12 for the frozen network defaults and the frozen ponding balance.
 
 ## [1.2.0] — 2026-12-09
 
@@ -27,7 +130,9 @@ measured run: neither the primary nor the secondary hypothesis is supported, see
 - Data set `istanbul-oct2026`: event window sources, 30 AKOM gauge totals for one stated
   accumulation period, ERA5 hourly profile, one ECMWF IFS 0.25° forecast run issued 2026-10-13
   00:00 UTC (with `issued_at`), 6 reported flooded road points (3 underpasses, 3 streets), each
-  checked by hand against an archived source and OSM (`SOURCES.md`), and the road network
+  checked against an archived source and OSM by an AI assistant at the technical lead's request
+  (`verified_by`, `SOURCES.md`; a hand review by the team is still outstanding, ERRATA E6), and the
+  road network
   (OSM as of 2026-10-12, the day before the event, Copernicus GLO-30 DEM: 37,780 nodes, 51,865 links, 874 underpasses,
   4,061 DEM sags, 1,129 torrent links in 38 districts; two gzip shards).
 - `scripts/fetch_rain_timing.py` (Open-Meteo ERA5 profile and single-run forecast, with
@@ -74,7 +179,7 @@ measured run: neither the primary nor the secondary hypothesis is supported, see
   preregistration, and records the code commit and network fingerprint.
 - Test B drops forecast rows issued after the cut-off and states whether the issue time was
   verified; the hypothesis moved from the top 5 % to the top 1 % of links.
-- Flooded points need a web-archive snapshot and a hand verification (`verified_by`).
+- Flooded points need a web-archive snapshot and a recorded verification (`verified_by`).
 - `docs/VALIDATION.md` separates the measured Istanbul section from the synthetic replay.
 - The GitHub Pages build copies `i18n.js` and, when present, `demo/istanbul.js`. Pages deploys
   only after CI passed on `main`; a manual run lints and tests first.

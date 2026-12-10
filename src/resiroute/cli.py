@@ -65,7 +65,7 @@ def cmd_demo(args) -> int:
               f"(after relocation); Gini {b['equity'][service]['gini']}")
         for m in b["relocation"][service]["moves"]:
             print(f"   move {m['team_id']}: {m['from_node']} -> {m['to_node']} "
-                  f"({m['to_district']}), +{m['coverage_gain']:.1%}")
+                  f"({m['to_district']}), +{100 * m['coverage_gain']:.1f} pts")
     print(f"\nRecommendations awaiting approval: {len(svc.recommendations())}")
     if args.json:
         Path(args.json).write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -123,14 +123,10 @@ def cmd_validate(args) -> int:
 
 
 def cmd_decision_book(args) -> int:
-    from resiroute.dissemination.decision_book import build_decision_book
+    from resiroute.dissemination.decision_book import build_decision_book, decision_book_scenarios
 
     svc = _service(args)
-    lib = svc.library
-    ids = args.scenarios or [
-        s.scenario_id for s in lib
-        if s.duration_min == 180 and s.soil == "wet" and s.return_period_years in (10, 50, 100)
-    ]
+    ids = args.scenarios or decision_book_scenarios(svc.library)
     if _unknown_scenarios(svc, ids):
         return 2
     briefs = []
@@ -138,7 +134,7 @@ def cmd_decision_book(args) -> int:
         run = svc.run(sid, ("flood",), max_moves=args.max_moves)
         briefs.append(run.brief())
         print(f"  computed {sid}")
-    path = build_decision_book(briefs, Path(args.out) / "karar-kitabi.pdf")
+    path = build_decision_book(briefs, Path(args.out) / "karar-kitabi.pdf", network=svc.network)
     print(f"Decision book with {len(briefs)} scenario pages: {path}")
     return 0
 
@@ -277,7 +273,7 @@ def build_parser() -> argparse.ArgumentParser:
     b = sub.add_parser("decision-book", help="pre-compute the printed decision book")
     b.add_argument("--out", default=str(DEFAULT_OUT))
     b.add_argument("--max-moves", type=int, default=3)
-    b.add_argument("--scenarios", nargs="*", help="scenario ids (default: 18-page core set)")
+    b.add_argument("--scenarios", nargs="*", help="scenario ids (default: the core set of the printed book)")
     b.set_defaults(func=cmd_decision_book)
 
     e = sub.add_parser("export", help="export approved CAP/Waze/GeoJSON/SMS outputs")

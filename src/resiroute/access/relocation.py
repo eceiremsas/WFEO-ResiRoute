@@ -9,7 +9,8 @@ subject to:
 * candidate sites are only staging points reachable for that team's vehicle class.
 
 The result lists which team moves where, with coverage before and after. A sensitivity analysis
-varies weights by +/-50 % and thresholds by +/-20 % and reports how stable the recommendation is.
+varies weights by +/-50 % (per kind, and jointly per demand point) and thresholds by +/-20 % and
+reports how stable the recommendation is; runs that cannot change the plan are skipped.
 """
 
 from __future__ import annotations
@@ -33,8 +34,16 @@ from resiroute.access.coverage import (
 from resiroute.engine.passability import PassabilityResult
 from resiroute.network.model import RoadNetwork
 
-MAX_REPOSITION_TIME_S = 30 * 60.0
+MAX_REPOSITION_TIME_S = 20 * 60.0
+"""Longest drive a repositioning may take (assumption). A crew on the move is out of the
+8-minute standard; a 20-minute limit keeps a move short enough to be worth it in a storm."""
 MIN_GAIN = 1e-9
+MIN_MOVE_GAIN = 0.01
+"""A move is proposed only if it adds at least one percentage point of weighted coverage
+(assumption). A repositioning takes a crew out of service for its drive through the storm;
+a negligible gain is not worth that, and an operator should not have to read it."""
+DEFAULT_RANDOM_WEIGHT_RUNS = 5
+RANDOM_WEIGHT_SEED = 2027
 
 
 @dataclass
@@ -219,7 +228,7 @@ def _plan(
                 gain = coverage_of(trial) - current_cov
                 if gain > MIN_GAIN and (best is None or gain > best[0] + MIN_GAIN):
                     best = (gain, team_id, cand, t_move)
-        if best is None:
+        if best is None or best[0] < MIN_MOVE_GAIN:
             break
         gain, team_id, cand, t_move = best
         team = network.teams[team_id]
@@ -245,23 +254,52 @@ def sensitivity_analysis(
     threshold_factors: tuple[float, ...] = (0.8, 1.2),
     cache: GraphCache | None = None,
     max_candidates: int | None = None,
+    n_random: int = DEFAULT_RANDOM_WEIGHT_RUNS,
+    seed: int = RANDOM_WEIGHT_SEED,
 ) -> dict:
-    """One-at-a-time perturbation of weights (+/-50 %) and threshold (+/-20 %).
+    """Perturb weights and threshold and report how stable the recommended move set is.
 
-    Returns the share of perturbed runs whose recommended move set equals the base plan and the
-    mean Jaccard similarity of move sets. ``cache`` may be the cache of the base plan (same
-    network state); shortest-path trees are then shared between all perturbed runs.
+    Runs:
+
+    * per facility kind, its weights x each of ``weight_factors`` (one at a time). A kind-level
+      run is **skipped** when it cannot change the plan by construction: when only one kind
+      carries weight, scaling it scales every weight and leaves all coverage ratios unchanged
+      (the v1.2 Istanbul case, hospitals only; jury finding E2);
+    * ``n_random`` joint perturbations: every demand point's weight x an independent factor
+      drawn uniformly from ``[min(weight_factors), max(weight_factors)]`` (seeded), which can
+      change the plan even when only one kind exists;
+    * the threshold x each of ``threshold_factors``.
+
+    Shares are over the informative (non-skipped) runs. ``cache`` may be the cache of the base
+    plan (same network state); shortest-path trees are then shared between all perturbed runs.
     """
     cache = cache or GraphCache(network, passability)
     # One bounded search per node serves every perturbed threshold.
     cutoff = base.threshold_s * max((1.0, *threshold_factors))
-    kinds = sorted({f.kind for f in network.facilities.values()})
+    demand = demand_points(network, surge)
+    weighted_kinds = sorted({d.kind for d in demand if d.weight > 0})
     runs: list[tuple[str, RelocationPlan]] = []
-    for kind in kinds:
+    skipped: list[dict] = []
+    for kind in sorted({f.kind for f in network.facilities.values()}):
         for factor in weight_factors:
+            label = f"weight[{kind}] x{factor}"
+            if weighted_kinds == [kind] or kind not in weighted_kinds:
+                skipped.append({"run": label, "reason": (
+                    "only weighted kind: scaling it scales every weight, the plan cannot change"
+                    if weighted_kinds == [kind] else "kind carries no weight")})
+                continue
             plan = _plan(network, cache, base.service, max_moves, surge, base.threshold_s,
                          {kind: factor}, max_candidates, cutoff)
-            runs.append((f"weight[{kind}] x{factor}", plan))
+            runs.append((label, plan))
+    if n_random and weight_factors:
+        lo, hi = min(weight_factors), max(weight_factors)
+        rng = np.random.default_rng(seed)
+        for i in range(n_random):
+            scale = {d.demand_id: float(x)
+                     for d, x in zip(demand, rng.uniform(lo, hi, len(demand)), strict=True)}
+            plan = _plan(network, cache, base.service, max_moves, surge, base.threshold_s,
+                         scale, max_candidates, cutoff)
+            runs.append((f"weights random #{i + 1} (each x U[{lo}, {hi}])", plan))
     for factor in threshold_factors:
         threshold = base.threshold_s * factor
         plan = _plan(network, cache, base.service, max_moves, surge, threshold, None,
@@ -279,14 +317,22 @@ def sensitivity_analysis(
         if base.moves and p.moves and (p.moves[0].team_id, p.moves[0].to_node)
         == (base.moves[0].team_id, base.moves[0].to_node)
     ]
+    groups = {"kind_weight": [r for r in runs if r[0].startswith("weight[")],
+              "random_weights": [r for r in runs if r[0].startswith("weights random")],
+              "threshold": [r for r in runs if r[0].startswith("threshold")]}
     result = {
         "runs": len(runs),
+        "informative_runs": len(runs),
+        "skipped": skipped,
         "identical_share": round(len(identical) / len(runs), 3) if runs else 1.0,
         "first_move_stable_share": round(len(first_move_kept) / len(runs), 3)
         if runs and base.moves else 1.0,
         "mean_jaccard": round(sum(jaccard(p.move_set, base.move_set) for _, p in runs) / len(runs),
                               3) if runs else 1.0,
         "unstable_cases": [label for label, p in runs if p.move_set != base.move_set],
+        "identical_by_group": {
+            g: f"{sum(p.move_set == base.move_set for _, p in rs)} of {len(rs)}"
+            for g, rs in groups.items() if rs},
     }
     base.sensitivity = result
     return result

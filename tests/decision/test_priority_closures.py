@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from resiroute.access.coverage import GraphCache, service_coverage
+from resiroute.access.relocation import MIN_MOVE_GAIN
 from resiroute.decision import recommendations as rec
 from resiroute.decision.recommendations import civil_congestion, corridor_priority_closures
 from resiroute.engine import assess_passability
@@ -28,7 +29,7 @@ def brute_force(network, passability, service, surge, positions=None):
         cov = service_coverage(network, passability, service, positions, surge,
                                cache=GraphCache(network, passability, relieved))
         gain = cov.coverage - base.coverage
-        if gain > 1e-9:
+        if gain >= MIN_MOVE_GAIN:
             link = network.links[lid]
             ranked.append({"link_id": lid, "name": link.name, "district": link.district,
                            "coverage_gain": round(gain, 4),

@@ -3,6 +3,7 @@
 from resiroute.network.demo import build_demo_network
 from resiroute.network.model import (
     FACILITY_WEIGHTS,
+    PERSON_WEIGHTS,
     Facility,
     Node,
     RoadLink,
@@ -15,6 +16,7 @@ from resiroute.network.model import (
 
 __all__ = [
     "FACILITY_WEIGHTS",
+    "PERSON_WEIGHTS",
     "Facility",
     "Node",
     "RoadLink",

@@ -26,8 +26,8 @@ def test_health_and_meta(client):
 
 
 def test_scenarios_and_live_selection(client):
-    assert len(client.get("/api/scenarios").json()) == 6 * 3 * 3 * 2 * 2
-    assert len(client.get("/api/scenarios", params={"pattern": "uniform"}).json()) == 72
+    assert len(client.get("/api/scenarios").json()) == 8 * 3 * 3 * 2 * 2
+    assert len(client.get("/api/scenarios", params={"pattern": "uniform"}).json()) == 96
     sel = client.get("/api/live-selection").json()
     assert sel["mode"] == "apply" and sel["selected"]
 
@@ -44,6 +44,7 @@ def test_run_layers(client, run_id):
     route = client.get(f"/api/runs/{run_id}/route",
                        params={"origin": "n0207", "destination": "n0202", "vehicle": "car"})
     assert route.status_code == 200 and route.json()["geometry"]["type"] == "LineString"
+    assert 0.0 <= route.json()["properties"]["reliability"] <= 1.0
     assert client.get("/api/runs/nope/brief").status_code == 404
 
 
@@ -119,7 +120,8 @@ def test_alert_alone_is_not_disseminated_without_an_approved_closure():
     c.post(f"/api/recommendations/{closure['id']}/approve", json={"operator": "AFAD op"})
     assert c.get(f"/api/runs/{rid}/outputs/cap.xml").status_code == 200
     published = c.get(f"/api/runs/{rid}/outputs/sms").json()
-    assert " 1 yol kapali" in published["public"] and "public_blocked" not in published
+    assert closure["payload"]["name"] in published["public"]
+    assert "public_blocked" not in published
 
 
 def test_decision_fields_are_bounded(client, run_id):
@@ -173,3 +175,32 @@ def test_not_found_details_are_plain_text(client):
     assert client.get("/api/runs/nope/brief").json()["detail"] == "unknown run 'nope'"
     bad = client.post("/api/runs", json={"scenario_id": "nope"})
     assert bad.status_code == 400 and not bad.json()["detail"].startswith('"')
+
+
+def test_meta_states_thresholds_and_roles(client):
+    meta = client.get("/api/meta").json()
+    assert meta["status_thresholds"] == {"closed": 0.8, "likely_closed_civilian": 0.10,
+                                         "likely_closed_emergency": 0.05}
+    roles = {r["key"]: r for r in meta["roles"]}
+    assert set(roles) == {"skkm", "itfaiye", "emniyet", "ibb_ulasim", "kgm", "valilik", "akom"}
+    assert not roles["akom"]["approves"] and roles["skkm"]["approves"]
+
+
+def test_a_role_that_is_not_competent_is_refused_and_a_competent_one_is_audited():
+    c = TestClient(create_app(ResiRouteService(n_samples=120)))
+    rid = c.post("/api/runs", json={"hazards": ["flood", "field_reports"]}).json()["run_id"]
+    recs = c.get("/api/recommendations", params={"run_id": rid}).json()
+    alert = next(r for r in recs if r["kind"] == "public_alert")
+    move = next(r for r in recs
+                if r["kind"] == "team_move" and r["payload"]["service"] == "ambulance")
+    assert alert["approvers"] == ["valilik"] and move["approvers"] == ["skkm"]
+    url = f"/api/recommendations/{alert['id']}/approve"
+    for role in ("emniyet", "akom", "nobody"):
+        r = c.post(url, json={"operator": "Op 1", "role": role})
+        assert r.status_code == 403, r.text
+    again = c.get("/api/recommendations", params={"run_id": rid}).json()
+    assert next(r for r in again if r["id"] == alert["id"])["status"] == "proposed"
+    ok = c.post(url, json={"operator": "Op 1", "role": "valilik"})
+    assert ok.status_code == 200 and ok.json()["decided_role"] == "valilik"
+    entry = [e for e in c.get("/api/audit").json()["entries"] if e["action"] == "approve"][-1]
+    assert entry["details"]["role"] == "valilik"

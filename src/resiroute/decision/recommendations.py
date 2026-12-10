@@ -26,10 +26,11 @@ from resiroute.access.coverage import (
     evaluate_coverage,
     team_positions,
 )
+from resiroute.access.relocation import MIN_MOVE_GAIN
 from resiroute.core.status import LinkStatus
 from resiroute.core.vehicles import CIVILIAN_REFERENCE_VEHICLE, EMERGENCY_VEHICLES, get_vehicle
 from resiroute.engine.passability import PassabilityResult
-from resiroute.engine.routing import link_weight
+from resiroute.engine.routing import RoutingOptions, link_weight
 from resiroute.network.model import RoadNetwork
 
 CIVIL_CONGESTION_FACTOR = 1.8
@@ -124,7 +125,7 @@ def _priority_screen(
         for node, t in times.items():
             if t < best.get(node, UNREACHABLE):
                 best[node] = t
-    to_demand = {(vc, d.demand_id): cache.times_within(vc, d.node, threshold)
+    to_demand = {(vc, d.demand_id): cache.times_to_within(vc, d.node, threshold)
                  for vc in by_vclass for d in uncovered}
     limit = threshold + _BOUND_EPS_S
     scores: dict[str, float] = {}
@@ -137,7 +138,7 @@ def _priority_screen(
             tu, tv = arrive.get(link.u, UNREACHABLE), arrive.get(link.v, UNREACHABLE)
             if tu > threshold and tv > threshold:
                 continue
-            lw = link_weight(link, get_vehicle(vc), passability)
+            lw = link_weight(link, get_vehicle(vc), passability, options=cache.options)
             if lw is None:
                 continue
             w = lw[0]
@@ -146,7 +147,8 @@ def _priority_screen(
                     continue
                 back = to_demand[(vc, d.demand_id)]
                 if (tu + w + back.get(link.v, UNREACHABLE) <= limit
-                        or tv + w + back.get(link.u, UNREACHABLE) <= limit):
+                        or (not link.oneway
+                            and tv + w + back.get(link.u, UNREACHABLE) <= limit)):
                     reachable.add(d.demand_id)
         if reachable:
             scores[lid] = sum(d.weight for d in uncovered if d.demand_id in reachable)
@@ -161,6 +163,7 @@ def corridor_priority_closures(
     top_n: int = 5,
     surge: Mapping[str, float] | None = None,
     max_candidates: int | None | str = AUTO,
+    options: RoutingOptions | None = None,
 ) -> list[dict]:
     """Rank busy links by the coverage gained when they are closed to civil traffic.
 
@@ -181,7 +184,7 @@ def corridor_priority_closures(
     if max_candidates is not None and (not isinstance(max_candidates, int) or max_candidates < 0):
         raise ValueError("max_candidates must be an int >= 0, None or 'auto'")
     congestion = civil_congestion(network, passability)
-    cache = GraphCache(network, passability, congestion)
+    cache = GraphCache(network, passability, congestion, options)
     threshold = SERVICE_THRESHOLDS_S[service]
     positions = positions if positions is not None else team_positions(network, service)
     teams = {t: n for t, n in positions.items() if network.teams[t].service == service}
@@ -214,18 +217,21 @@ def corridor_priority_closures(
         for t, n in teams.items():
             if link.u not in team_times[t] and link.v not in team_times[t]:
                 continue  # the link lies beyond the threshold: times within it are unchanged
-            lw = link_weight(link, get_vehicle(vclass[t]), passability)
+            lw = link_weight(link, get_vehicle(vclass[t]), passability,
+                             options=cache.options)
             adjacency = cache.adjacency(vclass[t])
             if lw is None or link.v not in {x for x, _ in adjacency.get(link.u, ())}:
                 continue
             w = lw[0]
             adj = dict(adjacency)
             adj[link.u] = [(x, min(c, w) if x == link.v else c) for x, c in adjacency[link.u]]
-            adj[link.v] = [(x, min(c, w) if x == link.u else c) for x, c in adjacency[link.v]]
+            if not link.oneway:
+                adj[link.v] = [(x, min(c, w) if x == link.u else c)
+                               for x, c in adjacency[link.v]]
             relieved_times[t] = bounded_dijkstra(adj, n, threshold)
         cov = coverage(relieved_times)
         gain = cov.coverage - base.coverage
-        if gain > 1e-9:
+        if gain >= MIN_MOVE_GAIN:  # a closure costs drivers; propose it only for a full point
             ranked.append({
                 "link_id": lid,
                 "name": link.name,

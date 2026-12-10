@@ -1,247 +1,238 @@
 1
-00:00:00,000 --> 00:00:04,500
-October 2026: Istanbul gauges measured
-up to 270 mm of rain.
+00:00:04,000 --> 00:00:09,000
+Istanbul, October 2026. Four times
+October's normal rain fell in a day.
 
 2
-00:00:04,500 --> 00:00:08,500
-Underpasses flooded.
-Cars were swept away on Şile Road.
+00:00:09,000 --> 00:00:13,500
+Underpasses filled. Cars were
+swept away. Two people died.
 
 3
-00:00:08,500 --> 00:00:13,000
-One engineering question: which roads
-can an ambulance still use?
+00:00:13,500 --> 00:00:17,500
+Twenty centimetres of water
+stops a standard ambulance.
 
 4
-00:00:13,000 --> 00:00:17,000
-We are ResiRoute, with our answer
-to Challenge 4.
+00:00:17,500 --> 00:00:23,000
+Which roads can it still use tonight?
+We built ResiRoute to answer that.
 
 5
-00:00:17,000 --> 00:00:21,000
-A road network does not close
-for everyone at once.
+00:00:23,000 --> 00:00:27,000
+A road network does not
+close for everyone at once.
 
 6
-00:00:21,000 --> 00:00:24,000
+00:00:27,000 --> 00:00:30,000
 It closes by vehicle class.
 
 7
-00:00:24,000 --> 00:00:30,000
-A panel-van ambulance may wade 20 cm,
-according to the Ford Transit manual.
+00:00:30,000 --> 00:00:35,000
+A large SUV stays stable in fifty
+centimetres; a car in thirty.
 
 8
-00:00:30,000 --> 00:00:36,000
-Australian guidance gives 30 cm for a car
-and 50 cm for a large SUV.
+00:00:35,000 --> 00:00:41,000
+So one road can be open to an
+SUV and closed to the ambulance.
 
 9
-00:00:36,000 --> 00:00:42,000
-So the same road can be open to an SUV
-and closed to the ambulance.
+00:00:41,000 --> 00:00:46,000
+The navigation tools we reviewed
+do not document this distinction.
 
 10
-00:00:42,000 --> 00:00:48,000
-Navigation apps and the tools we reviewed
-do not make this distinction.
-
-11
-00:00:48,000 --> 00:00:53,000
+00:00:46,000 --> 00:00:50,500
 This is our working prototype.
 It runs in any browser.
 
-12
-00:00:53,000 --> 00:00:59,000
-Everything you see here is synthetic
+11
+00:00:50,500 --> 00:00:55,000
+Everything here is synthetic
 and labelled as such on screen.
 
+12
+00:00:55,000 --> 00:01:00,500
+This synthetic dip, labelled Beykoz,
+holds about 19 centimetres of water.
+
 13
-00:00:59,000 --> 00:01:05,000
-This sag in Beykoz holds a median 0.34 m
-of water in the simulated event.
+00:01:00,500 --> 00:01:05,000
+The depth ladder compares that
+depth with each vehicle's limit.
 
 14
-00:01:05,000 --> 00:01:10,000
-The depth ladder compares that depth
-with each vehicle's limit.
+00:01:05,000 --> 00:01:10,500
+The 4x2 ambulance: likely closed. Almost
+half the simulations exceed 20 cm.
 
 15
-00:01:10,000 --> 00:01:16,000
-2x4 ambulance: closed. Car: likely closed,
-62 % of draws above 0.30 m.
-
-16
-00:01:16,000 --> 00:01:20,000
+00:01:10,500 --> 00:01:14,000
 Still no known obstruction
 for a large SUV.
 
+16
+00:01:14,000 --> 00:01:19,000
+The system never says "safe".
+Missing data means likely closed.
+
 17
-00:01:20,000 --> 00:01:26,500
-Notice: the system never says "safe".
-Under doubt, a road counts as closed.
-
-18
-00:01:26,500 --> 00:01:32,500
-Now the same event, seen as a car.
-Most of these roads are open.
-
-19
-00:01:32,500 --> 00:01:39,500
-Here 14 links are open for an SUV but
+00:01:19,000 --> 00:01:25,500
+Here 27 roads are open for an SUV but
 closed or likely closed for the ambulance.
 
+18
+00:01:25,500 --> 00:01:30,500
+A map built for cars could
+send the ambulance into them.
+
+19
+00:01:30,500 --> 00:01:36,500
+Before the storm, we pre-compute 288
+possible floods for this network.
+
 20
-00:01:39,500 --> 00:01:45,500
-A navigation app built for cars
-would send the ambulance into them.
+00:01:36,500 --> 00:01:42,500
+During the storm, observed
+rain picks the closest one.
 
 21
-00:01:45,500 --> 00:01:50,500
-How does it work?
-Four layers, all in open-source Python.
+00:01:42,500 --> 00:01:47,500
+If the rain is uncertain, we
+assume the next worse one.
 
 22
-00:01:50,500 --> 00:01:57,500
-Plug-ins are designed for free data:
-EUMETSAT satellite rain, ECMWF forecasts.
+00:01:47,500 --> 00:01:53,000
+Each road gets a chance of being
+blocked, for each of eight vehicles.
 
 23
-00:01:57,500 --> 00:02:03,500
-Before the event we compute 216
-flood scenarios with SCS curve numbers
+00:01:53,000 --> 00:01:59,000
+Who loses access? Each team
+drives on its own vehicle's map.
 
 24
-00:02:03,500 --> 00:02:08,500
-and fill-and-spill ponding
-at underpasses and sags.
+00:01:59,000 --> 00:02:06,000
+Coverage counts people; care homes,
+group homes and dialysis count more.
 
 25
-00:02:08,500 --> 00:02:15,500
-Monte Carlo sampling turns them
-into the probability a road is blocked,
+00:02:06,000 --> 00:02:12,000
+Take Mrs A., an illustrative
+person: dialysis three times a week.
 
 26
-00:02:15,500 --> 00:02:19,500
-for each of eight vehicle classes.
+00:02:12,000 --> 00:02:18,500
+If she collapses there tonight, a standard
+ambulance cannot reach her in 8 minutes.
 
 27
-00:02:19,500 --> 00:02:25,500
-During the event, satellite rain
-only selects the nearest scenario.
+00:02:18,500 --> 00:02:25,000
+In this demo, 8-minute ambulance
+coverage falls from 83 to 33 percent.
 
 28
-00:02:25,500 --> 00:02:31,500
-If the observation is uncertain,
-we step up one return period.
+00:02:25,000 --> 00:02:31,000
+Two moves made during the storm
+bring it back only to about half.
 
 29
-00:02:31,500 --> 00:02:37,500
-Who loses access? Each team drives
-on its own vehicle class's graph.
+00:02:31,000 --> 00:02:36,000
+Beykoz stays largely cut off
+by its steep torrent roads.
 
 30
-00:02:37,500 --> 00:02:44,500
-Dialysis centres, care homes, maternity
-units and schools carry higher weights.
+00:02:36,000 --> 00:02:42,000
+But nothing happens yet. The system
+recommends; it never commands.
 
 31
-00:02:44,500 --> 00:02:51,500
-In this demo scenario, 8-minute ambulance
-coverage drops from 86.6 to 76.2 percent.
+00:02:42,000 --> 00:02:48,000
+The duty officer gives a name and
+role and types CONFIRM for the alert.
 
 32
-00:02:51,500 --> 00:02:57,000
-A constrained relocation search
-proposes three ambulance moves.
+00:02:48,000 --> 00:02:55,000
+Only then: a public alert in four
+languages, a Waze feed, crew SMS.
 
 33
-00:02:57,000 --> 00:03:02,000
-They restore 100 percent coverage
-in this synthetic scenario.
+00:02:55,000 --> 00:03:01,000
+The software refuses anything
+a person has not approved,
 
 34
-00:03:02,000 --> 00:03:08,000
-But nothing happens yet.
-The system recommends; it never commands.
+00:03:01,000 --> 00:03:07,000
+and every decision is logged so
+it cannot be quietly changed.
 
 35
-00:03:08,000 --> 00:03:14,000
-The duty operator types a name
-and approves the alert and one closure.
+00:03:07,000 --> 00:03:13,000
+When the power fails, a printed
+decision book holds 28 scenarios.
 
 36
-00:03:14,000 --> 00:03:21,000
-Only then do CAP 1.2 alerts in four
-languages, a Waze feed and SMS appear.
+00:03:13,000 --> 00:03:19,000
+In a synthetic test, a plan from
+a good forecast kept 51 percent;
 
 37
-00:03:21,000 --> 00:03:27,000
-Unapproved items are refused in code.
-The API returns HTTP 409.
+00:03:19,000 --> 00:03:25,500
+random moves kept 36. But the real
+forecast saw only a 2-year storm.
 
 38
-00:03:27,000 --> 00:03:33,000
-Each decision is added to a SHA-256
-hash chain, so edits are detectable.
+00:03:25,500 --> 00:03:31,500
+Then, before scoring, we fixed a test
+on six flood points reported that night:
 
 39
-00:03:33,000 --> 00:03:39,000
-Without power or internet, the printed
-decision book holds 18 scenarios.
+00:03:31,500 --> 00:03:37,500
+three underpasses and three streets,
+one where a man on foot died.
 
 40
-00:03:39,000 --> 00:03:45,000
-Does the model work? Our synthetic tests
-show the method runs end to end.
+00:03:37,500 --> 00:03:43,000
+Among its top 519 roads, the
+model found one of the six places;
 
 41
-00:03:45,000 --> 00:03:51,000
-They are not proof. So we set
-a measured test on the October event
+00:03:43,000 --> 00:03:49,000
+a simple rule, check underpasses
+where most rain fell, found two.
 
 42
-00:03:51,000 --> 00:03:57,000
-and freeze it before scoring:
-30 AKOM gauges, the real OSM network
+00:03:49,000 --> 00:03:54,000
+We published that. The fix
+is the city's underpass data.
 
 43
-00:03:57,000 --> 00:04:02,000
-and six reported flooded roads, each
-checked against an archived source.
+00:03:54,000 --> 00:03:59,000
+Any city with OpenStreetMap and a
+disaster centre can start small:
 
 44
-00:04:02,000 --> 00:04:09,000
-Result: neither preregistered hypothesis
-holds. Rule: 2 of 6 points; model: 1.
+00:03:59,000 --> 00:04:04,500
+a printed decision book costs
+about 1,400 euros a year in Accra.
 
 45
-00:04:09,000 --> 00:04:15,000
-Its one hit ranked 9th of 51,865 links.
-Next we need İSKİ's underpass inventory.
+00:04:04,500 --> 00:04:10,000
+The full system in Istanbul costs
+about 55,200 euros a year to run,
 
 46
-00:04:15,000 --> 00:04:21,000
-Is it affordable? All hazard data
-is free: EUMETSAT, ECMWF, OSM, Copernicus.
+00:04:10,000 --> 00:04:16,000
+about 389,200 euros over five years,
+mostly staff, by our estimate.
 
 47
-00:04:21,000 --> 00:04:27,000
-Hosting and SMS at published prices
-cost under 2,200 euros a year.
+00:04:16,000 --> 00:04:22,000
+Our ask: a 12-month shadow
+pilot with Istanbul's AKOM.
 
 48
-00:04:27,000 --> 00:04:33,000
-We estimate a five-year cost
-of about 126,000 euros, mostly staff time.
-
-49
-00:04:33,000 --> 00:04:39,000
-Our next step is to propose a 12-month
-shadow pilot to Istanbul's AKOM.
-
-50
-00:04:39,000 --> 00:04:45,000
-ResiRoute: the right road
-for the right vehicle. Thank you.
+00:04:22,000 --> 00:04:27,000
+ResiRoute: the right road for
+the right vehicle. Thank you.

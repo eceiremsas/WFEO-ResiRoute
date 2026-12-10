@@ -101,10 +101,12 @@ def test_export_publishes_only_explicitly_approved_items(capsys, tmp_path):
     waze = json.loads((out / "waze-cifs.json").read_text(encoding="utf-8"))
     assert [i["reference"] for i in waze["incidents"]] == [closures[0]["id"]]
     cap = (out / "alert.cap.xml").read_text(encoding="utf-8")
-    assert "Approved by Test Operatör" in cap
-    assert "1 road sections are closed" in cap         # only the approved closure is counted
+    # The public CAP names the approving body, never the operator (KVKK).
+    assert "Approved by Governorship / AFAD (exercise role" in cap and "Test Operat" not in cap
+    assert "because of flood risk (1):" in cap          # only the approved closure is counted
     sms = json.loads((out / "sms.json").read_text(encoding="utf-8"))
-    assert sms["closures"].startswith("KAPATMA (1):") and " 1 yol kapali" in sms["public"]
+    assert len(sms["closures"]) == 1 and sms["closures"][0].startswith("KAPATMA 1/1 ")
+    assert "Kapali: " in sms["public"] and "metro" not in sms["public"].lower()
 
     # The SHA-256 chain records each approval individually and stays intact.
     audit_entries = json.loads((out / "audit.json").read_text(encoding="utf-8"))

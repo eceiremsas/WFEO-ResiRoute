@@ -103,3 +103,34 @@ def test_hyetograph_conserves_depth_and_peaks_in_centre():
     assert int(np.argmax(blocks)) == 5
     with pytest.raises(ValueError):
         hyetograph(25, 62)
+
+
+def test_gutter_flow_matches_the_odot_equation():
+    """Kerb depth of a 0.1 m3/s gutter on a 1 % grade (ODOT Appendix D, n 0.016, Sx 0.02)."""
+    from resiroute.flood.hydrology import gutter_flow
+
+    d, v = gutter_flow(0.2, 0.01)  # two gutters, 0.1 m3/s each
+    q_check = 0.377 / (0.016 * 0.02) * 0.01**0.5 * float(d) ** (8 / 3)
+    assert q_check == pytest.approx(0.1, rel=1e-3)
+    assert 0.05 < float(d) < 0.15 and float(v) > 0
+    deeper, _ = gutter_flow(0.2, 0.001)
+    assert float(deeper) > float(d)
+    assert float(gutter_flow(0.0, 0.01)[0]) == 0.0
+
+
+def test_streets_convey_bypass_flow_along_the_kerb():
+    from resiroute.flood.montecarlo import simulate_depths
+    from resiroute.flood.scenarios import ScenarioLibrary
+
+    street = HydroLink("s", "A", "street", 5000, 90, 0.02, 15000, slope=0.01)
+    sim = simulate_depths([street], ScenarioLibrary().find(50, 60, "uniform", "working", "wet"),
+                          n_samples=100, seed=1)
+    assert sim.depth_m.max() > 0.02 and sim.velocity_ms.max() > 0
+
+
+def test_wheel_path_depth_is_kerb_depth_less_the_cross_slope_drop():
+    from resiroute.flood.hydrology import GUTTER_CROSS_SLOPE, WHEEL_PATH_OFFSET_M, wheel_path_depth
+
+    drop = GUTTER_CROSS_SLOPE * WHEEL_PATH_OFFSET_M
+    assert float(wheel_path_depth(0.12)) == pytest.approx(0.12 - drop)
+    assert float(wheel_path_depth(drop / 2)) == 0.0
