@@ -54,8 +54,8 @@ and labelled as such on screen.
 
 12
 00:00:55,000 --> 00:01:00,500
-This synthetic sag, labelled Beykoz,
-holds a median 0.19 m of water.
+This synthetic dip, labelled Beykoz,
+holds about 19 centimetres of water.
 
 13
 00:01:00,500 --> 00:01:05,000
@@ -64,8 +64,8 @@ depth with each vehicle's limit.
 
 14
 00:01:05,000 --> 00:01:10,500
-4x2 ambulance: likely closed, 46
-percent of draws above its 0.20 m limit.
+The 4x2 ambulance: likely closed. Almost
+half the simulations exceed 20 cm.
 
 15
 00:01:10,500 --> 00:01:14,000
@@ -114,8 +114,8 @@ drives on its own vehicle's map.
 
 24
 00:01:59,000 --> 00:02:06,000
-Coverage counts people; those in care
-homes and on dialysis count more.
+Coverage counts people; care homes,
+group homes and dialysis count more.
 
 25
 00:02:06,000 --> 00:02:12,000
@@ -124,8 +124,8 @@ person: dialysis three times a week.
 
 26
 00:02:12,000 --> 00:02:18,500
-Tonight, a standard ambulance cannot
-reach her centre in 8 minutes.
+If she collapses there tonight, a standard
+ambulance cannot reach her in 8 minutes.
 
 27
 00:02:18,500 --> 00:02:25,000
@@ -134,8 +134,8 @@ coverage falls from 83 to 33 percent.
 
 28
 00:02:25,000 --> 00:02:31,000
-Three moves made during the storm
-bring it back only to 52 percent.
+Two moves made during the storm
+bring it back only to about half.
 
 29
 00:02:31,000 --> 00:02:36,000
@@ -154,8 +154,8 @@ role and types CONFIRM for the alert.
 
 32
 00:02:48,000 --> 00:02:55,000
-Only then do a draft public alert,
-a Waze feed and crew SMS appear.
+Only then: a public alert in four
+languages, a Waze feed, crew SMS.
 
 33
 00:02:55,000 --> 00:03:01,000
@@ -174,13 +174,13 @@ decision book holds 18 scenarios.
 
 36
 00:03:13,000 --> 00:03:19,000
-A synthetic test shows why ResiRoute
-acts the day before the storm:
+In a synthetic test, a plan from
+a good forecast kept 51 percent;
 
 37
 00:03:19,000 --> 00:03:25,500
-a plan from the forecast kept 72
-percent; one ignoring the flood, 45.
+random moves kept 36. But the real
+forecast saw only a 2-year storm.
 
 38
 00:03:25,500 --> 00:03:31,500
@@ -229,8 +229,8 @@ mostly staff, by our estimate.
 
 47
 00:04:16,000 --> 00:04:22,000
-Our ask: one rainy season in
-shadow mode with Istanbul's AKOM.
+Our ask: a 12-month shadow
+pilot with Istanbul's AKOM.
 
 48
 00:04:22,000 --> 00:04:27,000

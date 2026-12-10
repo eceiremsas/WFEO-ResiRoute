@@ -16,7 +16,7 @@ Territorial Transport Systems.** Written submission, part 1 of 2 (part 2:
 (CHANGELOG, "Unreleased"). The frozen measured run was made with version 1.2.0 and stays
 reproducible at tag v1.2.0.
 
-![The same 0.34 m of water closes the road to a 4x2 ambulance but not to a large SUV](../assets/banner.svg)
+![A synthetic sag in Beykoz (demo data) with a simulated median depth of 0.19 m: likely closed for the 4x2 ambulance (P 0.46) and the car (P 0.23), no known obstruction for a large SUV (P 0.03)](../assets/banner.png)
 
 *ResiRoute: the right road for the right vehicle.*
 
@@ -25,32 +25,41 @@ reproducible at tag v1.2.0.
 **The night.** On 14 October 2026 Istanbul had its heaviest rain in 41 years (Gazete Oksijen).
 In Beykoz the gauge measured more than four times the average October total (İBB AKOM).
 Underpasses filled, cars were swept away on the Şile road, and two people died, both on foot: a
-14-year-old boy electrocuted in a flooded park in Balat, and a 34-year-old man who slipped in flood
-water on Dereboyu Caddesi in Ayazağa. A woman driver in the Turgut Özal underpass was rescued with
+14-year-old boy electrocuted after stepping into a puddle in Balat, and a 34-year-old man who
+slipped in flood water on Dereboyu Caddesi in Ayazağa. A woman driver in the Turgut Özal underpass was rescued with
 the help of an excavator. Between 06:00 and 20:00 that day AFAD and 112 received 2,518 calls, and the
 governor's register lists 1,277 floodings and 47 people trapped. Insurers reserved about
-1.7 billion TRY (about €31 M) for Istanbul fire and motor claims, not yet paid (§1).
+1.7 billion TRY (about €31 M) for Istanbul fire and motor claims; almost none of it had been paid
+by 19 October (§1).
 
 **The problem.** During such a night an ambulance dispatcher has one question: *which roads can
-my vehicle still use?* No map answers it, because water closes roads **by vehicle**: 20 cm of
-still water stops a standard panel-van ambulance, while a large SUV stays stable in 50 cm (§2).
+my vehicle still use?* The maps in use do not answer it, because water closes roads **by
+vehicle**: a Ford Transit panel van may wade 20 cm of still water, while a large SUV stays stable
+in 50 cm. The ambulance limit depends on the fleet (a Mercedes Sprinter 4x2 is rated 50 cm), so it
+is a parameter each city sets (§2).
 
 **The solution.** ResiRoute is free, open-source software for a city's disaster coordination
 centre. Before and during a flash flood it shows, for each road and each type of vehicle
 (standard 4x2 ambulance, 4x4 ambulance, fire engine, bus, car, pedestrian), how likely the road
 is to be impassable. From that it works out which dialysis centres, care homes, maternity units,
 schools and residents an ambulance can no longer reach within 8 minutes, and it proposes a few
-ambulance moves (at most three per service, each adding at least one point of coverage) and road
-closures that protect access. A named duty officer approves or rejects each proposal. Only approved decisions go out: to crews by SMS, to drivers through
-Waze, and to the alert authority as a public warning in the international alert format (CAP). A
+ambulance moves (at most three per service, each adding at least one point of coverage and taking
+at most 20 minutes) and road closures that protect access. A named duty officer approves or
+rejects each proposal. Only approved decisions go out: to crews by SMS, to drivers through Waze,
+and to the alert authority as a public warning in the international alert format (CAP). A
 printed decision book keeps it usable in a power cut. It runs on a laptop with free data (§3).
 
-**What we can prove, and what we learned.** On demonstration data the whole chain works: in the
-demo scenario 27 roads are open to an SUV but closed or likely closed to the 4x2 ambulance, and
-8-minute ambulance coverage of people falls from 83.0 % to 33.1 % during the storm. Three moves
-made during the storm recover only part of the loss (51.6 %). A plan made the day before from the
-forecast protects access far better: 71.7 % on the event, against 45.4 % for a plan that ignores
-the flood and 46.6 % for random plans (all synthetic data). Then we tested the flood model on the
+**What we can prove, and what we learned.** On demonstration data (synthetic) the whole chain
+works. In the demo storm, 15 roads are open to a large SUV but likely closed to the 4x2 ambulance
+when both use the same 10 % threshold (27 with the stricter 5 % emergency threshold), and the share
+of people an ambulance reaches within 8 minutes falls from 83.0 % to 33.1 %. Two moves proposed
+during the storm bring it to 50.5 %. On the same storm, a plan made the day before from a
+synthetic forecast reaches 50.6 %: as good as the plan made with full knowledge during the storm,
+and carried out before the roads close. Random moves reach 35.6 % and a plan that ignores the
+flood 38.9 %. The synthetic forecast had the storm in the right place; the real one did not. On
+13 October the free ECMWF forecast saw only a 2-year storm, and the Istanbul plan proposed no move.
+This is why ResiRoute steps up one storm level when observations disagree, re-plans as the gauges
+report, and prints the worse scenarios in its decision book. Then we tested the flood model on the
 real October night, with the test fixed and published before we looked at the outcome. Over the
 six reported flood points our model found one among the 519 roads it flagged first; the
 engineer's rule, *check the underpasses where it rained most*, found two. On this event our flood
@@ -67,37 +76,18 @@ the pedestrians who were the two people who died that night (§5).
 contingency, domestic hosting, a paid on-call rota and security testing), after a pilot year of
 about €126,200 and a go-live year of about €97,300; 5-year total cost of ownership about €389,200
 (range €332k–524k), about three quarters of it staff time (estimate, FEASIBILITY §3). Against the
-free B1 rule, the system pays for itself within five years only if its vehicle-class closures
-keep about 10 vehicles a year out of flood water that B1 would not have stopped (range 9–28);
-every unit value is an assumption (FEASIBILITY §10). A printed-book configuration for cities with
+free B1 rule, the system pays for itself within five years only if it keeps about 10 vehicles a
+year (range 9–28; about 6 at steady state) out of flood water on roads B1 does not watch:
+emergency vehicles from go-live, civilian cars only once the flood ranking beats B1. Nothing is
+credited to the ranking itself, and every unit value is an assumption (FEASIBILITY §10). A printed-book configuration for cities with
 few resources costs about €6,900 a year in Istanbul and €1,400 in Accra (FEASIBILITY §7.2).
 
-**What we ask.** A 12-month shadow pilot with Istanbul's disaster coordination centre (AKOM) that
-publishes nothing and uses only data the city already holds (§9).
+**What we ask.** A shadow pilot with Istanbul's disaster coordination centre (AKOM): 12 months
+after a 3–9-month agreement phase, publishing nothing and built on data the city's institutions
+already hold (§9).
 
-> **Glossary.**
-> **Road segment (link):** a piece of road between two junctions; Istanbul's modelled network has
-> 51,865 of them.
-> **P(blocked):** the estimated chance that a road segment is impassable for one vehicle type.
-> **Likely closed:** the label for a road with a chance of being blocked of 10 % or more (5 % for
-> emergency vehicles) but below 80 %, *or* with missing or out-of-date data. ResiRoute never calls
-> a road "safe".
-> **Coverage:** the share of people, weighted by their expected need for an ambulance, at
-> facilities and in residential areas that an ambulance can reach within 8 minutes (fire: 10
-> minutes).
-> **A random guess (B0):** the result you would expect from flagging roads at random.
-> **The engineer's rule (B1):** no model at all; check the underpasses where the most rain fell.
-> **The roads flagged first (top 1 %):** the 519 road segments the model ranks highest.
-> **Preregistered:** the test, its data and its pass mark were fixed and published before the
-> result was known.
-> **Measured / simulated / synthetic / assumed:** every number carries one of these labels.
-> Measured comes from an instrument or an official count; simulated from a model; synthetic
-> values are invented for the demonstration; assumed values are our estimates.
-> **Shadow pilot:** the city runs ResiRoute next to its normal work, but nothing it produces is
-> sent to anyone.
-> **CAP:** the international standard format for public alerts (OASIS CAP 1.2).
-> **Tamper-evident decision log:** each entry carries a fingerprint of the one before it, so a
-> later edit is detectable.
+Terms such as *likely closed*, *coverage*, *B0*, *B1* and *preregistered* are defined in the
+glossary (Annex F).
 
 ---
 
@@ -115,9 +105,6 @@ reported flood points used in the test (reported; three underpasses, three stree
 the place where a pedestrian died), and the box the modelled road network covers (lon 28.50–29.45 E,
 lat 40.80–41.32 N). The place in Balat where the boy died is not drawn: no coordinate for it is
 recorded in the repository's sources.*
-<!-- FIGURE: must show the 30 gauges from rain_stations.csv as circles scaled by total_mm (82.2 to
-269.5 mm), IST01–IST07 labelled by type, a separate marker for Balat (Al Jazeera, Gazete Oksijen),
-the network bounding box, and district outlines; source credits in the corner. -->
 
 **What happened (all reported, sourced).**
 
@@ -134,7 +121,8 @@ the network bounding box, and district outlines; source credits in the corner. -
   woman driver who struggled out of her car in the Turgut Özal underpass was rescued with the
   help of an excavator ([Gazete Oksijen, 15 Oct 2026](https://gazeteoksijen.com/turkiye/istanbulda-dun-neler-yasandi-41-yilin-en-siddetli-yagisinda-2-kisi-hayatini-kaybetti-292720)).
 * **The people.** Two people died. A 14-year-old boy was electrocuted when he stepped into a
-  puddle in Çukurbostan Park, Balat; a 34-year-old man slipped in flood water on Dereboyu Caddesi
+  puddle in Balat (in Çukurbostan Park according to Gazete Oksijen; at the entrance of a car park
+  according to the video described by Al Jazeera); a 34-year-old man slipped in flood water on Dereboyu Caddesi
   in Ayazağa, hit his head on the kerb and died in hospital (Gazete Oksijen, as above). Between
   06:00 and 20:00 on 14 October, AFAD and 112 received 2,518 calls (SOURCES.md row 6), and the
   governor's register for the same hours lists 1,277 floodings and 47 people trapped (FEASIBILITY
@@ -145,7 +133,8 @@ the network bounding box, and district outlines; source credits in the corner. -
   deployed (Al Jazeera).
 * **The money.** Insurers reserved 1,389,248,957 TRY for fire claims and 311,801,281 TRY for motor
   (kasko) claims in Istanbul, about 1.70 billion TRY or €30.7 M at €1 = 55.4345 TRY. These are
-  reserves, not payments: no kasko claim had been paid by 19 October
+  reserves, not payments: by 19 October no motor (kasko) claim and 12 fire claims (382,886 TRY)
+  had been paid
   ([Gazete Oksijen / AA, 19 Oct 2026](https://gazeteoksijen.com/ekonomi/istanbul-ve-5-ildeki-sel-ve-su-baskinlarinin-sigorta-maliyeti-2-milyar-liraya-yaklasti-293150)).
 
 **This is not only an Istanbul story.** In Ankara on 13 June 2026, "an ambulance trying to cross
@@ -174,8 +163,6 @@ of still water is passable for one vehicle and not for another:
 *Figure 2. The vehicle depth ladder. One water line, five answers. The 0.20, 0.30 and 0.50 m
 limits are sourced; 0.61 m is a manufacturer figure for the 2013 Mercedes-Benz Sprinter 4x4, read
 in a secondary copy of the press release; 0.76 m is an assumption until İBB İtfaiye confirms it.*
-<!-- FIGURE: redraw docs/assets/banner.svg as a ladder with all five classes, the source or the
-word "assumption" printed under each limit, and the water line at 0.34 m. -->
 
 Two kinds of limit describe two different failures, and the table keeps them apart: a **wading
 limit** (manufacturer) is the depth at which water reaches the air intake or the electrics and the
@@ -185,7 +172,7 @@ the vehicle floats or slides.
 
 | Vehicle class | Wading limit (stalls) | Stability limit, still water (floats) | Flowing water (slides) | Source (as recorded in `core/vehicles.py`) |
 |---|---|---|---|---|
-| 4x2 ambulance, panel van (`ambulance_2x4`) | 0.20 m, at most 10 km/h | 0.40 m (**assumption**: ARR large-car envelope) | any flow deeper than 0.10 m closes; `d·v` ≤ 0.45 m²/s, `v` ≤ 3.0 m/s | Ford Transit owner's manual (wading); ARR (stability, assumed for a panel van) |
+| 4x2 ambulance, panel van (`ambulance_2x4`) | 0.20 m, at most 10 km/h (fleet parameter; see below) | 0.40 m (**assumption**: ARR large-car envelope) | flow deeper than 0.10 m closes (**assumption**: the manual only says "take extra care when driving through flowing water"; 0.10 m is the floor the measured test preregistered); `d·v` ≤ 0.45 m²/s, `v` ≤ 3.0 m/s | Ford Transit owner's manual, emergency wading advice (wading); ARR (stability, assumed for a panel van) |
 | Passenger car (< 1,250 kg) | — | 0.30 m | `d·v` ≤ 0.30 m²/s, `v` ≤ 3.0 m/s | ARR Project 10 |
 | Large SUV (> 2,000 kg) | — | 0.50 m | `d·v` ≤ 0.60 m²/s, `v` ≤ 3.0 m/s | ARR Project 10 |
 | 4x4 ambulance (`ambulance_4x4`) | 0.61 m | — | deeper than 0.20 m closes; `d·v` ≤ 0.60 m²/s, `v` ≤ 3.0 m/s (both **assumptions**) | Mercedes-Benz Sprinter 4x4 press release (2013 model, 610 mm), read in a secondary copy; the 112 fleet mix is not verified |
@@ -195,6 +182,13 @@ A road is impassable for a class as soon as any of its limits is exceeded; the s
 used for display is the lower of the wading and the stability limit. Flowing water shallower than
 0.10 m (the flow-hazard floor, the same value the measured test preregistered) does not trigger a
 flowing-water *depth* rule; the ARR `d·v` and velocity limits apply at every depth.
+
+**The 4x2 limit is a fleet parameter.** The 0.20 m value is the owner's-manual advice for
+emergency wading in a Ford Transit, not a fording specification. The press release we cite for the
+4x4 gives 0.50 m for the Mercedes-Benz Sprinter 4x2. Both vans are used as ambulance bases; 112's
+fleet mix, which we do not have, decides the value. We use 0.20 m as the conservative value for an
+unknown fleet, and a city sets its own in `core/vehicles.py`. With a 0.50 m van, still water alone
+would not separate the ambulance from a large SUV; the flowing-water rules still would.
 
 So a road can be open to a civilian SUV and closed to an ambulance. The consumer navigation and
 disaster tools we reviewed do not document a distinction by vehicle class (Annex C). When an
@@ -226,10 +220,10 @@ ResiRoute is software, so it adds no physical robustness. What it contributes:
 
 | Property | What ResiRoute contributes | Limit |
 |---|---|---|
-| Robustness | Shows which roads and pumped underpasses fail under which of 96 scenarios per rainfall pattern, including pump failure, so investments can be targeted | Indirect: it builds nothing; its value depends on the underpass inventory (§4) |
+| Robustness | Shows, indicatively, which roads and pumped underpasses fail under which of 96 scenarios per rainfall pattern, including pump failure, so investments can be targeted | Indirect: it builds nothing; the hydraulic attributes are defaults until the underpass inventory arrives (§4) |
 | Redundancy | One routing map per vehicle class finds the routes each vehicle can still use; corridors reserve roads for emergency vehicles | Shown on synthetic data only |
-| Resourcefulness | Teams placed from the forecast before the storm protect access to dialysis centres, care homes, maternity units, schools and residents; a few moves during the storm recover part of the loss; the printed book and SMS keep decisions usable without power | Teams synthetic; benefit not yet measured |
-| Rapidity | Scenarios are computed before the event; during it only selection, passability and relocation run, in about a second on the demo network | City-scale speed not yet measured (pilot criterion P2) |
+| Resourcefulness | A few team moves protect access to dialysis centres, care homes, maternity units, schools and residents; the printed book and SMS keep decisions usable without power | Teams synthetic; benefit not yet measured |
+| Rapidity (the speed of recovery) | Restores emergency access sooner: teams can be placed from the forecast before roads close, moves and closures are proposed within about a second of new rain data (demo network), and the per-class status shows when a road reopens for each vehicle | Recovery time not yet measured; city-scale speed is pilot criterion P2 |
 
 **SDG 11.** Vehicle-class passability, person-weighted access and approval through existing
 institutions serve targets 11.2, 11.5 and 11.b (FEASIBILITY §11).
@@ -240,9 +234,6 @@ institutions serve targets 11.2, 11.5 and 11.b (FEASIBILITY §11).
 
 *Figure 3. The decision chain. The machine proposes; a named person decides; only approved
 decisions leave the system.*
-<!-- FIGURE: a left-to-right chain of seven boxes with icons (rain, map, ladder, facility, arrows,
-person with a pen, phone / car / megaphone), the approval box in a different colour, and a thin
-line underneath labelled "tamper-evident decision log". No module names. -->
 
 A duty officer at the city's disaster coordination centre (AKOM in Istanbul) opens the dashboard
 at the start of a rain warning. Four steps follow.
@@ -253,23 +244,20 @@ at the start of a rain warning. Four steps follow.
 2. **See who has lost access.** Coverage before and during the event, with the facilities that an
    ambulance can no longer reach within 8 minutes.
 3. **Decide.** The approval queue lists ranked proposals in plain words, for example a move
-   of a 4x2 ambulance from Ümraniye to Beykoz (synthetic demo), with the nearest facility named. The officer types a name,
-   chooses an institution and role, and approves or rejects each one.
+   of a 4x4 ambulance within Ümraniye (synthetic demo), with the nearest facility named. Each
+   group names the body that owns the decision. The officer types a name, chooses the role, and
+   approves or rejects each item.
 4. **Send.** Approved decisions become a team SMS, a Waze closure feed and a draft public alert
    for the competent authority, and they are written to the decision log.
 
 ![Dashboard, 4x2 ambulance view: roads coloured by status, the depth ladder of one flooded sag, coverage figures](figures/dashboard-ambulance.png)
 
 *Figure 4. Dashboard, ambulance view (synthetic demonstration data, labelled on screen).*
-<!-- FIGURE: screenshot of https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en&vehicle=ambulance_2x4&link=L0605v
-at 1920x1080, English interface, "synthetic demo" label visible; docs/assets/dashboard.png is the
-current version. -->
 
 ![Dashboard, approval queue: proposals with vehicle class, districts and nearest facility, the operator name field, approve and reject buttons, and the outputs panel after approval](figures/dashboard-approval.png)
 
-*Figure 5. Approval queue and outputs (synthetic demonstration data).*
-<!-- FIGURE: screenshot of the Decision tab with the approval queue, after approving the public
-alert and one safety closure as "Duty officer (demo)", with the Outputs panel open. -->
+*Figure 5. Approval queue and outputs (synthetic demonstration data). Each group names the body
+that approves it.*
 
 **Who receives what.**
 
@@ -286,7 +274,8 @@ alert and one safety closure as "Duty officer (demo)", with the Outputs panel op
 
 1. **Every published decision needs a named person.** The engine has no path that approves its
    own proposals. Every channel that publishes a decision refuses anything not approved; the
-   service answers such a request with an error.
+   service answers such a request with an error. The approver's name stays in the internal
+   decision log; public outputs name the approving role and the decision ID, never a person.
 2. **Never "safe".** Under doubt, or when data are missing or stale, a road counts as closed or
    likely closed.
 3. **Every output says what it is.** Measured, simulated, synthetic and assumed values are
@@ -308,36 +297,48 @@ The prototype runs end to end: online with no installation, or on a laptop. On t
 demonstration network (168 junctions, 296 road segments, four districts with real names but
 invented roads, teams and rain), one scenario shows the whole idea:
 
-* 27 road segments are open to a large SUV but closed or likely closed to a 4x2 ambulance (15
-  streets, 7 sags, 3 torrent streets, 2 underpasses).
+* 15 road segments are open to a large SUV but likely closed to a 4x2 ambulance when both
+  classes use the same 10 % threshold (6 sags, 4 streets, 3 torrent streets, 2 underpasses). With
+  the stricter 5 % emergency threshold the count is 27 (15 streets, 7 sags, 3 torrent streets, 2
+  underpasses). None of them is "closed" for the 4x2; all are likely closed. Most of the street
+  links close through the assumed flowing-water rule of §2, so the count depends on it.
 * 8-minute ambulance coverage, counted in people weighted by their need for an ambulance, falls
-  from 83.0 % on the dry network to 33.1 % during the storm. Beykoz is the most affected district:
-  its steep torrent streets carry water at 3.1 m/s, above the ARR limiting velocity of 3.0 m/s for
-  every road vehicle, and its coverage falls to 8.9 %.
-* Three ambulance moves proposed during the storm bring coverage back to 51.6 %, not to the dry
-  value. Moves made after the storm starts recover only part of the loss.
-* What protects access is moving teams **before** the storm, from the forecast. In the synthetic
-  forecast test (Annex D.1, test B) the plan made from the day-ahead forecast keeps 71.7 % coverage
-  on the event, against 38.9 % with no moves, 45.4 % for a plan made on the dry network and 46.6 %
-  on average for 20 random plans.
+  from 83.0 % on the dry network to 33.1 % during the storm. This figure is optimistic: it routes
+  emergency vehicles through links with a probability of blockage below 0.3. Over 100 Monte Carlo
+  draws of the flood, the expected coverage is 30.9 % if teams re-route around the closures they
+  meet and 26.5 % if they keep the planned route. Beykoz is the most affected district: its steep
+  torrent streets carry water at 3.1 m/s, above 3.0 m/s, the ARR limiting velocity for passenger
+  vehicles, which we also apply to ambulances and fire trucks as a conservative assumption. Its
+  coverage falls to 8.9 %.
+* Two ambulance moves proposed during the storm bring coverage back to 50.5 %, not to the dry
+  value: a 4x4 within Ümraniye (5.8 min, +9.1 points) and a 4x2 within Üsküdar (9.3 min,
+  +8.4 points). A move must add at least one point and take at most 20 minutes (an assumption), so
+  no team is sent on a long drive through flooded Beykoz.
+* On the same storm (Annex D.1, test B), five plans are scored on the same flooded network:
+
+  | Plan for the dashboard storm (synthetic) | Ambulance coverage |
+  |---|---|
+  | No moves | 33.1 % |
+  | 20 random feasible plans (mean; range 28.6–42.3 %) | 35.6 % |
+  | Plan that ignores the flood (dry network) | 38.9 % |
+  | **Plan made the day before from the synthetic forecast** | **50.6 %** |
+  | Plan made during the storm, with full knowledge of it | 50.5 % |
+
+  The day-ahead plan does as well as the plan made during the storm, not better. Its advantage is
+  timing: it is carried out before the roads close, so no crew drives through water to reach its
+  new post. The synthetic forecast shares the event's spatial pattern (72–124 % of the replay depth
+  per district), so it knows where the storm will fall. The real forecast did not (§4.2).
 * Fire coverage (10 minutes) falls from 87.5 % to 81.5 %; no fire move adds a full point of
   coverage, so none is proposed.
 * The event-time chain from rain to proposals runs in about one second or less on a laptop (0.75
   to 0.83 s in our runs; hardware-dependent).
 
-Version 1.2 reported 86.6 % → 76.2 % → 100 % for the same demonstration. The new values are
-lower because the model changed, not the demonstration: rain is now routed through each low point
-in 5-minute steps (the old whole-storm balance under-predicted ponding), the emergency routing
-avoids links that are likely to stop the vehicle, and coverage counts people instead of facility
-points (Annex A).
+Version 1.2 reported 86.6 % → 76.2 % → 100 %; the model changed, not the demonstration (Annex D.1).
 
-![Before, during and after: synthetic demonstration map with facilities coloured by whether an ambulance reaches them in 8 minutes, and a bar chart of coverage 83.0 %, 33.1 %, 51.6 %](figures/coverage-before-after.png)
+![Before, during and after: synthetic demonstration map with facilities coloured by whether an ambulance reaches them in 8 minutes, and a bar chart of coverage 83.0 %, 33.1 %, 50.5 %](figures/coverage-before-after.png)
 
-*Figure 6. Coverage before the event (83.0 %), during it (33.1 %) and after three approved
-ambulance moves (51.6 %) (synthetic demonstration data).*
-<!-- FIGURE: three small maps side by side (before / during / after) of the demo network with
-dialysis centres, care homes, maternity units and schools coloured reached / not reached, the moved
-ambulances drawn as arrows, and a bar under each map with the coverage value. Label "synthetic". -->
+*Figure 6. Coverage before the event (83.0 %), during it (33.1 %) and after two proposed ambulance
+moves (50.5 %) (synthetic demonstration data).*
 
 These figures show that the method works. They do not show that it works in Istanbul.
 
@@ -357,17 +358,14 @@ expected to find about one (1.3 on average). So on this event our flood model di
 guess or the rule of thumb, and we publish that as it is (full statistics: Annex D).
 
 **Post-hoc rerun with the 1.3 model (after the frozen run, not preregistered).** After the freeze
-we corrected the hydraulics (Annex A.1), the vehicle rules and the transport model, and reran the
-same test on the same frozen inputs (`docs/validation/istanbul-oct2026-posthoc.md`). No parameter
-was tuned against the flooded points. The frozen run above stays the result of record. The rerun
-does not change the verdict: both hypotheses are still **not supported** (model 17 % in the top
-1 %, against 21 % for a random guess and 33 % for the engineer's rule). The İncirli hit is lost:
-its first link now ranks 127th, so recall in the top 20 falls from 17 % to 0 %. In the top 5 % the
-model now finds 5 of 6 places (83 %), against 67 % for the engineer's rule and 67 % expected for a
-random guess; this is descriptive, not a preregistered endpoint, and we do not count it as a
-success. The rerun also shows the new model is **too wet**: 964 links have a probability of 0.5 or
-more of stopping a car, against 7 in the frozen run, because every one of the 874 underpasses is still treated as pumped with the same default
-pump. The forecast test gives no move worth proposing (Annex D.3).
+we corrected the hydraulics, the vehicle rules and the transport model and reran the same test on
+the same frozen inputs. The 1.3 defaults were chosen after the frozen outcome was known, and we
+cannot exclude that this shaped them. The verdict does not change: both hypotheses are still **not
+supported** (top 1 %: model 17 %, random guess 21 %, engineer's rule 33 %), and the İncirli hit is
+lost (rank 9 → 127). The rerun also shows the new model is **too wet**: 964 links have P ≥ 0.5
+for a car against 7 before, mostly sags, because the 1.3 sag default fills a sag to car depth with
+4.5 mm of excess runoff; the uniform underpass pump default adds the rest. The forecast test gives
+no move worth proposing. Full table and reading: Annex D.3.
 
 **What we learned.** We expected this before scoring and wrote it down: OpenStreetMap gives no
 underpass depth, drain or pump capacity, so every underpass carries the same default values and
@@ -383,20 +381,25 @@ keeps winning, ResiRoute will use it.
 The test also taught us its own limits, which we report rather than hide (Annex D): the modelled
 network is a box that leaves out Silivri and most of Çatalca and Şile; the 3-hour peak share of
 the rain was a preregistered assumption whose written justification was wrong (erratum in
-docs/ERRATA.md); and the day-ahead forecast saw a 2-year storm where the gauges recorded a record
-one.
+docs/ERRATA.md).
+
+**The real night also tested our timing idea, and the result is sobering.** The free day-ahead
+forecast (one ECMWF run) saw only a 2-year storm in every zone, while the gauges measured a record
+one; a plan made from that forecast alone proposed no move. This is why ResiRoute does not rely on
+the forecast alone: it steps up one storm level when observations disagree, re-plans as the gauges
+report, and the printed decision book already holds the worse scenarios.
 
 ### 4.3 What we can show today, and what we cannot
 
 | Label | What | Value | Where |
 |---|---|---|---|
 | Measured (reported) | Stakes on one night in Istanbul: deaths; people trapped; calls in 14 hours; insured losses reserved | 2; 47; 2,518; about €31 M (reserved, not paid) | §1 |
-| Synthetic | Roads open to a large SUV but closed or likely closed to a 4x2 ambulance (demo scenario) | 27 | §4.1 |
-| Synthetic | 8-minute ambulance coverage of people, dry → storm → after three moves made during the storm (demo scenario) | 83.0 % → 33.1 % → 51.6 % | §4.1, Annex D.1 |
-| Synthetic | Coverage on the event of a plan made the day before from the forecast, against no moves, a dry-network plan and 20 random plans (test B) | 71.7 %, against 38.9 %, 45.4 % and 46.6 % | §4.1, Annex D.1 |
+| Synthetic | Roads open to a large SUV but likely closed to a 4x2 ambulance (demo storm): same 10 % threshold for both; stricter 5 % emergency threshold | 15; 27 | §4.1 |
+| Synthetic | 8-minute ambulance coverage of people, dry → storm → after two moves made during the storm (demo storm); expected storm coverage over 100 draws (teams re-route / keep the planned route) | 83.0 % → 33.1 % → 50.5 %; 30.9 % / 26.5 % | §4.1, Annex D.1 |
+| Synthetic | On the same storm: plan made the day before from a synthetic forecast with the event's spatial pattern, against the plan made during the storm, a flood-blind plan and 20 random plans (test B) | 50.6 %, against 50.5 %, 38.9 % and 35.6 % | §4.1, Annex D.1 |
 | Measured (test result, frozen run of record) | Flooded places among the 519 roads flagged first: model, engineer's rule, random guess (expected) | 1, 2 and 1.3 of 6; not better than either reference | §4.2, Annex D.2 |
 | Post-hoc (not preregistered) | The same test rerun with the 1.3 model | still not better than either reference; top-20 recall 0 %; model too wet (964 links with P ≥ 0.5) | §4.2, Annex D.3 |
-| Simulated (model consistency; synthetic teams at OSM hospitals) | Istanbul plan from the day-ahead forecast, scored on the hindcast model | frozen run: 96.6 % → 98.3 %; the forecast saw only a 2-year storm. Post-hoc: no move worth proposing; the +1.7 points came from repositioning unoptimised synthetic teams, not from the forecast | Annex D.2, D.3 |
+| Simulated (model consistency; synthetic teams at OSM hospitals) | Istanbul plan from the real day-ahead forecast (ECMWF), scored on the hindcast model | the forecast saw only a 2-year storm; post-hoc, no move worth proposing (92.4 % → 92.4 %). The frozen run's +1.7 points (96.6 % → 98.3 %) came from repositioning unoptimised synthetic teams, not from the forecast | Annex D.2, D.3 |
 | Assumed | Running cost a year, all-in; 5-year total cost of ownership (staff about three quarters) | ≈ €55,200; ≈ €389,200 (range €332k–524k) | FEASIBILITY §3 |
 | Assumed | Break-even over the free B1 rule, from year 2: vehicles a year kept out of flood water that B1 would not have stopped | ≈ 10 (range 9–28) | FEASIBILITY §10 |
 
@@ -431,7 +434,7 @@ its population times `1 + (2.31 − 1) × share aged 65+`.
 |---|---|---|
 | Dialysis centre | 20 × 3 | Occupants and multiplier are assumptions. Why the multiplier is high: a missed session is dangerous within days. After Hurricane Katrina, 44 % of 386 New Orleans haemodialysis patients missed at least one session, and those who missed three or more were about twice as likely to be hospitalised (adjusted odds ratio 2.16; [Anderson et al., Kidney Int 2009](https://pubmed.ncbi.nlm.nih.gov/19212421/)). After Hurricane Sandy, emergency visits among 13,264 dialysis patients rose to 4.1 %, against 2.6 % and 1.7 % in the comparison groups ([Kelman et al., Am J Kidney Dis 2015](https://pubmed.ncbi.nlm.nih.gov/25156306/)) |
 | Care home | 50 × 6.41 | Occupants: assumption. Multiplier: ambulance transports of residents aged 85 and over against adults aged 25–64 in Tokyo, 250 against 39 per 1,000 a year (Tokuda et al. 2010, J Epidemiol 20(6), Table 1); transfer to Istanbul is an assumption |
-| Group home for people with disabilities | 20 × 2.31 | Occupants: assumption. Multiplier taken equal to the 65–84 ratio of the same source (90 against 39); no source was read for disability group homes. Residents cannot leave without help (Sinzig, above) |
+| Group home for people with disabilities | 20 × 2.31 | Occupants: assumption. Multiplier taken equal to the 65–84 ratio of the same source (90 against 39); no source was read for disability group homes. Residents cannot leave without help (Sinzig, above), so this value is probably too low; pilot phase 1 sets it with the Ministry of Family and Social Services and disability organisations |
 | Maternity unit | 20 × 2 | Assumption: 20 obstetric beds; a woman in labour cannot wait for the water to drain |
 | School | 500 × 1 | Assumption: pupils in school hours; children are not a high-use group |
 | Hospital | 200 × 1 | Assumption; in the Istanbul test a hospital stands in for the people around it |
@@ -439,7 +442,9 @@ its population times `1 + (2.31 − 1) × share aged 65+`.
 | Residential cell | population × (1 + 1.31 × share aged 65+) | Tokuda et al. 2010, 65–84 against 25–64 (90 against 39) |
 
 On the synthetic demonstration network, residential cells hold about 98 % of the weight, so
-coverage there is mainly coverage of residents. The 1.2 version used facility points instead
+coverage there is mainly coverage of residents, and the facility multipliers change the plan
+little (Annex D.1, test D). They matter where facilities are dense, which only real facility
+lists can show. The 1.2 version used facility points instead
 (dialysis 5, care home 4, maternity and school 3); they remain available as `scheme="points"`.
 These weights are our proposal. Pilot phase 1 sets them with 112 and the provincial health
 directorate, and a built-in sensitivity test shows how the plans change if each kind's weight is
@@ -460,7 +465,9 @@ In the Istanbul test, only OSM hospitals were available as facilities (Annex D).
   alerts reach someone who does not hold the household's phone, are questions the pilot will
   answer with data rather than assumption. The pilot debrief (KPI P5) will record the gender of
   duty officers and 112 crews, and we will ask AKOM for incident data by sex, age and disability,
-  as Human Rights Watch asks for after the Ahr flood.
+  as Human Rights Watch asks for after the Ahr flood. The pilot will also measure whether alerts
+reach people who do not hold the household phone (a survey after each event, by sex and age), and
+report access loss for maternity units separately from the overall coverage figure.
 * **Languages.** What exists today: the draft public alert (CAP) carries Turkish, English, Arabic
   and Persian texts; the public SMS, the crew SMS and the decision book are in Turkish.
   The Arabic and Persian texts must be reviewed by native speakers and by the alert authority before
@@ -506,7 +513,7 @@ rescue crew out of it. Benefits in money are in FEASIBILITY §10.
 | Vehicles | Eight classes | Classes are data, not code (`core/vehicles.py`). A new city adds its own, such as a motorcycle ambulance or a minibus, with a depth limit from the manufacturer or the service |
 | Facilities | Official lists | Where formal lists do not exist, temporary settlements and health posts can be added from OSM or HOT field mapping |
 | Other hazards | One plug-in interface | Istanbul's earthquake risk is why the engine is hazard-agnostic: road blockage from collapse uses the same access and approval chain (synthetic today) |
-| Effort | About 4–7 person-months of set-up per city (a GIS engineer and a hydrologist, €12,200–21,300 loaded at Turkish rates), plus the running cost of the chosen tier (FEASIBILITY §7, §7.2) | **Estimate, not yet tested on a second city.** At Turkish rates; scale with local salaries |
+| Effort | About 3 person-months to start with the printed decision book alone (Tier 0) and 4–7 person-months of set-up for the full engine (a GIS engineer and a hydrologist, €12,200–21,300 loaded at Turkish rates), plus the running cost of the chosen tier (FEASIBILITY §7, §7.2) | **Estimate, not yet tested on a second city.** At Turkish rates; scale with local salaries |
 
 ## 7. Cost
 
@@ -517,12 +524,21 @@ figures are in the executive summary above. Every input data set has a free lice
 
 * **The flood ranking has not beaten the rule of thumb** on the one real event tested (§4, Annex D).
   It cannot until İSKİ's underpass attributes replace the defaults. The post-hoc 1.3 model is
-  too wet at sags and underpasses (every one of the 874 underpasses is treated as pumped at
-  0.15 m³/s, and the Monte Carlo spreads are assumptions).
-* **Thresholds.** The 4x2 ambulance wading limit rests on one manufacturer's manual and its
-  stability limit is assumed; the 4x4 ambulance limit is a 2013 manufacturer figure read in a
-  secondary copy; the fire-vehicle limit is an assumption. Istanbul's ambulance fleet mix was not
-  found.
+  too wet, mainly at sags: their default catchment fills the kerb storage with 4.5 mm of excess
+  runoff, so a sag's status turns on a narrow band of rain, and kerb overflow onto footways is not
+  modelled. Every one of the 874 underpasses is treated as pumped at 0.15 m³/s, and the Monte Carlo
+  spreads are assumptions.
+* **Thresholds.** The 4x2 ambulance wading limit is the owner's-manual advice for one van (Ford
+  Transit, 0.20 m); our own source gives 0.50 m for a Mercedes Sprinter 4x2, so the limit is a
+  fleet parameter. Its stability limit and the 0.10 m flowing-water rule are assumptions, and most
+  of the vehicle-class gap on demo streets comes from that rule. The 4x4 ambulance limit is a 2013
+  manufacturer figure read in a secondary copy; the fire-vehicle limit is an assumption; the ARR
+  velocity limit (3.0 m/s) is for passenger vehicles and is applied to every class as a
+  conservative assumption. Istanbul's ambulance fleet mix was not found.
+* **Live selection uses 3-hour totals only.** The duration is fixed at 180 minutes, so short
+  bursts are under-selected: with the illustrative rainfall curves, 43 mm in 30 minutes is close to
+  the 100-year 30-minute depth (45 mm) but matches the 2-year 3-hour scenario (43 mm). The 30- and
+  60-minute scenarios are reachable only by manual choice.
 * **Probabilities are conditional.** P(blocked) is the chance under the selected scenario, not a
   calibrated frequency; the decision thresholds (10 %, 5 %, 80 %, the 0.3 routing cut-off and the
   900 s stall cost) are assumptions.
@@ -531,7 +547,8 @@ figures are in the executive summary above. Every input data set has a free lice
   water is not routed from one link to the next.
 * **Transport model.** The Istanbul network has no one-way data (frozen shards), so its travel
   times are optimistic; the rain speed factor was derived on freeways; relocation is a static
-  greedy plan.
+  greedy plan that ignores how busy each team is, and on the demo it is at least 4.1 points of
+  coverage below the best plan found (Annex A.4).
 * **Facilities stay open in the model.** In October 2026 floodwater entered at least one Istanbul
   hospital. Facility status is a pilot input from 112.
 * **Satellites** cannot see water in dense streets or inside underpasses.
@@ -540,12 +557,20 @@ figures are in the executive summary above. Every input data set has a free lice
 
 ## 9. What happens next, and what we ask
 
-ResiRoute is ready for a 12-month shadow pilot that publishes nothing and asks Istanbul only for
-data it already holds. Three things decide whether it saves lives: **İSKİ's underpass inventory**,
-so that the flood ranking can beat a rule of thumb; **112's fleet mix**, so that every ambulance
-gets its real wading depth; and **an AKOM shift lead** willing to try it during one rainy season.
-The software is free, the data are free, and any city with OpenStreetMap and a disaster centre can
-run it. We are asking for that first conversation.
+ResiRoute is ready for a shadow pilot that publishes nothing: 12 months after a 3–9-month
+agreement phase, built on data Istanbul's institutions already hold. Funding would come from
+GovTech İstanbul for phases 0–3 and an İBB service contract for the shadow phase; the bridge
+finance for GovTech's pay-after-acceptance is not yet secured (FEASIBILITY §2.5). No partner has
+been contacted yet. We ask for three things (FEASIBILITY §12):
+
+1. **AKOM:** a 30-minute walkthrough of the online demo with a duty-shift lead, and an answer to
+   one question: would AKOM file this problem on GovTech İstanbul by 30 April 2027?
+2. **İSKİ and İBB Ulaşım:** the underpass inventory and read-only SCADA levels under a protocol, so
+   that the flood ranking can be calibrated and tested against the rule of thumb on more than six
+   points.
+3. **The provincial health command centre (İl Sağlık SKKM):** the fleet mix and wading guidance,
+   so that each ambulance gets its real limit instead of the conservative 0.20 m.
+We are asking for that first conversation.
 
 ## 10. Use of AI tools
 
@@ -555,8 +580,8 @@ coding assistant was used to write and review code, to draft and edit text inclu
 document, and to compile and check sources. In particular, the check of the six flooded points
 against their archived sources and against OpenStreetMap was done by an AI assistant at the
 technical lead's request (`verified_by` in `flooded_points.geojson`; SOURCES.md).
-[TEAM: name] reviewed these six points by hand on [TEAM: date].
-<!-- TEAM: confirm review of the six points -->
+Review of the six points by a team member: outstanding.
+<!-- TEAM: once done, replace the line above with the reviewer's name and the date of the review. -->
 Result numbers come only from the report of the frozen run. The video contains no AI-generated
 imagery, footage or voices: every screen recording comes from the working prototype.
 
@@ -566,7 +591,7 @@ imagery, footage or voices: every screen recording comes from the working protot
 
 The annexes hold the engineering detail behind the main text. Section map for readers of earlier
 versions: old §3 and Appendix A → Annex B; old §4 → Annex A; old §5 → Annex B.2; old §6 and §6.1 →
-Annex C; old §8 (including §8.2) → Annex D; old §9 → Annex E.
+Annex C; old §8 (including §8.2) → Annex D; old §9 → Annex E. The glossary is Annex F.
 
 ## Annex A. Models
 
@@ -641,7 +666,9 @@ scenario, not to supply millimetres. Uncertainty is carried as probability.
   nearest scenario minimises the RMSE of district depths. If the observation is flagged uncertain,
   if the relative error exceeds 15 %, or if any district is under-predicted by more than 15 %, the
   next higher return period is used; if the observation exceeds the top of the library, the
-  selection is reported as capped.
+  selection is reported as capped. **Limit:** the live service matches 3-hour totals only
+  (`duration_min = 180` in `service.py`), so a short convective burst is matched to a long, weaker
+  storm (§8). Matching the 30-, 60- and 180-minute maxima at once is the fix.
 * **Run time.** One Monte Carlo run on the Istanbul network (51,865 links, N = 400, 36 five-minute
   steps) takes 16–19 s on a laptop; the lumped 1.2 model took about 6.5 s. The library is computed
   before the event.
@@ -693,10 +720,13 @@ team of that service **on that team's own vehicle-class graph** (`access/coverag
 
 **Expected coverage** (`access/expected.py`) keeps the probability to the end: coverage is
 evaluated in each of 100 Monte Carlo draws (default) of the network state. Two values are
-reported as bounds: *re-routing* (teams know every closure in the draw; upper bound) and *planned
-route* (the route chosen on the risk-rule graph must stay passable and on time; lower bound). Links
-without flood data stay dry in the draws; other hazards are drawn independently. On the demo storm
-the two are 30.9 % and 26.5 %, against 33.1 % on the status-based graph (synthetic).
+reported: *expected coverage if teams re-route* (they know every closure in the draw) and
+*expected coverage if teams keep the planned route* (the route chosen on the risk-rule graph must
+stay passable and on time). Links without flood data stay dry in the draws; other hazards are
+drawn independently. On the demo storm the two are 30.9 % and 26.5 % (synthetic). They are not
+bounds on the deterministic 33.1 %, which lies above both because the status-based graph routes
+emergency vehicles through every link with P < 0.3; the deterministic figure is the optimistic
+one.
 
 Equity of the access loss across districts is measured with the Gini coefficient
 (`access/equity.py`): 0.41 for ambulances on the demo storm, with Beykoz the most affected district
@@ -709,20 +739,26 @@ point) move with the largest coverage gain, subject to:
 
 1. every district that had a team keeps one;
 2. at most `M_max` moves per service (default 3), each team moves at most once;
-3. the staging point is reachable for that team's vehicle class within 30 min;
+3. the staging point is reachable for that team's vehicle class within 20 min
+   (`MAX_REPOSITION_TIME_S`, an assumption: a team on the road for longer is out of service for
+   too long);
 4. a move must add at least one percentage point of weighted coverage (`MIN_MOVE_GAIN`), so that
    an operator is not asked to approve a negligible gain.
 
-On the demo storm this gives three ambulance moves (T-UMR-2, 4x4, within Ümraniye, 5.8 min,
-+9.1 points; T-USK-1, 4x2, within Üsküdar, 9.3 min, +8.4 points; T-UMR-1, 4x2, Ümraniye to
-Beykoz, 25.7 min, +1.1 points) and no fire move (synthetic). The plan is static: it ignores how
-busy each team is and the coverage lost while a team is on the move.
+On the demo storm this gives two ambulance moves (T-UMR-2, 4x4, within Ümraniye, 5.8 min,
++9.1 points; T-USK-1, 4x2, within Üsküdar, 9.3 min, +8.4 points) and no fire move (synthetic).
+Before the 20-minute cap a third move sent a 4x2 from Ümraniye into flooded Beykoz (25.7 min,
++1.1 points); the cap removes it. The plan is static: it ignores how busy each team is and the
+coverage lost while a team is on the move.
 
 The plan is re-run with each facility kind's weight × {0.5, 1.5}, with five seeded random
 perturbations of every demand point's weight (each × U(0.5, 1.5)), and with the time threshold
 × {0.8, 1.2}. A kind-level run that cannot change the plan by construction (when only one kind
 carries weight, as with the Istanbul hospitals) is skipped and listed. The report gives the share
 of identical plans, first-move stability and mean Jaccard similarity over the informative runs.
+On the demo, residential cells hold about 98 % of the weight, so halving or raising a facility
+kind's weight barely changes the objective: those 16 runs are identical almost by construction
+and are reported separately from the 7 random-weight and threshold runs.
 
 **Counterfactual plans for the forecast test** (`access/counterfactual.py`). Test B scores five
 plans on the same reference state: no moves, 20 seeded random feasible plans, a plan made on the
@@ -730,13 +766,14 @@ dry network, the plan made on the forecast, and the plan made on the reference s
 value of the forecast is `(forecast − dry) / (hindcast − dry)`: 1 means the forecast recovered
 everything perfect flood information adds to a flood-blind plan.
 
-*Trade-off.* Greedy selection is not guaranteed optimal. For maximum-coverage problems with a
-cardinality limit it achieves at least `1 − 1/e` of the optimum because the objective is
-submodular (Nemhauser, Wolsey and Fisher 1978); our side constraints break that structure, so this
-is motivation, not a proven bound. We chose greedy because it re-runs in milliseconds, every step
-can be explained to an operator ("this move adds X points of coverage"), and with three moves an
-exact solver would gain little on demonstration-sized instances. An exact check is on the roadmap
-for city scale.
+*Trade-off.* Greedy selection is not guaranteed optimal, and our own test B shows it: on the
+25-year replay the greedy plan made with full knowledge of the flood reaches 67.6 %, while the
+forecast plan, another feasible plan, reaches 71.7 % on the same state. The greedy gap is
+therefore at least 4.1 points of coverage on the 168-node demo, and the "value of the forecast"
+(1.18) is above 1 only because the denominator is a greedy plan. We keep greedy because it re-runs
+in milliseconds and every step can be explained to an operator ("this move adds X points of
+coverage"). An exact check (full enumeration of feasible 3-move plans on the demo, a MILP at city
+scale) is the next step; until then the gap is a stated limitation.
 
 ### A.5 Corridors and closures
 
@@ -747,7 +784,8 @@ for city scale.
 * **Safety closure:** car status closed or likely closed; closed links first, then by `P_block`,
   links without flood data last.
 * **Corridor-priority closure:** links ranked by the emergency coverage gained if civilian traffic
-  were removed. The civilian congestion factor 1.8 is an assumption. On networks with more than 2,000 links
+  were removed; a closure is proposed only if it adds at least one point (`MIN_MOVE_GAIN`), because
+  every closure costs drivers. The civilian congestion factor 1.8 is an assumption. On networks with more than 2,000 links
   at most 200 screened candidates are evaluated, so the ranking on the Istanbul network is an approximation
   (METHODOLOGY §9).
 
@@ -917,11 +955,11 @@ example in the shift log (FEASIBILITY §5).
 
 | Decision | Alternative considered | Why we chose it | What we give up |
 |---|---|---|---|
-| Pre-computed scenario library + selection | Live 2-D hydrodynamic model | Runs in seconds during an event; free satellite rainfall is too coarse to drive a hydraulic model; the library also feeds the printed book | Cannot represent a storm unlike any scenario; selection error is a model error |
+| Pre-computed scenario library + selection | Live 2-D hydrodynamic model | The event-time chain takes about a second on the demo (one Istanbul Monte Carlo run: 16–19 s; the city-scale chain is not yet measured); free satellite rainfall is too coarse to drive a hydraulic model; the library also feeds the printed book | Cannot represent a storm unlike any scenario; selection error is a model error |
 | Probabilities and three status classes | Binary flood map | Shows uncertainty honestly; "never safe" rule | Operators must learn to read probabilities |
 | Low-point (underpass, sag, torrent) hydrology | Full drainage-network model | Needs only inventory data the city holds; low points are where vehicles get trapped | Streets carry kerb gutter flow, but water is not routed from one link to the next and blocked drains are not represented |
 | Per-class graphs (8) | One graph with a single threshold | The core idea of the project | 8× routing work (milliseconds on the demo; OSRM/pgRouting profiles at city scale) |
-| Greedy relocation with explicit constraints | Exact MILP | Fast, explainable, re-runs in sensitivity analysis | No optimality proof under side constraints |
+| Greedy relocation with explicit constraints | Exact MILP | Fast, explainable, re-runs in sensitivity analysis | Not optimal: at least 4.1 points below the best plan found on the demo (Annex A.4) |
 | Independent-mechanism combination | Joint hazard model | Transparent, conservative | Ignores correlation (e.g. landslide and flood on the same slope) |
 | Software only, no sensors | Underpass sensors (e.g. Ankara: 116 water-level sensors and 116 cameras planned at 15 underpasses, tender January 2024; Sözcü, 8 Dec 2023) | Covers the whole network at near-zero hardware cost | No direct depth measurement; sensors can be added as a field-report plug-in |
 | Outputs only after human approval | Automatic publishing | Accountability; avoids false alarms going straight to the public | Adds minutes of delay; mitigated by the pre-approved decision book |
@@ -942,10 +980,29 @@ we read do not say; it does not mean the tool cannot do it. We did not test any 
 | Commercial traffic-management platforms | Not reviewed | Not documented | Not documented | Not documented | Not documented | Not documented | Not documented |
 | **ResiRoute** | Per-link, per-class P(blocked) from a scenario library; coverage loss and team moves; approved outputs only | **Yes**, 8 classes | **Yes**, Monte Carlo `P_exceed`, depth P50/P90 | **Yes**, person-weighted coverage (expected over the Monte Carlo draws) and constrained relocation | **Yes**, named operator, `require_approved`, SHA-256 chain | **Partly**: laptop without internet; printed book and SMS | Code MIT; data €0 |
 
-**What is new.** None of the tools above documents passability by vehicle class, a probabilistic
-depth for every link, or an emergency-coverage objective. ResiRoute does not replace them. It feeds
-Waze for Cities, can take sensor levels such as İSKİ's as a field-report source, and leaves public
-warnings to the alert authority.
+### C.2 Prior research
+
+The tools above are products. The research literature has done much of ResiRoute's analysis
+before, and we build on it:
+
+| Work | What it does | What ResiRoute adds |
+|---|---|---|
+| Yin, Yu, Yin, Liu and He (2016), *J. Hydrology* 537, 138–145 | 2-D pluvial flood model of central Shanghai with a depth-dependent road disruption measure over ensemble design storms | Vehicle-class limits instead of one road threshold; a decision chain on top of the flood map |
+| Coles, Yu, Wilby, Green and Herring (2017), *J. Hydrology* 546, 419–436 | Flood inundation modelling coupled with ambulance and fire service areas in York; care homes and sheltered housing beyond the 8-minute target | Person-weighted coverage, team moves and closures proposed to a named officer |
+| Green, Yu, Pattison, Wilby et al. (2017), *NHESS* 17, 1–16 | City-scale accessibility of emergency responders in Leicester against the 8- and 10-minute targets under 20-, 100- and 1,000-year floods | The same targets with probabilistic blockage per vehicle class and a pre-computed scenario library for live selection |
+| Pregnolato, Ford, Wilkinson and Dawson (2017), *Transp. Res. D* 55, 67–81 | Depth–disruption function: vehicle speed as a function of standing-water depth | Used as is for storm speeds (Annex A.2) |
+| Arrighi, Pregnolato, Dawson and Castelli (2019), *Sci. Total Environ.* 654, 1010–1022 | Flood hydraulics, transport accessibility and human safety in Florence, using the Civil Protection reference scenario | Operational use during the event, with approval and outputs for crews, drivers and the alert authority |
+| ARR Project 10 (Shand et al. 2011) | Vehicle and pedestrian stability limits in flood flows | Used as is for the stability envelopes (§2) |
+| Daskin (1983), *Transp. Sci.* 17, 48–70 (MEXCLP) | Maximum expected covering location: coverage when ambulances may be busy | Not yet: our relocation ignores busy fractions (Annex A.4) |
+| Gendreau, Laporte and Semet (2001), *Parallel Computing* 27, 1641–1653 (DDSM) | Real-time ambulance relocation with pre-computed redeployment scenarios | Not yet: our relocation is static greedy; their method is the benchmark for an exact or dynamic version |
+
+**What is new**, then, is not any single model. It is the combination: passability by vehicle class
+with a probability of blockage, person-weighted emergency coverage and team moves computed on each
+vehicle's own network, every output held until a named officer of the competent body approves
+it, outputs in the formats crews, drivers and alert authorities already use, and a preregistered
+test on a real event published with its negative result. ResiRoute does not replace the tools in
+C.1. It feeds Waze for Cities, can take sensor levels such as İSKİ's as a field-report source, and
+leaves public warnings to the alert authority.
 
 ## Annex D. Validation in full
 
@@ -980,30 +1037,36 @@ warnings to the alert authority.
 
   The forecast plan protects 32.8 points of coverage. The value of the forecast,
   `(forecast − dry) / (hindcast − dry)`, is 1.18; it is above 1 because the greedy planner is not
-  optimal, so a plan made on other information can beat it. (1.2 reported 78.5 % → 100 % with no
+  optimal: the greedy gap is at least 4.1 points (Annex A.4). (1.2 reported 78.5 % → 100 % with no
   counterfactual.)
+
+  **The same test on the dashboard storm** (50-year scenario with field reports, the storm of the
+  headline): no moves 33.1 %, random plans 35.6 % (28.6–42.3 %), flood-blind plan 38.9 %, forecast
+  plan 50.6 %, plan made on the storm itself 50.5 % (value of the forecast 1.01). The two
+  flood-aware plans tie; the forecast plan's advantage is that it is carried out before the roads
+  close. Both forecasts in this test are synthetic and share the event's spatial pattern.
 * **C, sensitivity to the OSM tunnel/bridge correction:** recall@20 44 % with the correction, 56 %
   without (1.2: 50 % and 44 %). The result now favours no correction, and we report it as a
   sensitivity run, not as a benefit: without the correction two underpasses that did not flood
   spread over four DEM cells and leave the top 20, and two flooded sags enter it at ranks 18 and
   20. The difference is two links at the cut-off.
-* **D, stability:** 23 informative runs; identical plan in 78 % (kind weights 16 of 16, random
-  weights 2 of 5, thresholds 0 of 2), first move stable in 87 %, mean Jaccard 0.85 (1.2: 88 %
-  identical, from one-at-a-time runs only).
+* **D, stability:** identical plan in 2 of the 7 runs that can change it (random weights 2 of 5,
+  thresholds 0 of 2). The 16 facility-kind runs are all identical, but almost by construction:
+  facility kinds hold about 2 % of the demo weight. Over all 23 runs: identical 78 %, first move
+  stable 87 %, mean Jaccard 0.86 (1.2: 88 % identical, from one-at-a-time runs only).
 * **E, transfer:** a wildfire scenario runs through the same engine: 1 link closed and 26 likely
   closed for cars, 2 team moves, 0.02 s on a laptop.
 
-The dashboard scenario is a different one: the synthetic replay steps up to the 50-year scenario
-and adds field reports. Its ambulance coverage reads 83.0 % on the dry network, 33.1 % during the
-storm and 51.6 % after three moves (1.2: 86.6 % → 76.2 % → 100 %); fire coverage 87.5 % → 81.5 %,
-with no fire move proposed because none adds a full point. What got worse, and why: the routed
-hydraulics put the storm's peak on the roads instead of averaging it over the whole storm, so the
-steep torrent streets of Beykoz carry 3.1 m/s, above the ARR limiting velocity; emergency vehicles
-no longer route through links likely to stop them; and coverage counts people instead of facility
-points. Beykoz (8.9 % during the storm) and Çekmeköy (17.7 %) are largely cut off, and three moves
-made during the storm raise them only to 30.7 % and 44.9 %. Test B shows the remedy: teams
-placed from the forecast before the storm. **These figures show that the method and its tests run end to end. They are not a skill score for
-Istanbul.**
+The dashboard storm steps the synthetic replay up to the 50-year scenario and adds field reports.
+Its ambulance coverage reads 83.0 % on the dry network, 33.1 % during the storm and 50.5 % after
+two moves (1.2: 86.6 % → 76.2 % → 100 %); fire coverage 87.5 % → 81.5 %, with no fire move
+proposed because none adds a full point. What got worse, and why: the routed hydraulics put the
+storm's peak on the roads instead of averaging it over the whole storm, so the steep torrent
+streets of Beykoz carry 3.1 m/s, above the ARR limiting velocity for passenger vehicles; emergency
+vehicles no longer route through links likely to stop them; and coverage counts people instead of
+facility points. Beykoz (8.9 % during the storm) and Çekmeköy (17.7 %) are largely cut off; after
+the two moves they reach 25.3 % and 44.9 %. **These figures show that the method and its tests
+run end to end. They are not a skill score for Istanbul.**
 
 ### D.2 The measured Istanbul test (preregistered)
 
@@ -1085,10 +1148,12 @@ vehicle-specific passability and the coverage search work on top of either ranki
 
 > **Post-hoc, after the frozen run, not preregistered.** Same frozen inputs (network fingerprint
 > and input SHA-256 verified) and the same preregistered settings; new model code from the 1.3
-> round (Annex A). No parameter was tuned against the flooded points, and the result is published
-> whatever it shows. The frozen run in D.2 remains the result of record. Source:
-> `docs/validation/istanbul-oct2026-posthoc.{md,json}` (written by `scripts/posthoc_istanbul.py`,
-> code commit 46dd50d; 274 s for the whole analysis, tests A–D).
+> round (Annex A). No parameter was fitted to the flooded points, and the result is published
+> whatever it shows; but the 1.3 sag and street defaults were chosen after the frozen outcome was
+> known, and we cannot exclude that this knowledge shaped them. The frozen run in D.2 remains the
+> result of record. Source: `docs/validation/istanbul-oct2026-posthoc.{md,json}` (written by
+> `scripts/posthoc_istanbul.py`, code commit a71b778, with the 20-minute move cap and the one-point
+> closure rule; 268 s for the whole analysis, tests A–D).
 
 | Metric | Frozen (1.2.0) | Post-hoc (1.3) | B0 random (post-hoc) | B1 underpass + rain (post-hoc) |
 |---|---|---|---|---|
@@ -1118,10 +1183,15 @@ vehicle-specific passability and the coverage search work on top of either ranki
   endpoint, and we do not present it as a success: a model that marks many links wet will catch
   more points in a wide cut-off.
 * **The model is now too wet.** 6,342 links have some chance of stopping a car (frozen: 241) and
-  964 have P ≥ 0.5 (frozen: 7). The top 1 % is 304 sags, 212 underpasses and 3 torrent links, and
-  no top-1 % link has P = 0 any more. Every one of the 874 underpasses is still treated as pumped
-  at the same 0.15 m³/s, and the Monte Carlo spreads are assumptions. İSKİ's inventory of pumped
-  underpasses is the fix, not further tuning.
+  964 have P ≥ 0.5 (frozen: 7): 686 sags, 252 underpasses and 26 torrents. Every one of the 4,061
+  sags has P > 0. The main cause is the 1.3 sag default: a 16,000 m² catchment drains into a pond
+  of `V(h) = 120 h + 400 h²`, which reaches car depth (0.30 m, 72 m³) with 4.5 mm of excess runoff,
+  and kerb overflow onto footways is not modelled. A sag's status therefore turns on whether the
+  rain crosses a narrow band, not on a measured property. The uniform underpass default (all 874
+  pumped at 0.15 m³/s) adds the rest; the Monte Carlo spreads are assumptions. The top 1 % is 304
+  sags, 212 underpasses and 3 torrent links, and no top-1 % link has P = 0 any more. The fix is
+  data (İSKİ's inventory, catchments from flow accumulation) and a kerb-overflow cap, not further
+  tuning.
 * **Test B: no move worth proposing.** With synthetic teams at OSM hospitals, no move adds a full
   point of coverage, so the forecast, dry and hindcast plans are all empty (92.4 % → 92.4 %);
   20 random plans average 92.2 % (91.2–92.9 %), and the value of the forecast is undefined. The
@@ -1135,7 +1205,7 @@ vehicle-specific passability and the coverage search work on top of either ranki
   reported first-move stability of 100 % is a convention for an empty plan, not evidence of
   stability.
 * **Run time:** one Monte Carlo run on Istanbul takes 16–19 s (N = 400, 36 steps); the whole
-  post-hoc analysis 274 s.
+  post-hoc analysis 268 s.
 
 ## Annex E. Prototype: what a juror can run
 
@@ -1146,8 +1216,50 @@ vehicle-specific passability and the coverage search work on top of either ranki
 | Full engine, API and all 288 demonstration scenarios | `pip install -e ".[dev]"` then `resiroute serve` |
 | Synthetic validation | `resiroute validate` |
 | Measured validation, frozen run of record (about 105 s in our runs before the freeze; one machine; not logged in an artefact) | `python -m resiroute.validation.measured --out docs/validation` (tag v1.2.0) |
-| Post-hoc rerun with the 1.3 model (not preregistered; 274 s in our run) | `python scripts/posthoc_istanbul.py` (writes `docs/validation/istanbul-oct2026-posthoc.*`) |
+| Post-hoc rerun with the 1.3 model (not preregistered; 268 s in our run) | `python scripts/posthoc_istanbul.py` (writes `docs/validation/istanbul-oct2026-posthoc.*`) |
 | Test suite | `pytest`, CI on Python 3.11–3.13 |
+
+## Annex F. Glossary
+
+**Road segment (link):** a piece of road between two junctions; Istanbul's modelled network has
+51,865 of them.
+
+**P(blocked):** the estimated chance that a road segment is impassable for one vehicle type.
+
+**Likely closed:** the label for a road with a chance of being blocked of 10 % or more (5 % for
+emergency vehicles) but below 80 %, *or* with missing or out-of-date data. ResiRoute never calls
+a road "safe".
+
+**Coverage:** the share of people, weighted by their expected need for an ambulance, at
+facilities and in residential areas that an ambulance can reach within 8 minutes (fire: 10
+minutes).
+
+**Expected coverage:** coverage averaged over 100 Monte Carlo draws of the flooded network, once
+if teams re-route around the closures they meet and once if they keep the planned route.
+
+**Day-ahead plan / plan made during the storm:** team moves computed from the forecast the day
+before, or from the flood state once the storm is under way.
+
+**A random guess (B0):** the result you would expect from flagging roads at random.
+
+**The engineer's rule (B1):** no model at all; check the underpasses where the most rain fell.
+
+**The roads flagged first (top 1 %):** the 519 road segments the model ranks highest.
+
+**Preregistered:** the test, its data and its pass mark were fixed and published before the
+result was known.
+
+**Measured / simulated / synthetic / assumed:** every number carries one of these labels.
+Measured comes from an instrument or an official count; simulated from a model; synthetic
+values are invented for the demonstration; assumed values are our estimates.
+
+**Shadow pilot:** the city runs ResiRoute next to its normal work, but nothing it produces is
+sent to anyone.
+
+**CAP:** the international standard format for public alerts (OASIS CAP 1.2).
+
+**Tamper-evident decision log:** each entry carries a fingerprint of the one before it, so a
+later edit is detectable.
 
 ## References (accessed 2026-12-08 unless stated)
 
@@ -1168,14 +1280,20 @@ vehicle-specific passability and the coverage search work on top of either ranki
 * Dawn / AFP, March 2023 floods: <https://www.dawn.com/news/1742440>
 * ACAPS briefing note, floods in Türkiye, 24 Mar 2023: <https://www.acaps.org/sites/acaps/files/slides/files/20230324_acaps_briefing_note_floods_in_turkiye.pdf>
 * ARR Project 10, Stage 2 report: <https://arr.ga.gov.au/__data/assets/pdf_file/0018/40572/ARR_Project_10_Stage2_Report_Final.pdf>
-* Ford Transit 2015 owner's manual, water wading: <https://www.manualsdir.com/manuals/601992/ford-2015-transit-v1.html?page=177>
+* Ford Transit 2015 owner's manual, water wading ("maximum depth of 8 inches (200 millimeters)", "at a maximum speed of 6 mph (10 km/h)", "in an emergency only"; "take extra care when driving through flowing water"; accessed 2026-12-10): <https://www.manualsdir.com/manuals/601992/ford-2015-transit-v1.html?page=177>
 * Smith G. P., Modra B. D., Tucker T. A., Cox R. J. (2017), *Vehicle Stability Testing for Flood Flows*, WRL Technical Report 2017/07, Table 2-1 (after Shand et al. 2011), as recorded in `core/vehicles.py`: <https://www.unsw.edu.au/content/dam/pdfs/engineering/civil-environmental/water-research-laboratory/publications/WRL-TR2017-07-Vehicle-Stability-Testing-for-Flood-Flows.pdf>
-* 4x4 ambulance: Mercedes-Benz Sprinter 4x4 press release (2013 model, fording depth 610 mm), read in a reposted copy, as recorded in `core/vehicles.py`: <https://forums.mbclub.co.uk/threads/sprinter-4x4-press-release.163367/>. Fire / high-water vehicle 0.76 m: assumption; context only, Mercedes-Benz Atego fording option "up to 800 mm": <https://special.mercedes-benz-trucks.com/en/atego.html>. Both to be confirmed with 112 and İBB İtfaiye in pilot phase 1
+* 4x4 ambulance: Mercedes-Benz Sprinter 4x4 press release (2013 model, fording depth 610 mm; "Sprinter 4x2: 500 mm"), read in a reposted copy (accessed 2026-12-10), as recorded in `core/vehicles.py`: <https://forums.mbclub.co.uk/threads/sprinter-4x4-press-release.163367/>. Fire / high-water vehicle 0.76 m: assumption; context only, Mercedes-Benz Atego fording option "up to 800 mm": <https://special.mercedes-benz-trucks.com/en/atego.html>. Both to be confirmed with 112 and İBB İtfaiye in pilot phase 1
 * ODOT Hydraulics Manual (2014), Appendix D (gutter flow, inlet clogging factor), as recorded in `flood/hydrology.py` and `flood/montecarlo.py`: <https://www.oregon.gov/odot/hydraulics/Docs_Hydraulics_Manual/Hydraulics-13-D.pdf>
 * Şen Z., Aksu H. (2021), Teknik Dergi 32(1), Istanbul standard-duration rainfall maxima: <https://dergipark.org.tr/en/pub/tekderg/article/647558>
 * Tokuda Y. et al. (2010), ambulance use by age in Tokyo, *Journal of Epidemiology* 20(6), 468–472, Table 1 (as recorded in `network/model.py`)
 * FHWA, *Empirical Studies on Traffic Flow in Inclement Weather*, Figure ES.3 (as recorded in `engine/routing.py`)
-* Pregnolato M. et al. (2017), depth-disruption function: <https://research-information.bris.ac.uk/ws/files/191868409/Full_text_PDF_final_published_version_.pdf>
+* Yin J., Yu D., Yin Z., Liu M., He Q. (2016), Evaluating the impact and risk of pluvial flash flood on intra-urban road network: a case study in the city center of Shanghai, China, *Journal of Hydrology* 537, 138–145, doi:10.1016/j.jhydrol.2016.03.037
+* Coles D., Yu D., Wilby R. L., Green D., Herring Z. (2017), Beyond "flood hotspots": modelling emergency service accessibility during flooding in York, UK, *Journal of Hydrology* 546, 419–436
+* Green D., Yu D., Pattison I., Wilby R. et al. (2017), City-scale accessibility of emergency responders operating during flood events, *Natural Hazards and Earth System Sciences* 17, 1–16, doi:10.5194/nhess-17-1-2017
+* Pregnolato M., Ford A., Wilkinson S. M., Dawson R. J. (2017), The impact of flooding on road transport: a depth-disruption function, *Transportation Research Part D* 55, 67–81, doi:10.1016/j.trd.2017.06.020
+* Arrighi C., Pregnolato M., Dawson R. J., Castelli F. (2019), Preparedness against mobility disruption by floods, *Science of the Total Environment* 654, 1010–1022, doi:10.1016/j.scitotenv.2018.11.191
+* Daskin M. S. (1983), A maximum expected covering location model: formulation, properties and heuristic solution, *Transportation Science* 17(1), 48–70, doi:10.1287/trsc.17.1.48
+* Gendreau M., Laporte G., Semet F. (2001), A dynamic model and parallel tabu search heuristic for real-time ambulance relocation, *Parallel Computing* 27(12), 1641–1653, doi:10.1016/S0167-8191(01)00103-X
 * Nemhauser G. L., Wolsey L. A., Fisher M. L. (1978), *Mathematical Programming* 14, 265–294.
 * OASIS CAP 1.2: <https://docs.oasis-open.org/emergency/cap/v1.2/CAP-v1.2.html>
 * Waze CIFS: <https://developers.google.com/waze/data-feed/road-closure-information>

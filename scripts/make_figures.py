@@ -12,12 +12,13 @@ Writes PNG files to ``docs/submission/figures/`` at 300 dpi (about 2,000-2,400 p
   2026 totals, the six reported flood points, the box of the modelled network, drawn over the
   network's own OpenStreetMap links. Data: ``src/resiroute/data/istanbul`` (read as plain files;
   no model is run on the flooded points).
-* ``depth-ladder.png`` (figure 2): one water line at 0.34 m against the governing still-water
-  depth of five vehicle classes, read from ``resiroute.core.vehicles``.
+* ``depth-ladder.png`` (figure 2): one illustrative water line at 0.34 m (not a model output)
+  against the governing still-water depth of five vehicle classes, read from
+  ``resiroute.core.vehicles``.
 * ``decision-chain.png`` (figure 3): the decision chain, a diagram with no data.
 * ``coverage-before-after.png`` (figure 6): the live demonstration run (synthetic): facilities
-  reached by an ambulance within 8 minutes before, during and after the proposed moves, and the
-  coverage values the engine computes.
+  reached by an ambulance within 8 minutes before, during and after the proposed moves, the
+  coverage values the engine computes, and the four district labels.
 
 Deterministic: the demonstration run is seeded by the engine, no dates are written into the
 images, and the fonts are matplotlib's bundled DejaVu Sans. The dashboard screenshots
@@ -82,6 +83,13 @@ def _note(fig: plt.Figure, text: str) -> None:
 
 
 # --------------------------------------------------------------------------------- figure 1
+WATER_LABELS = {  # orientation only: approximate label positions over water (lon, lat)
+    "Black Sea": (29.10, 41.33),
+    "Sea of Marmara": (28.75, 40.925),
+    "Bosphorus": (29.10, 41.13),
+}
+
+
 def istanbul_map() -> None:
     """Figure 1: gauges, reported flood points and the network box over the OSM links."""
     segments = []
@@ -113,7 +121,7 @@ def istanbul_map() -> None:
                alpha=0.55, zorder=3)
     lo = min(gauges, key=lambda g: float(g["total_mm"]))
     hi = max(gauges, key=lambda g: float(g["total_mm"]))
-    for g, xy in ((lo, (29.10, 40.90)), (hi, (29.30, 41.27))):
+    for g, xy in ((lo, (29.10, 40.90)), (hi, (29.22, 41.15))):
         ax.annotate(f"{g['name']} {float(g['total_mm']):.1f} mm",
                     (float(g["lon"]), float(g["lat"])), xytext=xy, ha="left", fontsize=7.5, color=BLUE, zorder=6,
                     bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.8, "pad": 1},
@@ -121,7 +129,7 @@ def istanbul_map() -> None:
 
     marker = {"underpass": ("v", VERMILION), "street": ("s", ORANGE)}
     label_at = {"IST01": (29.07, 40.99), "IST02": (28.90, 40.95), "IST03": (28.70, 41.17),
-                "IST04": (28.76, 41.22), "IST05": (28.95, 41.27), "IST07": (29.20, 41.00)}
+                "IST04": (28.76, 41.22), "IST05": (29.05, 41.305), "IST07": (29.20, 41.00)}
     for f in points:
         p = f["properties"]
         lon, lat = f["geometry"]["coordinates"]
@@ -130,9 +138,12 @@ def istanbul_map() -> None:
                    zorder=5)
         tx, ty = label_at[p["id"]]
         label = p["id"]
+        va = "baseline"
         if p["id"] == "IST05":
             label += "\nDereboyu Cd.: a pedestrian\ndied here (reported)"
-        ax.annotate(label, (lon, lat), xytext=(tx, ty), ha="left" if tx >= lon else "right", fontsize=7.5, fontweight="bold",
+            va = "top"  # keep the three lines inside the network box
+        ax.annotate(label, (lon, lat), xytext=(tx, ty), ha="left" if tx >= lon else "right",
+                    va=va, fontsize=7.5, fontweight="bold",
                     color=DARK, zorder=6,
                     bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.85, "pad": 1},
                     arrowprops={"arrowstyle": "-", "color": DARK, "lw": 0.6})
@@ -154,6 +165,10 @@ def istanbul_map() -> None:
                     title_fontsize=7.5, labelspacing=1.3, borderpad=0.9)
     leg.get_frame().set_edgecolor("#BBBBBB")
 
+    for name, (x, y) in WATER_LABELS.items():
+        ax.text(x, y, name, ha="center", va="center", fontsize=8, color=BLUE, style="italic",
+                alpha=0.8, zorder=2)
+
     mid = math.radians((south + north) / 2)
     ax.set_aspect(1 / math.cos(mid))
     lons = [float(g["lon"]) for g in gauges] + [west, east]
@@ -174,10 +189,10 @@ def istanbul_map() -> None:
 
 # --------------------------------------------------------------------------------- figure 2
 LADDER = (  # (vehicle key, label, basis of the limit)
-    ("ambulance_2x4", "4x2 ambulance", "manufacturer wading depth\n(Ford Transit manual)"),
+    ("ambulance_2x4", "4x2 ambulance", "Ford Transit manual;\nSprinter 4x2: 0.50 m\n(a fleet parameter)"),
     ("car", "Car", "ARR stability\n(Shand et al. 2011)"),
     ("large_suv", "Large SUV", "ARR stability\n(Shand et al. 2011)"),
-    ("ambulance_4x4", "4x4 ambulance", "assumption\n(Sprinter 4x4, 2013)"),
+    ("ambulance_4x4", "4x4 ambulance", "manufacturer figure\n(Sprinter 4x4, 2013;\nsecondary copy)"),
     ("fire_high_water", "Fire / high-water", "assumption\n(fleet not confirmed)"),
 )
 WATER_M = 0.34
@@ -191,7 +206,7 @@ def depth_ladder() -> None:
     top = 0.9
     ax.axhspan(0, WATER_M, color=SKY, alpha=0.25, zorder=0, lw=0)
     ax.axhline(WATER_M, color=BLUE, lw=1.6, zorder=3)
-    ax.text(-0.55, WATER_M + 0.012, f"water line {WATER_M:.2f} m", color=BLUE,
+    ax.text(-0.55, WATER_M + 0.012, f"illustrative water line {WATER_M:.2f} m", color=BLUE,
             ha="left", va="bottom", fontsize=9, fontweight="bold")
     for i, (key, label, basis) in enumerate(LADDER):
         depth = VEHICLE_CLASSES[key].still_depth_m
@@ -202,7 +217,7 @@ def depth_ladder() -> None:
         ax.text(i, depth - 0.02 if closed else depth + 0.015, f"{depth:.2f} m", ha="center",
                 va="top" if closed else "bottom", fontsize=9, fontweight="bold", color=DARK,
                 bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5})
-        verdict = "CLOSED" if closed else "passable"
+        verdict = "closed" if closed else "no known\nobstruction"
         ax.text(i, top - 0.03, verdict, ha="center", va="top", fontsize=9, fontweight="bold",
                 color=colour,
                 bbox={"facecolor": "white", "edgecolor": colour, "boxstyle": "round,pad=0.3"})
@@ -216,14 +231,15 @@ def depth_ladder() -> None:
     ax.spines[["top", "right"]].set_visible(False)
     ax.set_title("One water line, five answers: the depth each vehicle class can pass")
     _note(fig, "Governing still-water limits from resiroute.core.vehicles (lower of wading and "
-               "stability depth). Flowing water closes roads at lower depths.")
+               "stability depth). Illustrative depth, not a model output.\nFlowing water closes "
+               "roads at lower depths. ResiRoute never calls a road 'safe'.")
     fig.subplots_adjust(bottom=0.25)
     _save(fig, "depth-ladder.png")
 
 
 # --------------------------------------------------------------------------------- figure 3
 CHAIN = (
-    ("Rain and\nroad data", "gauges, radar,\nforecast; road\nnetwork, low points"),
+    ("Rain and\nroad data", "gauges, satellite\nrain, forecast; road\nnetwork, low points"),
     ("Flood\nscenario", "nearest pre-computed\nscenario, one step\nup if uncertain"),
     ("Chance of\nblockage", "per road and\nper vehicle class"),
     ("Who loses\n8-minute access", "dialysis, care homes,\nmaternity, schools,\nresidents"),
@@ -310,9 +326,18 @@ def coverage_before_after() -> None:
         return [[(lon, lat) for lat, lon in net.links[lid].geometry]
                 for lid in net.links if which(lid)]
 
+    sums: dict[str, list[float]] = {}
+    for link in net.links.values():
+        c = sums.setdefault(link.district, [0.0, 0.0, 0.0])
+        for lat, lon in link.geometry:
+            c[0] += lon
+            c[1] += lat
+            c[2] += 1
+    centres = {d: (c[0] / c[2], c[1] / c[2]) for d, c in sums.items()}
+
     fig = plt.figure(figsize=(8.0, 4.6))
     grid = fig.add_gridspec(2, 3, height_ratios=[3.0, 1.0], hspace=0.22, wspace=0.04,
-                            top=0.86, bottom=0.12, left=0.1, right=0.98)
+                            top=0.86, bottom=0.19, left=0.1, right=0.98)
     for k, (title, covered, cov) in enumerate(states):
         ax = fig.add_subplot(grid[0, k])
         ax.add_collection(LineCollection(segs(lambda _lid: True), colors="#CFCFCF", lw=0.6))
@@ -341,6 +366,9 @@ def coverage_before_after() -> None:
                 ax.add_patch(FancyArrowPatch((a.lon, a.lat), (b.lon, b.lat), zorder=6,
                                              arrowstyle="-|>", mutation_scale=9, color=GREEN,
                                              lw=1.4, connectionstyle="arc3,rad=0.15"))
+        for dname, (dlon, dlat) in centres.items():
+            ax.text(dlon, dlat, dname, ha="center", va="center", fontsize=7, color="#555555",
+                    alpha=0.85, zorder=3, fontweight="bold")
         ax.set_aspect(1 / math.cos(math.radians(41.05)))
         ax.autoscale_view()
         ax.set_xticks([])
@@ -358,7 +386,7 @@ def coverage_before_after() -> None:
     for y, v in enumerate(values[::-1]):
         bar.text(v + 1, y, f"{v:.1f} %", va="center", fontsize=8.5, fontweight="bold")
     bar.set_xlim(0, 100)
-    bar.set_xlabel("People-weighted facilities reached by an ambulance within 8 minutes (%)")
+    bar.set_xlabel("People reached by an ambulance within 8 minutes, weighted by need (%)")
     bar.spines[["top", "right"]].set_visible(False)
     bar.tick_params(labelsize=8)
 
@@ -374,8 +402,9 @@ def coverage_before_after() -> None:
                bbox_to_anchor=(0.5, 0.955), handletextpad=0.3, columnspacing=0.9)
     fig.suptitle("Ambulance 8-minute coverage before, during and after the proposed moves",
                  fontsize=10, fontweight="bold", y=1.0)
-    _note(fig, f"Synthetic demonstration data: scenario {run.scenario_id}; large markers are "
-               "critical facilities, small ones population cells.")
+    _note(fig, f"Synthetic demonstration data (invented roads under real district names): "
+               f"scenario {run.scenario_id};\nlarge markers are critical facilities, small ones "
+               "residential cells.")
     _save(fig, "coverage-before-after.png")
 
 

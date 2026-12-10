@@ -25,8 +25,9 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN Annex E).
 
 | Claim | Evidence | Video |
 |---|---|---|
-| Passability is computed **per vehicle class** (8 classes), and coverage is measured on each team's own class graph; on the synthetic demo 27 of 296 links are open for a large SUV but closed or likely closed for the 4x2 ambulance | `core/vehicles.py`, `engine/`, `access/coverage.py`; TECHNICAL_DESIGN §2, Annex A.2–A.3 | 0:23–1:30 |
-| Plans **the day before** from the forecast, not only during the storm: on synthetic test B the forecast plan keeps 71.7 % coverage against 45.4 % for a plan that ignores the flood and 46.6 % for random moves, while moves made during the demo storm recover only from 33.1 % to 51.6 % (synthetic) | `validation/` test B; `access/relocation.py`; README "Key results" | 2:18–2:36, 3:13–3:25 |
+| Passability is computed **per vehicle class** (8 classes), and coverage is measured on each team's own class graph; on the synthetic demo storm 15 of 296 links are open for a large SUV but likely closed for the 4x2 ambulance at the same 10 % threshold (27 with the stricter 5 % emergency threshold; most street links close through an assumed flowing-water rule) | `core/vehicles.py`, `engine/`, `access/coverage.py`; TECHNICAL_DESIGN §2, §4.1, Annex A.2–A.3 | 0:23–1:30 |
+| Plans **the day before** from the forecast as well as during the storm. On the same synthetic storm, the day-ahead plan reaches 50.6 % coverage, the plan made during the storm 50.5 %, a flood-blind plan 38.9 % and random moves 35.6 % (from 33.1 % with no moves); the day-ahead plan's advantage is that teams move before the roads close. The synthetic forecast shares the event's spatial pattern; on the real night the ECMWF forecast saw a 2-year storm and the Istanbul plan proposed no move, which is why selection steps up and re-plans | `validation/` test B (`dashboard_storm`); `access/counterfactual.py`; TECHNICAL_DESIGN §4.1–4.2 | 2:18–2:36, 3:13–3:25 |
+| Novelty is the integration, not any single model: prior research already couples flood models with emergency access (Yin 2016, Coles 2017, Green 2017, Arrighi 2019) and relocates ambulances (MEXCLP, DDSM); ResiRoute adds per-class probabilistic passability, approval by the competent body, outputs in existing channels and a preregistered real-event test | TECHNICAL_DESIGN Annex C.1–C.2 | — |
 | Probability with a "never safe" rule instead of a binary flood map | `core/status.classify_status`; TECHNICAL_DESIGN Annex A.2 | 1:14 |
 | Satellite rainfall *selects* a pre-computed scenario instead of driving a model | `flood/selection.py`; TECHNICAL_DESIGN Annex A.1 | 1:36 |
 | One engine for several hazards through one plug-in interface | `hazards/`; synthetic test E | — |
@@ -50,10 +51,10 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN Annex E).
 |---|---|
 | Runs on a laptop and offline; core needs only NumPy, NetworkX, pydantic, FastAPI, uvicorn and ReportLab | `pyproject.toml` |
 | OSM import for real cities; the Istanbul network (51,865 links; a box that leaves out Silivri and most of Çatalca and Şile) ships with the package | `network/osm.py`; TECHNICAL_DESIGN Annex D |
-| Real-event measurement with measured gauges and a frozen protocol; the result is negative and published | `validation/measured.py`, `data/istanbul/`; primary endpoint, model against a random ranking (B0) in the top 1 % of links: not supported (p = 0.763); secondary endpoint, against B1: not supported (model 17 %, B1 33 %); descriptive recall@20 17 % (95 % interval 0–50 %; the one hit is a candidate link at rank 9 of 51,865, the named link ranks 83, nearest-link recall@20 0 %; B1 0 %). A post-hoc rerun with the v1.3 code, not preregistered, gives the same verdict on both endpoints (recall@20 now 0 %; `docs/validation/istanbul-oct2026-posthoc.md`); the frozen run stays the result of record |
-| Each output approved by its competent authority in Türkiye (health command-control, İBB İtfaiye, İBB Ulaşım with the police, KGM, AFAD/Valilik), grounded in TAMP, Presidential Decrees No. 4 and 201 and Law 5216; AKOM coordinates. The dashboard shows the authority on each queue group, records the approver's role, and approves a public alert only after a preview of every channel and a typed CONFIRM | FEASIBILITY §2.1; `web/app.js` |
-| Phased pilot with a realistic 3–9-month phase 0, exit criteria, acceptance tests with pass thresholds and a go/no-go matrix | FEASIBILITY §2.2–2.3 |
-| Named payer and procurement route: GovTech İstanbul (İSTKA) or TÜBİTAK 1001 for year 1, a technopark company as contractor, İBB under Law 4734 Art. 21(f) from year 2 | FEASIBILITY §2.5 |
+| Real-event measurement with measured gauges and a frozen protocol; the result is negative and published | `validation/measured.py`, `data/istanbul/`: the model found 1 of 6 flooded places among the 519 roads it flagged first, the engineer's rule 2, a random guess about 1.3; **not supported against either reference** (statistics in TECHNICAL_DESIGN Annex D.2). A post-hoc rerun with the v1.3 code, not preregistered, gives the same verdict (`docs/validation/istanbul-oct2026-posthoc.md`); the frozen run stays the result of record |
+| Each output approved by its competent authority in Türkiye (İl Sağlık SKKM for ambulances, İBB İtfaiye for fire crews, the police with İBB Ulaşım for closures, KGM on its roads, Valilik/AFAD for the public alert), grounded in TAMP, Presidential Decrees No. 4 and 201 and Law 5216; AKOM coordinates and approves nothing. The dashboard shows the authority on each queue group, records the approver's role, and approves a public alert only after a preview of every channel and a typed CONFIRM; public outputs name the role and decision ID, never a person | FEASIBILITY §2.1, §6; `web/app.js` |
+| Phased pilot: 12 months after a 3–9-month agreement phase, exit criteria, acceptance tests with pass thresholds and a go/no-go matrix. The flood-ranking gate P3 is scored on AKOM's incident log and İSKİ SCADA alarms, preregistered per event: at least 30 points and a model gain of at least 10 points over B1 with a paired 95 % interval above zero; too few points by month +12 means undecided and a second rain season, with the decision at month +24 | FEASIBILITY §2.2–2.3 |
+| Named payer and procurement route: GovTech İstanbul for phases 0–3 (4.55 M TRY) and an İBB service contract under Law 4734 Art. 21(f) for the shadow phase (1.29 M TRY); a technopark company as contractor; the bridge finance for GovTech's pay-after-acceptance is not yet secured; TÜBİTAK 1001 only as the university's own separate research, with no cost claimed twice | FEASIBILITY §2.5 |
 | Maintenance plan with frequencies and owners; paid two-person on-call rota during weather warnings | FEASIBILITY §3.5, §4 |
 | Risks and mitigations | FEASIBILITY §5 |
 
@@ -62,10 +63,10 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN Annex E).
 | Claim | Evidence |
 |---|---|
 | Zero licence cost for every hazard input (ECMWF CC-BY-4.0, H SAF free, Copernicus DEM free licence, OSM ODbL) | FEASIBILITY §3.2 with URLs |
-| All-in running cost about €55,200 a year (3.06 M TRY incl. 20 % KDV, overhead, contingency, domestic hosting, on-call, security testing); pilot year about €126,200, go-live year about €97,300 (estimate) | FEASIBILITY §3 |
-| Practical for areas with limited resources: costed tiers from a printed decision book with the B1 list (Tier 0) to the full system; for Accra at local wages, Tier 0 costs about €1,400 a year (€25 per 100,000 residents) | FEASIBILITY §7.2 |
-| 5-year TCO ≈ €389,200 (estimate; staff about three quarters), range €332k–524k | FEASIBILITY §3.6 |
-| Economic CBA against the free B1 rule: ResiRoute pays for itself within five years only if its vehicle-class closures keep about 10 vehicles a year out of flood water that B1 would not have stopped (range 9–28; about 6 at steady state); nothing is credited to the flood ranking (estimate) | FEASIBILITY §10 |
+| All-in running cost €55,209 a year (3.06 M TRY incl. 20 % KDV, overhead, contingency, domestic hosting, on-call, security testing); pilot year €126,235, go-live year €97,310 (estimates) | FEASIBILITY §3 |
+| Practical for areas with limited resources: costed tiers from a printed decision book with the B1 list and our closures by vehicle class (Tier 0, about 3 person-months to set up) to the full system (4–7 person-months); for Accra at local wages, Tier 0 costs about €1,400 a year (€25 per 100,000 residents) | FEASIBILITY §7.2 |
+| 5-year TCO €389,171 (estimate; staff about three quarters), range €332k–524k | FEASIBILITY §3.6 |
+| Economic CBA against the free B1 rule: ResiRoute pays for itself within five years only if it keeps about 10.4 vehicles a year (range 8.8–27.7; 5.7 at steady state) out of flood water on links B1 does not watch: emergency vehicles from go-live, civilian cars only after the ranking passes P3; nothing is credited to the flood ranking (estimate) | FEASIBILITY §10 |
 | No field hardware to install or maintain | TECHNICAL_DESIGN Annex C |
 | Compared with sensor networks (NYC FloodNet programme rate, planned Ankara underpass system, İSKİ's existing SCADA at 62 underpasses) | FEASIBILITY §8 |
 
@@ -73,15 +74,15 @@ digital model") → live dashboard and repository (TECHNICAL_DESIGN Annex E).
 
 | Claim | Evidence | Video |
 |---|---|---|
-| **Stakes (measured, reported):** on one night, 2 deaths (both on foot), 47 people trapped and 2,518 calls in 14 hours; about €31 M of insured Istanbul claims reserved, not yet paid | Al Jazeera and Gazete Oksijen, 15 Oct 2026; AA via Foreks and Euronews; Gazete Oksijen / AA, 19 Oct 2026; TECHNICAL_DESIGN §1 | 0:00–0:23 |
+| **Stakes (measured, reported):** on one night, 2 deaths (both on foot), 47 people trapped and 2,518 calls in 14 hours; about €31 M of insured Istanbul claims reserved, almost none paid by 19 October | Al Jazeera and Gazete Oksijen, 15 Oct 2026; AA via Foreks and Euronews; Gazete Oksijen / AA, 19 Oct 2026; TECHNICAL_DESIGN §1 | 0:00–0:23 |
 | **Who is protected first:** dialysis patients, care-home residents including people with disabilities in group homes, women in labour, older people, pedestrians | Vulnerability-weighted access (`access/coverage.py`, `network/model.py`); TECHNICAL_DESIGN §5 | 1:53–2:36 |
-| **Why these weights:** coverage counts people; each facility weighs its occupants times their expected ambulance use relative to an adult of working age (care-home residents 6.4 and people aged 65–84 2.3, from Tokuda et al. 2010; dialysis 3 and maternity 2 are assumptions), and most occupant counts are assumptions. The weights are a proposal to be set with 112 and the health directorate, with a built-in sensitivity test (seeded random weights × 0.5–1.5) | `network/model.py` (`PERSON_WEIGHTS`); TECHNICAL_DESIGN §5.1, Annex A.4 | 1:59 |
+| **Why these weights:** coverage counts people; each facility weighs its occupants times their expected ambulance use relative to an adult of working age (care-home residents 6.4 and people aged 65–84 2.3, from Tokuda et al. 2010; dialysis 3 and maternity 2 are assumptions), and most occupant counts are assumptions. The weights are a proposal to be set with 112 and the health directorate, with a built-in sensitivity test (seeded random weights × 0.5–1.5). On the demo, residents hold about 98 % of the weight, so the facility weights change the plan little there; the disability group-home multiplier (2.31) has no direct source and is probably too low | `network/model.py` (`PERSON_WEIGHTS`); TECHNICAL_DESIGN §5.1, Annex A.4 | 1:59 |
 | **Disability, gender and care:** group homes for people with disabilities are their own facility kind (`disability_home`); home-oxygen and ventilator users named as a pilot data request; pilot debrief records operator and crew gender; incident data requested by sex, age and disability | TECHNICAL_DESIGN §5.2; KPI P5 (§4.3) | — |
 | **Languages, stated precisely:** the draft public alert (CAP) carries Turkish, English, Arabic and Persian; crew SMS and decision book are Turkish; Arabic and Persian need native-speaker review; Kurdish is roadmap only. Arabic because Istanbul hosts 405,016 Syrians under temporary protection (Diken, citing AA). The public SMS gives the time (TRT), a 6-hour validity, the named roads and the advice not to enter water by car or on foot (after the US NWS "Turn Around Don't Drown"); it gives no metro advice | `dissemination/i18n.py`, `sms.py`; TECHNICAL_DESIGN §5.2 | — |
 | **Pedestrians, informal and temporary housing:** pedestrian class linked to the two deaths; deprivation index and temporary-housing sites are pilot additions (not built) | `core/vehicles.py`; TECHNICAL_DESIGN §5.2 | — |
 | **Basic phones and outages:** GSM-7 SMS in one 160-character message; printed decision book without power or internet | `dissemination/sms.py`, `decision_book.py` | 3:07 |
 | **Accountability to the public:** the negative real-event result was published unchanged, so the city sees failures before it relies on the tool | TECHNICAL_DESIGN §4.2, Annex D | 3:13–3:54 |
-| **Scalability:** OSM worldwide, ECMWF global; vehicle classes are data, so a city adds motorcycle ambulances or minibuses; degraded mode on forecasts and gauges outside the Meteosat disk; OSM underpass gaps cause under-warning and need a mapping sprint. Set-up about 4–7 person-months per city plus the running cost of the chosen tier: **an estimate, not yet tested on a second city** | TECHNICAL_DESIGN §6; FEASIBILITY §7, §7.1 | 3:54–4:04 |
+| **Scalability:** OSM worldwide, ECMWF global; vehicle classes are data, so a city adds motorcycle ambulances or minibuses; degraded mode on forecasts and gauges outside the Meteosat disk; OSM underpass gaps cause under-warning and need a mapping sprint. Set-up about 3 person-months for the decision book alone (Tier 0) and 4–7 for the full engine, plus the running cost of the chosen tier: **an estimate, not yet tested on a second city** | TECHNICAL_DESIGN §6; FEASIBILITY §7, §7.1 | 3:54–4:04 |
 | Equity of access loss across districts (Gini 0.41 on the four-district demo; the district labelled Beykoz loses 80 % of its access, cut off by torrent roads) | `access/equity.py`; TECHNICAL_DESIGN Annex A.3 | 2:31 |
 | Adds to existing systems (Waze for Cities, CAP) and does not replace them | TECHNICAL_DESIGN §3, Annex B.2; FEASIBILITY §6, §9 | — |
 
@@ -113,28 +114,34 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
    from another. Pilot phase 1 asks İSKİ for the underpass inventory; if B1 still wins on the
    pilot's scored events, ResiRoute uses B1 ranking for underpasses and keeps the vehicle-class,
    coverage and approval layers, which do not depend on it (FEASIBILITY §5, first risk). A
-   post-hoc rerun with the v1.3 code (not preregistered) does not change this: it is now too wet at
-   sags and underpasses, because every underpass is still treated as pumped at a default rate.
+   post-hoc rerun with the v1.3 code (not preregistered) does not change this. It is now too wet,
+   mostly at sags: the v1.3 sag default fills a sag to car depth with 4.5 mm of excess runoff, and
+   those defaults were chosen after the frozen outcome was known.
 3. **"The flooded-point list is small and biased toward newsworthy places."** *Response:* fixed
    inclusion and exclusion rules, archived sources, location precision ≤ 250 m, snapping by code,
-   and a bootstrap interval that shows how wide the uncertainty is. Ground truth will improve in
-   the pilot from AKOM's own incident log.
-4. **"One manufacturer's manual is not a fleet threshold."** *Response:* the value is conservative
-   and flagged. Phase 1 of the pilot collects the 112 fleet mix and wading depths. Thresholds are
-   data in `core/vehicles.py`, not code.
-5. **"No one has agreed to use it."** *Response:* the pilot is shadow-only, publishes nothing and
-   asks partners only for data they already hold. Each output goes to the body competent to approve
-   it (FEASIBILITY §2.1), and the go/no-go matrix (§2.3) lets İBB stop at the gate; the pilot year
-   can be grant-funded (§2.5), so İBB's sunk cost is staff time and data.
+   and a bootstrap interval that shows how wide the uncertainty is. In the pilot, ground truth
+   comes from AKOM's own incident log and İSKİ's SCADA alarms, preregistered per event.
+4. **"One manufacturer's manual is not a fleet threshold, and your own source rates a Sprinter
+   4x2 at 0.50 m."** *Response:* agreed. 0.20 m (Ford Transit owner's manual) is the conservative
+   value for an unknown fleet; the 4x2 limit is a fleet parameter in `core/vehicles.py`, set per
+   city. With a 0.50 m van, still water alone would not separate the ambulance from an SUV. The
+   flowing-water rule behind most of the street links in the vehicle-class gap is our assumption
+   (the manual only says to take extra care in flowing water), so we headline the 15 links at one
+   threshold, not 27. Phase 1 collects the 112 fleet mix and wading guidance.
+5. **"No one has agreed to use it."** *Response:* true; no partner has been contacted yet. The
+   pilot is shadow-only, publishes nothing and asks partners for data they already hold. Each output
+   goes to the body competent to approve it (FEASIBILITY §2.1), and the go/no-go matrix (§2.3) lets
+   İBB stop at the gate. Phases 0–3 would be paid by GovTech İstanbul and the shadow phase by an
+   İBB service contract; the bridge finance is not yet secured (§2.5).
 6. **"City-scale performance is unproven."** *Response:* the pre-event/in-event split keeps the
    in-event work small, and routing moves to OSRM/pgRouting at city scale. One Monte Carlo flood
    run on the 51,865-link Istanbul network takes 16–19 s (400 draws, hardware-dependent). P2
    (< 60 s for the whole in-event chain) is a pilot acceptance test, and we do not claim it now.
-7. **"Greedy MCLP is not optimal."** *Response:* stated as a trade-off (TECHNICAL_DESIGN Annex A.4). An
-   exact MILP check on city instances is planned. On synthetic test B the plan made with hindsight
-   scores below the forecast plan (67.6 % vs 71.7 %), which is a visible sign that greedy is not
-   optimal. The sensitivity analysis shows how stable the recommendations are (78 % of 23
-   informative runs identical, first move stable in 87 %).
+7. **"Greedy MCLP is not optimal."** *Response:* agreed, and measured: on the 25-year replay the
+   greedy plan made with hindsight (67.6 %) is 4.1 points below another feasible plan (71.7 %), so
+   the greedy gap is at least 4.1 points (TECHNICAL_DESIGN Annex A.4). Full enumeration of 3-move
+   plans on the demo and a MILP at city scale are the next steps. Stability: identical plans in 2
+   of the 7 runs that can change the plan; the 16 facility-kind runs are identical by construction.
 8. **"Is the dashboard usable in English?"** *Response:* yes. `#lang=en` in the URL or the TR / EN
    switch in the top bar shows the whole interface in English; the video is recorded in English;
    CAP output includes an English `info` block.
@@ -144,3 +151,9 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
 10. **"Credits wallet looks like scope creep."** *Response:* it is decoupled by design (the package
     does not import the engine, and a test checks this). It is excluded from the pilot and
     presented only as future work.
+11. **"Your day-ahead story did not happen on the real night."** *Response:* correct, and we say
+    it first. The synthetic forecast shares the event's spatial pattern; the real ECMWF forecast
+    saw a 2-year storm and the Istanbul plan proposed no move. ResiRoute therefore steps up one
+    storm level when observations disagree, re-plans as the gauges report, and the printed book
+    holds the worse scenarios (TECHNICAL_DESIGN §4.2). Live selection still matches 3-hour totals
+    only, so short bursts are under-selected (§8).

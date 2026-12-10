@@ -44,8 +44,15 @@ neither hypothesis is supported there either.
 - Emergency vehicles never use a link with P >= 0.3 and pay P x 900 s below it (assumptions,
   with a sensitivity report); routes report their reliability.
 - Coverage counts people (`PERSON_WEIGHTS`, with a stated basis; new `disability_home` kind);
-  expected coverage over the Monte Carlo draws (re-routing and planned-route bounds).
-- A relocation move must add at least one point of coverage (`MIN_MOVE_GAIN`).
+  expected coverage over the Monte Carlo draws, if teams re-route and if they keep the planned
+  route (two estimates, not bounds).
+- A relocation move must add at least one point of coverage (`MIN_MOVE_GAIN`) and take at most
+  20 minutes (`MAX_REPOSITION_TIME_S`, an assumption); a proposed closure must also cost at least
+  one point.
+- Vehicle-class gap reported both by label (27 links on the demo) and at the same depth threshold
+  (15 links); all of them are "likely closed", none "closed".
+- Test B is also run on the dashboard storm, so the forecast plan and the plan made during the
+  storm are compared on one storm (50.6 % against 50.5 %).
 - OSM importer for 112 stations and vulnerable facilities (`network/osm.py`, `with_demand()`);
   not run for Istanbul.
 
@@ -61,8 +68,9 @@ neither hypothesis is supported there either.
   sags and underpasses, no test B move worth proposing.
 - Synthetic suite on the new model: recall@20 44 % (was 50 %); test B forecast plan 71.7 %
   against 38.9 % without moves, 45.4 % dry plan and 46.6 % random plans; test C now favours no
-  correction (44 % vs 56 %); demo coverage 83.0 % → 33.1 % → 51.6 % (was 86.6 % → 76.2 % → 100 %,
-  point-weighted on the lumped model).
+  correction (44 % vs 56 %); demo coverage 83.0 % → 33.1 % → 50.5 % with two moves (was 86.6 % → 76.2 % → 100 %,
+  point-weighted on the lumped model). The 71.7 % of test B is a different storm (the 25-year
+  replay) and is not comparable with the dashboard figure.
 
 ### Operator interface and outputs
 

@@ -1,7 +1,10 @@
 # Methodology
 
 This document lists every equation and parameter implemented, with the module that implements it.
-Section numbers refer to the technical proposal in `docs/proposal/`.
+The submission's own description is the Technical Design
+([docs/submission/TECHNICAL_DESIGN.md](submission/TECHNICAL_DESIGN.md), Annex A). Section numbers
+in brackets refer to the team's earlier technical proposal (Turkish PDF in `docs/proposal/`), which
+is kept for history and is not part of the submission.
 
 ## 1. Design rainfall (4.1) — `flood/rainfall.py`, `flood/scenarios.py`
 
@@ -93,6 +96,12 @@ observation is flagged uncertain, relative error exceeds 15 % or any district is
 by more than 15 %. If an observation exceeds the top of the library the selection is flagged
 `capped` and must not be read as conservative.
 
+**Limit: duration.** `select_scenario` accepts a duration, but the live service calls it with
+`duration_min = 180` (`service.py`), so every live selection is a 3-hour storm. Short bursts are
+under-selected: with the illustrative IDF, 43 mm in 30 minutes is close to the 100-year
+30-minute depth (45.1 mm) but matches T002-D180 (42.8 mm). The 30- and 60-minute scenarios are
+reachable only by manual choice. Matching the 30-, 60- and 180-minute maxima at once is the fix.
+
 ## 5. Vehicle classes (5) — `core/vehicles.py`, `core/speed.py`, `engine/routing.py`
 
 Two kinds of limit, with different failure modes: **wading** (manufacturer; stall or water
@@ -106,7 +115,7 @@ where `d · v = DV` meets `v = 3.0 m/s`; it is not applied as a separate rule.
 | Passenger car | — | 0.30 m | DV 0.30 m²/s, v 3.0 m/s | ARR Project 10 |
 | Large passenger car | — | 0.40 m | DV 0.45 m²/s, v 3.0 m/s | ARR Project 10 |
 | Large SUV | — | 0.50 m | DV 0.60 m²/s, v 3.0 m/s | ARR Project 10 |
-| 4x2 ambulance (`ambulance_2x4`) | 0.20 m, ≤ 10 km/h | 0.40 m (*) | flow > 0.10 m closes; DV 0.45, v 3.0 (*) | Ford Transit manual; ARR large car (*) |
+| 4x2 ambulance (`ambulance_2x4`) | 0.20 m, ≤ 10 km/h (fleet parameter) | 0.40 m (*) | flow > 0.10 m closes (*); DV 0.45, v 3.0 (*) | Ford Transit owner's manual, emergency wading ("take extra care when driving through flowing water" gives no depth, so the 0.10 m rule is ours); ARR large car (*). The same Mercedes source as the 4x4 gives 0.50 m for a Sprinter 4x2 |
 | 4x4 ambulance (`ambulance_4x4`) | 0.61 m | — | flow > 0.20 m closes (*); DV 0.60, v 3.0 (*) | Mercedes-Benz Sprinter 4x4 press release, 2013 model, secondary copy |
 | Fire / high-water | 0.76 m (*) | — | DV 0.60, v 3.0 (*) | assumption; Atego "up to 800 mm" option as context |
 | Bus | — | 0.30 m (*) | DV 0.30, v 3.0 (*) | car envelope; line-based (GTFS) |
@@ -183,10 +192,13 @@ through ties, relocation plans are identical on every supported Python version.
 100) evenly spaced Monte Carlo draws. A link is blocked in a draw if its sampled water state
 exceeds the class envelope (the rule whose mean is `P_exceed`) or if an independent Bernoulli draw
 with the other hazards' probability says so; passable links take the draw's depth-dependent travel
-time. Two bounds are reported: *re-routing* `E_k[C_k]` (teams know every closure; upper bound) and
-*planned route* (the route chosen on the deterministic risk-rule graph must be passable and within
-the threshold; lower bound, equal per demand point to the Monte Carlo route reliability). Links
-without flood data keep their dry travel time in the draws.
+time. Two values are reported: *expected coverage if teams re-route*, `E_k[C_k]` (teams know
+every closure), and *expected coverage if teams keep the planned route* (the route chosen on the
+deterministic risk-rule graph must be passable and within the threshold; per demand point this is
+the Monte Carlo route reliability). Links without flood data keep their dry travel time in the
+draws. Neither value bounds the deterministic coverage: on the demo storm the deterministic 33.1 %
+lies above both (30.9 % and 26.5 %), because the deterministic graph routes emergency vehicles
+through every link with `P < 0.3`.
 
 Equity: `G = Σ_i Σ_j |x_i − x_j| / (2 n² x̄)` over district access losses (baseline coverage
 minus scenario coverage).
@@ -196,14 +208,19 @@ minus scenario coverage).
 Greedy maximal covering: at each step, the single (team, staging point) move with the largest
 coverage gain is applied, subject to (a) every district that had a team keeps one, (b) at most
 `M_max` moves, each team at most once, (c) the staging point is reachable for that team's vehicle
-class within 30 min, (d) the move adds at least one percentage point of weighted coverage
-(`MIN_MOVE_GAIN = 0.01`). The plan is static (no busy fractions, no coverage lost in transit).
+class within 20 min (`MAX_REPOSITION_TIME_S`, assumption), (d) the move adds at least one
+percentage point of weighted coverage (`MIN_MOVE_GAIN = 0.01`). The plan is static (no busy
+fractions, no coverage lost in transit). Greedy is not optimal: in synthetic test B on the 25-year
+replay another feasible plan beats the greedy hindcast plan by 4.1 points, so the greedy gap is at
+least that; an exact enumeration on the demo is open.
 
 Sensitivity: per facility kind, weights × {0.5, 1.5} one at a time (a run is skipped and listed
 when it cannot change the plan by construction, i.e. when that kind is the only weighted kind or
 carries no weight); 5 seeded joint perturbations, each demand point's weight × U(0.5, 1.5);
 threshold × {0.8, 1.2}. Reported over the informative runs as identical-plan share, first-move
-stability and mean Jaccard.
+stability and mean Jaccard, and per group. On the demo residents hold about 98 % of the weight, so
+the facility-kind runs are identical almost by construction; the random-weight and threshold runs
+are the informative ones (2 of 7 identical).
 
 Counterfactual plans (validation test B), all scored on the same reference passability: no moves;
 20 seeded random feasible plans with the same number of moves (mean, min, max); the plan made on
@@ -218,7 +235,8 @@ the dry plan.
 * Safety closure: car status closed / likely closed; closed before likely closed, then by
   `P_block` (descending) with unknown `P_block` last, then link id.
 * Corridor-priority closure: emergency travel time on open arterial/collector links × 1.8 (*)
-  under civil traffic; links ranked by coverage gained when relieved (ties by link id).
+  under civil traffic; links ranked by coverage gained when relieved (ties by link id); a
+  closure is proposed only if it adds at least one point (`MIN_MOVE_GAIN`).
   A link `(u, v)` with relieved weight `w` can cover an uncovered demand point `d` only if
   `T(a) + w + R_d(b) ≤ T` for one orientation `(a, b)`, with `T(·)` the fastest team arrival and
   `R_d(·)` the travel time to `d` on the congested graph. This lower bound screens out links that
