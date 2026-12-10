@@ -16,7 +16,7 @@ from resiroute.dissemination.sms import (
 
 WEB = Path(__file__).resolve().parents[2] / "src" / "resiroute" / "web"
 
-TEMPLATE = ("<alert><note>Approved by {{operator}}</note><description>{{n}} closures</description>"
+TEMPLATE = ("<alert><note>Approved by {{approver}}</note><description>{{n}} closures</description>"
             "<areaDesc>{{districts}}</areaDesc></alert>")
 
 NODE_CHECK = r"""
@@ -90,7 +90,7 @@ def test_static_backend_exposes_cap_from_template():
     js = (WEB / "static-api.js").read_text(encoding="utf-8")
     for name in ("capTemplate", "renderCap", "logCap"):
         assert f"{name}," in js
-    assert "{{(operator|n|districts|roads|identifier|sent|expires|references|areas)}}" in (
+    assert "{{(approver|operator|n|districts|roads|identifier|sent|expires|references|areas)}}" in (
         js.replace("\\", ""))
 
 
@@ -108,7 +108,8 @@ def test_cap_is_built_only_from_ticked_approved_items(tmp_path):
     assert r["smsTwo"] == "TATBIKAT 2 yol"
     assert r["noName"] == "ERR"
     assert r["notApproved"] == "ERR"
-    assert "Approved by Ada &lt;Lovelace&gt;" in r["ok"]
+    # The public message names the approving body, never the operator (KVKK).
+    assert "Approved by the competent authority" in r["ok"] and "Ada" not in r["ok"]
     assert "<description>2 closures</description>" in r["ok"]
     assert "<areaDesc>Beykoz, Üsküdar</areaDesc>" in r["ok"]
     assert r["intact"] is True and r["last"] == "issue_cap"

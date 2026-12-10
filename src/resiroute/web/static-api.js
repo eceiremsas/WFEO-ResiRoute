@@ -364,6 +364,14 @@ window.ResiStatic = (() => {
     if (!items.length || items.some((r) => !r)) throw new Error(T("static.cap_unapproved"));
     return { name, items };
   }
+  // The public CAP names the approving body (resiroute.dissemination.cap.approver_label), never
+  // the operator: the name stays in the audit trail only.
+  function approverLabel(alert) {
+    const roles = (S && S.meta && S.meta.roles) || [];
+    const key = alert.decided_role || (alert.approvers || [])[0];
+    const role = roles.find((r) => r.key === key);
+    return role ? role.label_en : "the competent authority";
+  }
   function capClosedLinks(rid) {
     const r = S && S.runs[rid];
     const links = r && r.outputs && r.outputs.cap_closed_links;
@@ -376,7 +384,7 @@ window.ResiStatic = (() => {
     const kind = opts.kind || "alert";
     const template = capTemplate(rid, kind);
     if (!template) throw new Error(T("static.cap_no_template"));
-    const { name, items } = capItems(rid, recIds, operator);
+    const { items } = capItems(rid, recIds, operator);   // the issuer is named, but only in the audit
     const earlier = issued[rid] || [];
     if (kind !== "alert" && !earlier.length) throw new Error(T("cap.need_earlier"));
     const out = runOr404(rid).outputs;
@@ -391,13 +399,14 @@ window.ResiStatic = (() => {
     const areas = out.cap_areas || {};
     const references = kind === "alert" ? "" : earlier.map((m) => `${m.sender},${m.identifier},${m.sent}`).join(" ");
     const values = {
-      operator: xmlEsc(name), n: String(items.length), districts: xmlEsc(districts.join(", ")),
+      approver: xmlEsc(approverLabel(alert)), n: String(items.length), districts: xmlEsc(districts.join(", ")),
       roads: xmlEsc(roads.join(", ") || "—"), identifier: xmlEsc(identifier),
       sent: trtIso(sent), expires: trtIso(new Date(sent).getTime() + hours * 3600 * 1000),
       references: xmlEsc(references),
       areas: districts.filter((d) => areas[d]).map((d) => areaXml(d, areas[d])).join("\n"),
     };
-    let xml = template.replace(/\{\{(operator|n|districts|roads|identifier|sent|expires|references|areas)\}\}/g, (_, k) => values[k]);
+    values.operator = values.approver;   // older snapshots: the placeholder was {{operator}}
+    let xml = template.replace(/\{\{(approver|operator|n|districts|roads|identifier|sent|expires|references|areas)\}\}/g, (_, k) => values[k]);
     if (!references) xml = xml.replace(/\s*<references><\/references>/, "");
     const sender = (/<sender>([^<]*)<\/sender>/.exec(xml) || [])[1] || "";
     return { xml, identifier, sent: values.sent, sender, kind, items };

@@ -200,7 +200,7 @@ def test_cap_template_needs_no_approval_and_carries_placeholders(ctx):
     template = build_cap_template(alert, net)
     root = ET.fromstring(template.split("?>", 1)[1])
     ns = {"cap": CAP_NS}
-    assert root.findtext("cap:note", namespaces=ns).startswith("Approved by {{operator}};")
+    assert root.findtext("cap:note", namespaces=ns).startswith("Approved by {{approver}} (exercise role; decision")
     for info in root.findall("cap:info", ns):
         assert "{{districts}}" in info.findtext("cap:headline", namespaces=ns)
         assert "{{n}}" in info.findtext("cap:description", namespaces=ns)
@@ -325,8 +325,13 @@ def test_public_texts_are_marked_as_an_exercise_and_name_no_agency(ctx):
     assert gsm7_length(public_alert_text(long)) <= 160
 
     xml = build_cap_alert(alert, net, EVENT_TIME)
-    assert "AFAD" not in xml and "afad" not in xml
     root = ET.fromstring(xml.split("?>", 1)[1])
+    # The note names the exercise role that approved; nothing else names an agency.
+    note = root.find(f"{{{CAP_NS}}}note")
+    assert "(exercise role; decision" in note.text
+    root.remove(note)
+    rest = ET.tostring(root, encoding="unicode")
+    assert "AFAD" not in rest and "afad" not in rest
     ns = {"cap": CAP_NS}
     assert root.findtext("cap:sender", namespaces=ns) == "resiroute-demo@example.org"
     assert root.findtext("cap:status", namespaces=ns) == "Exercise"
@@ -435,3 +440,17 @@ def test_cap_update_and_all_clear_reference_the_first_message(ctx):
         assert root.findtext("cap:references", namespaces=ns) == ref
         assert root.findtext("cap:info/cap:responseType", namespaces=ns) == response
         assert validate_cap(xml) == []
+
+
+def test_public_cap_names_the_approving_role_not_the_person(ctx):
+    import dataclasses
+
+    from resiroute.dissemination import build_cap_alert
+
+    net, _, reg = ctx
+    alert = _first(reg, RecommendationKind.PUBLIC_ALERT)
+    xml = build_cap_alert(dataclasses.replace(alert, decided_role="valilik"), net)
+    assert "Approved by Governorship / AFAD (exercise role; decision" in xml
+    assert alert.decided_by not in xml
+    # Without a recorded role the competent role for public alerts is named.
+    assert "Approved by Governorship / AFAD" in build_cap_alert(alert, net)
