@@ -4,8 +4,8 @@
 |---|---|
 | Team name | ResiRoute |
 | Challenge | Challenge 4: Resilient Urban and Territorial Transport Systems |
-| Team members and roles | [TO BE FILLED BY THE TEAM] |
-| Team leader | [TO BE FILLED] |
+| Team members and roles | Ece İrem ŞAŞ (team leader: repository and integration, core, hazard, flood, network and engine modules, CI and releases) · Beyzanur YAVUZ (technical lead: measured Istanbul validation, operator dashboard, tests, written submission and video script) · Rümeysa Esilay SARI (death-toll correction and source archives, live forecast option, submission PDF builder, abstract draft) · Muratcan AYKAN ([TO BE FILLED: role]) · Rümeyda SÜRMELİ ([TO BE FILLED: role]) |
+| Team leader | Ece İrem ŞAŞ |
 | Repository | <https://github.com/eceiremsas/WFEO-ResiRoute> |
 | Live demo (no installation, English interface) | <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> |
 
