@@ -15,9 +15,9 @@ git grep -n "TO BE FILLED" -- docs README.md
 
 | # | Gereken bilgi | Nereye yazılacak | Sorumlu | Durum |
 |---|---|---|---|---|
-| G1 | **Ekip üyeleri ve rolleri** (ad soyad, projedeki rolü) | `TECHNICAL_DESIGN.md` satır 7, `FEASIBILITY.md` satır 7, `JURY_BRIEF.md` satır 4 | Ekip lideri | ☐ |
-| G2 | **Ekip lideri** (ad soyad) | `TECHNICAL_DESIGN.md` satır 8, `FEASIBILITY.md` satır 8 | Ekip lideri | ☐ |
-| G3 | **Bölümler, üniversiteler ve ülkeler** | `TECHNICAL_DESIGN.md` satır 9, `JURY_BRIEF.md` satır 4 | Ekip lideri | ☐ |
+| G1 | **Ekip üyeleri ve rolleri** (ad soyad, projedeki rolü) | `TECHNICAL_DESIGN.md` satır 7, `FEASIBILITY.md` satır 7, `JURY_BRIEF.md` satır 4 | Ekip lideri | ☑ |
+| G2 | **Ekip lideri** (ad soyad) | `TECHNICAL_DESIGN.md` satır 8, `FEASIBILITY.md` satır 8 | Ekip lideri | ☑ |
+| G3 | **Bölümler, üniversiteler ve ülkeler** | `TECHNICAL_DESIGN.md` satır 9, `JURY_BRIEF.md` satır 4 | Ekip lideri | ☑ |
 | G4 | **Videoda müzik yok** (ekip kararı, 2026-12-11); yalnızca anlatım | `CHECKLIST.md` C7 | Video sorumlusu | ☑ |
 | G5 | **Zealous teslim formu**: video biçimi/boyutu, yazılı teslimin sayfa/kelime sınırı, takım fotoğrafı özellikleri, ek alanlar (özet, ülke, üniversite). Sayfa yalnızca giriş yapınca görünüyor | `CHECKLIST.md` U1, U3, U4, U8 (*TBC (Zealous)* yazan hücreler) | Teslim sorumlusu | ☐ |
 | G6 | **150 kelimelik özet** (form istiyorsa) | Zealous formu; taslağı `JURY_BRIEF.md` girişinden çıkarılabilir | Teslim sorumlusu **2026-12-11: 150 kelimelik taslak `ABSTRACT.md` içinde; formun sınırına göre kısaltın.** | ☐ taslak hazır |
