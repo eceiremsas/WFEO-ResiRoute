@@ -410,7 +410,7 @@ These rules from section 12 of the proposal are enforced in code and covered by 
 | Road network and hydrological attributes, facilities, stations, team positions, field reports, wildfire hotspots, landslide cells, rainfall replay and forecast, flooded-point list, fare-card taps | Vehicle thresholds, status classes, equations, weights, coverage thresholds, validation design | IDF curve (MGM), fragility curves (bridge inventory), civil-congestion factor (traffic counts), emission factors |
 
 The measured Istanbul data set is different: gauge totals are measured (AKOM), the six flooded
-points are news-reported (checked against archives by an AI assistant; team review outstanding),
+points are news-reported (checked against archives by an AI assistant, then reviewed by Ece İrem ŞAŞ on 2026-12-11),
 the road geometry is OpenStreetMap, low points are simulated from the DEM, hydraulic attributes
 are class-default assumptions and teams are synthetic.
 
