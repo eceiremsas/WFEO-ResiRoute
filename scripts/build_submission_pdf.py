@@ -122,11 +122,20 @@ def _render_mermaid(md: str, tmp: Path) -> str:
 
 
 def _chrome() -> str | None:
+    import os
+    if os.environ.get("CHROME") and Path(os.environ["CHROME"]).exists():
+        return os.environ["CHROME"]
     for name in ("google-chrome", "chromium", "chromium-browser", "chrome"):
         path = shutil.which(name)
         if path:
             return path
-    return None
+    # Windows and macOS install Chrome outside PATH.
+    for base in (os.environ.get("PROGRAMFILES"), os.environ.get("PROGRAMFILES(X86)"),
+                 os.environ.get("LOCALAPPDATA")):
+        if base and (Path(base) / "Google/Chrome/Application/chrome.exe").exists():
+            return str(Path(base) / "Google/Chrome/Application/chrome.exe")
+    mac = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    return str(mac) if mac.exists() else None
 
 
 def _fix_links(body: str, prefix: str) -> str:
