@@ -46,8 +46,8 @@ script and SRT were checked by script for every cue.
 * **News of the October 2026 flood:** show headlines only as cited text cards with source and date.
   Do not use third-party video or photos without a licence ("Music, stock footage and other
   third-party content must be copyright-free or appropriately licensed").
-* **Music and rain sound:** copyright-free only. Note each track and its licence in CHECKLIST.md
-  (C7).
+* **No music** (team decision, 2026-12-11): narration only. A rain sound, if used, must be recorded
+  by the team or copyright-free, with its licence noted in CHECKLIST.md (C7).
 * **Team on camera (cue 4):** names and disciplines in a lower third:
   "[TEAM: name, discipline, university] · [TEAM: …] · [TEAM: …]". Every person shown must accept
   WFEO's right to use and modify the video.
