@@ -1,7 +1,7 @@
 # ResiRoute: brief for the jury
 
 **WFEO Hackathon 2027, Challenge 4: Resilient Urban and Territorial Transport Systems.**
-Team: [TO BE FILLED BY THE TEAM: names, roles, disciplines, universities; true facts only].
+Team: Rümeyda SÜRMELİ (team leader), Ece İrem ŞAŞ (project coordinator), Beyzanur YAVUZ (technical lead), Rümeysa Esilay SARI and Muratcan AYKAN, Computer Engineering undergraduates at Recep Tayyip Erdoğan University (Rize, Türkiye).
 Live demo, no installation: <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> ·
 Code (MIT): <https://github.com/eceiremsas/WFEO-ResiRoute>
 

@@ -4,9 +4,10 @@
 |---|---|
 | Team name | ResiRoute |
 | Challenge | Challenge 4: Resilient Urban and Territorial Transport Systems |
-| Team members and roles | [TO BE FILLED BY THE TEAM] |
-| Team leader | [TO BE FILLED] |
-| Team disciplines, universities and countries | [TO BE FILLED BY THE TEAM: true facts only] |
+| Team members and roles | Rümeyda SÜRMELİ (team leader; registered the team and makes the submission) · Ece İrem ŞAŞ (project coordinator: repository and integration, core, hazard, flood, network and engine modules, CI and releases) · Beyzanur YAVUZ (technical lead: measured Istanbul validation, operator dashboard, tests, written submission and video script) · Rümeysa Esilay SARI (death-toll correction and source archives, live forecast option, submission PDF builder, abstract draft) · Muratcan AYKAN (source research, video recording and editing, presentation) |
+| Team leader | Rümeyda SÜRMELİ |
+| Project coordinator | Ece İrem ŞAŞ |
+| Team disciplines, universities and countries | Computer Engineering undergraduates, Recep Tayyip Erdoğan University (Rize, Türkiye): Ece İrem ŞAŞ, Muratcan AYKAN and Beyzanur YAVUZ in year 3; Rümeysa Esilay SARI and Rümeyda SÜRMELİ in year 2 |
 | Repository | <https://github.com/eceiremsas/WFEO-ResiRoute> |
 | Live demo (no installation, English interface) | <https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en> |
 
@@ -591,8 +592,7 @@ coding assistant was used to write and review code, to draft and edit text inclu
 document, and to compile and check sources. In particular, the check of the six flooded points
 against their archived sources and against OpenStreetMap was done by an AI assistant at the
 technical lead's request (`verified_by` in `flooded_points.geojson`; SOURCES.md).
-Review of the six points by a team member: outstanding.
-<!-- TEAM: once done, replace the line above with the reviewer's name and the date of the review. -->
+Review of the six points by a team member: Ece İrem ŞAŞ, 2026-12-11 (ERRATA E6).
 Result numbers come only from the report of the frozen run. The video contains no AI-generated
 imagery, footage or voices: every screen recording comes from the working prototype.
 
@@ -1106,7 +1106,7 @@ Code: `resiroute.validation.measured`, `.observed`, `.metrics`. Parameters:
 | Hourly rainfall profile, used only by a sensitivity run | simulated (ERA5 reanalysis via Open-Meteo) | `rain_profile_hourly.csv` |
 | Day-ahead forecast for test B | simulated (one ECMWF IFS 0.25° run issued before the forecast cut-off) | `forecast_day1_hourly.csv` |
 | Road network: 37,780 nodes, 51,865 links, 874 underpasses, 4,061 DEM sags, 1,129 torrent links, 38 districts (OSM as of 2026-10-12) | OpenStreetMap topology and geometry. **Not the whole province:** a box of lon 28.50–29.45 E, lat 40.80–41.32 N; Silivri, most of Çatalca and the west of Büyükçekmece, and most of Şile lie outside, and 6 of the 30 gauges fall outside the box. Low points: OSM tags (underpasses) and Copernicus GLO-30 (sags, torrents; simulated). Catchment, curve number, drainage and pumps: class defaults (assumed) | `network-*.json.gz` |
-| Flooded road points: 6 (IST01–IST03 underpasses; IST04, IST05, IST07 streets) | reported (official statements and news); IST05 is a pedestrian incident. Each checked against an archived source by an AI assistant at the technical lead's request (`verified_by`; §10) | `flooded_points.geojson` |
+| Flooded road points: 6 (IST01–IST03 underpasses; IST04, IST05, IST07 streets) | reported (official statements and news); IST05 is a pedestrian incident. Each checked against an archived source by an AI assistant at the technical lead's request (`verified_by`; §10) and reviewed by Ece İrem ŞAŞ on 2026-12-11 | `flooded_points.geojson` |
 | Critical facilities | OSM hospitals only (408); no dialysis centres, care homes, maternity units or schools were available | network package |
 | Teams and staging points | synthetic: one ambulance station per district, at its first hospital | network package |
 
