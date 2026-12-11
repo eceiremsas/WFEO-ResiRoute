@@ -26,7 +26,7 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 
 | # | Requirement | Official wording / source | Owner | Done |
 |---|---|---|---|---|
-| E1 | Team of 3 to 5 participants | "Create a team of 3 to 5 participants" (hackathon page); "Teams consist of 3 to 5 participants" (information kit FAQ) | Team lead | ☐ |
+| E1 | Team of 3 to 5 participants | "Create a team of 3 to 5 participants" (hackathon page); "Teams consist of 3 to 5 participants" (information kit FAQ) | Team lead | ☑ (checked 2026-12-11) |
 | E2 | Leader: **an enrolled engineering student who is under 30 at the time of submission** (our choice, the strictest reading) | The official wordings differ: "must be led by an engineering student" ([hackathon page](https://worldengineeringday.net/hackathon/), "WHO CAN PARTICIPATE?", and its intro); "led by an engineering student or a young engineer (under 30)" (same page, step 2); "led by a young engineer or an engineering student" (information kit FAQ). A leader who is both satisfies all of them. If no member is, e-mail wed@wfeo.org before the deadline | Team lead | ☐ |
 | E3 | Members under 18 need a parent/guardian consent form, submitted during application | "Participants under 18 will be required to submit a parental/guardian consent form during the application process" ([hackathon page](https://worldengineeringday.net/hackathon/), FAQ) | Team lead | ☐ |
 | E3a | Age of members | The hackathon is "primarily for engineering students and young engineers under 30" ([hackathon page](https://worldengineeringday.net/hackathon/)); the information kit FAQ says "young engineers up to 30 (at the date and time of your submission)". Safest: every member under 30 at submission | Team lead | ☐ |
@@ -41,9 +41,9 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 | U2 | Video length check | **≤ 5:00** including titles and credits; the script is timed to **4:35** to leave margin | — | Reviewer | ☐ |
 | U3 | **Team photo** | Required (official). Specifications: *TBC (Zealous)*. WFEO may "use and modify submitted photographs" for promotion, so every person in the photo must agree | JPG, all members visible, neutral background | Team lead | ☐ |
 | U4 | **Written submission** | "Written submissions must be in English" ([hackathon page](https://worldengineeringday.net/hackathon/)). Format and page/word limit: *TBC (Zealous)* | A single PDF built from [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) + [FEASIBILITY.md](FEASIBILITY.md), with a cover page, team, repository and demo links: `python scripts/build_submission_pdf.py --final` (refuses while a `[TO BE FILLED` placeholder remains; without `--final` it writes a DRAFT). If there is a page limit, cut in this order: (1) TECHNICAL_DESIGN Annex B (architecture and code paths; the repository keeps it); (2) TECHNICAL_DESIGN Annex C (design decisions and existing tools), keeping the rows on scenarios, probabilities and human approval; (3) FEASIBILITY §8 affordability table, keeping its summary paragraph. **Never cut** TECHNICAL_DESIGN §8 Limitations, §10 Use of AI tools, the measured/synthetic labels or the negative measured result (§4.2, Annex D.2 and the executive summary) | Submission lead | ☐ |
-| U5 | Technical Design (Challenge 4 output 1) | "A clear engineering design showing how the solution works and its main components" | TECHNICAL_DESIGN.md | Technical lead | ☐ |
-| U6 | Feasibility Study (output 2) | "technical feasibility, estimated costs, maintenance, and practical implementation" | FEASIBILITY.md §1, §3, §4, §2 | Technical lead | ☐ |
-| U7 | Small Prototype (output 3) | "A simple physical or digital model showing how the proposed solution works" | Live demo URL + repository URL in the PDF and in the video; also shown in the video | Technical lead | ☐ |
+| U5 | Technical Design (Challenge 4 output 1) | "A clear engineering design showing how the solution works and its main components" | TECHNICAL_DESIGN.md | Technical lead | ☑ (checked 2026-12-11) |
+| U6 | Feasibility Study (output 2) | "technical feasibility, estimated costs, maintenance, and practical implementation" | FEASIBILITY.md §1, §3, §4, §2 | Technical lead | ☑ (checked 2026-12-11) |
+| U7 | Small Prototype (output 3) | "A simple physical or digital model showing how the proposed solution works" | Live demo URL + repository URL in the PDF and in the video; also shown in the video | Technical lead | ☑ (checked 2026-12-11) |
 | U7a | Turkish proposal | Written submissions must be in English (U4) | **Do not upload** `docs/proposal/ResiRoute_Teknik_Proje_Fikri.pdf` (Turkish) | Submission lead | ☐ |
 | U8 | Any extra fields (abstract, team members, country, university) | *TBC (Zealous)* | Prepare a 150-word abstract in advance. Fill the cover blocks at the top of TECHNICAL_DESIGN.md and FEASIBILITY.md (team members and roles, team leader); no `[TO BE FILLED` text may remain in the PDF | Submission lead | ☐ |
 
@@ -51,16 +51,16 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 
 | # | Check | Owner | Done |
 |---|---|---|---|
-| C1 | Result placeholders: `python scripts/fill_results.py --check` reports 0 unresolved (true on 2026-12-09), and the exported PDF and SRT contain no `RESULT:` or `TO BE FILLED` text (search the exported PDF text) | Technical lead | ☐ |
+| C1 | Result placeholders: `python scripts/fill_results.py --check` reports 0 unresolved (true on 2026-12-09), and the exported PDF and SRT contain no `RESULT:` or `TO BE FILLED` text (search the exported PDF text) | Technical lead | ☑ (checked 2026-12-11) |
 | C2 | Preregistration frozen (commit 94a59df, 2026-12-09) before the scoring commit; the freeze commit and SHA-256 are in docs/VALIDATION.md | Technical lead | ☑ |
-| C3 | The measured result is stated as negative wherever it appears (executive summary, §4.2, Annex D.2, criteria map, video cues 38–42); no sentence implies the flood ranking is validated | Reviewer | ☐ |
+| C3 | The measured result is stated as negative wherever it appears (executive summary, §4.2, Annex D.2, criteria map, video cues 38–42); no sentence implies the flood ranking is validated | Reviewer | ☑ (checked 2026-12-11) |
 | C4 | Every number in the video matches the documents (VIDEO_SCRIPT traceability table) | Reviewer | ☐ |
 | C5 | Synthetic / simulated / measured / estimated labels present wherever numbers appear | Reviewer | ☐ |
 | C6 | AI rule: nothing "unrealistic" or misleading; no AI-generated imagery, footage or voices in the video; the "Use of AI tools" statement (TECHNICAL_DESIGN §10) is in the PDF and still true | Reviewer | ☐ |
 | C7 | Third-party material: "Music, stock footage and other third-party content must be copyright-free or appropriately licensed" ([hackathon page](https://worldengineeringday.net/hackathon/), FAQ). **No music** (team decision, 2026-12-11): narration only, so no track or licence to record. If a rain sound is used, it must be recorded by the team or copyright-free with its licence noted here; news material shown only as cited text cards or with permission | Video lead | ☐ |
 | C8 | No personal data of third parties in the video or PDF (no phone numbers, no faces of bystanders) | Reviewer | ☐ |
-| C9 | Live demo opens on a clean browser profile; the deep links in JURY_GUIDE.md work | Technical lead | ☐ |
-| C10 | Repository is public, the README links the submission docs, and the default branch builds in CI | Technical lead | ☐ |
+| C9 | Live demo opens on a clean browser profile; the deep links in JURY_GUIDE.md work | Technical lead | ☑ (checked 2026-12-11) |
+| C10 | Repository is public, the README links the submission docs, and the default branch builds in CI | Technical lead | ☑ (checked 2026-12-11) |
 | C11 | Cost figures recomputed if the ECB rate moves by more than 5 % from 55.4345 TRY/EUR. Checked 2026-12-11: ECB rate of 10 Dec 2026 is 55.4666 (+0.06 %), no recomputation needed | Submission lead || ☑ |
 
 ### 3.1 Measured result: final
