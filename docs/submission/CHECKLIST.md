@@ -57,7 +57,7 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 | C4 | Every number in the video matches the documents (VIDEO_SCRIPT traceability table) | Reviewer | ☐ |
 | C5 | Synthetic / simulated / measured / estimated labels present wherever numbers appear | Reviewer | ☐ |
 | C6 | AI rule: nothing "unrealistic" or misleading; no AI-generated imagery, footage or voices in the video; the "Use of AI tools" statement (TECHNICAL_DESIGN §10) is in the PDF and still true | Reviewer | ☐ |
-| C7 | Third-party material: "Music, stock footage and other third-party content must be copyright-free or appropriately licensed" ([hackathon page](https://worldengineeringday.net/hackathon/), FAQ). Music copyright-free (track: [TO BE FILLED BY THE VIDEO LEAD]; licence and URL: [TO BE FILLED]); news material shown only as cited text cards or with permission | Video lead | ☐ |
+| C7 | Third-party material: "Music, stock footage and other third-party content must be copyright-free or appropriately licensed" ([hackathon page](https://worldengineeringday.net/hackathon/), FAQ). **No music** (team decision, 2026-12-11): narration only, so no track or licence to record. If a rain sound is used, it must be recorded by the team or copyright-free with its licence noted here; news material shown only as cited text cards or with permission | Video lead | ☐ |
 | C8 | No personal data of third parties in the video or PDF (no phone numbers, no faces of bystanders) | Reviewer | ☐ |
 | C9 | Live demo opens on a clean browser profile; the deep links in JURY_GUIDE.md work | Technical lead | ☐ |
 | C10 | Repository is public, the README links the submission docs, and the default branch builds in CI | Technical lead | ☐ |
