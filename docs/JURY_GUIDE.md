@@ -27,8 +27,8 @@ the synthetic lattice, not real places on a map. The lattice is drawn on a plain
 without a street map ("Road network: synthetic lattice (not real streets)"), so it cannot be read
 as a map of Istanbul; the flood input is labelled "Flood (rainfall scenario)". Step 6 uses
 measured gauge totals, news-reported flooded points (one of the six, IST05, is a pedestrian
-incident; the six were checked against archived sources by an AI assistant, and the team's own
-review is outstanding) and the OpenStreetMap road geometry inside a bounding box that leaves out
+incident; the six were checked against archived sources by an AI assistant and reviewed by
+Ece İrem ŞAŞ on 2026-12-11) and the OpenStreetMap road geometry inside a bounding box that leaves out
 Silivri and most of Çatalca and Şile; its low points are simulated from a DEM, its hydraulic attributes are class-default
 assumptions and its team positions are synthetic. Each layer is labelled separately. Thresholds,
 equations and the validation design are those of the technical proposal;

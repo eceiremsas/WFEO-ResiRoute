@@ -199,8 +199,8 @@ not_run_synthetic_only: the wildfire transfer is part of the synthetic replay be
   and daytime locations are more likely to be reported. Unreported flooding cannot count as a hit.
   One point (IST05) is a pedestrian incident (a pedestrian slipped, fell and could not get out of
   the water on the road), not a report of a road closed to vehicles (ERRATA E5).
-* **AI-checked points.** The archived-source and OSM checks of the six points were delegated to an
-  AI assistant (Claude), as `verified_by` records; a hand review by the team is still outstanding
+* **Point checks.** The archived-source and OSM checks of the six points were delegated to an
+  AI assistant (Claude), as `verified_by` records; Ece İrem ŞAŞ reviewed them on 2026-12-11
   (ERRATA E6).
 * **Network extent.** The network is a bounding box (lon 28.50–29.45 E, lat 40.80–41.32 N), not
   the whole province: Silivri and most of Çatalca and Şile are outside it (ERRATA E10).

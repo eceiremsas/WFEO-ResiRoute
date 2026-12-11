@@ -14,6 +14,7 @@ other repository files point to the file on GitHub.
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import re
@@ -56,6 +57,7 @@ pre { background: #f3f5f7; padding: 6pt; font-size: 8.5pt; white-space: pre-wrap
       page-break-inside: avoid; }
 pre code { background: none; padding: 0; }
 img, svg { max-width: 100%; height: auto; }
+.mermaid-figure img { max-width: 100%; max-height: 235mm; width: auto; height: auto; }
 figure { margin: 8pt 0; page-break-inside: avoid; }
 figcaption { font-size: 9pt; color: #4a5a66; }
 blockquote { border-left: 3pt solid #c8d2da; margin: 6pt 0; padding: 2pt 8pt; color: #33434f; }
@@ -108,25 +110,37 @@ def _render_mermaid(md: str, tmp: Path) -> str:
                    encoding="utf-8")
 
     def draw(m: re.Match) -> str:
-        n = len(list(tmp.glob("mermaid-*.svg")))
-        src, svg = tmp / f"mermaid-{n}.mmd", tmp / f"mermaid-{n}.svg"
+        # PNG, not SVG: Mermaid's SVG labels overflow the page and Chrome then shrinks every page.
+        n = len(list(tmp.glob("mermaid-*.mmd")))
+        src, png = tmp / f"mermaid-{n}.mmd", tmp / f"mermaid-{n}.png"
         src.write_text(m.group(1), encoding="utf-8")
-        r = subprocess.run([mmdc, "-i", str(src), "-o", str(svg), "-p", str(cfg), "-b", "white"],
-                           capture_output=True, text=True, timeout=180)
-        if r.returncode != 0 or not svg.exists():
+        r = subprocess.run([mmdc, "-i", str(src), "-o", str(png), "-p", str(cfg), "-b", "white",
+                            "-s", "3"], capture_output=True, text=True, timeout=180)
+        if r.returncode != 0 or not png.exists():
             print(f"warning: Mermaid diagram {n} not drawn; printed as code", file=sys.stderr)
             return m.group(0)
-        return f'\n<div class="mermaid-figure">{svg.read_text(encoding="utf-8")}</div>\n'
+        data = base64.b64encode(png.read_bytes()).decode()
+        return (f'\n<div class="mermaid-figure"><img alt="Diagram {n}" '
+                f'src="data:image/png;base64,{data}"></div>\n')
 
     return re.sub(r"```mermaid\n(.*?)```", draw, md, flags=re.S)
 
 
 def _chrome() -> str | None:
+    import os
+    if os.environ.get("CHROME") and Path(os.environ["CHROME"]).exists():
+        return os.environ["CHROME"]
     for name in ("google-chrome", "chromium", "chromium-browser", "chrome"):
         path = shutil.which(name)
         if path:
             return path
-    return None
+    # Windows and macOS install Chrome outside PATH.
+    for base in (os.environ.get("PROGRAMFILES"), os.environ.get("PROGRAMFILES(X86)"),
+                 os.environ.get("LOCALAPPDATA")):
+        if base and (Path(base) / "Google/Chrome/Application/chrome.exe").exists():
+            return str(Path(base) / "Google/Chrome/Application/chrome.exe")
+    mac = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    return str(mac) if mac.exists() else None
 
 
 def _fix_links(body: str, prefix: str) -> str:

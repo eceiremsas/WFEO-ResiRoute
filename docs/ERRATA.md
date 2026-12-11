@@ -26,7 +26,7 @@ wrong argument.
 | E3 | "Road network measured" label | No |
 | E4 | Sensitivity shares in SOURCES.md | No |
 | E5 | IST05, IST07 and unarchived early reports | No |
-| E6 | Who checked the flooded points (`verified_by`) | No; human review still outstanding |
+| E6 | Who checked the flooded points (`verified_by`) | No; team review done on 2026-12-11 |
 | E7 | Gauge positions: label points and approximate rows | No |
 | E8 | ERA5-to-gauge ratio | No |
 | E9 | Frozen markdown report: test C and reason codes | No (display only) |
@@ -164,9 +164,12 @@ wrong argument.
 * **What is correct:** the archived-source and OSM checks of the six points were **delegated to
   an AI assistant (Claude)** by the technical lead; they were **not** done by a team member.
   `verified_by` records this correctly; documents that say "by hand" or "by the team" do not.
-* **Effect on the frozen result:** none on the numbers. **Open action:** a team member still has
-  to review the six points by hand (archived copy, quoted sentence, event date, OSM position) and
-  record the name and date. Until then the point list is AI-checked, not human-checked.
+* **Effect on the frozen result:** none on the numbers.
+* **Team review (2026-12-11):** Ece İrem ŞAŞ reviewed the six points (archived copy, quoted sentence, event
+  date, OSM position), using the record in `docs/submission/G7_POINT_CHECK.md`; all six match. The
+  only difference noted is the publication time of IST01: the archived AA page says 20:54 TRT, the
+  data 20:45 TRT; both are inside the event window. `verified_by` in the frozen file is not changed,
+  because its SHA-256 is fixed in the preregistration.
 
 ## E7. Gauge positions: label points and approximate rows
 
