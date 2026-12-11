@@ -382,8 +382,9 @@ These rules from section 12 of the proposal are enforced in code and covered by 
   `estimate` in every output, including the printed book and the CAP message (`status: Exercise`).
 - **Exercise material, no agency's name.** Public texts are marked as exercise material from a
   demonstrator: the public SMS starts with `TATBIKAT-ResiRoute`, the CAP sender is
-  `resiroute-demo@example.org` and its `senderName` is a generic directorate marked "exercise,
-  example". The real alert authority decides whether and how anything is ever sent.
+  `resiroute-demo@example.org`, its `senderName` reads "ResiRoute exercise message (not an official agency)" and its
+  headline starts with "EXERCISE:" ("TATBİKAT:" in Turkish); Waze descriptions start with
+  "TATBİKAT / EXERCISE (ResiRoute)". The real alert authority decides whether and how anything is ever sent.
 - **The right authority approves.** Each queue group names the body that decides it: Valilik/AFAD
   issue the public alert, the police with İBB Ulaşım close roads (KGM on its own roads), the
   provincial health command centre (İl Sağlık SKKM) moves ambulances, İBB İtfaiye moves fire crews,
@@ -448,7 +449,7 @@ src/resiroute/
 ├── static_demo.py   snapshot builder for the serverless dashboard
 ├── static_istanbul.py  data for the measured Istanbul tab
 └── cli.py           command-line interface
-tests/               533 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               542 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, preregistration, API, roadmap,
                      contracts, written submission, proposal
 scripts/             network build, rain timing fetch, result filling, screenshot capture
@@ -476,7 +477,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # 533 tests collected (Node tests skip without Node.js)
+pytest                  # 542 tests collected (Node tests skip without Node.js)
 ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```

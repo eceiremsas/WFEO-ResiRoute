@@ -11,7 +11,7 @@ swept away. Six people died.
 3
 00:00:13,500 --> 00:00:17,500
 Twenty centimetres of water
-stops a standard ambulance.
+stops a panel-van ambulance.
 
 4
 00:00:17,500 --> 00:00:23,000
@@ -124,7 +124,7 @@ person: dialysis three times a week.
 
 26
 00:02:12,000 --> 00:02:18,500
-If she collapses there tonight, a standard
+If she collapses there tonight, a 4x2
 ambulance cannot reach her in 8 minutes.
 
 27

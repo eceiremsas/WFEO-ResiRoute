@@ -49,7 +49,8 @@ script and SRT were checked by script for every cue.
 * **No music** (team decision, 2026-12-11): narration only. A rain sound, if used, must be recorded
   by the team or copyright-free, with its licence noted in CHECKLIST.md (C7).
 * **Team on camera (cue 4):** names and disciplines in a lower third:
-  "[TEAM: name, discipline, university] · [TEAM: …] · [TEAM: …]". Every person shown must accept
+  "Rümeyda SÜRMELİ (team leader) · Ece İrem ŞAŞ · Beyzanur YAVUZ · Rümeysa Esilay SARI ·
+  Muratcan AYKAN — Computer Engineering, Recep Tayyip Erdoğan University". Every person shown must accept
   WFEO's right to use and modify the video.
 * **Measured results (cues 38–42)** come from the frozen, preregistered run,
   `docs/validation/istanbul-oct2026.json` (tag v1.2.0), which stays the result of record. Never
@@ -81,7 +82,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 |---:|---|---|---|
 | 1 | 0:04.0 | 0:09.0 | Istanbul, October 2026. Four times October's normal rain fell in a day. |
 | 2 | 0:09.0 | 0:13.5 | Underpasses filled. Cars were swept away. Six people died. |
-| 3 | 0:13.5 | 0:17.5 | Twenty centimetres of water stops a standard ambulance. |
+| 3 | 0:13.5 | 0:17.5 | Twenty centimetres of water stops a panel-van ambulance. |
 | 4 | 0:17.5 | 0:23.0 | Which roads can it still use tonight? We built ResiRoute to answer that. |
 | 5 | 0:23.0 | 0:27.0 | A road network does not close for everyone at once. |
 | 6 | 0:27.0 | 0:30.0 | It closes by vehicle class. |
@@ -104,7 +105,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | 23 | 1:53.0 | 1:59.0 | Who loses access? Each team drives on its own vehicle's map. |
 | 24 | 1:59.0 | 2:06.0 | Coverage counts people; care homes, group homes and dialysis count more. |
 | 25 | 2:06.0 | 2:12.0 | Take Mrs A., an illustrative person: dialysis three times a week. |
-| 26 | 2:12.0 | 2:18.5 | If she collapses there tonight, a standard ambulance cannot reach her in 8 minutes. |
+| 26 | 2:12.0 | 2:18.5 | If she collapses there tonight, a 4x2 ambulance cannot reach her in 8 minutes. |
 | 27 | 2:18.5 | 2:25.0 | In this demo, 8-minute ambulance coverage falls from 83 to 33 percent. |
 | 28 | 2:25.0 | 2:31.0 | Two moves made during the storm bring it back only to about half. |
 | 29 | 2:31.0 | 2:36.0 | Beykoz stays largely cut off by its steep torrent roads. |
