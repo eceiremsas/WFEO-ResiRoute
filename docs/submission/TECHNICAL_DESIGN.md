@@ -71,7 +71,7 @@ engineer's rule, *check the underpasses where it rained most*, found two. One po
 points is a gap the test cannot separate from chance (paired 95 % interval −50 to 0 points), so
 our flood ranking is not yet better than the rule of thumb, and we say so. That leaves the rest of
 ResiRoute intact: the vehicle-class closures, the coverage search and the approval chain work on
-top of either ranking, and the cheapest tier, the printed decision book, already uses the rule
+top of either ranking, and the cheapest tier pairs the rule with the printed decision book
 (FEASIBILITY §7.2). A rerun with the corrected 1.3 model, done after the frozen test and not
 preregistered, did not change that verdict. The main reason is known: without the city's underpass
 inventory every underpass looks the same to the model, so that inventory is the pilot's first data

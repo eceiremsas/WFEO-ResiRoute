@@ -62,6 +62,56 @@ rebuilds the per-class graphs and runs relocation. At city scale, routing will m
 pgRouting profiles per vehicle class, which take their weights from `vehicle_graph` (ARCHITECTURE
 §4). **City-scale latency has not been measured yet.** It is pilot acceptance criterion P2 (§2.3).
 
+### 1.2 Why flood tools go unused, and what we built against it
+
+A tool can work and still go unused. Morss et al. found that flood managers work under
+"regulatory, institutional, political, resource, and other constraints" and give other concerns
+priority over sophisticated model output
+([Morss et al. 2005, BAMS 86(11)](https://doi.org/10.1175/BAMS-86-11-1593)). Leskens et al.
+studied how flood-model information moves inside flood disaster organisations
+([Leskens et al. 2014, Environ. Model. Softw. 53](https://research.utwente.nl/en/publications/why-are-decisions-in-flood-disaster-management-so-poorly-supporte/)),
+and the project behind that paper concluded that the traditional exchange through static maps
+is inadequate ([University of Twente, 2015](https://utwente.nl/en/news/2015/12/442345/traditional-emergency-policies-fall-short-during-floods)).
+We cannot interview AKOM before the deadline, so we took these documented barriers as
+requirements and built each answer into the software:
+
+| Documented barrier | What ResiRoute does about it | Where |
+|---|---|---|
+| A static flood map that no one owns and no one must act on | One question per user ("which roads can *my* vehicle use?"), and each proposal goes to the one body competent to approve it | §2.1; TECHNICAL_DESIGN §3 |
+| Uncertainty that is either hidden or overwhelming | Three statuses from a probability, with a rule that no road is ever called "safe"; missing data means "likely closed" | TECHNICAL_DESIGN Annex A.2 |
+| No track record, so no reason to trust the model | A test fixed before scoring, against a free no-model rule, published even though the model did not beat it; the rule is kept as the fallback ranking | TECHNICAL_DESIGN §4.2, Annex D; §7.2 Tier 0 |
+| No time to run a model during the event | Heavy computation before the event; during it, only scenario selection and re-planning | §1.1 |
+| Few resources, power cuts | A laptop, no licence fees, a printed decision book that works without power | §3.2, §7.2 |
+
+### 1.3 Precedents: each building block already runs in a public agency
+
+None of the sources below tested ResiRoute. Each shows that one of its building blocks has been
+accepted by a public body or rests on published engineering guidance, which is the evidence a team
+without a partner can offer.
+
+| Building block | Precedent | What it shows for ResiRoute |
+|---|---|---|
+| Proposing ambulance moves to a dispatcher | A Dutch ambulance dispatch centre ran two proactive relocation policies in a real-time decision-support tool for a 12-week pilot and then adopted them permanently ([van Buuren et al. 2018, Interfaces 48(3)](https://doi.org/10.1287/inte.2017.0936)) | Dispatch centres accept relocation advice from software when a person decides; our team moves are the same kind of advice |
+| Running in shadow before anyone relies on it | The "silent trial": a model runs on real cases in real time while its users cannot see its output; in the published case it exposed dataset drift before any patient was affected ([Kwong et al. 2022, Front. Digit. Health 4](https://doi.org/10.3389/fdgth.2022.929508)) | Our 12-month shadow pilot follows the same pattern: nothing leaves the system until the go/no-go gate (§2.2–2.3) |
+| A city desk publishing road closures during storms | Austin's Flood Early Warning System monitors rainfall, water levels and hundreds of low-water crossings around the clock and publishes closures on ATXfloods.com ([City of Austin](https://www.austintexas.gov/page/atx-flood-safety)) | A municipal desk can run a per-road closure service in real storms; ResiRoute adds the vehicle class and the approval step |
+| Vehicle thresholds without an in-house hydraulics expert | A review of flood-vehicle stability research found the Australian Rainfall and Runoff criterion the most safety-conservative one available ([Martínez-Gomariz et al. 2018, J. Flood Risk Manag. 11](https://doi.org/10.1111/jfr3.12262)); experiments on inundated roads treat a vehicle's stability and its ability to keep driving as separate questions ([Kramer et al. 2016, Int. J. Disaster Risk Reduct. 17](https://doi.org/10.1016/j.ijdrr.2016.04.003)) | Our car and SUV limits use that ARR criterion (`core/vehicles.py`); the ambulance limit is a driving limit from the manufacturer, set lower than ARR stability, consistent with that distinction |
+| Who commands and who shares information | ISO 22320:2018 (incident management) lists unity of command and information sharing among its principles ([ISO](https://www.iso.org/standard/67851.html)) | Each output has one competent approver; all bodies share one picture, one audit chain and a split approval queue (§2.1) |
+
+### 1.4 Technology readiness
+
+On the EU Horizon 2020 scale of nine technology readiness levels
+([General Annex G](https://ec.europa.eu/research/participants/data/ref/h2020/wp/2014_2015/annexes/h2020-wp1415-annex-g-trl_en.pdf)),
+we rate ResiRoute as follows. This is our own assessment.
+
+| Part | Level today | Basis | Target |
+|---|---|---|---|
+| Decision chain (vehicle-class status, coverage, moves, approval, outputs, audit) | **TRL 4**, technology validated in lab | Runs end to end on the synthetic network; automated tests and CI; live demo | TRL 6 at the end of the shadow pilot (demonstrated in AKOM, the relevant environment) |
+| Flood ranking | **TRL 4** | Run on the real Istanbul network with measured rain (relevant environment), but not validated there: it did not beat the free rule | TRL 5 only once it beats B1 on the pilot's scored events (P3, §2.3) |
+| Printed decision book with the B1 rule (Tier 0) | **TRL 4** | The book is generated by the software today (`resiroute decision-book`, 28 scenarios); the B1 underpass list is computed by the validation code but not yet printed in the book | Both in one printed book by go-live, usable even if the flood ranking never passes P3 |
+
+The path to TRL 6 needs no new invention: data the partners already hold (§2.2, phase 1) and an
+acceptance test in the shadow pilot (§2.3).
+
 ## 2. Implementation plan: 12-month shadow pilot, coordinated by İBB AKOM
 
 ### 2.1 Who decides what: the institutional map

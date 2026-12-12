@@ -71,9 +71,8 @@ passenger vehicles that we also apply to emergency vehicles.
 
 **The core does not depend on our flood model.** The vehicle-class closures, the coverage search
 and the human approval work on top of whichever flood ranking feeds them, our model or the
-engineer's rule. ResiRoute's cheapest tier, the printed
-decision book, already uses *the engineer's rule* (check the underpasses where it rained most) as
-its ranking.
+engineer's rule. ResiRoute's cheapest tier pairs *the
+engineer's rule* (check the underpasses where it rained most) with the printed decision book.
 
 **On the real night, we tested ourselves first.** Before seeing the outcome we fixed and published
 a test on the measured October rain, Istanbul's real road network and six reported flood points.
@@ -127,7 +126,10 @@ assumption. The 4x4 ambulance and fire-engine depth limits are to be confirmed b
 service. Live scenario selection uses 3-hour rain totals only, so short bursts are under-rated. The
 team-move search is greedy and not optimal. The public-alert area is the outline of a district's
 roads, not its official boundary. The demonstration city is synthetic, and every screen says so.
-No partner has agreed to a pilot yet.
+No partner has agreed to a pilot yet; what we offer instead is a design built against the
+documented reasons flood tools go unused, and a public-agency precedent for each building block,
+such as a Dutch dispatch centre that adopted relocation advice after a 12-week pilot (Feasibility
+Study §1.2–1.3).
 
 ## What we ask
 

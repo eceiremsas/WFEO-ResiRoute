@@ -55,7 +55,7 @@ reported flood points; the engineer's rule (underpasses where it rained most) fo
 apart on six points is a gap this test cannot separate from chance (paired 95 % interval −50 to 0
 points), so our ranking is not yet better than the rule, and neither hypothesis is supported
 ([Validation](#validation)). ResiRoute is therefore useful today with the rule as its ranking:
-that is exactly its cheapest tier, the printed decision book. Its own ranking has a known path to
+its cheapest tier pairs the rule with the printed decision book. Its own ranking has a known path to
 improve: İSKİ's underpass inventory, without which every underpass looks the same to the model. A
 later rerun with the v1.3 code, which is post-hoc and not preregistered, gives the same verdict.
 
