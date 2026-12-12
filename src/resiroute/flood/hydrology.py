@@ -206,10 +206,6 @@ def effective_geometry(link: HydroLink, dem_corrected: bool) -> tuple[float, flo
     return catchment, area, slope
 
 
-def runoff_volume_m3(q_mm: float, catchment_m2: float) -> float:
-    return q_mm / 1000.0 * catchment_m2
-
-
 def describe(link: HydroLink) -> str:
     """One-line description used in reports."""
     return (

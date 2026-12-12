@@ -90,7 +90,7 @@ from resiroute.validation.observed import (
     thiessen_zones,
     zone_rainfall,
 )
-from resiroute.validation.suite import MISS_REASONS, _miss_reason
+from resiroute.validation.suite import MISS_REASONS, miss_reason
 
 DATASET = "istanbul-oct2026"
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
@@ -777,7 +777,7 @@ def run_validation_measured(
             modelled_cands = [c for c in cands if c in modelled]
             ref = (min(modelled_cands, key=lambda c: first_hit_rank(ranked, [c]))
                    if modelled_cands else cands[0])
-            code = _miss_reason(zoned, ref)
+            code = miss_reason(zoned, ref)
         missed.append({"id": pid, "name": by_id[pid].name, "kind": by_id[pid].kind,
                        "reason_code": code, "reason": REASONS[code][0],
                        "reason_tr": REASONS[code][1]})
@@ -1079,7 +1079,7 @@ def run_validation_measured(
 
 
 # --------------------------------------------------------------------------------- CLI
-def _load_network(path: Path) -> RoadNetwork:
+def load_network(path: Path) -> RoadNetwork:
     raw = gzip.decompress(path.read_bytes()) if path.suffix == ".gz" else path.read_bytes()
     return RoadNetwork.from_dict(json.loads(raw))
 
@@ -1097,7 +1097,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def _git_commit(path: Path) -> str:
+def git_commit(path: Path) -> str:
     import subprocess
 
     try:
@@ -1177,7 +1177,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                               f"{args.dataset!r}")
         validate_preregistration(prereg)
         if args.network is not None:
-            network = _load_network(args.network)
+            network = load_network(args.network)
         else:
             from resiroute.network.datasets import load_dataset  # contract C2
             network = load_dataset(args.dataset)
@@ -1194,7 +1194,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             load_peak_measured(peak_path) if peak_path.exists() else None,
         )
         report.labels["status"] = "DRAFT (preregistration not frozen)" if args.draft else "frozen"
-        report.labels["code_commit"] = _git_commit(Path(__file__).resolve().parent)
+        report.labels["code_commit"] = git_commit(Path(__file__).resolve().parent)
         report.labels["network_fingerprint"] = network_fingerprint(network)
         report.test_a["notes"] = frozen_notes + report.test_a["notes"]
     except (OSError, SchemaError, ImportError, KeyError, ValueError) as exc:
