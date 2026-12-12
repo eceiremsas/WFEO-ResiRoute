@@ -171,7 +171,7 @@ resiroute validate                     # validation tests A-E -> outputs/validat
 resiroute validate --dataset istanbul-oct2026   # frozen measured validation; runs only at tag v1.2.0 (code fingerprint lock)
 resiroute decision-book                # printed decision book, B1 watch list + 28 scenarios, 50 pages -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
-resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
+resiroute export --approve-as "Name" --role skkm emniyet --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these; each item needs a competent role
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard
 resiroute live-forecast                # today's ECMWF rain forecast for the gauges (needs internet)
 python -m resiroute.static_istanbul --names-only   # place names in the frozen Istanbul tab (see ARCHITECTURE)
@@ -320,7 +320,7 @@ Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | 6.1 · Weighted coverage, Gini | `resiroute.access` | ✅ |
 | 6.2 · Constrained MCLP, sensitivity analysis | `resiroute.access.relocation` | ✅ |
 | 6.3 · Corridors, closures, approval, audit | `resiroute.decision` | ✅ SHA-256 hash chain |
-| 7 · CAP 1.2, Waze CIFS, GeoJSON, SMS, decision book | `resiroute.dissemination` | ✅ TR · EN · AR · FA |
+| 7 · CAP 1.2, Waze CIFS, GeoJSON, SMS, decision book | `resiroute.dissemination` | ✅ CAP in TR · EN · AR · FA; SMS and book in Turkish |
 | 8 · Green + Resilience wallet | `resiroute.wallet` | ✅ caps, ethics rule, k-anonymity |
 | 10 · Validation tests A–E | `resiroute.validation` | ✅ |
 | OpenStreetMap network import | `resiroute.network.osm` | ✅ optional `osmnx` |
@@ -455,7 +455,7 @@ src/resiroute/
 ├── static_demo.py   snapshot builder for the serverless dashboard
 ├── static_istanbul.py  data for the measured Istanbul tab
 └── cli.py           command-line interface
-tests/               542 tests mirroring the package (incl. Node parity test of the browser backend)
+tests/               544 tests mirroring the package (incl. Node parity test of the browser backend)
 docs/                jury guide, architecture, methodology, validation, preregistration, API, roadmap,
                      contracts, written submission, proposal
 scripts/             network build, rain timing fetch, result filling, screenshot capture
@@ -483,7 +483,7 @@ scripts/             network build, rain timing fetch, result filling, screensho
 
 ```bash
 pip install -e ".[dev]"
-pytest                  # 542 tests collected (Node tests skip without Node.js)
+pytest                  # 544 tests collected (Node tests skip without Node.js)
 ruff check src tests scripts   # ruff pinned to 0.17.6 in the dev extra
 pre-commit install      # optional: lint on every commit
 ```

@@ -213,7 +213,7 @@ def mini_map(brief: dict, network: RoadNetwork, width: float = 180 * mm,
 
 
 #: Link kinds of the engineer's rule (baseline B1), in the order the rule checks them.
-B1_KINDS_TR = {"underpass": "Alt geçit", "sag": "Çukur nokta (sel birikintisi)",
+B1_KINDS_TR = {"underpass": "Alt geçit", "sag": "Çukur nokta (su toplanan yol noktası)",
                "torrent": "Dere kenarı dik yol"}
 #: Rows printed in the watch list; a city-scale network lists the rest in the GeoJSON layer.
 B1_MAX_ROWS = 120
@@ -261,12 +261,12 @@ def _b1_section(network: RoadNetwork, styles, unicode_ok: bool,
         Paragraph(_text(
             "Model ya da internet olmadan kullanılır. Yağış başlayınca önce alt geçitleri, "
             "sonra çukur noktaları, sonra dere kenarındaki dik yolları kontrol edin; her "
-            "grupta en çok yağış alan ilçeden başlayın (ilçe toplamları eşleştirme "
-            "tablosunda). Pompaya bağlı noktalar elektrik kesilince ilk dolar. Bu liste "
+            "grupta en çok yağış alan ilçeden başlayın (ilçe toplamları: 1. sayfadaki yağış "
+            "eşleştirme tablosu). Pompaya bağlı noktalar elektrik kesilince ilk dolar. Bu liste "
             "olaydan önce yol türlerinden hesaplanır; bir yolun kapalı olduğunu göstermez, "
             "nereye önce bakılacağını gösterir. 14 Ekim 2026 İstanbul gecesinde bu kural "
             "6 sel noktasının 2'sini yolların ilk %1'inde buldu, ResiRoute modeli 1'ini; "
-            "fark şansla ayrılamayacak kadar küçüktür.", unicode_ok), styles["sub"]),
+            "fark, şanstan ayırt edilemeyecek kadar küçüktür.", unicode_ok), styles["sub"]),
         Spacer(1, 3),
         Paragraph(_text(
             f"Alt geçit: {counts['underpass']} · Çukur nokta: {counts['sag']} · "

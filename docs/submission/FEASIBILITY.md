@@ -630,7 +630,7 @@ used instead of the allowance; inflation beyond the 2027 indexation; discounting
 | Wrong vehicle threshold for the actual fleet | Medium | High | Calibrate with 112 in phase 1; keep the conservative value until then |
 | Unapproved output escapes | Low | Very high | `require_approved` in every channel, HTTP 409, tests; security test P4; shadow mode publishes nothing |
 | Audit log rewritten wholesale | Low | High | Anchor the head hash outside the system each shift |
-| Feed or server outage during an event | Medium | High | Stale data → likely closed; if ResiRoute is stale for more than 15 minutes, approvers switch to the printed decision book and the B1 underpass list; from go-live a standby node in a second domestic data centre (§3.4) |
+| Feed or server outage during an event | Medium | High | Stale data → likely closed; if ResiRoute is stale for more than 15 minutes, approvers switch to the printed decision book and its B1 watch list; from go-live a standby node in a second domestic data centre (§3.4) |
 | Key-person dependency in a small team | High | Medium | Open-source code (MIT), documentation, CI, run-books; two-person on-call rota (§3.5); a named İBB Bilgi İşlem counterpart from month 3 and a costed knowledge transfer (§3.5). If İBB declines to take over, the exit plan is to export the decision book and the B1 list, archive the audit log under the retention rules (§6) and switch the servers off |
 | Alert fatigue or confusion with official alerts | Medium | High | ResiRoute never publishes to the public; the authority decides; default CAP `status = Exercise`, an example sender address (`resiroute-demo@example.org`) the sender name "ResiRoute exercise message (not an official agency)" and a headline that starts with "EXERCISE:"; Waze descriptions carry the same mark; the public SMS starts with "TATBIKAT-ResiRoute" and names no real authority |
 | Central–local coordination delays (İBB with the governor, AFAD, the health directorate, 112 and the police) | High | High: every phase slides with phase 0 | Phase 0 planned at 3–9 months (§2.2); start with AKOM-only data; add each partner's data only when its protocol is signed; the split approval queue lets one approver join without the others |
@@ -806,7 +806,7 @@ tiers; a city can start at Tier 0 and move up.
 
 | Tier | What it is | Staff | What is lost against Tier 2 |
 |---|---|---|---|
-| **0. Decision book** | The engineer's rule (the B1 underpass list ranked by observed rain) plus our printed decision book: closures by vehicle class and team moves for each library scenario, computed once by the set-up team on an existing office laptop (not costed); crew SMS. **No model runs at event time** | Set-up 3 PM (book only), then 1.5 PM a year | No live feeds, no live probabilities, no re-planning during the event, no dashboard; decisions from paper |
+| **0. Decision book** | The engineer's rule (the B1 watch list: underpasses first, then sags and streamside roads, by observed rain) plus our printed decision book: closures by vehicle class and team moves for each library scenario, computed once by the set-up team on an existing office laptop (not costed); crew SMS. **No model runs at event time** | Set-up 3 PM (book only), then 1.5 PM a year | No live feeds, no live probabilities, no re-planning during the event, no dashboard; decisions from paper |
 | **1. One server** | Tier 0 plus one small server running the engine: forecast-driven scenario selection, vehicle-class status, coverage and moves, dashboard for one duty desk | Set-up 6 PM (within the 4–7 PM of §7), then 3 PM a year | No high availability, no 24/7 on-call, no penetration test; one site |
 | **2. Full (Istanbul)** | Everything in §3: domestic hosting on two sites, on-call rota, security testing, split approval queue | Set-up 4–7 PM city-specific (§7; Istanbul: the pilot year), then about 9 PM a year | — |
 
@@ -957,13 +957,16 @@ what it costs **over the B1 option**.
 
 ### 10.2 What ResiRoute adds over B1, and the unit value
 
-The benefit must come from a layer that can produce it. B1 watches underpasses; it says nothing
-about streets, sags or torrent links, and it closes a road for everyone or for no one.
+The benefit must come from a layer that can produce it. B1 checks underpasses first, and in Istanbul its 874
+underpasses would fill the whole printed watch list (120 rows) and the tested top 1 % (519 links, all
+underpasses); sags and steep streamside (torrent) links come only after every underpass, and
+streets last. In practice it says nothing about streets, sags or torrent links, and it closes a
+road for everyone or for no one.
 
 | Layer | Does B1 plus current practice already deliver it? | Credited here |
 |---|---|---|
 | Ranking of underpasses by flood probability | **Yes**, at least as well on the one measured event (model 1 of 6 points, B1 2 of 6) | **Nothing** |
-| Vehicle-class closures on links **B1 does not list** (streets, sags, torrent links) for **emergency vehicles** | No | **(a)** 4x2 ambulances and other emergency vehicles kept out of water there: the unit V1 below |
+| Vehicle-class closures on links **beyond B1's underpass list** (streets, sags, torrent links) for **emergency vehicles** | No | **(a)** 4x2 ambulances and other emergency vehicles kept out of water there: the unit V1 below |
 | The same closures for **civilian cars** | No | Credited **only if P3 passes** (§2.3): it rests on the same hydrology that did not beat B1 on the measured event |
 | Vehicle-class closures on links B1 also lists | B1 already closes them, for everyone. A class closure is *more* permissive: it lets 4x4 ambulances and fire engines through | No vehicle is kept out of water. The gain is emergency access: physical KPI, not monetised |
 | Coverage-based ambulance and fire moves | No | **(b)** Avoided ambulance delay: physical KPI (response minutes), not monetised |
@@ -1007,7 +1010,7 @@ Vehicles per year, steady state         = 48,291 / 8,417.15       = 5.7
 
 > **Over the free B1 rule, ResiRoute pays for itself within five years only if, in each of years
 > 2–5, its approved vehicle-class closures keep about 10 vehicles a year out of flood water on
-> links B1 does not watch (estimate; range about 9–28, §10.4). Emergency vehicles count from
+> links beyond B1's underpass list (estimate; range about 9–28, §10.4). Emergency vehicles count from
 > go-live; civilian cars count only once P3 has passed. Once the pilot and go-live are paid for,
 > about 6 such vehicles a year cover the running cost.**
 

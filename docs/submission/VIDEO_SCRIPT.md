@@ -9,7 +9,7 @@ identical to the table in §2, uses at most 2 lines of 42 characters per cue, re
 script and SRT were checked by script for every cue.
 
 **Total running time: 4:35**: 4 s of rain sound before the first word, narration to 4:27, then an
-8 s end card. That leaves 25 s of margin under the official 5 minutes. Narration is 540 words (whitespace-separated, counted on the SRT).
+8 s end card. That leaves 25 s of margin under the official 5 minutes. Narration is 538 words (whitespace-separated, counted on the SRT).
 
 ## Production rules
 
@@ -96,7 +96,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | 14 | 1:05.0 | 1:10.5 | The 4x2 ambulance: likely closed. Almost half the simulations exceed 20 cm. |
 | 15 | 1:10.5 | 1:14.0 | Still no known obstruction for a large SUV. |
 | 16 | 1:14.0 | 1:19.0 | The system never says "safe". Missing data means likely closed. |
-| 17 | 1:19.0 | 1:25.5 | Here 27 roads are open for an SUV but closed or likely closed for the ambulance. |
+| 17 | 1:19.0 | 1:25.5 | Here 27 roads are open for an SUV but likely closed for the ambulance. |
 | 18 | 1:25.5 | 1:30.5 | A map built for cars could send the ambulance into them. |
 | 19 | 1:30.5 | 1:36.5 | Before the storm, we pre-compute 288 possible floods for this network. |
 | 20 | 1:36.5 | 1:42.5 | During the storm, observed rain picks the closest one. |
@@ -137,7 +137,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | 2 | Underpasses filled; vehicles swept away on the Şile road; six people died in Istanbul (count of İstanbul Valiliği on 19 October; two on the night itself) | SOURCES.md row 8 (İndigo Dergisi live blog, 00:30); Gazete Oksijen, 15 Oct 2026 (SOURCES.md row 11); Al Jazeera, 15 Oct 2026; Gazete Oksijen, 19 Oct 2026 (toll; ERRATA E14) |
 | 3, 7 | 20 cm stops a 4x2 panel-van ambulance; 30 cm car, 50 cm large SUV | `core/vehicles.py`; TECHNICAL_DESIGN §2 (Ford Transit manual; ARR Project 10) |
 | 9 | The tools we reviewed do not document a vehicle-class distinction | TECHNICAL_DESIGN Annex C.1 ("not documented" does not mean "cannot") |
-| 12–17 | Synthetic sag L0605v labelled Beykoz: median depth 0.191 m, spoken "about 19 centimetres"; 4x2 ambulance P(blocked) 0.463, spoken "almost half the simulations" (likely closed; 0.20 m is a fleet parameter, TECHNICAL_DESIGN §2), large SUV 0.028 (no known obstruction); 27 links open for a large SUV but closed or likely closed for the 4x2 ambulance (street 15, sag 7, torrent 3, underpass 2) with the stricter 5 % emergency threshold; 15 when both classes use the same 10 % threshold; none "closed" | `resiroute demo` on the v1.3 engine (400 draws); README "Key results" (synthetic) |
+| 12–17 | Synthetic sag L0605v labelled Beykoz: median depth 0.191 m, spoken "about 19 centimetres"; 4x2 ambulance P(blocked) 0.463, spoken "almost half the simulations" (likely closed; 0.20 m is a fleet parameter, TECHNICAL_DESIGN §2), large SUV 0.028 (no known obstruction); 27 links open for a large SUV but likely closed for the 4x2 ambulance (street 15, sag 7, torrent 3, underpass 2) with the stricter 5 % emergency threshold; 15 when both classes use the same 10 % threshold; none "closed", so the narration says "likely closed" | `resiroute demo` on the v1.3 engine (400 draws); README "Key results" (synthetic) |
 | 19–22 | 288 scenarios on the demo network (96 per rainfall pattern, 2- to 500-year storms); step up one return period under uncertainty; eight vehicle classes | `flood/scenarios.py`, `flood/selection.py`, `core/vehicles.py` |
 | 24 | Coverage counts people; residents of care homes and group homes for people with disabilities, and dialysis patients, weigh more (multipliers per person, assumptions with stated basis) | `network/model.py` (`PERSON_WEIGHTS`); TECHNICAL_DESIGN §5.1 |
 | 25–26 | Mrs A. | **Illustrative persona**, not a real person (FEASIBILITY §2.4); facility D1 is synthetic (7.4 min dry, 17.9 min in the storm) |
