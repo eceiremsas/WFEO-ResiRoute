@@ -80,7 +80,7 @@ Missing data means likely closed.
 17
 00:01:19,000 --> 00:01:25,500
 Here 27 roads are open for an SUV but
-closed or likely closed for the ambulance.
+likely closed for the ambulance.
 
 18
 00:01:25,500 --> 00:01:30,500

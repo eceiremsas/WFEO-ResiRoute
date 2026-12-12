@@ -14,6 +14,17 @@ identical on both pages.
 | Inclusiveness, Scalability and Societal Impact | 20 % |
 | Prototype Functionality and Demonstration | 10 % |
 
+The Zealous submission page (seen 2026-12-12) lists five judging criteria, without weights. The
+same evidence answers them:
+
+| Zealous criterion | Where the evidence is |
+|---|---|
+| **Application of Engineering Knowledge** | Hydrology (SCS Curve Number, storage routing), Monte Carlo depths (400 draws), vehicle limits from ARR and Cox et al., constrained maximal covering (TECHNICAL_DESIGN §2–4, Annex A); a preregistered test on the real October 2026 event, published unchanged (Annex D); a second-city run on Rize (FEASIBILITY §7) |
+| **Originality** (incl. "level of experimentation") | Passability per vehicle class instead of one map for everyone; no road is ever called "safe"; a preregistered real-event experiment with a negative result, and a forecast-versus-hindcast experiment (test B) (TECHNICAL_DESIGN §2, §4) |
+| **Use of digital tools and new technologies** | Open data (OpenStreetMap, ECMWF via Open-Meteo, EUMETSAT H SAF), Monte Carlo modelling, a routing graph per vehicle class, a FastAPI service and MapLibre dashboard, a serverless demo on GitHub Pages, CAP 1.2 and Waze CIFS outputs, CI; AI assistance declared (TECHNICAL_DESIGN §10, Annex B, Annex E) |
+| **Contribution to the UN SDGs** (and ethics) | SDG 11 (11.2, 11.5, 11.b), SDG 3, SDG 9, SDG 13 and the four Sendai priorities (FEASIBILITY §11; JURY_BRIEF "UN Sustainable Development Goals and ethics"); human approval, no "safe" label, audit chain, synthetic labels (FEASIBILITY §6) |
+| **Successful Collaboration** (communication, project management, financial analysis, further development) | Roles and way of working (JURY_BRIEF "How we worked"); communication: JURY_BRIEF and the video; project management: branching model, pull requests, CI, changelog, this checklist; financial analysis: costs, tiers and break-even (FEASIBILITY §3, §7.2, §10); further development: the shadow pilot (FEASIBILITY §2, §12) |
+
 Challenge 4 deliverables: **Technical Design** → [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md);
 **Feasibility Study** (technical feasibility, estimated costs, maintenance, practical
 implementation) → [FEASIBILITY.md](FEASIBILITY.md); **Small Prototype** ("a simple physical or

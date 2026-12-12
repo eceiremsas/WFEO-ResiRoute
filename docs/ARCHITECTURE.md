@@ -150,8 +150,9 @@ relocation run (sub-second on the demo network).
 * **Export** — two steps. `resiroute export --approve-as NAME` lists the proposals and prints
   `Run fingerprint: <12 hex>` (a SHA-256 prefix of the recommendations' ids, kinds and payloads,
   `decision.workflow.run_fingerprint`); it approves nothing and writes nothing to the audit file.
-  `resiroute export --approve-as NAME --run-fingerprint HEX --approve R0001 R0004 ...` then
-  approves exactly the listed recommendations (one audit entry each). Ids are positional, so a
+  `resiroute export --approve-as NAME --role ROLE ... --run-fingerprint HEX --approve R0001 R0004 ...`
+  then approves exactly the listed recommendations (one audit entry each), each under the first
+  given role competent for it (for the demo run, `--role skkm emniyet`); without one it refuses. Ids are positional, so a
   missing fingerprint, or one that no longer matches the recomputed recommendations (other inputs,
   `--samples` or `--scenario`), is refused with exit status 2 and nothing is approved or
   published.

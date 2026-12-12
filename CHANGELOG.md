@@ -19,6 +19,16 @@ All notable changes to this project are documented in this file. The format foll
 - `scripts/second_city_rize.py`: second-city smoke test on Rize's real OSM network.
 - Submission PDF diagrams are rendered as images (Mermaid CLI) instead of printed as code.
 
+### Documentation (2026-12-12)
+
+- Jury brief: people without a car first; UN SDGs and ethics; how the team worked. Tier 0 is
+  described as pairing the engineer's rule with the printed decision book (it does not replace
+  the model's layers).
+- B1 described consistently: underpasses first, then sags and steep streamside roads. The
+  cost-benefit credit is for links beyond B1's underpass list (FEASIBILITY §10).
+- Video cue 17: the 27 links are "likely closed" for the 4x2 ambulance, none "closed".
+- CRITERIA_MAP maps the five Zealous judging criteria; README export example passes `--role`.
+
 ### Added (2026-12-11)
 
 - Optional live rain forecast: the dashboard's Istanbul tab can load the ECMWF IFS 0.25° hourly

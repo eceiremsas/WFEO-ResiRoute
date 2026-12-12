@@ -32,8 +32,8 @@ tools we reviewed do not document a distinction by vehicle.
 
 Free, open-source software for a city's disaster coordination centre (AKOM in Istanbul):
 
-1. **Sees the roads by vehicle.** For every road and each of eight vehicle types (4x2 and 4x4
-   ambulance, fire engine, bus, cars, pedestrian) it estimates the chance that the road is
+1. **Sees the roads by vehicle.** For every road and each of eight vehicle classes (three car
+   sizes, 4x2 and 4x4 ambulance, fire engine, bus, pedestrian) it estimates the chance that the road is
    impassable. It never calls a road "safe"; missing data means "likely closed".
 2. **Sees who loses care.** It counts the people an ambulance can no longer reach within
    8 minutes, with extra weight for care-home residents, dialysis patients, people in disability
@@ -61,8 +61,8 @@ Free, open-source software for a city's disaster coordination centre (AKOM in Is
 **On demonstration data (synthetic), flood-aware planning protects access.** In the 50-year demo
 storm, 15 roads are open to a large SUV but likely closed to the 4x2 ambulance at the same 10 %
 threshold (27 with the stricter 5 % threshold for emergency vehicles). The share of people an
-ambulance reaches within 8 minutes falls from 83.0 % to 33.1 % (26.5–30.9 % averaged over 100
-simulated floods). Two moves proposed during the storm bring it back to 50.5 %. On the same storm,
+ambulance reaches within 8 minutes falls from 83.0 % to 33.1 % (30.9 % if teams re-route, 26.5 % if they
+keep the planned route, averaged over 100 simulated floods). Two moves proposed during the storm bring it back to 50.5 %. On the same storm,
 a plan made the day before from a synthetic forecast reaches 50.6 %, as good as the plan made
 during the storm, against 38.9 % for a plan that ignores the flood and 35.6 % for random moves. Its
 advantage is timing: the teams move before the roads close. The district labelled Beykoz stays
@@ -72,13 +72,14 @@ passenger vehicles that we also apply to emergency vehicles.
 **The core does not depend on our flood model.** The vehicle-class closures, the coverage search
 and the human approval work on top of whichever flood ranking feeds them, our model or the
 engineer's rule. ResiRoute's cheapest tier pairs *the
-engineer's rule* (check the underpasses where it rained most) with the printed decision book,
-which now opens with the rule's own list of underpasses, sags and streamside roads by district.
+engineer's rule* (check the underpasses first, then road sags and steep streamside roads, starting
+where it rained most) with the printed decision book, which opens with the rule's own list.
 
 **On the real night, we tested ourselves first.** Before seeing the outcome we fixed and published
 a test on the measured October rain, Istanbul's real road network and six reported flood points.
-Our model found one of the six places among the 519 roads it flagged first; the engineer's rule
-found two. One point apart on six points is a gap the test cannot separate from chance, so the
+Our model found one of the six places among the 519 roads it flagged first (the top 1 % of
+51,865 road links); the engineer's rule found two. A difference of one point in six cannot be
+separated from chance (paired 95 % interval −50 to 0 points), so the
 honest verdict is that our flood ranking is not yet better than the rule, and we published it
 unchanged. A later rerun with our improved code, which is post-hoc and therefore not part of the
 fixed test, reaches the same verdict. The path to a better ranking is known: İSKİ's underpass
@@ -99,14 +100,15 @@ the worse scenarios.
 People without a car come first. Istanbul has about 196 cars per 1,000 residents, so most people
 move by bus, minibus, rail or on foot, and both people who died on the night itself were on foot.
 ResiRoute marks the roads unsafe for a bus and the streets unsafe on foot, as it does for the
-ambulance (on the demo storm 26 and 25 links, against 49 for the 4x2 ambulance); turning that into
+ambulance (on the demo storm 26 links closed or likely closed for a bus and 25 on foot, against 49 for the
+4x2 ambulance); turning that into
 bus-line diversions needs the operator's route data and is a pilot addition. Then the people who
 cannot get themselves out of the water: dialysis patients (a missed session is
 dangerous within days), care-home residents and people with disabilities in group homes, women in
-labour, older people, and pedestrians, who were both of the people who died on the night itself. The draft public
+labour and older people. The draft public
 alert is in Turkish, English, Arabic and Persian (Istanbul hosts 405,016 Syrians under temporary
 protection), with Kurdish next on the roadmap. Arabic and Persian texts need native-speaker review
-before use. The public and crew SMS are in Turkish only: one 160-character message for basic
+before use. The public and crew SMS are in Turkish only: each a single 160-character message for basic
 phones, with no metro advice, because the tool does not know which lines are running.
 
 ## Why it scales, and what it costs
@@ -124,17 +126,18 @@ off by landslides, and the 108,883 earthquake survivors still in Hatay's contain
 2026 (Technical Design §5.4). Data
 licences cost nothing. The full system in Istanbul costs about €55,200 a year to run and about
 €389,200 over five years, mostly staff time. Over the free "check the underpasses" rule it pays
-for itself only if it keeps about 10 vehicles a year out of flood water on roads the rule does not
-watch: emergency vehicles from go-live, civilian cars only once our flood ranking beats the rule.
+for itself within five years only if it keeps about 10 vehicles a year out of flood water on
+roads beyond the rule's underpass list: emergency vehicles from go-live, civilian cars only once our flood ranking beats the rule.
 Nothing is credited to the ranking itself (all estimates; Feasibility Study §3, §7.2, §10).
 
 ## UN Sustainable Development Goals and ethics
 
-Challenge 4 asks for engineering that advances **SDG 11**. ResiRoute shows each vehicle class
-which roads its water closes, with special attention to people who cannot drive themselves out
+Challenge 4 asks for engineering that advances **SDG 11**. ResiRoute shows, for each vehicle class,
+which roads the water closes, with special attention to people who cannot drive themselves out
 (targets 11.2 and 11.5), and fits the city's existing alert and traffic channels through open
-standards (11.b). It keeps 8-minute ambulance coverage of hospitals, dialysis centres and care
-homes during the storm (**SDG 3**, targets 3.8 and 3.6), shows which pumped underpasses and links
+standards (11.b). It plans team moves that win back part of the 8-minute ambulance coverage the storm takes away,
+weighted for dialysis patients, care-home residents and women in labour (**SDG 3**, target 3.8),
+and keeps drivers out of flooded roads (target 3.6); shows which pumped underpasses and links
 fail in which storm (**SDG 9**, target 9.1), and covers the 2-year to the 500-year storm, with a
 paper tier for cities with few resources (**SDG 13**, target 13.1). It maps onto all four
 priorities of the **Sendai Framework** (Feasibility Study §11). The ethics are in the code: a named

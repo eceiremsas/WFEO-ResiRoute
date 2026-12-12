@@ -17,6 +17,7 @@ htmlcov/
 # Runtime artefacts
 var/
 outputs/
+/cache/
 *.log
 
 # Editors / OS
