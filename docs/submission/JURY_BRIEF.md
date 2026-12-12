@@ -69,15 +69,21 @@ advantage is timing: the teams move before the roads close. The district labelle
 largely cut off by steep roads where the water flows at 3.1 m/s, above the 3.0 m/s limit for
 passenger vehicles that we also apply to emergency vehicles.
 
+**The core does not depend on our flood model.** The vehicle-class closures, the coverage search
+and the human approval work on top of whichever flood ranking feeds them, our model or the
+engineer's rule. ResiRoute's cheapest tier, the printed
+decision book, already uses *the engineer's rule* (check the underpasses where it rained most) as
+its ranking.
+
 **On the real night, we tested ourselves first.** Before seeing the outcome we fixed and published
 a test on the measured October rain, Istanbul's real road network and six reported flood points.
-Our model found one of the six places among the 519 roads it flagged first; *the engineer's rule*
-(check the underpasses where it rained most) found two. On this event our flood ranking was no
-better than the rule of thumb, and we published that. A later rerun with our improved code,
-which is post-hoc and therefore not part of the fixed test, reaches the same verdict. The reason
-is known: without İSKİ's underpass inventory (depths, drains, pumps), every underpass looks the same
-to the model. The vehicle-class closures, the coverage search and the human approval work on top
-of either ranking. If the rule keeps winning, ResiRoute will use the rule.
+Our model found one of the six places among the 519 roads it flagged first; the engineer's rule
+found two. One point apart on six points is a gap the test cannot separate from chance, so the
+honest verdict is that our flood ranking is not yet better than the rule, and we published it
+unchanged. A later rerun with our improved code, which is post-hoc and therefore not part of the
+fixed test, reaches the same verdict. The path to a better ranking is known: İSKİ's underpass
+inventory (depths, drains, pumps), without which every underpass looks the same to the model. If
+the rule keeps winning, ResiRoute will use the rule, and everything else still works.
 
 **The real night also tested our timing idea, and the result is sobering.** Our synthetic forecast
 knew where the storm would fall. The real one did not: the free day-ahead forecast (ECMWF) saw

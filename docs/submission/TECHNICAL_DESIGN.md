@@ -67,11 +67,15 @@ This is why ResiRoute steps up one storm level when observations disagree, re-pl
 report, and prints the worse scenarios in its decision book. Then we tested the flood model on the
 real October night, with the test fixed and published before we looked at the outcome. Over the
 six reported flood points our model found one among the 519 roads it flagged first; the
-engineer's rule, *check the underpasses where it rained most*, found two. On this event our flood
-ranking was not better than the rule of thumb, and we say so. A rerun with the corrected 1.3
-model, done after the frozen test and not preregistered, did not change that verdict. The main
-reason is known: without the city's underpass inventory every underpass looks the same to the
-model. The rest of ResiRoute does not depend on which ranking is used (§4).
+engineer's rule, *check the underpasses where it rained most*, found two. One point apart on six
+points is a gap the test cannot separate from chance (paired 95 % interval −50 to 0 points), so
+our flood ranking is not yet better than the rule of thumb, and we say so. That leaves the rest of
+ResiRoute intact: the vehicle-class closures, the coverage search and the approval chain work on
+top of either ranking, and the cheapest tier, the printed decision book, already uses the rule
+(FEASIBILITY §7.2). A rerun with the corrected 1.3 model, done after the frozen test and not
+preregistered, did not change that verdict. The main reason is known: without the city's underpass
+inventory every underpass looks the same to the model, so that inventory is the pilot's first data
+request (§4).
 
 **Who benefits.** The people who cannot drive themselves out of the water: dialysis patients,
 care-home residents, people with disabilities in group homes, women in labour, older people, and
