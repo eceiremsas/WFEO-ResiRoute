@@ -33,10 +33,10 @@ from resiroute.validation.measured import (
     INPUT_FILES,
     PEAK_FILE,
     SchemaError,
-    _git_commit,
     canonical_json,
     code_fingerprint,
     file_sha256,
+    git_commit,
     load_flooded_points,
     load_hourly,
     load_peak_measured,
@@ -227,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     runtime = time.perf_counter() - t0
     report.labels.update({
         "status": STATUS, "posthoc": True, "statement": STATEMENT, "statement_tr": STATEMENT_TR,
-        "code_commit": _git_commit(ROOT), "network_fingerprint": network_fingerprint(network),
+        "code_commit": git_commit(ROOT), "network_fingerprint": network_fingerprint(network),
         "frozen_report": f"docs/validation/{DATASET}.json (tag v1.2.0)",
         "frozen_code_sha256": prereg.get("code_sha256"), "runtime_s": round(runtime, 1),
     })

@@ -26,7 +26,7 @@ from resiroute.decision.workflow import (
     RecommendationKind,
     require_approved,
 )
-from resiroute.dissemination.places import link_place, link_text, node_place, node_text
+from resiroute.dissemination.places import link_place, link_text, node_place
 from resiroute.network.model import RoadNetwork
 
 SMS_LIMIT = 160
@@ -209,16 +209,6 @@ def public_sms_template(alert: Recommendation) -> str:
 def team_move_sms(move: Recommendation, network: RoadNetwork | None = None) -> str:
     require_approved([move])
     return team_move_text(move, network, issued=f"{local_time(move.decided_at):%H:%M}")
-
-
-def move_destination(move: Recommendation, network: RoadNetwork | None, lang: str = "tr"
-                     ) -> str:
-    """Where a moved team goes, as a crew reads it (junction, district, landmark)."""
-    p = move.payload
-    node = p.get("to_node")
-    if network is not None and node in network.nodes:
-        return node_text(node_place(network, node, lang), lang)
-    return f"{p.get('to_district') or '-'} ({'kavşak' if lang == 'tr' else 'junction'} {node})"
 
 
 TEAM_TIME_PLACEHOLDER = "{{time}}"

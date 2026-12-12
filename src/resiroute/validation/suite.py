@@ -86,7 +86,7 @@ MISS_REASONS = {
 }
 
 
-def _miss_reason(network: RoadNetwork, link_id: str) -> str:
+def miss_reason(network: RoadNetwork, link_id: str) -> str:
     h = network.links[link_id].hydro
     if h is None:
         return "no_hydrology"
@@ -119,7 +119,7 @@ def rank_and_score(network: RoadNetwork, scenario: FloodScenario, observed: list
     for lid in observed:
         if lid in top:
             continue
-        code = _miss_reason(network, lid)
+        code = miss_reason(network, lid)
         missed.append({"link_id": lid, "kind": network.links[lid].hydro.kind, "reason_code": code,
                        "reason": MISS_REASONS[code][0], "reason_tr": MISS_REASONS[code][1]})
     return RankingResult(len(hits) / len(observed) if observed else 0.0, hits, missed, top)

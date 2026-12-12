@@ -29,6 +29,15 @@ All notable changes to this project are documented in this file. The format foll
 - Video cue 17: the 27 links are "likely closed" for the 4x2 ambulance, none "closed".
 - CRITERIA_MAP maps the five Zealous judging criteria; README export example passes `--role`.
 
+### Maintenance (2026-12-12)
+
+- `python -m resiroute` runs the CLI (`src/resiroute/__main__.py`).
+- `requirements-lock.txt`: exact versions of the environment in which the submission was built and
+  tested (Windows, Python 3.14); a record for reproduction, not used by CI.
+- Removed three unused functions (`sms.move_destination`, `hydrology.runoff_volume_m3`,
+  `observed.nearest_station`); helpers used across modules and by scripts are public
+  (`suite.miss_reason`, `measured.load_network`, `measured.git_commit`).
+
 ### Added (2026-12-11)
 
 - Optional live rain forecast: the dashboard's Istanbul tab can load the ECMWF IFS 0.25° hourly

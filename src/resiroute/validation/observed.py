@@ -288,10 +288,6 @@ def snap_points(network: RoadNetwork, points: Sequence[FloodedPoint],
     return out
 
 
-def nearest_station(lat: float, lon: float, stations: Sequence[RainStation]) -> RainStation:
-    return min(stations, key=lambda s: (haversine_m(lat, lon, s.lat, s.lon), s.station_id))
-
-
 COORD_DECIMALS = 6
 DISTRICT_ZONE_PREFIX = "district:"
 

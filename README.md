@@ -163,9 +163,11 @@ cd WFEO-ResiRoute
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
+# exact versions of the tested run: pip install -r requirements-lock.txt, then pip install -e . --no-deps
 
 python main.py                         # same as `resiroute serve`, and opens the browser
 resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 288 scenarios)
+python -m resiroute serve              # the same CLI without the console script
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
 resiroute validate --dataset istanbul-oct2026   # frozen measured validation; runs only at tag v1.2.0 (code fingerprint lock)

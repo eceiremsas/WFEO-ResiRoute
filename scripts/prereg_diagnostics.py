@@ -141,9 +141,9 @@ def run(configs: Sequence[str], data_dir: Path, network_path: Path | None, datas
     t0 = time.perf_counter()
     prereg = json.loads((data_dir / "preregistration.json").read_text(encoding="utf-8"))
     if network_path is not None:
-        from resiroute.validation.measured import _load_network
+        from resiroute.validation.measured import load_network
 
-        network = _load_network(network_path)
+        network = load_network(network_path)
     else:
         from resiroute.network.datasets import load_dataset
 
