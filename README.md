@@ -169,7 +169,7 @@ resiroute serve                        # dashboard + API on http://127.0.0.1:800
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
 resiroute validate --dataset istanbul-oct2026   # frozen measured validation; runs only at tag v1.2.0 (code fingerprint lock)
-resiroute decision-book                # printed decision book, 28 scenarios, 48 pages -> outputs/karar-kitabi.pdf
+resiroute decision-book                # printed decision book, B1 watch list + 28 scenarios, 50 pages -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard

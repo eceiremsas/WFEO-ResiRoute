@@ -72,7 +72,8 @@ passenger vehicles that we also apply to emergency vehicles.
 **The core does not depend on our flood model.** The vehicle-class closures, the coverage search
 and the human approval work on top of whichever flood ranking feeds them, our model or the
 engineer's rule. ResiRoute's cheapest tier pairs *the
-engineer's rule* (check the underpasses where it rained most) with the printed decision book.
+engineer's rule* (check the underpasses where it rained most) with the printed decision book,
+which now opens with the rule's own list of underpasses, sags and streamside roads by district.
 
 **On the real night, we tested ourselves first.** Before seeing the outcome we fixed and published
 a test on the measured October rain, Istanbul's real road network and six reported flood points.

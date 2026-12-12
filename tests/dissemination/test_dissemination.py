@@ -177,6 +177,26 @@ def test_decision_book_prints_the_full_ladder_of_the_event_pattern():
     assert "T025-D180-north_convective-working-wet" in ids
 
 
+def test_decision_book_prints_the_engineers_rule_in_b1_order():
+    """Tier 0 works without the model: the book lists B1's links, in B1's kind order."""
+    from resiroute.dissemination import decision_book
+    from resiroute.validation.metrics import baseline_underpass_rain_ranking
+
+    net = build_demo_network()
+    watch = decision_book.b1_watch_list(net)
+    kinds = [r["kind"] for r in watch]
+    assert kinds == sorted(kinds, key=["underpass", "sag", "torrent"].index)
+    assert "street" not in kinds and kinds[0] == "underpass"
+    # Same links as the head of the B1 ranking used in the measured validation.
+    b1 = baseline_underpass_rain_ranking(net, {})
+    assert {r["link_id"] for r in watch} == set(b1[:len(watch)])
+    styles, ok = decision_book._styles()
+    flow = decision_book._b1_section(net, styles, ok)
+    assert len(flow[-1]._cellvalues) == len(watch) + 1        # header + one row per link
+    capped = decision_book._b1_section(net, styles, ok, max_rows=5)
+    assert len(capped[-1]._cellvalues) == 5 + 2               # header, 5 rows, "+N more"
+
+
 def test_decision_book_opens_with_the_paper_ladder_and_a_matching_table():
     from resiroute.dissemination import decision_book
     from resiroute.service import ResiRouteService
