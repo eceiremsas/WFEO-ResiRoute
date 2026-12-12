@@ -9,7 +9,7 @@ identical to the table in §2, uses at most 2 lines of 42 characters per cue, re
 script and SRT were checked by script for every cue.
 
 **Total running time: 4:35**: 4 s of rain sound before the first word, narration to 4:27, then an
-8 s end card. That leaves 25 s of margin under the official 5 minutes. Narration is 535 words (whitespace-separated, counted on the SRT).
+8 s end card. That leaves 25 s of margin under the official 5 minutes. Narration is 540 words (whitespace-separated, counted on the SRT).
 
 ## Production rules
 
@@ -121,12 +121,12 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | 39 | 3:31.5 | 3:37.5 | three underpasses and three streets, one where a pedestrian died. |
 | 40 | 3:37.5 | 3:43.0 | Among its top 519 roads, the model found one of the six places; |
 | 41 | 3:43.0 | 3:49.0 | a simple rule, check underpasses where most rain fell, found two. |
-| 42 | 3:49.0 | 3:54.0 | We published that. The fix is the city's underpass data. |
+| 42 | 3:49.0 | 3:54.0 | The vehicle layers work on either ranking; underpass data will sharpen ours. |
 | 43 | 3:54.0 | 3:59.0 | Any city with OpenStreetMap and a disaster centre can start small: |
 | 44 | 3:59.0 | 4:04.5 | a printed decision book costs about 1,400 euros a year in Accra. |
 | 45 | 4:04.5 | 4:10.0 | The full system in Istanbul costs about 55,200 euros a year to run, |
 | 46 | 4:10.0 | 4:16.0 | about 389,200 euros over five years, mostly staff, by our estimate. |
-| 47 | 4:16.0 | 4:22.0 | Our ask: a 12-month shadow pilot with Istanbul's AKOM. |
+| 47 | 4:16.0 | 4:22.0 | Same water, different answers. Our ask: a shadow pilot with Istanbul's AKOM. |
 | 48 | 4:22.0 | 4:27.0 | ResiRoute: the right road for the right vehicle. Thank you. |
 
 ### Traceability of spoken claims
@@ -149,7 +149,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | 38–39 | 30 AKOM gauges; six reported flood points (three underpasses, three streets), one of them the place where a pedestrian died (IST05, Dereboyu Caddesi) | `rain_stations.csv`; `flooded_points.geojson`; SOURCES.md |
 | 36–37 | Synthetic test B on the dashboard storm (the same storm as cues 27–29): plan from a synthetic forecast at 72–124 % of the storm's depth 50.6 %, spoken 51; random moves 35.6 % (mean of 20), spoken 36; plan made during the storm 50.5 %, no moves 33.1 % (on screen only). The real ECMWF run before the October 2026 storm forecast 3-hour peaks of a 2-year storm everywhere (TECHNICAL_DESIGN §4.2, Annex D.2) | `resiroute validate` on the dashboard storm (synthetic); VALIDATION.md; README "Key results" |
 | 40–41 | Top 1 % of links (519 of 51,865): model 1 of 6 points, the rule (underpasses by rain, B1) 2 of 6; neither hypothesis supported | `docs/validation/istanbul-oct2026.json` (frozen run, `primary_hypothesis`, `secondary_hypotheses`); VALIDATION.md. The post-hoc v1.3 rerun (`istanbul-oct2026-posthoc.json`) gives the same top-1 % recall (1 of 6) and the same verdict; it is not preregistered and not narrated |
-| 42 | The fix is the city's underpass data | VALIDATION.md "Interpretation"; PREREGISTRATION §3b |
+| 42 | The vehicle-class, coverage and approval layers do not depend on the flood ranking; the city's underpass data is the fix for the ranking | TECHNICAL_DESIGN §4.2; FEASIBILITY §5 (first risk); VALIDATION.md "Interpretation"; PREREGISTRATION §3b |
 | 43–44 | Any city with OpenStreetMap and a disaster centre can start small; Tier 0 (printed decision book) ≈ €1,376 a year in Accra, spoken as about 1,400 | TECHNICAL_DESIGN §6; FEASIBILITY §7, §7.2 (estimate at local wages; Tier 0 set-up ≈ 3 person-months per city, the full system 4–7; not yet tested on a second city) |
 | 45–46 | Full system ≈ €55,209 a year to run (spoken 55,200); 5-year cost ≈ €389,171 (spoken 389,200; range €331,624–524,338) | FEASIBILITY §3.6 (estimate; staff about three quarters) |
 | 47 | 12-month shadow pilot with AKOM, after a 3–9-month agreement phase | FEASIBILITY §2, §12; TECHNICAL_DESIGN §9; this is our request, no partner has been contacted yet |
