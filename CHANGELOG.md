@@ -6,6 +6,13 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added (2026-12-12)
+
+- `main.py` at the repository root: `python main.py` starts the dashboard and API (same as
+  `resiroute serve`) and opens the browser; any arguments are passed to `resiroute` unchanged.
+  Started with an interpreter that lacks the dependencies (such as an editor's Run button using
+  the system Python), it reruns itself with the project's `.venv` interpreter.
+
 ### Added (2026-12-11)
 
 - Optional live rain forecast: the dashboard's Istanbul tab can load the ECMWF IFS 0.25° hourly

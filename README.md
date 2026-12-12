@@ -159,6 +159,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 
+python main.py                         # same as `resiroute serve`, and opens the browser
 resiroute serve                        # dashboard + API on http://127.0.0.1:8000 (all 288 scenarios)
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
