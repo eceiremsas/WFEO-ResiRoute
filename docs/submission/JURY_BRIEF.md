@@ -128,6 +128,20 @@ for itself only if it keeps about 10 vehicles a year out of flood water on roads
 watch: emergency vehicles from go-live, civilian cars only once our flood ranking beats the rule.
 Nothing is credited to the ranking itself (all estimates; Feasibility Study §3, §7.2, §10).
 
+## UN Sustainable Development Goals and ethics
+
+Challenge 4 asks for engineering that advances **SDG 11**. ResiRoute shows each vehicle class
+which roads its water closes, with special attention to people who cannot drive themselves out
+(targets 11.2 and 11.5), and fits the city's existing alert and traffic channels through open
+standards (11.b). It keeps 8-minute ambulance coverage of hospitals, dialysis centres and care
+homes during the storm (**SDG 3**, targets 3.8 and 3.6), shows which pumped underpasses and links
+fail in which storm (**SDG 9**, target 9.1), and covers the 2-year to the 500-year storm, with a
+paper tier for cities with few resources (**SDG 13**, target 13.1). It maps onto all four
+priorities of the **Sendai Framework** (Feasibility Study §11). The ethics are in the code: a named
+official approves every output and only the competent authority warns the public; no road is ever
+called "safe"; every decision is logged in a tamper-evident audit chain; and the synthetic demo
+city is labelled on every screen.
+
 ## Honest limits
 
 The flood ranking is not yet better than a rule of thumb, and on the real event the 1.3 model is
@@ -143,6 +157,21 @@ gave positive verbal feedback and said they would support the project; none of i
 institutional yet (Feasibility Study §2.4). The design is also built against the documented reasons
 flood tools go unused, with a public-agency precedent for each building block, such as a Dutch
 dispatch centre that adopted relocation advice after a 12-week pilot (Feasibility Study §1.2–1.3).
+
+## How we worked
+
+Five Computer Engineering students at Recep Tayyip Erdoğan University (Rize) built ResiRoute,
+each with a named role: Rümeyda SÜRMELİ led the team and makes the submission; Ece İrem ŞAŞ
+coordinated the repository and wrote the core, flood, network and engine modules; Beyzanur YAVUZ
+led the measured Istanbul validation, the dashboard, the tests and the written submission;
+Rümeysa Esilay SARI built the source archives, the live-forecast option and the PDF builder;
+Muratcan AYKAN did source research and records and edits the video. Work ran in a public
+repository with a written branching model (feature branches into `develop`, releases into
+`main`) and 22 pull requests, a changelog, and automated checks that lint the code and run 544
+tests on Python 3.11, 3.12 and 3.13 on every push. We fixed and published the real-event test
+before seeing the outcome, so the team could not tune it to the result. AI tools assisted in
+coding, writing and source checking; how, and what people checked, is declared in Technical
+Design §10.
 
 ## What we ask
 
