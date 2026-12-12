@@ -435,6 +435,19 @@ report, and the printed decision book already holds the worse scenarios.
 
 ## 5. Who benefits
 
+**People without a car come first.** A city's transport system in a flood is more than its
+ambulances. Istanbul has about 196 cars per 1,000 residents
+([İBB, February 2021](https://cdn-uym.ibb.gov.tr/cdn/uym/NewReports/istanbul-ulasim-ve-hareketlilik-raporu-subat-2021.pdf)),
+so most people move by bus, minibus, rail or on foot, and both people who died on the night of
+14 October were on foot. ResiRoute computes passability for them as it does for the ambulance. On
+the synthetic demo storm, 26 links are closed or likely closed for a bus (12 closed, 14 likely
+closed) and 25 for a pedestrian (11 and 14), next to 49 for the 4x2 ambulance (16 and 33). The bus
+uses the car's limits until the operator (İETT in Istanbul) gives its fleet's wading depth; the
+pedestrian limits are below (§5.2). Today this gives the transport authority a per-link list of
+roads where buses must not be sent and streets that are unsafe on foot, and the public SMS already
+says not to enter water by car or on foot. **Not built:** bus routes and stops, so ResiRoute does
+not yet say which lines to divert; that needs the operator's route data and is a pilot addition.
+
 The people a lost ambulance route harms first are those who cannot evacuate or drive themselves.
 In the Ahr flood of July 2021, "twelve people with disabilities living in a group home drowned" in
 Sinzig because "they did not manage to evacuate in time"
@@ -496,6 +509,9 @@ report access loss for maternity units separately from the overall coverage figu
   in the first set. **Roadmap, not built:** Kurdish first, then other languages the city's
   services ask for; each is a template file, not code (FEASIBILITY §7). The SMS uses the basic
   phone alphabet so that one 160-character message works on any phone.
+* **Bus and minibus riders.** They cannot choose their route. The bus class marks the links a bus
+  must not take; turning that into line diversions needs İETT's route and stop data, which the
+  pilot will request (not built).
 * **Pedestrians.** Both people who died on the night itself were on foot. The pedestrian class marks streets where
   walking is likely unsafe (0.50 m still water, or water fast enough for `d·v` > 0.22 m²/s, a
   conservative value for children). Electrical hazards, which killed the boy in Balat, are not
@@ -524,6 +540,33 @@ whether it would have kept an ambulance out of the water. Lives are the reason f
 and we do not put a price on them. Every closure that keeps a car out of an underpass also keeps a
 rescue crew out of it. Benefits in money are in FEASIBILITY §10.
 
+### 5.4 Beyond Istanbul: Rize and Hatay (pilot extensions, not built)
+
+The verbal support listed in FEASIBILITY §2.4 comes from two places whose people the first version
+would otherwise miss.
+
+* **Rize, on the Black Sea coast.** Flash floods and landslides close its roads again and again: in
+  September 2025 a flood in Rize and Artvin destroyed a bridge and closed roads
+  ([Medyascope, 20 Sep 2025](https://medyascope.tv/2025/09/20/rize-ve-artvinde-sel-felaketi-dereler-tasti-kopru-yikildi-yollar-kapandi/)),
+  and in September 2026 nine neighbourhoods and seven villages of İyidere were badly damaged
+  ([Evrensel, 19 Sep 2026](https://www.evrensel.net/haber/6001140/rize-de-saganak-sel-ve-taskinlara-yol-acti-iyidere-de-9-mahalle-ve-7-koyde-buyuk-hasar-7-ev-bosaltildi)).
+  The unchanged engine already runs on Rize's road network (§6). What Rize needs beyond Istanbul:
+  the landslide plug-in calibrated for its valley roads (today synthetic only), and attention to
+  village roads, where one closed link can cut off a whole valley.
+* **Hatay, in the 2023 earthquake zone.** Around February 2026, 108,883 earthquake survivors still
+  lived in 151 container cities in Hatay
+  ([Hürriyet](https://hurriyet.com.tr/gundem/uc-yil-sonra-ayni-yerde-43101376)); AFAD began
+  emptying and merging these sites from mid-2026
+  ([Cumhuriyet](https://www.cumhuriyet.com.tr/turkiye/afad-dan-hatay-da-konteyner-kentler-icin-tahliye-karari-30-haziran-a-kadar-bosaltilacak-2496331)).
+  In the March 2023 floods in the earthquake zone, the dead included people living in tents and
+  container housing (§5.2). Container sites are the temporary housing the pilot adds as a facility
+  kind. Hatay also has a large Arabic-speaking population: in 2022 the governor counted 429,121
+  Syrians under temporary protection in the province
+  ([Türkiye Gazetesi](https://www.turkiyegazetesi.com.tr/yasam/hatay-valisi-dogan-sehirdeki-suriyeli-sayisini-acikladi-871923)),
+  so there the Arabic alert text, after native-speaker review, is a first need, not an option.
+
+None of this is built or tested yet; it is where the support we have points the next step.
+
 ## 6. Transfer to other cities
 
 | Need | What ResiRoute uses | Where it is thin, and the fallback |
@@ -533,7 +576,7 @@ rescue crew out of it. Benefits in money are in FEASIBILITY §10.
 | Vehicles | Eight classes | Classes are data, not code (`core/vehicles.py`). A new city adds its own, such as a motorcycle ambulance or a minibus, with a depth limit from the manufacturer or the service |
 | Facilities | Official lists | Where formal lists do not exist, temporary settlements and health posts can be added from OSM or HOT field mapping |
 | Other hazards | One plug-in interface | Istanbul's earthquake risk is why the engine is hazard-agnostic: road blockage from collapse uses the same access and approval chain (synthetic today) |
-| Effort | About 3 person-months to start with the printed decision book alone (Tier 0) and 4–7 person-months of set-up for the full engine (a GIS engineer and a hydrologist, €12,200–21,300 loaded at Turkish rates), plus the running cost of the chosen tier (FEASIBILITY §7, §7.2) | **Estimate, not yet tested on a second city.** At Turkish rates; scale with local salaries |
+| Effort | About 3 person-months to start with the printed decision book alone (Tier 0) and 4–7 person-months of set-up for the full engine (a GIS engineer and a hydrologist, €12,200–21,300 loaded at Turkish rates), plus the running cost of the chosen tier (FEASIBILITY §7, §7.2) | **Estimate.** The unchanged engine has run on a second city: Rize's OSM network (4,004 links), a design storm and all eight vehicle classes in about 5 minutes, almost all of it the map download ([smoke test](../validation/second-city-rize.md), not a flood map; FEASIBILITY §7). The person-month figures are not yet tested. At Turkish rates; scale with local salaries |
 
 ## 7. Cost
 

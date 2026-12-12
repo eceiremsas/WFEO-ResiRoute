@@ -95,7 +95,12 @@ the worse scenarios.
 
 ## Who benefits
 
-People who cannot drive themselves out of the water: dialysis patients (a missed session is
+People without a car come first. Istanbul has about 196 cars per 1,000 residents, so most people
+move by bus, minibus, rail or on foot, and both people who died on the night itself were on foot.
+ResiRoute marks the roads unsafe for a bus and the streets unsafe on foot, as it does for the
+ambulance (on the demo storm 26 and 25 links, against 49 for the 4x2 ambulance); turning that into
+bus-line diversions needs the operator's route data and is a pilot addition. Then the people who
+cannot get themselves out of the water: dialysis patients (a missed session is
 dangerous within days), care-home residents and people with disabilities in group homes, women in
 labour, older people, and pedestrians, who were both of the people who died on the night itself. The draft public
 alert is in Turkish, English, Arabic and Persian (Istanbul hosts 405,016 Syrians under temporary
@@ -110,7 +115,12 @@ maps, a laptop, and a printed book when the power fails. Vehicle types are data,
 its motorcycle ambulances or minibuses. A new city needs an estimated 3 person-months to start with
 the printed decision book alone (Tier 0: the engineer's rule plus our closures by vehicle class,
 no model at run time; about €2,250 in the first year and €1,400 a year after at Accra's wages) and
-4–7 person-months for the full engine. Neither estimate has been tested on a second city. Data
+4–7 person-months for the full engine. Neither estimate has been tested in practice, but the unchanged engine already ran on a second
+city: Rize's real road network (4,004 links), a design storm and all eight vehicle classes in
+about five minutes, almost all of it the map download (a smoke test, not a flood map; Feasibility
+Study §7). Our support from Rize and Hatay points to the next people to reach: valley villages cut
+off by landslides, and the 108,883 earthquake survivors still in Hatay's container cities in early
+2026 (Technical Design §5.4). Data
 licences cost nothing. The full system in Istanbul costs about €55,200 a year to run and about
 €389,200 over five years, mostly staff time. Over the free "check the underpasses" rule it pays
 for itself only if it keeps about 10 vehicles a year out of flood water on roads the rule does not

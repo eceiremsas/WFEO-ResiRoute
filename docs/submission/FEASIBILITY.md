@@ -261,8 +261,9 @@ profiles; the administrative roles and the research assistant's title are as giv
 
 **What this shows and what it does not.** It is a first signal that a university, two provincial
 directorates in Rize (disaster management and the 112 health service) and a municipality in
-Hatay see value in the tool. Rize, with frequent Black Sea flash floods and landslides, and Hatay
-are candidates for the second-city test that §7 says has not been done. It does not replace an
+Hatay see value in the tool. Rize, with frequent Black Sea flash floods and landslides, is where we
+ran the first second-city smoke test (§7); Hatay is the candidate for the next
+(TECHNICAL_DESIGN §5.4). It does not replace an
 Istanbul partner: phase −1 (§2.2) turns these conversations into written letters and asks AKOM
 for its own. The roles in the table below follow from the public mandates in §2.1.
 
@@ -747,6 +748,19 @@ What changes for a new city, and what does not:
 | Facilities and teams | Schema unchanged | Local lists |
 | Languages | CAP `info` block per language | Translation of templates (`dissemination/i18n.py`) |
 | Other hazards | Plug-ins exist (wildfire, landslide, earthquake) | Local calibration; currently synthetic only |
+
+**Tested on a second city (smoke test, 12 December 2026).** To check the first row of the table,
+we pointed the unchanged package at Rize with nothing but a place name
+([report](../validation/second-city-rize.md); `scripts/second_city_rize.py`). It imported Rize's central-district OSM network
+(3,328 nodes, 4,004 links, 12 of them underpasses), ran a 50-year, 180-minute design storm with
+400 Monte Carlo draws and gave the status of every link for all eight vehicle classes in
+**287 s on one laptop, 285 s of it the OSM download** (1.7 s of computation); no code was changed.
+On the 12 underpasses the classes already part ways: the 4x2 ambulance is "closed" on all of them
+where a large SUV is "likely closed". What it did not do is the local work in the table: the
+rainfall curve is the illustrative default, there is no DEM step in this importer (so no sags or
+torrent roads), and without facility and ambulance data there is no coverage or team move. The
+counts show that the chain transfers; they are not a flood map of Rize, and the person-month
+estimates below are still untested.
 
 **Estimate, reconciled with Istanbul.** Of the 26.5 PM of the Istanbul pilot year, 10.5 PM are
 one-off product work (routing profiles, live feeds, security and offline assets) that no other city
