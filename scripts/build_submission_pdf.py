@@ -1,4 +1,4 @@
-"""Build the written submission: one PDF from TECHNICAL_DESIGN.md and FEASIBILITY.md.
+"""Build the written submission: one PDF from JURY_BRIEF.md, TECHNICAL_DESIGN.md and FEASIBILITY.md.
 
     python scripts/build_submission_pdf.py               # draft: warns about [TO BE FILLED]
     python scripts/build_submission_pdf.py --final       # refuses while a placeholder remains
@@ -6,9 +6,10 @@
 Needs pandoc and Chrome/Chromium; mermaid-cli (mmdc) draws the Mermaid diagram when present
 (otherwise the diagram's source is printed as code). Output: outputs/ResiRoute_WFEO2027_Challenge4.pdf
 
-The PDF has a cover page (team, challenge, repository, live demo), part 1 (Technical Design) and
-part 2 (Feasibility Study). Links between the two parts become links inside the PDF; links to
-other repository files point to the file on GitHub.
+The PDF has a cover page (team, challenge, repository, live demo), the brief for the jury (so a
+reader who stops after a few pages has the whole case), part 1 (Technical Design) and part 2
+(Feasibility Study). Links between these become links inside the PDF; links to other
+repository files point to the file on GitHub.
 """
 
 from __future__ import annotations
@@ -28,7 +29,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SUB = ROOT / "docs" / "submission"
 REPO = "https://github.com/eceiremsas/WFEO-ResiRoute"
 DEMO = "https://eceiremsas.github.io/WFEO-ResiRoute/#lang=en"
+BRIEF = ("jb", "JURY_BRIEF.md")
 PARTS = (("td", "TECHNICAL_DESIGN.md"), ("fs", "FEASIBILITY.md"))
+DOCS = (BRIEF, *PARTS)
 PLACEHOLDER = re.compile(r"\[TO BE FILLED[^\]]*\]")
 OUT = ROOT / "outputs" / "ResiRoute_WFEO2027_Challenge4.pdf"
 
@@ -145,7 +148,7 @@ def _chrome() -> str | None:
 
 def _fix_links(body: str, prefix: str) -> str:
     """Links between the two parts stay inside the PDF; other repo files go to GitHub."""
-    targets = {f: p for p, f in PARTS}
+    targets = {f: p for p, f in DOCS}
 
     def repl(m: re.Match) -> str:
         url = html.unescape(m.group(1))
@@ -168,8 +171,8 @@ def _fix_links(body: str, prefix: str) -> str:
     return re.sub(r'href="([^"]*)"', repl, body)
 
 
-def _part_html(md: str, prefix: str, tmp: Path) -> str:
-    md = _render_mermaid(_strip_cover_table(md), tmp)
+def _part_html(md: str, prefix: str, tmp: Path, strip_cover: bool = True) -> str:
+    md = _render_mermaid(_strip_cover_table(md) if strip_cover else md, tmp)
     src = tmp / f"{prefix}.md"
     src.write_text(md, encoding="utf-8")
     r = subprocess.run(
@@ -192,7 +195,7 @@ def build(final: bool, out: Path) -> int:
     if not chrome:
         print("error: Chrome or Chromium not found", file=sys.stderr)
         return 2
-    texts = {f: (SUB / f).read_text(encoding="utf-8") for _, f in PARTS}
+    texts = {f: (SUB / f).read_text(encoding="utf-8") for _, f in DOCS}
     left = {f: PLACEHOLDER.findall(t) for f, t in texts.items() if PLACEHOLDER.search(t)}
     if left:
         n = sum(len(v) for v in left.values())
@@ -220,12 +223,16 @@ def build(final: bool, out: Path) -> int:
         "<p><strong>WFEO Hackathon 2027 on Sustainable Transport Engineering</strong><br>"
         "Challenge 4: Resilient Urban and Territorial Transport Systems<br>Written submission</p>"
         f"<table>{rows}</table>"
-        '<p class="note">Part 1: Technical Design · Part 2: Feasibility Study. The prototype is the '
+        '<p class="note">Brief for the jury · Part 1: Technical Design · Part 2: Feasibility '
+        'Study. The prototype is the '
         f'live demo and the repository above.</p>{draft}</section>'
     )
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        parts = "".join(
+        # The brief has no cover table to strip; it starts on its own page.
+        brief = (f'<p class="part-title" id="{BRIEF[0]}-top">Brief for the jury</p>'
+                 + _part_html(texts[BRIEF[1]], BRIEF[0], tmp, strip_cover=False))
+        parts = brief + "".join(
             f'<p class="part-title" id="{p}-top">Part {i}</p>' + _part_html(texts[f], p, tmp)
             for i, (p, f) in enumerate(PARTS, start=1))
         fonts = (ROOT / "src" / "resiroute" / "web" / "vendor" / "fonts" / "fonts.css").resolve()
