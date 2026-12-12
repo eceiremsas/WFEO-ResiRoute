@@ -30,7 +30,7 @@ Owners are roles: **Team lead** (eligible leader, see §1), **Submission lead**,
 | E2 | Leader: **an enrolled engineering student who is under 30 at the time of submission** (our choice, the strictest reading) | The official wordings differ: "must be led by an engineering student" ([hackathon page](https://worldengineeringday.net/hackathon/), "WHO CAN PARTICIPATE?", and its intro); "led by an engineering student or a young engineer (under 30)" (same page, step 2); "led by a young engineer or an engineering student" (information kit FAQ). A leader who is both satisfies all of them. If no member is, e-mail wed@wfeo.org before the deadline | Team lead | ☐ |
 | E3 | Members under 18 need a parent/guardian consent form, submitted during application | "Participants under 18 will be required to submit a parental/guardian consent form during the application process" ([hackathon page](https://worldengineeringday.net/hackathon/), FAQ) | Team lead | ☐ |
 | E3a | Age of members | The hackathon is "primarily for engineering students and young engineers under 30" ([hackathon page](https://worldengineeringday.net/hackathon/)); the information kit FAQ says "young engineers up to 30 (at the date and time of your submission)". Safest: every member under 30 at submission | Team lead | ☐ |
-| E4 | Every member registered (Humanitix registration) | <https://events.humanitix.com/wfeo-hackathon-2027> | Each member | ☐ |
+| E4 | Every member registered (Humanitix registration) | <https://events.humanitix.com/wfeo-hackathon-2027> | Each member | ☑ (all five registered, confirmed by the team 2026-12-12) |
 | E5 | Challenge selected: Challenge 4, "Resilient Urban and Territorial Transport Systems" | Challenge 4 page | Submission lead | ☐ |
 
 ## 2. Upload items
