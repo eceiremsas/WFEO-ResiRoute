@@ -126,10 +126,12 @@ assumption. The 4x4 ambulance and fire-engine depth limits are to be confirmed b
 service. Live scenario selection uses 3-hour rain totals only, so short bursts are under-rated. The
 team-move search is greedy and not optimal. The public-alert area is the outline of a district's
 roads, not its official boundary. The demonstration city is synthetic, and every screen says so.
-No partner has agreed to a pilot yet; what we offer instead is a design built against the
-documented reasons flood tools go unused, and a public-agency precedent for each building block,
-such as a Dutch dispatch centre that adopted relocation advice after a 12-week pilot (Feasibility
-Study §1.2–1.3).
+No partner has agreed to a pilot yet. Before submission our university's rector and department,
+senior staff of Rize's AFAD and provincial health directorates, and the mayor of Altınözü (Hatay)
+gave positive verbal feedback and said they would support the project; none of it is written or
+institutional yet (Feasibility Study §2.4). The design is also built against the documented reasons
+flood tools go unused, with a public-agency precedent for each building block, such as a Dutch
+dispatch centre that adopted relocation advice after a 12-week pilot (Feasibility Study §1.2–1.3).
 
 ## What we ask
 

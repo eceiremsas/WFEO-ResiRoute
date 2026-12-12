@@ -569,15 +569,19 @@ figures are in the executive summary above. Every input data set has a free lice
   hospital. Facility status is a pilot input from 112.
 * **Satellites** cannot see water in dense streets or inside underpasses.
 * **Demonstration data** (network, teams, rain replay) are synthetic, and every screen says so.
-* **No partner** has agreed to a pilot yet.
+* **No partner** has agreed to a pilot yet; support so far is verbal (FEASIBILITY §2.4).
 
 ## 9. What happens next, and what we ask
 
 ResiRoute is ready for a shadow pilot that publishes nothing: 12 months after a 3–9-month
 agreement phase, built on data Istanbul's institutions already hold. Funding would come from
 GovTech İstanbul for phases 0–3 and an İBB service contract for the shadow phase; the bridge
-finance for GovTech's pay-after-acceptance is not yet secured (FEASIBILITY §2.5). No partner has
-been contacted yet. We ask for three things (FEASIBILITY §12):
+finance for GovTech's pay-after-acceptance is not yet secured (FEASIBILITY §2.5). No Istanbul
+partner has been contacted yet. Before submission our university's rector and Computer
+Engineering department, senior staff of Rize's AFAD and provincial health directorates, and the
+mayor of Altınözü (Hatay) gave positive verbal feedback and said they would support the project;
+none of it is written or institutional yet (FEASIBILITY §2.4). We ask for three things
+(FEASIBILITY §12):
 
 1. **AKOM:** a 30-minute walkthrough of the online demo with a duty-shift lead, and an answer to
    one question: would AKOM file this problem on GovTech İstanbul by 30 April 2027?

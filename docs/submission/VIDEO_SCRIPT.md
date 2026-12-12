@@ -152,7 +152,7 @@ The subtitle text is the narration word for word. Timecodes are `m:ss.s`. Nothin
 | 42 | The vehicle-class, coverage and approval layers do not depend on the flood ranking; the city's underpass data is the fix for the ranking | TECHNICAL_DESIGN §4.2; FEASIBILITY §5 (first risk); VALIDATION.md "Interpretation"; PREREGISTRATION §3b |
 | 43–44 | Any city with OpenStreetMap and a disaster centre can start small; Tier 0 (printed decision book) ≈ €1,376 a year in Accra, spoken as about 1,400 | TECHNICAL_DESIGN §6; FEASIBILITY §7, §7.2 (estimate at local wages; Tier 0 set-up ≈ 3 person-months per city, the full system 4–7; not yet tested on a second city) |
 | 45–46 | Full system ≈ €55,209 a year to run (spoken 55,200); 5-year cost ≈ €389,171 (spoken 389,200; range €331,624–524,338) | FEASIBILITY §3.6 (estimate; staff about three quarters) |
-| 47 | 12-month shadow pilot with AKOM, after a 3–9-month agreement phase | FEASIBILITY §2, §12; TECHNICAL_DESIGN §9; this is our request, no partner has been contacted yet |
+| 47 | 12-month shadow pilot with AKOM, after a 3–9-month agreement phase | FEASIBILITY §2, §12; TECHNICAL_DESIGN §9; this is our request; no Istanbul partner has been contacted yet, and support so far is verbal (FEASIBILITY §2.4) |
 
 ## 3. Recording checklist
 

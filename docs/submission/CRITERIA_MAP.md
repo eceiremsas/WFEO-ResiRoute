@@ -129,7 +129,7 @@ The questions a sceptical engineer on the jury is likely to ask, and where we an
    flowing-water rule behind most of the street links in the vehicle-class gap is our assumption
    (the manual only says to take extra care in flowing water), so we headline the 15 links at one
    threshold, not 27. Phase 1 collects the 112 fleet mix and wading guidance.
-5. **"No one has agreed to use it."** *Response:* true; no partner has been contacted yet. The
+5. **"No one has agreed to use it."** *Response:* true for a pilot: no Istanbul body has been contacted yet. Before submission the RTEÜ rector and Computer Engineering department, senior staff of AFAD Rize and the Rize health directorate, and the mayor of Altınözü (Hatay) gave positive verbal feedback and said they would support the project; it is verbal, not institutional (FEASIBILITY §2.4). The
    pilot is shadow-only, publishes nothing and asks partners for data they already hold. Each output
    goes to the body competent to approve it (FEASIBILITY §2.1), and the go/no-go matrix (§2.3) lets
    İBB stop at the gate. Phases 0–3 would be paid by GovTech İstanbul and the shadow phase by an

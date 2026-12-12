@@ -35,7 +35,7 @@ partner has agreed yet; we ask AKOM for a first conversation (§12).
 > ([ECB](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-try.en.html)).
 > Between September and December 2026 the rate moved between 54.98 and 56.49, that is −0.8 % to
 > +1.9 % around the rate used.
-> **No partner has agreed to anything yet.** Roles below describe what we will propose to İBB/AKOM.
+> **No partner has agreed to a pilot or signed anything yet** (verbal support so far: §2.4). Roles below describe what we will propose to İBB/AKOM.
 > They are not commitments.
 
 ---
@@ -186,7 +186,7 @@ falls **15–21 months** after the first letter, not 12.
 
 | Phase | Months (central) | Work | Exit criterion |
 |---|---|---|---|
-| −1. Letters of intent | −3–0 | AKOM walkthrough of the demo; letters of intent from AKOM and the academic adviser's university; GovTech İstanbul problem filed by İBB (AKOM) by 30 April 2027; company founded; bridge financing checked (§2.5) | Signed letters; funding route and bridge chosen |
+| −1. Letters of intent | −3–0 | AKOM walkthrough of the demo; letters of intent from AKOM and the academic adviser's university; written confirmation of the verbal support in §2.4; GovTech İstanbul problem filed by İBB (AKOM) by 30 April 2027; company founded; bridge financing checked (§2.5) | Signed letters; funding route and bridge chosen |
 | 0. Agreement | 0–6 (3–9) | Protocol with AKOM; data-sharing protocols (İSKİ, İBB Ulaşım, AKOM gauges, 112 logs); output-to-service-group mapping with AFAD İstanbul (§2.1); KVKK assessment and VERBİS entry (§6); shadow-mode rules (no output leaves the system); named İBB counterpart | Signed protocols. Start with AKOM-only data; use the İSKİ inventory only once signed |
 | 1. Calibration | +1–4 | MGM IDF coefficients; İSKİ drainage and pump inventory; underpass geometry; 112 fleet mix and wading depths; staging points | Illustrative parameters replaced; each replacement logged |
 | 2. Network | +3–6 | OSM → PostGIS (all 39 districts, closing the gap of the test network); catchments from Copernicus DEM with OSM underpass/bridge correction; OSRM/pgRouting profiles for 8 classes; road owner (İBB, KGM, district) per link | P1, P2 met (§2.3) |
@@ -238,8 +238,33 @@ it is the part a university-led TÜBİTAK 1001 project could fund instead (§2.5
 
 ### 2.4 Stakeholders and users
 
-**Status of contacts: no partner has been contacted yet.** Nothing below reports a conversation,
-an endorsement or a quote. The roles follow from the public mandates in §2.1.
+**Status of contacts (12 December 2026).** No Istanbul body named in §2.1 has been contacted, and
+no partner has agreed to a pilot. Before submission the team presented ResiRoute to the people
+below. All of them gave a positive view of the project and said they would support it. **All of
+this feedback is verbal:** there is no written statement, letter of intent or institutional
+commitment yet, and no one below speaks for their institution. Where we give no name, we did not
+record one, and we name only the institution and the person's level.
+
+| Person | Title and role | Institution | What they told us (verbal, before 12 December 2026) |
+|---|---|---|---|
+| Prof. Dr. Yusuf Yılmaz | Rector | Recep Tayyip Erdoğan University (RTEÜ), Rize | Positive view; will support the project |
+| Dr. Öğr. Üyesi (Asst. Prof. Dr.) Mehmet Sevri | Head of the Department of Computer Engineering | RTEÜ | Positive view; will support the project |
+| Dr. Öğr. Üyesi (Asst. Prof. Dr.) Tuğçem Partal | Deputy Head of Department | RTEÜ | Positive view; will support the project |
+| Arş. Gör. (Res. Asst.) Muhammed Fatih Yentimur | Research assistant, Department of Computer Engineering | RTEÜ | Positive view; will support the project |
+| Senior management staff (not named here) | — | Rize İl Afet ve Acil Durum Müdürlüğü (AFAD Rize) | Positive view; will support the project |
+| Senior management staff (not named here) | — | Rize İl Sağlık Müdürlüğü (provincial health directorate, which runs 112 ambulance services in Rize) | Positive view; will support the project |
+| Rıfat Sarı | Mayor | Altınözü Municipality, Hatay | Positive view; will support the project |
+
+Titles: the rector's appointment and the mayor's office are public record; the academic titles
+Dr. Öğr. Üyesi of Mehmet Sevri and Tuğçem Partal appear in the university's AVESİS and DergiPark
+profiles; the administrative roles and the research assistant's title are as given by the team.
+
+**What this shows and what it does not.** It is a first signal that a university, two provincial
+directorates in Rize (disaster management and the 112 health service) and a municipality in
+Hatay see value in the tool. Rize, with frequent Black Sea flash floods and landslides, and Hatay
+are candidates for the second-city test that §7 says has not been done. It does not replace an
+Istanbul partner: phase −1 (§2.2) turns these conversations into written letters and asks AKOM
+for its own. The roles in the table below follow from the public mandates in §2.1.
 
 | Group | Who | Role in ResiRoute |
 |---|---|---|
@@ -377,7 +402,7 @@ what the bridge covers (software first, hydrology last), and the rest of phases 
 earliest, so its contract needs a line in İBB's 2028 budget, adopted in November 2027; İBB's 2027
 budget is already adopted.
 
-**Phase −1 calendar (proposed; no partner contacted).** January 2027: request the AKOM walkthrough.
+**Phase −1 calendar (proposed; no Istanbul partner contacted yet).** January 2027: request the AKOM walkthrough.
 February: walkthrough; letters of intent from AKOM and the adviser's university. March: company
 founded; technopark application; bridge options checked. **By 30 April 2027:** İBB (AKOM) files the
 problem on govtech.istanbul, one monthly period before the 31 May 2027 deadline, which stays as
@@ -1045,7 +1070,8 @@ are taken from the UNISDR chart of the Framework
 
 ## 12. What we ask
 
-No partner has been contacted yet. We ask for three things, in this order:
+No Istanbul partner has been contacted yet; the verbal support we have from Rize and Hatay is listed
+in §2.4. We ask for three things, in this order:
 
 1. **AKOM:** a 30-minute walkthrough of the online demo with a duty-shift lead, and an answer to
    one question: would AKOM file this problem on GovTech İstanbul by 30 April 2027 (§2.5)?
