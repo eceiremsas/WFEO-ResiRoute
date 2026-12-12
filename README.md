@@ -47,12 +47,17 @@ that owns it. Approved decisions go out as a draft public alert in the CAP forma
 authority, a Waze closure feed, map layers, 160-character SMS and a printed decision book that
 works without power or internet.
 
-**What we learned on the real event.** In a test fixed before scoring, our flood ranking found one
-of six reported flood points among its top 1 % of roads; the engineer's rule (underpasses where it
-rained most) found two. Without İSKİ's underpass inventory the model cannot tell underpasses apart;
-the vehicle-class, coverage and approval layers work on top of either ranking
-([Validation](#validation)). A later rerun with the v1.3 code, which is post-hoc and not
-preregistered, gives the same verdict on both hypotheses.
+**What works on any flood map, and what the real night taught us.** ResiRoute's core, closures by
+vehicle class, people-weighted ambulance coverage and approval by the competent authority, works
+on top of whichever flood ranking feeds it. We then tested our own ranking against the real event,
+with the test fixed and published before scoring. Among its top 1 % of roads it found one of six
+reported flood points; the engineer's rule (underpasses where it rained most) found two. One point
+apart on six points is a gap this test cannot separate from chance (paired 95 % interval −50 to 0
+points), so our ranking is not yet better than the rule, and neither hypothesis is supported
+([Validation](#validation)). ResiRoute is therefore useful today with the rule as its ranking:
+its cheapest tier pairs the rule with the printed decision book. Its own ranking has a known path to
+improve: İSKİ's underpass inventory, without which every underpass looks the same to the model. A
+later rerun with the v1.3 code, which is post-hoc and not preregistered, gives the same verdict.
 
 <p align="center">
   <a href="https://eceiremsas.github.io/WFEO-ResiRoute/#vehicle=ambulance_2x4&link=L0605v">
@@ -164,7 +169,7 @@ resiroute serve                        # dashboard + API on http://127.0.0.1:800
 resiroute demo                         # replay the event and print the decision summary
 resiroute validate                     # validation tests A-E -> outputs/validation.md
 resiroute validate --dataset istanbul-oct2026   # frozen measured validation; runs only at tag v1.2.0 (code fingerprint lock)
-resiroute decision-book                # printed decision book, 28 scenarios, 48 pages -> outputs/karar-kitabi.pdf
+resiroute decision-book                # printed decision book, B1 watch list + 28 scenarios, 50 pages -> outputs/karar-kitabi.pdf
 resiroute export --approve-as "Name"   # list proposals and print the run fingerprint; approves nothing
 resiroute export --approve-as "Name" --run-fingerprint <12 hex> --approve R0001 R0004   # publish only these
 resiroute static-demo                  # rebuild the snapshot behind the serverless dashboard

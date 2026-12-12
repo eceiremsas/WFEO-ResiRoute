@@ -12,6 +12,12 @@ All notable changes to this project are documented in this file. The format foll
   `resiroute serve`) and opens the browser; any arguments are passed to `resiroute` unchanged.
   Started with an interpreter that lacks the dependencies (such as an editor's Run button using
   the system Python), it reruns itself with the project's `.venv` interpreter.
+- The printed decision book opens with the engineer's rule (B1) as a watch list: underpasses,
+  then sags, then steep links by waterways, grouped by district, with pump dependence. Same
+  links and kind order as the B1 ranking of the measured validation; the default book is now
+  50 pages (`b1_watch_list` in `dissemination/decision_book.py`).
+- `scripts/second_city_rize.py`: second-city smoke test on Rize's real OSM network.
+- Submission PDF diagrams are rendered as images (Mermaid CLI) instead of printed as code.
 
 ### Added (2026-12-11)
 

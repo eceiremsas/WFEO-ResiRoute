@@ -111,13 +111,20 @@ def _render_mermaid(md: str, tmp: Path) -> str:
     cfg = tmp / "puppeteer.json"
     cfg.write_text(json.dumps({"executablePath": chrome, "args": ["--no-sandbox"]}),
                    encoding="utf-8")
+    # Wider label wrapping: the labels carry their own <br/> breaks, and Mermaid's default
+    # wrapping (200 px) makes the diagram tall and narrow, so it prints too small to read.
+    mcfg = tmp / "mermaid.json"
+    mcfg.write_text(json.dumps({"flowchart": {"wrappingWidth": 420, "nodeSpacing": 30,
+                                              "rankSpacing": 40},
+                                "themeVariables": {"fontSize": "18px"}}), encoding="utf-8")
 
     def draw(m: re.Match) -> str:
         # PNG, not SVG: Mermaid's SVG labels overflow the page and Chrome then shrinks every page.
         n = len(list(tmp.glob("mermaid-*.mmd")))
         src, png = tmp / f"mermaid-{n}.mmd", tmp / f"mermaid-{n}.png"
         src.write_text(m.group(1), encoding="utf-8")
-        r = subprocess.run([mmdc, "-i", str(src), "-o", str(png), "-p", str(cfg), "-b", "white",
+        r = subprocess.run([mmdc, "-i", str(src), "-o", str(png), "-p", str(cfg), "-c", str(mcfg),
+                            "-b", "white",
                             "-s", "3"], capture_output=True, text=True, timeout=180)
         if r.returncode != 0 or not png.exists():
             print(f"warning: Mermaid diagram {n} not drawn; printed as code", file=sys.stderr)

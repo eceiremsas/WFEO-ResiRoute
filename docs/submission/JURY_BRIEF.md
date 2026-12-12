@@ -69,15 +69,21 @@ advantage is timing: the teams move before the roads close. The district labelle
 largely cut off by steep roads where the water flows at 3.1 m/s, above the 3.0 m/s limit for
 passenger vehicles that we also apply to emergency vehicles.
 
+**The core does not depend on our flood model.** The vehicle-class closures, the coverage search
+and the human approval work on top of whichever flood ranking feeds them, our model or the
+engineer's rule. ResiRoute's cheapest tier pairs *the
+engineer's rule* (check the underpasses where it rained most) with the printed decision book,
+which now opens with the rule's own list of underpasses, sags and streamside roads by district.
+
 **On the real night, we tested ourselves first.** Before seeing the outcome we fixed and published
 a test on the measured October rain, Istanbul's real road network and six reported flood points.
-Our model found one of the six places among the 519 roads it flagged first; *the engineer's rule*
-(check the underpasses where it rained most) found two. On this event our flood ranking was no
-better than the rule of thumb, and we published that. A later rerun with our improved code,
-which is post-hoc and therefore not part of the fixed test, reaches the same verdict. The reason
-is known: without İSKİ's underpass inventory (depths, drains, pumps), every underpass looks the same
-to the model. The vehicle-class closures, the coverage search and the human approval work on top
-of either ranking. If the rule keeps winning, ResiRoute will use the rule.
+Our model found one of the six places among the 519 roads it flagged first; the engineer's rule
+found two. One point apart on six points is a gap the test cannot separate from chance, so the
+honest verdict is that our flood ranking is not yet better than the rule, and we published it
+unchanged. A later rerun with our improved code, which is post-hoc and therefore not part of the
+fixed test, reaches the same verdict. The path to a better ranking is known: İSKİ's underpass
+inventory (depths, drains, pumps), without which every underpass looks the same to the model. If
+the rule keeps winning, ResiRoute will use the rule, and everything else still works.
 
 **The real night also tested our timing idea, and the result is sobering.** Our synthetic forecast
 knew where the storm would fall. The real one did not: the free day-ahead forecast (ECMWF) saw
@@ -90,7 +96,12 @@ the worse scenarios.
 
 ## Who benefits
 
-People who cannot drive themselves out of the water: dialysis patients (a missed session is
+People without a car come first. Istanbul has about 196 cars per 1,000 residents, so most people
+move by bus, minibus, rail or on foot, and both people who died on the night itself were on foot.
+ResiRoute marks the roads unsafe for a bus and the streets unsafe on foot, as it does for the
+ambulance (on the demo storm 26 and 25 links, against 49 for the 4x2 ambulance); turning that into
+bus-line diversions needs the operator's route data and is a pilot addition. Then the people who
+cannot get themselves out of the water: dialysis patients (a missed session is
 dangerous within days), care-home residents and people with disabilities in group homes, women in
 labour, older people, and pedestrians, who were both of the people who died on the night itself. The draft public
 alert is in Turkish, English, Arabic and Persian (Istanbul hosts 405,016 Syrians under temporary
@@ -105,7 +116,12 @@ maps, a laptop, and a printed book when the power fails. Vehicle types are data,
 its motorcycle ambulances or minibuses. A new city needs an estimated 3 person-months to start with
 the printed decision book alone (Tier 0: the engineer's rule plus our closures by vehicle class,
 no model at run time; about €2,250 in the first year and €1,400 a year after at Accra's wages) and
-4–7 person-months for the full engine. Neither estimate has been tested on a second city. Data
+4–7 person-months for the full engine. Neither estimate has been tested in practice, but the unchanged engine already ran on a second
+city: Rize's real road network (4,004 links), a design storm and all eight vehicle classes in
+about five minutes, almost all of it the map download (a smoke test, not a flood map; Feasibility
+Study §7). Our support from Rize and Hatay points to the next people to reach: valley villages cut
+off by landslides, and the 108,883 earthquake survivors still in Hatay's container cities in early
+2026 (Technical Design §5.4). Data
 licences cost nothing. The full system in Istanbul costs about €55,200 a year to run and about
 €389,200 over five years, mostly staff time. Over the free "check the underpasses" rule it pays
 for itself only if it keeps about 10 vehicles a year out of flood water on roads the rule does not
@@ -121,7 +137,12 @@ assumption. The 4x4 ambulance and fire-engine depth limits are to be confirmed b
 service. Live scenario selection uses 3-hour rain totals only, so short bursts are under-rated. The
 team-move search is greedy and not optimal. The public-alert area is the outline of a district's
 roads, not its official boundary. The demonstration city is synthetic, and every screen says so.
-No partner has agreed to a pilot yet.
+No partner has agreed to a pilot yet. Before submission our university's rector and department,
+senior staff of Rize's AFAD and provincial health directorates, and the mayor of Altınözü (Hatay)
+gave positive verbal feedback and said they would support the project; none of it is written or
+institutional yet (Feasibility Study §2.4). The design is also built against the documented reasons
+flood tools go unused, with a public-agency precedent for each building block, such as a Dutch
+dispatch centre that adopted relocation advice after a 12-week pilot (Feasibility Study §1.2–1.3).
 
 ## What we ask
 

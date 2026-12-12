@@ -36,6 +36,7 @@ from resiroute.decision.workflow import Recommendation, RecommendationKind
 from resiroute.dissemination.places import link_place, link_text, node_place, node_text
 from resiroute.dissemination.sms import BLANK_TIME, fit, public_alert_text
 from resiroute.network.model import FACILITY_LABELS_TR, RoadNetwork
+from resiroute.validation.metrics import KIND_ORDER
 
 FONT_CANDIDATES = [
     ("C:/Windows/Fonts/arial.ttf", "C:/Windows/Fonts/arialbd.ttf"),
@@ -209,6 +210,70 @@ def mini_map(brief: dict, network: RoadNetwork, width: float = 180 * mm,
     d.add(String(pad, height - 8, legend, fontName=_register_fonts()[0], fontSize=6,
                  fillColor=colors.HexColor("#334155")))
     return d
+
+
+#: Link kinds of the engineer's rule (baseline B1), in the order the rule checks them.
+B1_KINDS_TR = {"underpass": "Alt geçit", "sag": "Çukur nokta (sel birikintisi)",
+               "torrent": "Dere kenarı dik yol"}
+#: Rows printed in the watch list; a city-scale network lists the rest in the GeoJSON layer.
+B1_MAX_ROWS = 120
+
+
+def b1_watch_list(network: RoadNetwork) -> list[dict]:
+    """The engineer's rule (baseline B1) as a printed list, computed before the event.
+
+    B1 checks every underpass first, then sags, then steep links next to a waterway, and within
+    each kind starts from the zone with the most rain. Rain is only known on the night, so the
+    paper version groups the links by kind and then by district; the operator orders the
+    districts by the observed rain (the matching table gives the district totals). Same kinds
+    and order as :func:`resiroute.validation.metrics.baseline_underpass_rain_ranking`.
+    """
+    rows = []
+    for lid, link in network.links.items():
+        h = link.hydro
+        if h is None or h.kind not in B1_KINDS_TR:
+            continue
+        rows.append({"link_id": lid, "kind": h.kind, "district": h.district,
+                     "pumped": bool(h.pumped), "name": link.name})
+    rows.sort(key=lambda r: (KIND_ORDER[r["kind"]], r["district"], r["name"] or "",
+                             r["link_id"]))
+    return rows
+
+
+def _b1_section(network: RoadNetwork, styles, unicode_ok: bool,
+                max_rows: int = B1_MAX_ROWS) -> list:
+    """Front-matter page: the engineer's rule as a list, for the first minutes of an event."""
+    watch = b1_watch_list(network)
+    if not watch:
+        return []
+    counts = {k: sum(r["kind"] == k for r in watch) for k in B1_KINDS_TR}
+    rows = [["#", "Tür", "Yol (ilçe, arası)", "İlçe", "Pompaya bağlı"]]
+    for i, r in enumerate(watch[:max_rows], start=1):
+        rows.append([str(i), B1_KINDS_TR[r["kind"]], _where_link(network, r), r["district"],
+                     "evet" if r["pumped"] else "hayır"])
+    extra = len(watch) - max_rows
+    if extra > 0:
+        rows.append(["", f"+{extra} yol daha (GeoJSON katmanında)", "", "", ""])
+    return [
+        PageBreak(),
+        Paragraph(_text("Mühendis kuralı (B1): ilk bakılacak yollar", unicode_ok),
+                  styles["title"]),
+        Paragraph(_text(
+            "Model ya da internet olmadan kullanılır. Yağış başlayınca önce alt geçitleri, "
+            "sonra çukur noktaları, sonra dere kenarındaki dik yolları kontrol edin; her "
+            "grupta en çok yağış alan ilçeden başlayın (ilçe toplamları eşleştirme "
+            "tablosunda). Pompaya bağlı noktalar elektrik kesilince ilk dolar. Bu liste "
+            "olaydan önce yol türlerinden hesaplanır; bir yolun kapalı olduğunu göstermez, "
+            "nereye önce bakılacağını gösterir. 14 Ekim 2026 İstanbul gecesinde bu kural "
+            "6 sel noktasının 2'sini yolların ilk %1'inde buldu, ResiRoute modeli 1'ini; "
+            "fark şansla ayrılamayacak kadar küçüktür.", unicode_ok), styles["sub"]),
+        Spacer(1, 3),
+        Paragraph(_text(
+            f"Alt geçit: {counts['underpass']} · Çukur nokta: {counts['sag']} · "
+            f"Dere kenarı dik yol: {counts['torrent']}", unicode_ok), styles["sub"]),
+        Spacer(1, 3),
+        _table(rows, [10 * mm, 40 * mm, 86 * mm, 26 * mm, 18 * mm], styles, unicode_ok),
+    ]
 
 
 #: Printed in place of the SMS when a scenario has no safety closure to announce.
@@ -420,7 +485,8 @@ def build_decision_book(briefs: Iterable[dict], path: str | Path,
     """Render a PDF decision book with one section per scenario brief.
 
     With the ``network`` every page names streets, junctions and landmarks instead of engine
-    ids and carries a small overview map.
+    ids and carries a small overview map, and the book opens with the engineer's rule (B1) as a
+    printed watch list (:func:`b1_watch_list`), so the cheapest tier works without the model.
     """
     briefs = list(briefs)
     styles, unicode_ok = _styles()
@@ -465,6 +531,8 @@ def build_decision_book(briefs: Iterable[dict], path: str | Path,
             index.append([page, b["scenario_id"], _label_tr(b.get("label_tr", "")),
                           _pct(amb.get("impacted", {}).get("coverage")) if amb else "—"])
         story.append(_table(index, [14 * mm, 52 * mm, 84 * mm, 30 * mm], styles, unicode_ok))
+        if network is not None:
+            story += _b1_section(network, styles, unicode_ok)
         for b in briefs:
             story += [PageBreak(), _PageMark(found)]
             story += scenario_page(b, styles, unicode_ok, network=network)
