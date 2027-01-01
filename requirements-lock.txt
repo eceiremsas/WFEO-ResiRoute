@@ -39,7 +39,7 @@ python-dotenv==1.2.4
 PyYAML==6.0.4
 reportlab==5.1.3
 requests==2.34.2
-ruff==0.17.6
+ruff==0.17.8
 shapely==2.2.0
 starlette==1.10.0
 typing-inspection==0.4.5
